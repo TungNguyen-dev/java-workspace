@@ -6,6 +6,7 @@ import tungnn.tutor.java.obsidian.cli.ObsidianCommand;
 public class NoteService {
 
     static final int MAX_SINGLE_CALL_CHARS = 200_000;
+    private static final String CREATED_PREFIX = "Created:";
 
     private final ObsidianCli cli;
 
@@ -30,6 +31,12 @@ public class NoteService {
                     .content(markdown.substring(offset, end))
                     .flag("inline"));
         }
+    }
+
+    public String createEmpty(String path) {
+        var output = cli.execute(ObsidianCommand.of("create").param("path", path)).strip();
+        // The CLI auto-suffixes duplicates, so the real path is taken from its "Created: <path>" output
+        return output.startsWith(CREATED_PREFIX) ? output.substring(CREATED_PREFIX.length()).strip() : path;
     }
 
     public void createFromTemplate(String path, String template) {

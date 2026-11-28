@@ -28,9 +28,18 @@ public class WebCrawlerRegistry {
 
     public static WebCrawlerRegistry defaults() {
         var specs = List.of(
-                new Spec("coursera", urlContains("coursera.org"), CourseraWebCrawler::new, 1),
                 new Spec(
-                        "youtube", urlContains("youtube.com").or(urlContains("youtu.be")), YoutubeWebCrawler::new, 4),
+                        "coursera",
+                        urlContains("coursera.org"),
+                        CourseraWebCrawler::new,
+                        1,
+                        ContentKind.TRANSCRIPT),
+                new Spec(
+                        "youtube",
+                        urlContains("youtube.com").or(urlContains("youtu.be")),
+                        YoutubeWebCrawler::new,
+                        4,
+                        ContentKind.TRANSCRIPT),
                 new Spec(
                         "java-jls", urlContains("docs.oracle.com/javase/specs"), JavaJlsWebCrawler::new, UNBOUNDED),
                 new Spec("spring-doc", urlContains("docs.spring.io"), SpringDocWebCrawler::new, UNBOUNDED),
@@ -67,15 +76,30 @@ public class WebCrawlerRegistry {
             String name,
             Predicate<WebCrawler.Request> matcher,
             Function<WebDriver, WebCrawler> factory,
-            int maxConcurrency) {
+            int maxConcurrency,
+            ContentKind kind) {
+
+        public Spec(
+                String name,
+                Predicate<WebCrawler.Request> matcher,
+                Function<WebDriver, WebCrawler> factory,
+                int maxConcurrency) {
+            this(name, matcher, factory, maxConcurrency, ContentKind.PAGE);
+        }
 
         public Spec {
             Objects.requireNonNull(name, "name must not be null");
             Objects.requireNonNull(matcher, "matcher must not be null");
             Objects.requireNonNull(factory, "factory must not be null");
+            Objects.requireNonNull(kind, "kind must not be null");
             if (maxConcurrency <= 0) {
                 throw new IllegalArgumentException("maxConcurrency must be positive: " + maxConcurrency);
             }
         }
+    }
+
+    public enum ContentKind {
+        PAGE,
+        TRANSCRIPT
     }
 }

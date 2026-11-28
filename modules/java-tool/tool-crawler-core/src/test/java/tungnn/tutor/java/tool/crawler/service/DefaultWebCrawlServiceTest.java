@@ -183,6 +183,23 @@ class DefaultWebCrawlServiceTest {
                 .isEqualTo("generic");
     }
 
+    @Test
+    void transcriptCrawlersAreMarkedAsTranscriptKind() {
+        var registry = WebCrawlerRegistry.defaults();
+
+        assertThat(registry.resolve(new WebCrawler.Request.PageUrl("https://youtu.be/x"))
+                        .kind())
+                .isEqualTo(WebCrawlerRegistry.ContentKind.TRANSCRIPT);
+        assertThat(registry.resolve(new WebCrawler.Request.PageUrl("https://www.coursera.org/x"))
+                        .kind())
+                .isEqualTo(WebCrawlerRegistry.ContentKind.TRANSCRIPT);
+        assertThat(registry.resolve(new WebCrawler.Request.PageUrl("https://docs.aws.amazon.com/x"))
+                        .kind())
+                .isEqualTo(WebCrawlerRegistry.ContentKind.PAGE);
+        assertThat(new WebCrawlerRegistry.Spec("s", _ -> true, d -> null, 1).kind())
+                .isEqualTo(WebCrawlerRegistry.ContentKind.PAGE);
+    }
+
     private DefaultWebCrawlService serviceWith(Function<WebDriver, WebCrawler> factory, int maxConcurrency) {
         var spec = new WebCrawlerRegistry.Spec("stub", _ -> true, factory, maxConcurrency);
         return new DefaultWebCrawlService(driverPool, new WebCrawlerRegistry(List.of(), spec), OPTIONS);

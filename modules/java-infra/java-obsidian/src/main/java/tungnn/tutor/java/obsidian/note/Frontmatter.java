@@ -10,6 +10,8 @@ import java.util.Map;
 
 public final class Frontmatter {
 
+    private static final String INDICATORS = "-?[]{}&*!|>'%@`,";
+
     private final Map<String, String> scalars = new LinkedHashMap<>();
     private final List<String> tags = new ArrayList<>();
 
@@ -51,8 +53,14 @@ public final class Frontmatter {
         return sb.append("---\n").toString();
     }
 
-    private static String yamlValue(String value) {
-        var needsQuotes = value.contains(":") || value.contains("#") || value.contains("\"") || value.startsWith("-");
-        return needsQuotes ? "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : value;
+    public static String yamlValue(String value) {
+        var single = value.replaceAll("\\s+", " ").strip();
+        var needsQuotes = single.isEmpty()
+                || single.contains(":")
+                || single.contains("#")
+                || single.contains("\"")
+                || single.endsWith("\\")
+                || INDICATORS.indexOf(single.charAt(0)) >= 0;
+        return needsQuotes ? "\"" + single.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : single;
     }
 }

@@ -67,6 +67,11 @@
             </dependency>
             <dependency>
                 <groupId>tungnn.tutor.java.infra</groupId>
+                <artifactId>java-obsidian</artifactId>
+                <version>${java-infra.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tungnn.tutor.java.infra</groupId>
                 <artifactId>java-selenium</artifactId>
                 <version>${java-infra.version}</version>
             </dependency>

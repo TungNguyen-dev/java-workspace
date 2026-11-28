@@ -29,6 +29,14 @@
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-document</artifactId>
         </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-obsidian</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-ai</artifactId>
+        </dependency>
     </dependencies>
 
 </project>

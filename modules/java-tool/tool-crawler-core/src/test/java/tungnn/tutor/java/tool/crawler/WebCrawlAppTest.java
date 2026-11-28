@@ -18,6 +18,49 @@ class WebCrawlAppTest {
     }
 
     @Test
+    void parseUsesVaultDefaults() {
+        var args = WebCrawlApp.parse(new String[] {"https://a.com"});
+
+        assertThat(args.vault()).isFalse();
+        assertThat(args.folder()).isEmpty();
+        assertThat(args.template()).isEqualTo("Technical/Web Clip");
+    }
+
+    @Test
+    void parseReadsVaultOptions() {
+        var args = WebCrawlApp.parse(
+                new String[] {"https://a.com", "--vault", "--folder", "Clips/Web", "--template", "Default"});
+
+        assertThat(args.vault()).isTrue();
+        assertThat(args.folder()).isEqualTo("Clips/Web");
+        assertThat(args.template()).isEqualTo("Default");
+    }
+
+    @Test
+    void parseReadsLlmSpecAndDefaultsToNull() {
+        assertThat(WebCrawlApp.parse(new String[] {"https://a.com"}).llm()).isNull();
+        assertThat(WebCrawlApp.parse(new String[] {"https://a.com", "--llm", "claude-cli:sonnet"})
+                        .llm())
+                .isEqualTo("claude-cli:sonnet");
+    }
+
+    @Test
+    void parseRejectsUnknownLlmProviderAndMissingValue() {
+        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--llm", "nope"}))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--llm"}))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Missing value for --llm");
+    }
+
+    @Test
+    void parseRejectsMissingFolderValue() {
+        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--folder"}))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Missing value for --folder");
+    }
+
+    @Test
     void parseReadsOptionsAndMultipleUrls() {
         var args = WebCrawlApp.parse(new String[] {"https://a.com", "--out", "out", "https://b.com", "--drivers", "4"});
 

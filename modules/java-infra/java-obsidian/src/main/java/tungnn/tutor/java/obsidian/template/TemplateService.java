@@ -51,6 +51,11 @@ public class TemplateService {
                 ObsidianCommand.of("template:read").param("name", name).flagIf(resolve, "resolve"));
     }
 
+    public String read(String name, String title) {
+        return cli.execute(
+                ObsidianCommand.of("template:read").param("name", name).param("title", title).flag("resolve"));
+    }
+
     public void create(String name, String content) {
         cli.execute(ObsidianCommand.of("create")
                 .param("path", templatesFolder() + "/" + name + ".md")

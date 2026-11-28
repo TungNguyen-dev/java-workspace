@@ -45,4 +45,12 @@ class NoteServiceTest {
         assertThat(runner.calls.get(0)).contains("read", "file=Foo");
         assertThat(runner.calls.get(1)).contains("delete", "path=a/b.md", "permanent");
     }
+
+    @Test
+    void createEmptyReturnsPathReportedByCli() {
+        runner.next = new tungnn.tutor.java.obsidian.cli.CommandResult(0, "Created: Dir/N 1.md\n", "");
+
+        assertThat(notes.createEmpty("Dir/N.md")).isEqualTo("Dir/N 1.md");
+        assertThat(runner.calls.getFirst()).contains("create", "path=Dir/N.md");
+    }
 }
