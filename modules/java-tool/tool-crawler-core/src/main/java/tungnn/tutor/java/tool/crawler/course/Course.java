@@ -2,4 +2,4 @@ package tungnn.tutor.java.tool.crawler.course;
 
 import java.util.List;
 
-public record Course(String name, List<String> urls) {}
+public record Course(List<String> folders, String name, List<String> urls) {}

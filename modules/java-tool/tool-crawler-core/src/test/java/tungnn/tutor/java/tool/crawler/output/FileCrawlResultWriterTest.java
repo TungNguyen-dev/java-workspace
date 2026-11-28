@@ -21,4 +21,17 @@ class FileCrawlResultWriterTest {
 
         assertThat(Files.exists(out.resolve("course").resolve("01 - Title.md"))).isTrue();
     }
+
+    @Test
+    void chainedInFolderWritesIntoNestedSubfolders() {
+        var success = new WebCrawler.Result.Success("u", "Title", "body");
+
+        new FileCrawlResultWriter(out)
+                .inFolder("java")
+                .inFolder("advanced")
+                .inFolder("oop")
+                .write(success, "01 - ");
+
+        assertThat(Files.exists(out.resolve("java/advanced/oop/01 - Title.md"))).isTrue();
+    }
 }

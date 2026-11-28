@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.crawler;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
@@ -21,8 +22,8 @@ import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
 public class WebCrawlApp {
 
     private static final String USAGE =
-            "Usage: WebCrawlApp [<url>...] [--course file]... [--out dir] [--drivers n] [--vault [--folder path] [--template name]]"
-                    + " [--llm provider[:model][@effort]]";
+            "Usage: WebCrawlApp [<url>...] [--course file]... [--spec dir]... [--out dir] [--drivers n] [--vault"
+                    + " [--folder path] [--template name]] [--llm provider[:model][@effort]]";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-crawler-core");
     private static final int DEFAULT_DRIVERS = 2;
     private static final String DEFAULT_TEMPLATE = "Technical/Web Clip";
@@ -30,7 +31,13 @@ public class WebCrawlApp {
     record Args(
             List<String> urls,
             List<Path> courses,
-            Path out, int drivers, boolean vault, String folder, String template, String llm) {}
+            List<Path> specs,
+            Path out,
+            int drivers,
+            boolean vault,
+            String folder,
+            String template,
+            String llm) {}
 
     static void main(String[] args) {
         Args parsed;
@@ -38,7 +45,10 @@ public class WebCrawlApp {
         List<Course> courses;
         try {
             parsed = parse(args);
-            courses = parsed.courses().stream().map(CourseFileUtils::read).toList();
+            courses = Stream.concat(
+                            parsed.courses().stream().map(CourseFileUtils::read),
+                            parsed.specs().stream().flatMap(spec -> CourseFileUtils.scan(spec).stream()))
+                    .toList();
             refiner = newRefiner(parsed);
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.err.println(e.getMessage());
@@ -67,7 +77,7 @@ public class WebCrawlApp {
             }
             offset += parsed.urls().size();
             for (var course : courses) {
-                var courseWriter = writer.inFolder(course.name());
+                var courseWriter = courseWriter(writer, course);
                 var width = String.valueOf(course.urls().size()).length();
                 for (var i = 0; i < course.urls().size(); i++) {
                     var prefix = ("%0" + width + "d - ").formatted(i + 1);
@@ -80,6 +90,14 @@ public class WebCrawlApp {
         if (failed > 0) {
             System.exit(1);
         }
+    }
+
+    private static CrawlResultWriter courseWriter(CrawlResultWriter writer, Course course) {
+        var target = writer;
+        for (var folder : course.folders()) {
+            target = target.inFolder(folder);
+        }
+        return target.inFolder(course.name());
     }
 
     private static boolean save(
@@ -109,6 +127,7 @@ public class WebCrawlApp {
     static Args parse(String[] args) {
         var urls = new ArrayList<String>();
         var courses = new ArrayList<Path>();
+        var specs = new ArrayList<Path>();
         var out = DEFAULT_OUT;
         var drivers = DEFAULT_DRIVERS;
         var vault = false;
@@ -118,6 +137,7 @@ public class WebCrawlApp {
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--course" -> courses.add(Path.of(value(args, ++i, "--course")));
+                case "--spec" -> specs.add(Path.of(value(args, ++i, "--spec")));
                 case "--out" -> out = Path.of(value(args, ++i, "--out"));
                 case "--drivers" -> drivers = parseDrivers(value(args, ++i, "--drivers"));
                 case "--vault" -> vault = true;
@@ -135,10 +155,19 @@ public class WebCrawlApp {
                 }
             }
         }
-        if (urls.isEmpty() && courses.isEmpty()) {
-            throw new IllegalArgumentException("Missing url or --course");
+        if (urls.isEmpty() && courses.isEmpty() && specs.isEmpty()) {
+            throw new IllegalArgumentException("Missing url, --course or --spec");
         }
-        return new Args(List.copyOf(urls), List.copyOf(courses), out, drivers, vault, folder, template, llm);
+        return new Args(
+                List.copyOf(urls),
+                List.copyOf(courses),
+                List.copyOf(specs),
+                out,
+                drivers,
+                vault,
+                folder,
+                template,
+                llm);
     }
 
     private static String value(String[] args, int index, String option) {
@@ -168,7 +197,8 @@ public class WebCrawlApp {
     private static WebCrawler.Result.Success refine(
             ContentRefiner refiner, WebCrawlerRegistry registry, WebCrawler.Result.Success crawled) {
         if (refiner == null
-                || registry.resolve(new WebCrawler.Request.PageUrl(crawled.url())).kind()
+                || registry.resolve(new WebCrawler.Request.PageUrl(crawled.url()))
+                                .kind()
                         != WebCrawlerRegistry.ContentKind.TRANSCRIPT) {
             return crawled;
         }
