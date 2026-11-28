@@ -32,8 +32,15 @@ public class ObsidianCrawlResultWriter implements CrawlResultWriter {
     }
 
     @Override
-    public String write(WebCrawler.Result.Success success) {
-        var name = WebClipUtils.noteName(success.title()) + ".md";
+    public CrawlResultWriter inFolder(String subfolder) {
+        var sub = WebClipUtils.noteName(subfolder);
+        return new ObsidianCrawlResultWriter(
+                templates, notes, vaultRoot, folder.isEmpty() ? sub : folder + "/" + sub, template);
+    }
+
+    @Override
+    public String write(WebCrawler.Result.Success success, String namePrefix) {
+        var name = namePrefix + WebClipUtils.noteName(success.title()) + ".md";
         var path = folder.isEmpty() ? name : folder + "/" + name;
         var markdown = WebClipUtils.render(
                 templates.read(template, success.title()), success.title(), success.url(), success.content());

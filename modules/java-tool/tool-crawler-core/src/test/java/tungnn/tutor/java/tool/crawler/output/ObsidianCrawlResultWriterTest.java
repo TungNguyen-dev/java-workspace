@@ -62,4 +62,17 @@ class ObsidianCrawlResultWriterTest {
         assertThat(calls.get(1)).contains("path=T.md");
         assertThat(Files.exists(vault.resolve("T 1.md"))).isTrue();
     }
+
+    @Test
+    void inFolderAppendsSubfolderAndPrefix() throws Exception {
+        Files.createDirectories(vault.resolve("Clips/Course"));
+        var success = new WebCrawler.Result.Success("u", "T", "body");
+
+        var saved = writer("Clips", "Created: Clips/Course/01 - T.md")
+                .inFolder("Course")
+                .write(success, "01 - ");
+
+        assertThat(saved).isEqualTo("Clips/Course/01 - T.md");
+        assertThat(calls.get(1)).contains("path=Clips/Course/01 - T.md");
+    }
 }

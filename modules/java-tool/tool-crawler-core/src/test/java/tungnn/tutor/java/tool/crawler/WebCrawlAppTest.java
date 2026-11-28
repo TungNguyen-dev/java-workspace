@@ -73,7 +73,7 @@ class WebCrawlAppTest {
     void parseRejectsMissingUrl() {
         assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"--out", "x"}))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Missing url");
+                .hasMessage("Missing url or --course");
     }
 
     @Test
@@ -96,5 +96,20 @@ class WebCrawlAppTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--drivers", "x"}))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void parseReadsRepeatedCourseWithoutUrls() {
+        var args = WebCrawlApp.parse(new String[] {"--course", "a.txt", "--course", "b.txt"});
+
+        assertThat(args.urls()).isEmpty();
+        assertThat(args.courses()).containsExactly(Path.of("a.txt"), Path.of("b.txt"));
+    }
+
+    @Test
+    void parseRejectsMissingCourseValue() {
+        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"--course"}))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Missing value for --course");
     }
 }
