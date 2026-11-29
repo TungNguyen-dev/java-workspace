@@ -23,7 +23,7 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
-import tungnn.tutor.java.core.lib.reflection.PropertyReflectionUtils;
+import tungnn.tutor.java.core.lib.reflection.BeanPropertyUtils;
 import tungnn.tutor.java.core.lib.reflection.ReflectionUtils;
 
 public final class CsvUtils {
@@ -254,37 +254,37 @@ public final class CsvUtils {
 
         private CsvRecordMapper() {}
 
-        static List<PropertyReflectionUtils.PropertyMetadata> propertiesOf(Class<?> clazz) {
+        static List<BeanPropertyUtils.BeanProperty> propertiesOf(Class<?> clazz) {
             if (!clazz.isRecord()) {
                 throw new IllegalArgumentException("Class is not record: " + clazz);
             }
-            return PropertyReflectionUtils.resolveProperties(clazz);
+            return BeanPropertyUtils.propertiesOf(clazz);
         }
 
-        static List<String> headers(List<PropertyReflectionUtils.PropertyMetadata> properties) {
-            return properties.stream().map(p -> p.field().getName()).toList();
+        static List<String> headers(List<BeanPropertyUtils.BeanProperty> properties) {
+            return properties.stream().map(p -> p.name()).toList();
         }
 
         static <E> E toEntity(
-                CSVRecord csvRecord, Class<E> clazz, List<PropertyReflectionUtils.PropertyMetadata> properties) {
+                CSVRecord csvRecord, Class<E> clazz, List<BeanPropertyUtils.BeanProperty> properties) {
             Object[] args = new Object[properties.size()];
             for (int i = 0; i < properties.size(); i++) {
                 var prop = properties.get(i);
                 args[i] = readValue(
-                        csvRecord, prop.field().getName(), prop.field().getType());
+                        csvRecord, prop.name(), prop.type());
             }
-            return ReflectionUtils.newInstance(clazz, args);
+            return ReflectionUtils.instantiate(clazz, args);
         }
 
         @SuppressWarnings("unchecked")
-        static <E> Function<E, Object[]> toRowMapper(List<PropertyReflectionUtils.PropertyMetadata> properties) {
+        static <E> Function<E, Object[]> toRowMapper(List<BeanPropertyUtils.BeanProperty> properties) {
             Function<E, Object>[] accessors = new Function[properties.size()];
 
             for (int i = 0; i < properties.size(); i++) {
                 var prop = properties.get(i);
 
-                if (prop.readable() && prop.accessor() != null) {
-                    var method = prop.accessor();
+                if (prop.readable()) {
+                    var method = prop.getter();
                     accessors[i] = e -> {
                         try {
                             return method.invoke(e);
