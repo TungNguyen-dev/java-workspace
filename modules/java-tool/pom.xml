@@ -102,7 +102,6 @@
         <module>tool-document-translation-core</module>
         <module>tool-med-doc-trans-core</module>
         <module>tool-personal-finance-core</module>
-        <module>tool-selenium-browser-setup</module>
         <module>tool-todo-task-core</module>
     </modules>
 
