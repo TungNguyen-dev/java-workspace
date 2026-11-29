@@ -1,6 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.quality;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;

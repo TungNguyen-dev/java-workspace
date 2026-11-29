@@ -1,4 +1,4 @@
-package tungnn.tutor.java.infra.document.adapter.markdown.transform;
+package tungnn.tutor.java.infra.document.adapter.markdown;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -11,14 +11,15 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.CodeBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.ListItem;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.OrderedList;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownAction;
+import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownRefiner;
 
 public final class MarkdownTransformUtils {
 
@@ -232,63 +233,35 @@ public final class MarkdownTransformUtils {
             int level,
             UnaryOperator<String> transformer,
             BiConsumer<String, RuntimeException> onError) {
-        if (level < 1 || level > 6) {
-            throw new IllegalArgumentException("level must be 1..6");
-        }
-        var wanted = normalizeTitle(headingText);
-        return edit(blocks -> {
-            var out = new ArrayList<MarkdownBlock>();
-            int i = 0;
-            while (i < blocks.size()) {
-                var block = blocks.get(i++);
-                out.add(block);
-                if (!(block instanceof Heading(int level1, String text))
-                        || level1 != level
-                        || !normalizeTitle(text).equalsIgnoreCase(wanted)) {
-                    continue;
-                }
-                int end = i;
-                while (end < blocks.size() && !(blocks.get(end) instanceof Heading next && next.level() <= level)) {
-                    end++;
-                }
-                var section = blocks.subList(i, end);
-                var content = section.stream()
-                        .map(MarkdownBlock::toMarkdown)
-                        .collect(Collectors.joining("\n"))
-                        .strip();
-                if (content.isEmpty()) {
-                    out.addAll(section);
-                } else {
-                    String result;
-                    try {
-                        result = transformer.apply(content);
-                    } catch (RuntimeException e) {
-                        if (onError == null) {
-                            throw e;
-                        }
-                        onError.accept(parentTitle(out, level), e);
-                        out.addAll(section);
-                        i = end;
-                        continue;
-                    }
-                    var newBlocks = result == null || result.isBlank()
-                            ? section
-                            : MarkdownDocumentUtils.parse(result.strip()).blocks();
-                    out.addAll(newBlocks.isEmpty() ? section : newBlocks);
-                }
-                i = end;
+        var match = MarkdownSectionUtils.titled(level, headingText);
+        return doc -> MarkdownSectionUtils.replaceSections(doc, match, (parent, section) -> {
+            var body = new ArrayList<>(section.content());
+            section.children().forEach(child -> body.addAll(child.blocks()));
+            var content = body.stream()
+                    .map(MarkdownBlock::toMarkdown)
+                    .collect(Collectors.joining("\n"))
+                    .strip();
+            if (content.isEmpty()) {
+                return section.blocks();
             }
+            String result;
+            try {
+                result = transformer.apply(content);
+            } catch (RuntimeException e) {
+                if (onError == null) {
+                    throw e;
+                }
+                onError.accept(parent == null ? "" : normalizeTitle(parent.title()), e);
+                return section.blocks();
+            }
+            var newBlocks = result == null || result.isBlank()
+                    ? body
+                    : MarkdownDocumentUtils.parse(result.strip()).blocks();
+            var out = new ArrayList<MarkdownBlock>();
+            out.add(section.heading());
+            out.addAll(newBlocks.isEmpty() ? body : newBlocks);
             return out;
         });
-    }
-
-    private static String parentTitle(List<MarkdownBlock> blocks, int level) {
-        for (int i = blocks.size() - 1; i >= 0; i--) {
-            if (blocks.get(i) instanceof Heading h && h.level() < level) {
-                return normalizeTitle(h.text());
-            }
-        }
-        return "";
     }
 
     public static String normalizeTitle(String s) {

@@ -1,11 +1,11 @@
 package tungnn.tutor.java.tool.meddoc.core.markdown;
 
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.edit;
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.headingBefore;
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.normalizeTitle;
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.orderedListToParagraphs;
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.textOf;
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.transformSection;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.edit;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.headingBefore;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.normalizeTitle;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.orderedListToParagraphs;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.textOf;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.transformSection;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -20,13 +20,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownSectionUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.OrderedList;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownAction;
-import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils;
 
 public final class MedMarkdownActions {
 
@@ -440,40 +441,21 @@ public final class MedMarkdownActions {
     }
 
     public static MarkdownAction removeSections(int level, Set<String> headingTexts, IntConsumer onRemovedHan) {
-        if (level < 1 || level > 6) {
-            throw new IllegalArgumentException("level must be 1..6");
-        }
-        var wanted = headingTexts.stream()
-                .map(MarkdownTransformUtils::normalizeTitle)
-                .collect(Collectors.toSet());
-        return edit(blocks -> {
-            var out = new ArrayList<MarkdownBlock>();
-            int removedHan = 0;
-            int i = 0;
-            while (i < blocks.size()) {
-                var block = blocks.get(i);
-                if (!(block instanceof Heading(int level1, String text))
-                        || level1 != level
-                        || !wanted.contains(normalizeTitle(text))) {
-                    out.add(block);
-                    i++;
-                    continue;
-                }
-                int end = i + 1;
-                while (end < blocks.size() && !(blocks.get(end) instanceof Heading next && next.level() <= level)) {
-                    end++;
-                }
-                for (int k = i; k < end; k++) {
-                    removedHan += (int) textOf(blocks.get(k))
+        var match = MarkdownSectionUtils.titledAny(level, headingTexts);
+        return doc -> {
+            int[] removedHan = {0};
+            var result = MarkdownSectionUtils.replaceSections(doc, match, (parent, section) -> {
+                for (var block : section.blocks()) {
+                    removedHan[0] += (int) textOf(block)
                             .codePoints()
                             .filter(cp -> Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN)
                             .count();
                 }
-                i = end;
-            }
-            onRemovedHan.accept(removedHan);
-            return out;
-        });
+                return List.of();
+            });
+            onRemovedHan.accept(removedHan[0]);
+            return result;
+        };
     }
 
     public static MarkdownAction unnumberLists() {

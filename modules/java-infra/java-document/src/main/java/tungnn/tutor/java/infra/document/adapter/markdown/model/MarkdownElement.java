@@ -3,7 +3,7 @@ package tungnn.tutor.java.infra.document.adapter.markdown.model;
 import java.util.List;
 
 public sealed interface MarkdownElement
-        permits MarkdownBlock, MarkdownBlock.ListItem, MarkdownElement.MarkdownDocument {
+        permits MarkdownBlock, MarkdownBlock.ListItem, MarkdownElement.MarkdownDocument, MarkdownSection {
 
     String toMarkdown();
 

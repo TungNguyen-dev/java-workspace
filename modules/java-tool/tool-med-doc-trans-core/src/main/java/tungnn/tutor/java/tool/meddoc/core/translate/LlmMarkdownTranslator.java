@@ -1,6 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownActions;
 import java.io.IOException;
 import java.io.UncheckedIOException;

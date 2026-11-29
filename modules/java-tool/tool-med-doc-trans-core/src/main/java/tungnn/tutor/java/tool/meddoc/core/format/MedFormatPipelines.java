@@ -1,6 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.format;
 
-import static tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils.normalize;
+import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.normalize;
 
 import java.util.List;
 import java.util.Map;
@@ -16,7 +16,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownAction;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownPipeline;
-import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownTransformUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownActions;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownRefiners;
 
