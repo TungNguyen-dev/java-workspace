@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
-import tungnn.tutor.java.infra.document.ingestion.TikaContentExtractionUtils;
+import tungnn.tutor.java.infra.document.ingestion.TikaUtils;
 import tungnn.tutor.java.mail.MailUtils;
 import tungnn.tutor.java.tool.finance.core.model.RawDocument;
 import tungnn.tutor.java.tool.finance.core.model.SourceKind;
@@ -68,7 +68,7 @@ public final class FileDropSource implements FinanceSource {
                 return new RawDocument(id, kind, origin, MediaTypes.XLSX, null, null, Instant.now());
             }
             if (name.endsWith(".pdf")) {
-                var text = TikaContentExtractionUtils.extractContent(file);
+                var text = TikaUtils.extractContent(file);
                 return new RawDocument(id, kind, origin, MediaTypes.PDF, text, null, Instant.now());
             }
             if (name.endsWith(".eml")) {
