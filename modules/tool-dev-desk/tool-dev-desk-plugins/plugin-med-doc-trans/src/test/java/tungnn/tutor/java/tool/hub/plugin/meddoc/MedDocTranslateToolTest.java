@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.hub.plugin.meddoc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.hub.api.ToolException;
@@ -16,16 +17,36 @@ class MedDocTranslateToolTest {
     void shouldExposeFileLanguageAndProviderParams() {
         assertThat(tool.params())
                 .extracting(p -> p.name())
-                .contains("file", "targetLang", "provider", "refineVietnamese", "steps", "llm", "zipOutputs");
+                .contains(
+                        "file",
+                        "targetLang",
+                        "provider",
+                        "step-translate",
+                        "step-export",
+                        "llm-translate",
+                        "llm-format-target",
+                        "zipOutputs")
+                .doesNotContain("steps", "llm", "refineVietnamese", "step-load", "step-glossary", "llm-export");
     }
 
     @Test
-    void shouldRejectMalformedLlmLine() {
+    void shouldRejectWhenNoStepIsSelected() {
+        var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
+        var in = new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI"));
+        tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
+
+        assertThatThrownBy(() -> tool.execute(null, in))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("Select at least one step");
+    }
+
+    @Test
+    void shouldRejectInvalidStepLlm() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm", "translate")))
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate", "nope:x")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("expected <step>=<spec>");
+                .hasMessageContaining("translate");
     }
 
     @Test

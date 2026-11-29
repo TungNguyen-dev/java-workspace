@@ -3,7 +3,9 @@ package tungnn.tutor.java.tool.hub.plugin.meddoc;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,8 +23,6 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.meddoc.core.Step;
-import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
-import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
@@ -36,6 +36,8 @@ public class MedDocTranslateTool implements ToolExtension {
     private static final String MARKDOWN_TYPE = "text/markdown";
     private static final List<String> SUPPORTED = List.of(".docx", ".md", ".markdown", ".txt");
     private static final String LANGUAGE_TYPE = languageType();
+    private static final String STEP_PREFIX = "step-";
+    private static final String LLM_PREFIX = "llm-";
 
     private volatile MedLlmClientFactory factory;
 
@@ -98,57 +100,53 @@ public class MedDocTranslateTool implements ToolExtension {
 
     @Override
     public List<ParamSpec> params() {
-        return List.of(
-                new ParamSpec("file", "file", true, "Document (.docx, .md, .txt)"),
-                new ParamSpec(
-                        "glossary", "file", false, "Glossary (.csv, .tsv, .md: source, target, optional context)"),
-                new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
-                new ParamSpec(
-                        "provider",
-                        MedLlmClientFactory.providerParamType(),
-                        true,
-                        "LLM provider",
-                        factory().defaultProvider()),
-                new ParamSpec("model", "string", false, "Model (empty = default)"),
-                new ParamSpec(
-                        "refineVietnamese",
-                        "boolean",
+        var params = new ArrayList<ParamSpec>();
+        params.add(new ParamSpec("file", "file", true, "Document (.docx, .md, .txt)"));
+        params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
+        params.add(new ParamSpec(
+                "provider",
+                MedLlmClientFactory.providerParamType(),
+                true,
+                "LLM provider",
+                factory().defaultProvider()));
+        params.add(new ParamSpec("model", "string", false, "Model (empty = default)"));
+        for (Step step : Step.values()) {
+            if (step.selectable()) {
+                params.add(new ParamSpec(
+                        STEP_PREFIX + step.cliName(), "boolean", false, "Run step: " + step.cliName(), "true"));
+            }
+        }
+        for (Step step : Step.values()) {
+            if (step.usesLlm()) {
+                params.add(new ParamSpec(
+                        LLM_PREFIX + step.cliName(),
+                        "string",
                         false,
-                        "Restructure the source (headings, sections) and reformat Vietnamese output",
-                        "true"),
-                new ParamSpec(
-                        "steps", "string", false, "Steps to run, comma separated (empty = all): " + Step.validNames()),
-                new ParamSpec(
-                        "llm",
-                        "text",
-                        false,
-                        "Per-step LLM, one per line: <fix-ocr|translate|polish-target|format-target|default>="
-                                + "<provider[:model]|claude-cli[:model][@effort]>"),
-                new ParamSpec(
-                        "zipOutputs", "boolean", false, "Return a zip of all step outputs and the report", "true"));
+                        "LLM for " + step.cliName()
+                                + " (empty = provider/model above; provider[:model] or claude-cli[:model][@effort])"));
+            }
+        }
+        params.add(new ParamSpec(
+                "zipOutputs", "boolean", false, "Return a zip of all step outputs and the report", "true"));
+        return params;
     }
 
-    private static Map<String, String> llmOverrides(String provider, String model, Object extra) throws ToolException {
+    private static Map<String, String> llmOverrides(String provider, String model, Map<String, Object> in)
+            throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
         overrides.put(
                 ChatSpecUtils.DEFAULT_KEY, model == null || model.isBlank() ? provider : provider + ":" + model.trim());
-        if (extra != null) {
-            for (String line : extra.toString().split("\\R")) {
-                var text = line.strip();
-                if (text.isEmpty() || text.startsWith("#")) continue;
-                int eq = text.indexOf('=');
-                if (eq < 1) {
-                    throw new ToolException("Invalid LLM line '" + text + "', expected <step>=<spec>");
-                }
-                var key = text.substring(0, eq).strip().toLowerCase(Locale.ROOT);
-                var spec = text.substring(eq + 1).strip();
-                try {
-                    ChatSpecUtils.checkOverride(key, spec);
-                } catch (IllegalArgumentException e) {
-                    throw new ToolException(e.getMessage(), e);
-                }
-                overrides.put(key, spec);
+        for (Step step : Step.values()) {
+            if (!step.usesLlm() || !(in.get(LLM_PREFIX + step.cliName()) instanceof String raw) || raw.isBlank()) {
+                continue;
             }
+            var spec = raw.strip();
+            try {
+                ChatSpecUtils.checkOverride(step.cliName(), spec);
+            } catch (IllegalArgumentException e) {
+                throw new ToolException("Invalid LLM for " + step.cliName() + ": " + e.getMessage(), e);
+            }
+            overrides.put(step.cliName(), spec);
         }
         return overrides;
     }
@@ -160,22 +158,17 @@ public class MedDocTranslateTool implements ToolExtension {
                 message);
     }
 
-    private static Set<Step> parseSteps(Object value, boolean refine) throws ToolException {
-        try {
-            var text = value == null ? "" : value.toString();
-            Set<Step> steps = text.isBlank() ? Step.all() : Step.parse(text);
-            if (!refine) {
-                steps.remove(Step.STRUCTURE_SOURCE);
-                steps.remove(Step.POLISH_TARGET);
-                steps.remove(Step.FORMAT_TARGET);
+    private static Set<Step> selectedSteps(Map<String, Object> in) throws ToolException {
+        Set<Step> steps = EnumSet.noneOf(Step.class);
+        for (Step step : Step.values()) {
+            if (step.selectable() && !Boolean.FALSE.equals(in.get(STEP_PREFIX + step.cliName()))) {
+                steps.add(step);
             }
-            if (steps.isEmpty()) {
-                throw new IllegalArgumentException("No steps left to run");
-            }
-            return steps;
-        } catch (IllegalArgumentException e) {
-            throw new ToolException(e.getMessage(), e);
         }
+        if (steps.isEmpty()) {
+            throw new ToolException("Select at least one step to run");
+        }
+        return steps;
     }
 
     @Override
@@ -196,8 +189,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 ? factory().defaultProvider()
                 : in.get("provider").toString();
         String model = in.get("model") == null ? null : in.get("model").toString();
-        boolean refine = Boolean.TRUE.equals(in.get("refineVietnamese"));
-        Set<Step> steps = parseSteps(in.get("steps"), refine);
+        Set<Step> steps = selectedSteps(in);
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -208,19 +200,10 @@ public class MedDocTranslateTool implements ToolExtension {
             Files.createDirectories(jobDir);
             Path input = jobDir.resolve(safeFileName(file.filename()));
             Files.write(input, file.content());
-            GlossarySource glossary = null;
-            if (in.get("glossary") instanceof ToolFile glossaryFile
-                    && glossaryFile.filename() != null
-                    && glossaryFile.content().length > 0) {
-                Path glossaryPath = jobDir.resolve("glossary-" + safeFileName(glossaryFile.filename()));
-                Files.write(glossaryPath, glossaryFile.content());
-                glossary = new FileGlossarySource(glossaryPath);
-            }
             var lookup = factory().lookup();
-            var specs = ChatSpecUtils.resolve(llmOverrides(provider, model, in.get("llm")), lookup);
+            var specs = ChatSpecUtils.resolve(llmOverrides(provider, model, in), lookup);
             var service = new MedDocTranslationService(StepChats.of(specs, lookup));
-            var report =
-                    service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps, glossary));
+            var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps));
             if (!Boolean.FALSE.equals(in.get("zipOutputs"))) {
                 return archive(report.runDir(), report.sourceName(), report.render());
             }
