@@ -12,7 +12,7 @@ import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.*;
 import org.apache.poi.xssf.usermodel.*;
 
-public class ExcelDocumentUtils {
+public final class ExcelDocumentUtils {
     private ExcelDocumentUtils() {}
 
     public static Workbook createNewWorkbook() {
@@ -64,10 +64,6 @@ public class ExcelDocumentUtils {
         sheet.setZoom(scale);
     }
 
-    public static String extractAllText(Workbook workbook) {
-        throw new UnsupportedOperationException("Use TextExtractorUtil#extractext() instead.");
-    }
-
     public static Cell createCell(Row row, int colIndex, Object value) {
         return createCell(row, colIndex, value, null);
     }
@@ -77,6 +73,11 @@ public class ExcelDocumentUtils {
         if (style != null) {
             cell.setCellStyle(style);
         }
+        setCellValue(cell, value);
+        return cell;
+    }
+
+    public static void setCellValue(Cell cell, Object value) {
         switch (value) {
             case String s -> cell.setCellValue(s);
             case Number n -> cell.setCellValue(n.doubleValue());
@@ -87,7 +88,6 @@ public class ExcelDocumentUtils {
                 throw new IllegalArgumentException(
                         "Unsupported data type: " + value.getClass().getName());
         }
-        return cell;
     }
 
     public static void shiftRows(Sheet sheet, int startRow, int endRow, int n) {
@@ -207,51 +207,6 @@ public class ExcelDocumentUtils {
         }
     }
 
-    public static void insertImage(
-            Workbook workbook, Sheet sheet, byte[] imageBytes, int pictureType, int row, int col) {
-        var pictureIdx = workbook.addPicture(imageBytes, pictureType);
-        var drawing = sheet.createDrawingPatriarch();
-        var anchor = workbook.getCreationHelper().createClientAnchor();
-        anchor.setCol1(col);
-        anchor.setRow1(row);
-        var pic = drawing.createPicture(anchor, pictureIdx);
-        pic.resize();
-    }
-
-    public static void drawSimpleShape(Sheet sheet, int row1, int col1, int row2, int col2, int shapeType) {
-        if (sheet instanceof XSSFSheet xssfSheet) {
-            var drawing = xssfSheet.createDrawingPatriarch();
-            var anchor = new XSSFClientAnchor(0, 0, 0, 0, col1, row1, col2, row2);
-            var shape = drawing.createSimpleShape(anchor);
-            shape.setShapeType(shapeType);
-            shape.setFillColor(230, 240, 250);
-            shape.setLineStyleColor(0, 0, 0);
-        } else {
-            throw new UnsupportedOperationException("Advanced shape drawing is only optimized for XSSF (.xlsx)");
-        }
-    }
-
-    public static void drawAdvancedGraphics2D(Sheet sheet, Consumer<java.awt.Graphics2D> customPainter) {
-        if (sheet instanceof XSSFSheet xssfSheet) {
-            var drawing = xssfSheet.createDrawingPatriarch();
-            var anchor = new XSSFClientAnchor(0, 0, 0, 0, 1, 1, 10, 25);
-            var group = drawing.createGroup(anchor);
-        } else {
-            throw new UnsupportedOperationException("Graphics2D environment requires XSSF components (.xlsx)");
-        }
-    }
-
-    public static void setCellComment(Workbook workbook, Sheet sheet, Cell cell, String author, String commentText) {
-        var drawing = sheet.createDrawingPatriarch();
-        var anchor = workbook.getCreationHelper().createClientAnchor();
-        anchor.setCol1(cell.getColumnIndex() + 1);
-        anchor.setRow1(cell.getRowIndex());
-        var comment = drawing.createCellComment(anchor);
-        comment.setString(workbook.getCreationHelper().createRichTextString(commentText));
-        comment.setAuthor(author);
-        cell.setCellComment(comment);
-    }
-
     public static void addHyperlinkToCell(Workbook workbook, Cell cell, String address, HyperlinkType type) {
         var helper = workbook.getCreationHelper();
         var link = helper.createHyperlink(type);
@@ -306,7 +261,7 @@ public class ExcelDocumentUtils {
         var header = sheet.getHeader();
         header.setLeft(leftHeader);
         var footer = sheet.getFooter();
-        footer.setRight("Trang " + HeaderFooter.page() + " / " + HeaderFooter.numPages());
+        footer.setRight("Page " + HeaderFooter.page() + " / " + HeaderFooter.numPages());
         if (enableXSSFVersionEnhancement && sheet instanceof XSSFSheet xssfSheet) {
             xssfSheet.getOddHeader().setCenter("Odd Page Header");
             xssfSheet.getEvenHeader().setCenter("Even Page Header");

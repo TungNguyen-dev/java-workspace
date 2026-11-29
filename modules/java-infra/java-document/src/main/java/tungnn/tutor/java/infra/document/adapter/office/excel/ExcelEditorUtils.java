@@ -1,10 +1,12 @@
 package tungnn.tutor.java.infra.document.adapter.office.excel;
 
+import java.util.ArrayList;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.CellReference;
 
 public final class ExcelEditorUtils {
     private ExcelEditorUtils() {}
@@ -19,29 +21,28 @@ public final class ExcelEditorUtils {
             sheet.removeRow(targetRow);
         }
         targetRow = sheet.createRow(rowIndex);
-        targetRow.setHeight(sourceRow.getHeight());
-        short last = sourceRow.getLastCellNum();
-        if (last >= 0) {
-            for (var i = 0; i < last; i++) {
-                var sourceCell = sourceRow.getCell(i);
-                if (sourceCell != null) {
-                    var targetCell = targetRow.createCell(i);
-                    copyCell(sourceCell, targetCell, true);
-                }
-            }
-        }
+        copyRowContent(sourceRow, targetRow, true);
         copyMergedRegions(sheet, sourceRow.getRowNum(), targetRow.getRowNum());
         return targetRow;
     }
 
-    public static void cloneRows(Sheet sheet, int srcRowStart, int srcRowEnd, int dstRowStart) {
+    public static void copyRows(Sheet sheet, int srcRowStart, int srcRowEnd, int dstRowStart) {
         if (srcRowStart > srcRowEnd) {
             return;
         }
         int rowOffset = dstRowStart - srcRowStart;
-        for (int currentSrc = srcRowStart; currentSrc <= srcRowEnd; currentSrc++) {
-            int currentDst = currentSrc + rowOffset;
-            cloneRow(sheet, currentDst, currentSrc);
+        if (rowOffset == 0) {
+            return;
+        }
+        // Walk away from the destination so an overlapping range never reads a row that was already overwritten
+        if (rowOffset > 0) {
+            for (int src = srcRowEnd; src >= srcRowStart; src--) {
+                cloneRow(sheet, src + rowOffset, src);
+            }
+        } else {
+            for (int src = srcRowStart; src <= srcRowEnd; src++) {
+                cloneRow(sheet, src + rowOffset, src);
+            }
         }
     }
 
@@ -52,72 +53,59 @@ public final class ExcelEditorUtils {
         if (srcFrom > srcTo) {
             throw new IllegalArgumentException("Source 'from' row cannot be greater than 'to' row");
         }
-        Row lastClonedRow = null;
         int rowCount = srcTo - srcFrom + 1;
-        if (srcSheet == dstSheet && dstFrom > srcFrom) {
+        boolean sameSheet = srcSheet == dstSheet;
+        var sourceRegions = new ArrayList<CellRangeAddress>();
+        for (CellRangeAddress region : srcSheet.getMergedRegions()) {
+            if (region.getFirstRow() >= srcFrom && region.getLastRow() <= srcTo) {
+                sourceRegions.add(region.copy());
+            }
+        }
+        if (sameSheet && dstFrom <= dstSheet.getLastRowNum()) {
             dstSheet.shiftRows(dstFrom, dstSheet.getLastRowNum(), rowCount);
         }
         for (int i = 0; i < rowCount; i++) {
             int srcRowNum = srcFrom + i;
-            int dstRowNum = dstFrom + i;
+            // Rows at or below the insertion point have moved down by rowCount
+            if (sameSheet && srcRowNum >= dstFrom) {
+                srcRowNum += rowCount;
+            }
             Row srcRow = srcSheet.getRow(srcRowNum);
-            Row dstRow = dstSheet.getRow(dstRowNum);
+            Row dstRow = dstSheet.getRow(dstFrom + i);
             if (dstRow != null) {
                 dstSheet.removeRow(dstRow);
             }
-            dstRow = dstSheet.createRow(dstRowNum);
-            lastClonedRow = dstRow;
-            if (srcRow == null) {
-                continue;
-            }
-            dstRow.setHeight(srcRow.getHeight());
-            short lastCellNum = srcRow.getLastCellNum();
-            if (lastCellNum >= 0) {
-                for (int j = 0; j < lastCellNum; j++) {
-                    Cell srcCell = srcRow.getCell(j);
-                    if (srcCell != null) {
-                        Cell dstCell = dstRow.createCell(j);
-                        copyCell(srcCell, dstCell, true);
-                    }
-                }
+            dstRow = dstSheet.createRow(dstFrom + i);
+            if (srcRow != null) {
+                copyRowContent(srcRow, dstRow, true);
             }
         }
-        for (CellRangeAddress mergedRegion : srcSheet.getMergedRegions()) {
-            if (mergedRegion.getFirstRow() >= srcFrom && mergedRegion.getLastRow() <= srcTo) {
-                int rowOffset = dstFrom - srcFrom;
-                CellRangeAddress newRegion = new CellRangeAddress(
-                        mergedRegion.getFirstRow() + rowOffset,
-                        mergedRegion.getLastRow() + rowOffset,
-                        mergedRegion.getFirstColumn(),
-                        mergedRegion.getLastColumn());
-                dstSheet.addMergedRegion(newRegion);
-            }
+        int rowOffset = dstFrom - srcFrom;
+        for (CellRangeAddress region : sourceRegions) {
+            dstSheet.addMergedRegion(new CellRangeAddress(
+                    region.getFirstRow() + rowOffset,
+                    region.getLastRow() + rowOffset,
+                    region.getFirstColumn(),
+                    region.getLastColumn()));
         }
     }
 
     public static Row insertRow(Sheet sheet, int templateRowIndex) {
+        var sourceRow = sheet.getRow(templateRowIndex);
+        if (sourceRow == null) {
+            throw new IllegalArgumentException("Template row " + templateRowIndex + " does not exist");
+        }
         int lastRow = sheet.getLastRowNum();
         int targetRowIndex = templateRowIndex + 1;
         if (targetRowIndex <= lastRow) {
             ExcelDocumentUtils.shiftRows(sheet, targetRowIndex, lastRow, 1);
         }
-        var sourceRow = sheet.getRow(templateRowIndex);
         var targetRow = sheet.getRow(targetRowIndex);
         if (targetRow != null) {
             sheet.removeRow(targetRow);
         }
         targetRow = sheet.createRow(targetRowIndex);
-        targetRow.setHeight(sourceRow.getHeight());
-        short last = sourceRow.getLastCellNum();
-        if (last >= 0) {
-            for (var i = 0; i < last; i++) {
-                var sourceCell = sourceRow.getCell(i);
-                if (sourceCell != null) {
-                    var targetCell = targetRow.createCell(i);
-                    copyCell(sourceCell, targetCell, false);
-                }
-            }
-        }
+        copyRowContent(sourceRow, targetRow, false);
         copyMergedRegions(sheet, sourceRow.getRowNum(), targetRow.getRowNum());
         return targetRow;
     }
@@ -134,6 +122,24 @@ public final class ExcelEditorUtils {
         return cell;
     }
 
+    public static Cell getOrCreateCell(Sheet sheet, String address) {
+        var ref = new CellReference(address);
+        return getOrCreateCell(sheet, ref.getRow(), ref.getCol());
+    }
+
+    public static void setCellValue(Sheet sheet, String address, Object value) {
+        ExcelDocumentUtils.setCellValue(getOrCreateCell(sheet, address), value);
+    }
+
+    public static Object getCellValue(Sheet sheet, String address) {
+        var ref = new CellReference(address);
+        Row row = sheet.getRow(ref.getRow());
+        if (row == null) {
+            return null;
+        }
+        return ExcelDocumentUtils.getCellContent(row.getCell(ref.getCol()));
+    }
+
     public static void copyCell(Cell sourceCell, Cell targetCell, boolean copyValue) {
         targetCell.setCellStyle(sourceCell.getCellStyle());
         if (sourceCell.getHyperlink() != null) {
@@ -145,12 +151,8 @@ public final class ExcelEditorUtils {
         }
         if (sourceCell.getCellComment() != null) {
             var srcComment = sourceCell.getCellComment();
-            ExcelDocumentUtils.setCellComment(
-                    targetCell.getSheet().getWorkbook(),
-                    targetCell.getSheet(),
-                    targetCell,
-                    srcComment.getAuthor(),
-                    srcComment.getString().getString());
+            ExcelDrawingUtils.addCellComment(
+                    targetCell, srcComment.getAuthor(), srcComment.getString().getString());
         }
         if (!copyValue) {
             targetCell.setBlank();
@@ -210,5 +212,16 @@ public final class ExcelEditorUtils {
             cell.removeCellComment();
         }
         cell.setCellStyle(null);
+    }
+
+    private static void copyRowContent(Row sourceRow, Row targetRow, boolean copyValue) {
+        targetRow.setHeight(sourceRow.getHeight());
+        short last = sourceRow.getLastCellNum();
+        for (var i = 0; i < last; i++) {
+            var sourceCell = sourceRow.getCell(i);
+            if (sourceCell != null) {
+                copyCell(sourceCell, targetRow.createCell(i), copyValue);
+            }
+        }
     }
 }

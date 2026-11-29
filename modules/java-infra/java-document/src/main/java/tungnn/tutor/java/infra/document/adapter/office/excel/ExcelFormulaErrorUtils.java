@@ -3,6 +3,7 @@ package tungnn.tutor.java.infra.document.adapter.office.excel;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellReference;
@@ -12,6 +13,8 @@ public final class ExcelFormulaErrorUtils {
             .map(FormulaError::getString)
             .distinct()
             .toList();
+
+    private static final Pattern QUOTED_TEXT = Pattern.compile("\"(?:[^\"]|\"\")*\"|'(?:[^']|'')*'");
 
     private ExcelFormulaErrorUtils() {}
 
@@ -60,10 +63,15 @@ public final class ExcelFormulaErrorUtils {
         if (formula == null || formula.isBlank()) {
             return Optional.empty();
         }
-        String upper = formula.toUpperCase();
+        String upper = withoutQuotedText(formula).toUpperCase();
         return ERROR_TOKENS.stream()
                 .filter(token -> upper.contains(token.toUpperCase()))
                 .findFirst();
+    }
+
+    private static String withoutQuotedText(String formula) {
+        // String literals ("...") and quoted sheet names ('...') may legitimately contain error-like text
+        return QUOTED_TEXT.matcher(formula).replaceAll("''");
     }
 
     public static Map<String, Long> countByType(List<FormulaErrorDetail> errors) {

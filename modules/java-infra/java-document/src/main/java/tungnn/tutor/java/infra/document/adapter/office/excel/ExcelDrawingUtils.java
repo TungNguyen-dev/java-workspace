@@ -23,8 +23,6 @@ public final class ExcelDrawingUtils {
     }
 
     public static void insertImage(Workbook workbook, Sheet sheet, CellAddress cellAddress, Path imagePath) {
-        Objects.requireNonNull(workbook, "Workbook must not be null");
-        Objects.requireNonNull(sheet, "Sheet must not be null");
         Objects.requireNonNull(cellAddress, "CellAddress must not be null");
         Objects.requireNonNull(imagePath, "ImagePath must not be null");
         if (!Files.exists(imagePath)) {
@@ -36,46 +34,39 @@ public final class ExcelDrawingUtils {
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to read image file: " + imagePath, e);
         }
-        int pictureType = detectPictureType(imagePath);
+        insertImage(
+                workbook,
+                sheet,
+                imageBytes,
+                detectPictureType(imagePath),
+                cellAddress.getRow(),
+                cellAddress.getColumn());
+    }
+
+    public static void insertImage(
+            Workbook workbook, Sheet sheet, byte[] imageBytes, int pictureType, int row, int col) {
+        Objects.requireNonNull(workbook, "Workbook must not be null");
+        Objects.requireNonNull(sheet, "Sheet must not be null");
+        Objects.requireNonNull(imageBytes, "ImageBytes must not be null");
         int pictureIdx = workbook.addPicture(imageBytes, pictureType);
         Drawing<?> drawing = getOrCreateDrawingPatriarch(sheet);
         ClientAnchor anchor = workbook.getCreationHelper().createClientAnchor();
-        anchor.setCol1(cellAddress.getColumn());
-        anchor.setRow1(cellAddress.getRow());
+        anchor.setCol1(col);
+        anchor.setRow1(row);
         Picture picture = drawing.createPicture(anchor, pictureIdx);
         picture.resize();
     }
 
     public static XSSFSimpleShape createRectangle(
             Workbook workbook, Sheet sheet, int fromCol, int fromRow, int toCol, int toRow) {
-        if (!(sheet instanceof org.apache.poi.xssf.usermodel.XSSFSheet)) {
-            throw new IllegalArgumentException("Drawing shapes currently supports only the .xlsx (XSSF) format");
-        }
-        XSSFDrawing drawing = (XSSFDrawing) getOrCreateDrawingPatriarch(sheet);
-        XSSFClientAnchor anchor =
-                (XSSFClientAnchor) workbook.getCreationHelper().createClientAnchor();
-        anchor.setCol1(fromCol);
-        anchor.setRow1(fromRow);
-        anchor.setCol2(toCol);
-        anchor.setRow2(toRow);
-        XSSFSimpleShape shape = drawing.createSimpleShape(anchor);
+        var shape = createSimpleShape(workbook, sheet, fromCol, fromRow, toCol, toRow);
         shape.setShapeType(ShapeTypes.RECT);
         return shape;
     }
 
     public static XSSFSimpleShape createArrow(
             Workbook workbook, Sheet sheet, int fromCol, int fromRow, int toCol, int toRow) {
-        if (!(sheet instanceof org.apache.poi.xssf.usermodel.XSSFSheet)) {
-            throw new IllegalArgumentException("Drawing shapes currently supports only the .xlsx (XSSF) format");
-        }
-        XSSFDrawing drawing = (XSSFDrawing) getOrCreateDrawingPatriarch(sheet);
-        XSSFClientAnchor anchor =
-                (XSSFClientAnchor) workbook.getCreationHelper().createClientAnchor();
-        anchor.setCol1(fromCol);
-        anchor.setRow1(fromRow);
-        anchor.setCol2(toCol);
-        anchor.setRow2(toRow);
-        XSSFSimpleShape shape = drawing.createSimpleShape(anchor);
+        var shape = createSimpleShape(workbook, sheet, fromCol, fromRow, toCol, toRow);
         shape.setShapeType(ShapeTypes.LINE);
         shape.setLineWidth(1.5);
         shape.getCTShape()
@@ -89,6 +80,25 @@ public final class ExcelDrawingUtils {
                 .addNewTailEnd()
                 .setType(org.openxmlformats.schemas.drawingml.x2006.main.STLineEndType.TRIANGLE);
         return shape;
+    }
+
+    public static XSSFSimpleShape drawSimpleShape(
+            Sheet sheet, int fromRow, int fromCol, int toRow, int toCol, int shapeType) {
+        var shape = createSimpleShape(sheet.getWorkbook(), sheet, fromCol, fromRow, toCol, toRow);
+        shape.setShapeType(shapeType);
+        shape.setFillColor(230, 240, 250);
+        shape.setLineStyleColor(0, 0, 0);
+        return shape;
+    }
+
+    private static XSSFSimpleShape createSimpleShape(
+            Workbook workbook, Sheet sheet, int fromCol, int fromRow, int toCol, int toRow) {
+        if (!(sheet instanceof org.apache.poi.xssf.usermodel.XSSFSheet)) {
+            throw new IllegalArgumentException("Drawing shapes currently supports only the .xlsx (XSSF) format");
+        }
+        var drawing = (XSSFDrawing) getOrCreateDrawingPatriarch(sheet);
+        var anchor = (XSSFClientAnchor) createAnchor(workbook, fromCol, fromRow, toCol, toRow);
+        return drawing.createSimpleShape(anchor);
     }
 
     public static Comment addCellComment(Cell cell, String author, String commentText) {
