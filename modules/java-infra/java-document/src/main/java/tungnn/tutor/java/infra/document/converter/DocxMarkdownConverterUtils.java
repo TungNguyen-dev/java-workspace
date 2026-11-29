@@ -14,6 +14,8 @@ import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFSDT;
+import org.apache.poi.xwpf.usermodel.XWPFTableCell;
+import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
 
 public final class DocxMarkdownConverterUtils {
@@ -35,7 +37,7 @@ public final class DocxMarkdownConverterUtils {
             var sb = new StringBuilder();
             var lists = new ListCounters();
 
-            for (var element : document.getBodyElements()) {
+            for (var element : OfficeContentCollectorUtils.expandBodyElements(document)) {
                 if (element instanceof XWPFParagraph paragraph) {
                     var listItem = listItemToMarkdown(document, paragraph, lists);
                     var mdText = listItem != null ? listItem : paragraphToMarkdown(paragraph);
@@ -65,18 +67,25 @@ public final class DocxMarkdownConverterUtils {
             return null;
         }
         var numId = paragraph.getNumID();
-        if (numId != null) {
+        // numId 0 is how Word removes numbering from a paragraph
+        if (numId != null && !BigInteger.ZERO.equals(numId)) {
             var level = paragraph.getNumIlvl() != null
                     ? Math.clamp(paragraph.getNumIlvl().intValue(), 0, 8)
                     : 0;
-            var indent = "  ".repeat(level);
             var content = processRunsToMarkdown(paragraph).strip();
-            var fmt = paragraph.getNumFmt();
-            if (fmt == null || "bullet".equalsIgnoreCase(fmt) || "none".equalsIgnoreCase(fmt)) {
-                return indent + "- " + content;
+            if (content.isEmpty()) {
+                return "";
             }
-            var n = lists.next(numId, level, startOf(document, numId, level));
-            return indent + n + ". " + content;
+            var fmt = paragraph.getNumFmt();
+            String marker;
+            if (fmt == null || "bullet".equalsIgnoreCase(fmt) || "none".equalsIgnoreCase(fmt)) {
+                marker = "- ";
+            } else {
+                marker = lists.next(numId, level, startOf(document, numId, level)) + ". ";
+            }
+            var indent = lists.indentOf(numId, level);
+            lists.markerWidth(numId, level, marker.length());
+            return indent + marker + content;
         }
         var content = processRunsToMarkdown(paragraph);
         var m = MANUAL_BULLET.matcher(content);
@@ -203,7 +212,8 @@ public final class DocxMarkdownConverterUtils {
             var cells = row.getTableCells();
             var rowCells = new ArrayList<String>();
             for (var cell : cells) {
-                var cellText = cell.getText() != null ? cell.getText().strip().replace("\n", " ") : "";
+                var rawText = cellText(cell);
+                var cellText = rawText != null ? rawText.strip().replace("\n", " ").replace("|", "\\|") : "";
                 rowCells.add(cellText);
             }
             parsedRows.add(rowCells);
@@ -231,6 +241,20 @@ public final class DocxMarkdownConverterUtils {
         return sb.toString();
     }
 
+    private static String cellText(XWPFTableCell cell) {
+        var hasContentControl = cell.getBodyElements().stream().anyMatch(XWPFSDT.class::isInstance);
+        if (!hasContentControl) {
+            return cell.getText();
+        }
+        var text = new StringBuilder();
+        for (var element : OfficeContentCollectorUtils.expandBodyElements(cell)) {
+            if (element instanceof XWPFParagraph paragraph) {
+                text.append(paragraph.getText()).append('\n');
+            }
+        }
+        return text.toString();
+    }
+
     private record Segment(String text, boolean bold, boolean italic, boolean code) {
         boolean sameStyle(Segment other) {
             return bold == other.bold && italic == other.italic && code == other.code;
@@ -238,7 +262,10 @@ public final class DocxMarkdownConverterUtils {
     }
 
     private static final class ListCounters {
+        private static final int DEFAULT_MARKER_WIDTH = 3;
+
         private final Map<BigInteger, int[]> counters = new HashMap<>();
+        private final Map<BigInteger, int[]> markerWidths = new HashMap<>();
 
         int next(BigInteger numId, int level, int start) {
             var c = counters.computeIfAbsent(numId, k -> new int[9]);
@@ -249,8 +276,23 @@ public final class DocxMarkdownConverterUtils {
             return c[level];
         }
 
+        String indentOf(BigInteger numId, int level) {
+            // A nested item must start under the text of its parent, so its indent is the width of the parent markers
+            var widths = markerWidths.computeIfAbsent(numId, k -> new int[9]);
+            var width = 0;
+            for (int i = 0; i < level; i++) {
+                width += widths[i] == 0 ? DEFAULT_MARKER_WIDTH : widths[i];
+            }
+            return " ".repeat(width);
+        }
+
+        void markerWidth(BigInteger numId, int level, int width) {
+            markerWidths.computeIfAbsent(numId, k -> new int[9])[level] = width;
+        }
+
         void reset() {
             counters.clear();
+            markerWidths.clear();
         }
     }
 }

@@ -90,7 +90,7 @@ public final class MarkdownDocumentUtils {
     }
 
     private static String codeContent(String raw) {
-        return raw.replaceFirst("(?:[ \t]\\R)+$", "");
+        return raw.replaceFirst("\\R\\z", "");
     }
 
     public static String convertHtmlToMarkdown(String htmlString) {
