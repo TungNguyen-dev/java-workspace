@@ -53,7 +53,7 @@ public class MarkdownToDocxTool implements ToolExtension {
     public List<ParamSpec> params() {
         Options d = Options.defaults();
         return List.of(
-                new ParamSpec("file", "file", false, "Markdown file (.md) — leave empty if pasting content"),
+                new ParamSpec("file", "file", false, "Markdown file", null, "Leave empty if you paste the content below"),
                 new ParamSpec("markdown", "text", false, "Or paste Markdown content"),
                 new ParamSpec("filename", "string", false, "Result file name", "document"),
                 new ParamSpec("bodyFont", "string", false, "Font", d.bodyFont()),

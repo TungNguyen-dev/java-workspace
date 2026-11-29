@@ -119,16 +119,23 @@ public class DocumentTranslateTool implements ToolExtension {
     @Override
     public List<ParamSpec> params() {
         return List.of(
-                new ParamSpec("file", "file", true, "Document (.docx, .xlsx, .pptx, .md, .txt)"),
+                new ParamSpec("file", "file", true, "Document", null, "Supported: .docx, .xlsx, .pptx, .md, .txt"),
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
                         "provider",
                         TranslatorFactory.providerParamType(),
                         true,
                         "LLM provider",
-                        factory().defaultProvider()),
-                new ParamSpec("model", "string", false, "Model (empty = default)"),
-                new ParamSpec("useMemory", "boolean", false, "Use translation memory", "true"));
+                        factory().defaultProvider(),
+                        TranslatorFactory.PROVIDER_HINT),
+                new ParamSpec("model", "string", false, "Model", null, TranslatorFactory.MODEL_HINT),
+                new ParamSpec(
+                        "useMemory",
+                        "boolean",
+                        false,
+                        "Use translation memory",
+                        "true",
+                        "Reuse earlier translations from the local memory, skipping the LLM call on an exact match."));
     }
 
     @Override

@@ -96,6 +96,7 @@ background: var(--surface-3); color: var(--text);
 }
 .check { display: flex; align-items: center; gap: 6px; font-weight: 400 !important; cursor: pointer; }
 .has-error input, .has-error select, .has-error textarea { border-color: var(--error); }
+.field .hint { color: var(--muted); font-size: 12px; line-height: 1.5; white-space: pre-line; }
 .field-error { color: var(--error); font-size: 12px; }
 .actions { display: flex; gap: 8px; align-items: center; }
 .btn {

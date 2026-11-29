@@ -9,4 +9,5 @@ public record FieldView(
         List<String> options,
         boolean required,
         String description,
-        String defaultValue) {}
+        String defaultValue,
+        String hint) {}

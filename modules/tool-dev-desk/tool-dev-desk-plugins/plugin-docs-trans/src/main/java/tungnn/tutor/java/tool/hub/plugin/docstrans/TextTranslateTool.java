@@ -40,9 +40,20 @@ public class TextTranslateTool implements ToolExtension {
         return List.of(
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
-                        "provider", TranslatorFactory.providerParamType(), true, "LLM provider", f.defaultProvider()),
-                new ParamSpec("model", "string", false, "Model"),
-                new ParamSpec("useMemory", "boolean", false, "Translation memory", "true"),
+                        "provider",
+                        TranslatorFactory.providerParamType(),
+                        true,
+                        "LLM provider",
+                        f.defaultProvider(),
+                        TranslatorFactory.PROVIDER_HINT),
+                new ParamSpec("model", "string", false, "Model", null, TranslatorFactory.MODEL_HINT),
+                new ParamSpec(
+                        "useMemory",
+                        "boolean",
+                        false,
+                        "Translation memory",
+                        "true",
+                        "Reuse earlier translations from the local memory, skipping the LLM call on an exact match."),
                 new ParamSpec("text", "text", true, "Source text"));
     }
 

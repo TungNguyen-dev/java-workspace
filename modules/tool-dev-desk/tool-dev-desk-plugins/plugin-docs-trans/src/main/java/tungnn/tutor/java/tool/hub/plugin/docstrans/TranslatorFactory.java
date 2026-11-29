@@ -36,6 +36,12 @@ final class TranslatorFactory {
             "lm-studio",
             "claude-cli");
     static final String CONFIG_FILE = "llm.properties";
+    static final String MODEL_HINT = "Empty = provider default.\n"
+            + "Examples: deepseek -> deepseek-chat, deepseek-reasoner | anthropic -> claude-sonnet-5-5"
+            + " | claude-cli -> sonnet, opus | google-genai -> gemini-3.8-flash | openai -> gpt-4o-mini";
+    static final String PROVIDER_HINT = "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key"
+            + " is set (e.g. DEEPSEEK_API_KEY).\n"
+            + "dummy = no LLM call, for trying the tool. claude-cli needs no key.";
 
     private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
     private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";

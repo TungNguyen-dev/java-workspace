@@ -40,6 +40,8 @@
             </th:block>
         </th:block>
     </th:block>
+    <small class="hint" th:if="${f.hint != null and !#strings.isEmpty(f.hint)}"
+           th:id="${fid} + '-hint'" th:text="${f.hint}"></small>
     <div class="field-error" th:if="${errors[f.name] != null}" th:text="${errors[f.name]}">error</div>
 </div>
 <div th:fragment="actions" class="actions">

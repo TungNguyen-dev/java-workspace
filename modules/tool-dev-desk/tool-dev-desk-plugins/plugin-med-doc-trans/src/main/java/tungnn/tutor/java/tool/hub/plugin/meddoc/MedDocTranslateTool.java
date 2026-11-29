@@ -98,36 +98,61 @@ public class MedDocTranslateTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
+    private static final String MODEL_HINT = "Empty = provider default.\n"
+            + "Examples: deepseek -> deepseek-chat, deepseek-reasoner | anthropic -> claude-sonnet-5-5"
+            + " | claude-cli -> sonnet, opus | google-genai -> gemini-3.8-flash | openai -> gpt-4o-mini";
+    private static final String LLM_STEP_HINT = "Empty = use the provider and model above.\n"
+            + "Format: provider[:model], or claude-cli[:model][@effort] (effort: low, medium, high, xhigh, max)\n"
+            + "Examples: deepseek | deepseek:deepseek-reasoner | anthropic:claude-sonnet-5-5 | claude-cli:opus@high";
+
+    private static String stepHint(Step step) {
+        return switch (step) {
+            case FIX_OCR -> "Repair OCR errors in the source text";
+            case STRUCTURE_SOURCE -> "Rebuild headings and structure of the source";
+            case TRANSLATE -> "Translate the document";
+            case POLISH_TARGET -> "Polish the translated text";
+            case FORMAT_TARGET -> "Normalize the formatting of the translation";
+            case CHECK_DOSES -> "Check drug doses and units in the translation";
+            case EXPORT -> "Write the final output file";
+            default -> null;
+        };
+    }
+
     @Override
     public List<ParamSpec> params() {
         var params = new ArrayList<ParamSpec>();
-        params.add(new ParamSpec("file", "file", true, "Document (.docx, .md, .txt)"));
-        params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
+        params.add(new ParamSpec("file", "file", true, "Document", null, "Supported: .docx, .md, .txt"));
+        params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name(), null));
         params.add(new ParamSpec(
                 "provider",
                 MedLlmClientFactory.providerParamType(),
                 true,
                 "LLM provider",
-                factory().defaultProvider()));
-        params.add(new ParamSpec("model", "string", false, "Model (empty = default)"));
+                factory().defaultProvider(),
+                "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
+                        + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
+                        + "claude-cli needs no key, it uses the local Claude Code login.\n"
+                        + factory().configHint()));
+        params.add(new ParamSpec("model", "string", false, "Model", null, MODEL_HINT));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
-                        STEP_PREFIX + step.cliName(), "boolean", false, "Run step: " + step.cliName(), "true"));
+                        STEP_PREFIX + step.cliName(), "boolean", false, step.cliName(), "true", stepHint(step)));
             }
         }
         for (Step step : Step.values()) {
             if (step.usesLlm()) {
                 params.add(new ParamSpec(
-                        LLM_PREFIX + step.cliName(),
-                        "string",
-                        false,
-                        "LLM for " + step.cliName()
-                                + " (empty = provider/model above; provider[:model] or claude-cli[:model][@effort])"));
+                        LLM_PREFIX + step.cliName(), "string", false, "LLM: " + step.cliName(), null, LLM_STEP_HINT));
             }
         }
         params.add(new ParamSpec(
-                "zipOutputs", "boolean", false, "Return a zip of all step outputs and the report", "true"));
+                "zipOutputs",
+                "boolean",
+                false,
+                "Zip outputs",
+                "true",
+                "Return a zip of every step output and the report. Unchecked = only the final file."));
         return params;
     }
 

@@ -29,7 +29,8 @@ public final class FieldViewFactory {
             };
         }
         String label = p.description() != null && !p.description().isBlank() ? p.description() : p.name();
-        return new FieldView(p.name(), label, widget, options, p.required(), p.description(), p.defaultValue());
+        return new FieldView(
+                p.name(), label, widget, options, p.required(), p.description(), p.defaultValue(), p.hint());
     }
 
     public static List<FieldView> of(List<ParamSpec> params) {
