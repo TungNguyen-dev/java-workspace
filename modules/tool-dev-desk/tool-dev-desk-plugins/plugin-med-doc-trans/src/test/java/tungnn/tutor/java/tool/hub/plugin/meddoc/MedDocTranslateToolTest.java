@@ -14,7 +14,18 @@ class MedDocTranslateToolTest {
 
     @Test
     void shouldExposeFileLanguageAndProviderParams() {
-        assertThat(tool.params()).extracting(p -> p.name()).contains("file", "targetLang", "provider", "refineVietnamese", "steps");
+        assertThat(tool.params())
+                .extracting(p -> p.name())
+                .contains("file", "targetLang", "provider", "refineVietnamese", "steps", "llm", "zipOutputs");
+    }
+
+    @Test
+    void shouldRejectMalformedLlmLine() {
+        var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
+
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm", "translate")))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("expected <step>=<spec>");
     }
 
     @Test

@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -21,13 +21,11 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.meddoc.core.Step;
-import tungnn.tutor.java.ai.chat.LlmClientChat;
-import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
-import tungnn.tutor.java.tool.meddoc.llm.StepChat;
-import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
+import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
+import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
+import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationRequest;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
 
@@ -102,7 +100,8 @@ public class MedDocTranslateTool implements ToolExtension {
     public List<ParamSpec> params() {
         return List.of(
                 new ParamSpec("file", "file", true, "Document (.docx, .md, .txt)"),
-                new ParamSpec("glossary", "file", false, "Glossary (.csv, .tsv, .md: source, target, optional context)"),
+                new ParamSpec(
+                        "glossary", "file", false, "Glossary (.csv, .tsv, .md: source, target, optional context)"),
                 new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
                         "provider",
@@ -118,7 +117,47 @@ public class MedDocTranslateTool implements ToolExtension {
                         "Restructure the source (headings, sections) and reformat Vietnamese output",
                         "true"),
                 new ParamSpec(
-                        "steps", "string", false, "Steps to run, comma separated (empty = all): " + Step.validNames()));
+                        "steps", "string", false, "Steps to run, comma separated (empty = all): " + Step.validNames()),
+                new ParamSpec(
+                        "llm",
+                        "text",
+                        false,
+                        "Per-step LLM, one per line: <fix-ocr|translate|polish-target|format-target|default>="
+                                + "<provider[:model]|claude-cli[:model][@effort]>"),
+                new ParamSpec(
+                        "zipOutputs", "boolean", false, "Return a zip of all step outputs and the report", "true"));
+    }
+
+    private static Map<String, String> llmOverrides(String provider, String model, Object extra) throws ToolException {
+        var overrides = new LinkedHashMap<String, String>();
+        overrides.put(
+                ChatSpecUtils.DEFAULT_KEY, model == null || model.isBlank() ? provider : provider + ":" + model.trim());
+        if (extra != null) {
+            for (String line : extra.toString().split("\\R")) {
+                var text = line.strip();
+                if (text.isEmpty() || text.startsWith("#")) continue;
+                int eq = text.indexOf('=');
+                if (eq < 1) {
+                    throw new ToolException("Invalid LLM line '" + text + "', expected <step>=<spec>");
+                }
+                var key = text.substring(0, eq).strip().toLowerCase(Locale.ROOT);
+                var spec = text.substring(eq + 1).strip();
+                try {
+                    ChatSpecUtils.checkOverride(key, spec);
+                } catch (IllegalArgumentException e) {
+                    throw new ToolException(e.getMessage(), e);
+                }
+                overrides.put(key, spec);
+            }
+        }
+        return overrides;
+    }
+
+    private static ToolResult archive(Path runDir, String name, String message) throws IOException {
+        return new ToolResult(
+                true,
+                new ToolFile(name + "-med-doc-trans.zip", "application/zip", RunArchiveUtils.zip(runDir)),
+                message);
     }
 
     private static Set<Step> parseSteps(Object value, boolean refine) throws ToolException {
@@ -177,24 +216,14 @@ public class MedDocTranslateTool implements ToolExtension {
                 Files.write(glossaryPath, glossaryFile.content());
                 glossary = new FileGlossarySource(glossaryPath);
             }
-            var clients = new EnumMap<Step, StepChat>(Step.class);
-            var llmProvider = LlmProvider.from(provider);
-            boolean claude = llmProvider.isClaude();
-            for (Step step : Step.values()) {
-                // The translate chat is needed whenever edit is selected, to apply the "Claude skips edit" rule
-                boolean needed = steps.contains(step)
-                        || (step == Step.TRANSLATE && steps.contains(Step.POLISH_TARGET));
-                if (step.usesLlm() && needed) {
-                    var client = factory().create(provider, model);
-                    var chat = new LlmClientChat(client);
-                    var concurrency = llmProvider == LlmProvider.CLAUDE_CLI
-                            ? ChatSpecUtils.claudeCliConcurrency(System::getenv)
-                            : null;
-                    clients.put(step, new StepChat(chat, concurrency, claude, chat.label()));
-                }
+            var lookup = factory().lookup();
+            var specs = ChatSpecUtils.resolve(llmOverrides(provider, model, in.get("llm")), lookup);
+            var service = new MedDocTranslationService(StepChats.of(specs, lookup));
+            var report =
+                    service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps, glossary));
+            if (!Boolean.FALSE.equals(in.get("zipOutputs"))) {
+                return archive(report.runDir(), report.sourceName(), report.render());
             }
-            var service = new MedDocTranslationService(StepChats.of(clients::get));
-            var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps, glossary));
             var output = report.outputDocx() != null ? report.outputDocx() : report.finalFile();
             var contentType = report.outputDocx() != null ? DOCX_TYPE : MARKDOWN_TYPE;
             return new ToolResult(
@@ -203,6 +232,18 @@ public class MedDocTranslateTool implements ToolExtension {
                     report.render());
         } catch (ToolException e) {
             throw e;
+        } catch (QualityGateException e) {
+            String message = "QUALITY GATE FAILED: " + e.getMessage() + (e.report() == null ? "" : "\n\n" + e.report());
+            try {
+                return archive(e.runDir(), e.runDir().getFileName().toString(), message);
+            } catch (IOException io) {
+                throw new ToolException(message, e);
+            }
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(
+                    "Incomplete LLM configuration or input: " + e.getMessage() + ". "
+                            + factory().configHint(),
+                    e);
         } catch (Exception e) {
             throw new ToolException("Translation failed: " + rootMessage(e), e);
         } catch (LinkageError e) {

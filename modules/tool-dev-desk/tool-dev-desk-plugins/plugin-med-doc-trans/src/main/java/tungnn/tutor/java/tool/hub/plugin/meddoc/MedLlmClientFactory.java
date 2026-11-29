@@ -9,10 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
-import tungnn.tutor.java.tool.hub.api.ToolException;
 
 final class MedLlmClientFactory {
 
@@ -62,20 +59,11 @@ final class MedLlmClientFactory {
         return PROVIDERS.getFirst();
     }
 
-    LlmClient create(String providerName, String modelOverride) throws ToolException {
-        UnaryOperator<String> lookup = lookup();
-        try {
-            LlmProvider provider = LlmProvider.from(providerName);
-            return LlmClientUtils.create(provider, blankToNull(modelOverride), lookup);
-        } catch (IllegalArgumentException e) {
-            throw new ToolException(
-                    "Incomplete LLM configuration: " + e.getMessage()
-                            + ". Set the environment variable or add it to the file " + configFile.toAbsolutePath(),
-                    e);
-        }
+    String configHint() {
+        return "Set the environment variable or add it to the file " + configFile.toAbsolutePath();
     }
 
-    private UnaryOperator<String> lookup() {
+    UnaryOperator<String> lookup() {
         Properties file = loadConfigFile();
         return key -> {
             if (key == null) return null;
