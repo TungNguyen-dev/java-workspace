@@ -22,6 +22,7 @@ Run from the repo root. `DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.e
 | `DEV_DESK_PLUGINS_DIR` | `plugins` | Plugin directory |
 | `DEV_DESK_DATA_DIR` | `data` | Data directory |
 | `DEV_DESK_WATCH` | `true` | Hot-reload plugins |
+| `DEV_DESK_ALLOWED_PLUGINS` | empty (all) | Comma-separated plugin ids allowed to load, e.g. `base64,docs-trans` |
 | `DEV_DESK_USERNAME` / `DEV_DESK_PASSWORD` | `admin` / empty | Login credentials |
 
 Open http://127.0.0.1:8080 after startup.

@@ -7,14 +7,15 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.pf4j.CompoundPluginDescriptorFinder;
 import org.pf4j.DefaultPluginManager;
 import org.pf4j.ManifestPluginDescriptorFinder;
 import org.pf4j.PluginDescriptor;
 import org.pf4j.PluginDescriptorFinder;
 import org.pf4j.PluginManager;
-import org.pf4j.PropertiesPluginDescriptorFinder;
 import org.pf4j.PluginWrapper;
+import org.pf4j.PropertiesPluginDescriptorFinder;
 import org.pf4j.util.FileUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +28,15 @@ public class PluginService {
     private final ToolRegistry registry;
     private final Path dataRoot;
     private final Path pluginsDir;
+    private final Set<String> allowedPlugins;
     private final Map<Path, String> zipToPlugin = new HashMap<>();
     private final PluginDescriptorFinder descriptorFinder = new CompoundPluginDescriptorFinder()
             .add(new PropertiesPluginDescriptorFinder())
             .add(new ManifestPluginDescriptorFinder());
 
-    public PluginService(Path pluginsDir, Path dataRoot, ToolRegistry registry) {
+    public PluginService(Path pluginsDir, Path dataRoot, Set<String> allowedPlugins, ToolRegistry registry) {
         this.pluginsDir = pluginsDir;
+        this.allowedPlugins = Set.copyOf(allowedPlugins);
         this.pm = new DefaultPluginManager(pluginsDir);
         this.registry = registry;
         this.dataRoot = dataRoot;
@@ -59,7 +62,12 @@ public class PluginService {
         }
     }
 
+    boolean isAllowed(String pluginId) {
+        return allowedPlugins.isEmpty() || allowedPlugins.contains(pluginId);
+    }
+
     public synchronized void loadAll() {
+        if (!allowedPlugins.isEmpty()) log.info("Plugin allow-list: {}", allowedPlugins);
         List<Path> zips;
         try (var s = Files.list(pluginsDir)) {
             zips = s.filter(f -> f.getFileName().toString().toLowerCase().endsWith(".zip"))
@@ -92,8 +100,14 @@ public class PluginService {
             dir = FileUtils.expandIfZip(zip);
             PluginDescriptor descriptor = descriptorFinder.find(dir);
             String id = descriptor.getPluginId();
+            if (!isAllowed(id)) {
+                log.info("Plugin '{}' from {} is not in the allow-list, skipping", id, zip.getFileName());
+                deleteRecursively(dir);
+                return;
+            }
             if (pm.getPlugin(id) != null) {
-                log.info("Plugin '{}' is already loaded from another file, replacing it with {}", id, zip.getFileName());
+                log.info(
+                        "Plugin '{}' is already loaded from another file, replacing it with {}", id, zip.getFileName());
                 unloadOne(id);
             }
             String loaded = pm.loadPlugin(dir);

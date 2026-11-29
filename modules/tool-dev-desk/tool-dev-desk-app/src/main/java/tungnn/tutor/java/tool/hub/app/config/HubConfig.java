@@ -17,7 +17,7 @@ public class HubConfig {
     @Bean(initMethod = "loadAll", destroyMethod = "shutdown")
     PluginService pluginService(HubProperties props, ToolRegistry registry) throws IOException {
         Files.createDirectories(props.pluginsDir());
-        return new PluginService(props.pluginsDir(), props.dataDir(), registry);
+        return new PluginService(props.pluginsDir(), props.dataDir(), props.allowedPlugins(), registry);
     }
 
     @Bean
