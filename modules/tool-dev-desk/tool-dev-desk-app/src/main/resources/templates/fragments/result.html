@@ -2,24 +2,33 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="error" class="alert alert-error" th:if="${error}" th:text="${error}">error</div>
-<section th:fragment="result" class="result" th:if="${result != null}">
+<div th:fragment="placeholder" class="result-placeholder" th:if="${result == null}">
+<p>Run the tool to see the result here.</p>
+</div>
+<section th:fragment="result" id="result" class="result" th:if="${result != null}">
 <div class="result-head">
 <strong>Result</strong>
-<span class="muted" th:text="${result.elapsedMs} + ' ms'">0 ms</span>
+<span class="result-meta">
+<span class="muted" th:text="${result.elapsedLabel()}">0 ms</span>
+<button type="button" class="btn btn-ghost btn-sm" data-copy-target="#result-output"
+th:if="${result.kind.name() == 'TEXT' or result.kind.name() == 'JSON'}">Copy</button>
+<button type="button" class="btn btn-ghost btn-sm" data-copy-table="#result-table"
+th:if="${result.kind.name() == 'TABLE'}">Copy TSV</button>
+</span>
 </div>
 <div class="alert alert-info" th:if="${result.message}" th:text="${result.message}">msg</div>
 <th:block th:switch="${result.kind.name()}">
 <p th:case="'EMPTY'" class="muted">The tool finished and returned no data.</p>
-<pre th:case="'TEXT'" class="output" th:text="${result.text}">text</pre>
-<pre th:case="'JSON'" class="output output-json" th:text="${result.text}">{}</pre>
+<pre th:case="'TEXT'" id="result-output" class="output" th:text="${result.text}">text</pre>
+<pre th:case="'JSON'" id="result-output" class="output output-json" th:text="${result.text}">{}</pre>
 <div th:case="'FILE'" class="download">
 <a class="btn" th:href="@{/tools/{id}/download/{token}(id=${tool.id},token=${result.downloadToken})}">
 ⬇ Download <span th:text="${result.filename}">file</span>
 </a>
-<span class="muted" th:text="${#numbers.formatInteger(result.size, 1, 'COMMA')} + ' bytes'">0 bytes</span>
+<span class="muted" th:text="${result.sizeLabel()}">0 bytes</span>
 </div>
 <div th:case="'TABLE'" class="table-wrap">
-<table class="data">
+<table class="data" id="result-table">
 <thead>
 <tr><th th:each="c : ${result.columns}" th:text="${c}">col</th></tr>
 </thead>

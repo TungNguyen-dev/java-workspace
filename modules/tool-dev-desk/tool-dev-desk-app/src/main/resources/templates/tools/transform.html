@@ -5,9 +5,10 @@
 th:with="primary=${tool.primaryText()}">
 <div th:replace="~{fragments/fields :: header}"></div>
 <div th:replace="~{fragments/result :: error}"></div>
-<form method="post" enctype="multipart/form-data" th:action="@{/tools/{id}(id=${tool.id})}">
+<form method="post" enctype="multipart/form-data" th:action="@{/tools/{id}(id=${tool.id})}"
+th:attr="data-tool-id=${tool.id},data-fresh=${result == null and error == null}">
 <div class="toolbar panel">
-<th:block th:each="f : ${tool.secondaryFields()}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+<th:block th:replace="~{fragments/fields :: fieldset(${tool.secondaryFields()})}"></th:block>
 <div th:replace="~{fragments/fields :: actions}"></div>
 </div>
 <div class="split">
@@ -16,10 +17,17 @@ th:with="primary=${tool.primaryText()}">
 </div>
 <div class="pane">
 <div class="field">
+<div class="label-row">
 <label for="output">
 Output
-<small class="muted" th:if="${result != null}" th:text="'(' + ${result.elapsedMs} + ' ms)'"></small>
+<small class="muted" th:if="${result != null}" th:text="'(' + ${result.elapsedLabel()} + ')'"></small>
 </label>
+<span class="label-actions" th:if="${result != null and result.textual() and !#strings.isEmpty(result.text)}">
+<button type="button" class="btn btn-ghost btn-sm" data-copy-target="#output">Copy</button>
+<button type="button" class="btn btn-ghost btn-sm" data-use-as-input="#output"
+th:if="${primary != null}" th:attr="data-input-target='#f-' + ${primary.name}">Use as input</button>
+</span>
+</div>
 <textarea id="output" rows="12" readonly spellcheck="false"
 th:text="${result != null and result.textual()} ? ${result.text} : ''"></textarea>
 </div>

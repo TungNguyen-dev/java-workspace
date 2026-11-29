@@ -14,7 +14,10 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, HubProperties props) throws Exception {
         if (props.security().enabled()) {
-            http.authorizeHttpRequests(a -> a.requestMatchers("/css/**").permitAll().anyRequest().authenticated())
+            http.authorizeHttpRequests(a -> a.requestMatchers("/css/**", "/js/**")
+                            .permitAll()
+                            .anyRequest()
+                            .authenticated())
                     .httpBasic(Customizer.withDefaults());
         } else {
             http.authorizeHttpRequests(a -> a.anyRequest().permitAll());
@@ -25,8 +28,11 @@ public class SecurityConfig {
     @Bean
     UserDetailsService userDetailsService(HubProperties props) {
         HubProperties.Security s = props.security();
-        String password = s.enabled() ? s.password() : java.util.UUID.randomUUID().toString();
-        return new InMemoryUserDetailsManager(
-                User.withUsername(s.username()).password("{noop}" + password).roles("USER").build());
+        String password =
+                s.enabled() ? s.password() : java.util.UUID.randomUUID().toString();
+        return new InMemoryUserDetailsManager(User.withUsername(s.username())
+                .password("{noop}" + password)
+                .roles("USER")
+                .build());
     }
 }

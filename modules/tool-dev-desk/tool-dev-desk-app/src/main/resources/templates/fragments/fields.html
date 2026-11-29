@@ -7,46 +7,71 @@
     <span class="badge" th:text="${tool.category}">category</span>
     <span class="badge badge-layout" th:text="${tool.layout}">LAYOUT</span>
 </div>
+<th:block th:fragment="fieldset(fields)">
+    <th:block th:each="g : ${tool.groupsOf(fields)}">
+        <th:block th:if="${g.name == null}">
+            <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+        </th:block>
+        <details th:if="${g.name != null and g.collapsible}" class="group"
+                 th:open="${g.touched(values, errors)}">
+            <summary th:text="${g.name}">group</summary>
+            <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+        </details>
+        <fieldset th:if="${g.name != null and !g.collapsible}" class="group"
+                  th:classappend="${g.allCheckboxes() ? 'group-checks' : ''}">
+            <legend th:text="${g.name}">group</legend>
+            <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+        </fieldset>
+    </th:block>
+</th:block>
 <div th:fragment="field(f)" class="field"
      th:classappend="${(errors[f.name] != null ? 'has-error ' : '') + 'w-' + #strings.toLowerCase(f.widget.name())}"
-     th:with="fid='f-' + ${f.name}, val=${values[f.name]}">
+     th:with="fid='f-' + ${f.name}, val=${values[f.name]},
+              hasHint=${f.hint != null and !#strings.isEmpty(f.hint)},
+              hasErr=${errors[f.name] != null},
+              described=${(hasHint ? 'f-' + f.name + '-hint ' : '') + (hasErr ? 'f-' + f.name + '-error' : '')}">
     <th:block th:switch="${f.widget.name()}">
-        <label th:case="'CHECKBOX'" class="check" th:for="${fid}">
+        <label th:case="'CHECKBOX'" class="check" th:for="${fid}" th:title="${f.name}">
             <input type="checkbox" value="true" th:id="${fid}" th:name="${f.name}"
-                   th:checked="${val == 'true' or val == 'on'}">
+                   th:checked="${val == 'true' or val == 'on'}"
+                   th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described}">
             <span th:text="${f.label}">label</span>
         </label>
         <th:block th:case="*">
-            <label th:for="${fid}">
+            <label th:for="${fid}" th:title="${f.name}">
                 <span th:text="${f.label}">label</span><span class="req" th:if="${f.required}">*</span>
-                <small class="muted" th:if="${f.label != f.name}" th:text="'(' + ${f.name} + ')'"></small>
             </label>
             <th:block th:switch="${f.widget.name()}">
 <textarea th:case="'TEXTAREA'" th:id="${fid}" th:name="${f.name}" rows="12"
-          spellcheck="false" th:text="${val}"></textarea>
+          spellcheck="false" th:text="${val}"
+          th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}"></textarea>
                 <input th:case="'NUMBER'" type="number" step="any" th:id="${fid}" th:name="${f.name}"
-                       th:value="${val}">
-                <select th:case="'SELECT'" th:id="${fid}" th:name="${f.name}">
+                       th:value="${val}"
+                       th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
+                <select th:case="'SELECT'" th:id="${fid}" th:name="${f.name}"
+                        th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
                     <option th:unless="${f.required}" value="">—</option>
                     <option th:each="o : ${f.options}" th:value="${o}" th:text="${o}"
                             th:selected="${o == val}">opt
                     </option>
                 </select>
-                <div th:case="'FILE'" class="dropzone">
-                    <input type="file" th:id="${fid}" th:name="${f.name}">
-                    <small class="muted">Choose the file again on every run.</small>
+                <div th:case="'FILE'" class="dropzone" data-dropzone>
+                    <input type="file" th:id="${fid}" th:name="${f.name}"
+                           th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
+                    <span class="file-name" data-file-name></span>
+                    <small class="muted" th:if="${result != null or error != null}">Files are not kept between runs — choose it again.</small>
                 </div>
-                <input th:case="*" type="text" th:id="${fid}" th:name="${f.name}" th:value="${val}">
+                <input th:case="*" type="text" th:id="${fid}" th:name="${f.name}" th:value="${val}"
+                       th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
             </th:block>
         </th:block>
     </th:block>
-    <small class="hint" th:if="${f.hint != null and !#strings.isEmpty(f.hint)}"
-           th:id="${fid} + '-hint'" th:text="${f.hint}"></small>
-    <div class="field-error" th:if="${errors[f.name] != null}" th:text="${errors[f.name]}">error</div>
+    <small class="hint" th:if="${hasHint}" th:id="${fid} + '-hint'" th:text="${f.hint}"></small>
+    <div class="field-error" th:if="${hasErr}" th:id="${fid} + '-error'" th:text="${errors[f.name]}">error</div>
 </div>
 <div th:fragment="actions" class="actions">
-    <button type="submit" class="btn">▶ Run</button>
-    <a class="btn btn-ghost" th:href="@{/tools/{id}(id=${tool.id})}">Reset</a>
+    <button type="submit" class="btn" data-run><span class="btn-label">▶ Run</span> <kbd>⌘/Ctrl ↵</kbd></button>
+    <a class="btn btn-ghost" data-reset th:href="@{/tools/{id}(id=${tool.id})}">Reset</a>
 </div>
 </body>
 </html>

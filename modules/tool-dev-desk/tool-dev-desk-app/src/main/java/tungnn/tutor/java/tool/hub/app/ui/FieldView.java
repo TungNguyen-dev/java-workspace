@@ -10,4 +10,5 @@ public record FieldView(
         boolean required,
         String description,
         String defaultValue,
-        String hint) {}
+        String hint,
+        String group) {}

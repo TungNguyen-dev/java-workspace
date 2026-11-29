@@ -133,13 +133,27 @@ public class MedDocTranslateTool implements ToolExtension {
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
-                        STEP_PREFIX + step.cliName(), "boolean", false, step.cliName(), "true", stepHint(step)));
+                        STEP_PREFIX + step.cliName(),
+                        "boolean",
+                        false,
+                        step.cliName(),
+                        "true",
+                        stepHint(step),
+                        "Steps"));
             }
         }
+        boolean firstLlmStep = true;
         for (Step step : Step.values()) {
             if (step.usesLlm()) {
                 params.add(new ParamSpec(
-                        LLM_PREFIX + step.cliName(), "string", false, "LLM: " + step.cliName(), null, LLM_STEP_HINT));
+                        LLM_PREFIX + step.cliName(),
+                        "string",
+                        false,
+                        "LLM: " + step.cliName(),
+                        null,
+                        firstLlmStep ? LLM_STEP_HINT : null,
+                        ParamSpec.ADVANCED));
+                firstLlmStep = false;
             }
         }
         params.add(new ParamSpec(

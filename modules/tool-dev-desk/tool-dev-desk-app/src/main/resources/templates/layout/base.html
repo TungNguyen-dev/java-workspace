@@ -1,24 +1,41 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0c10">
 <title th:text="${title} + ' · Tool Dev Desk'">Tool Dev Desk</title>
+<script>
+try {
+  if (window.matchMedia('(min-width: 761px)').matches
+      && localStorage.getItem('devdesk:sidebar-collapsed') === '1') {
+    document.documentElement.classList.add('sidebar-collapsed');
+  }
+} catch (e) {}
+</script>
 <link rel="stylesheet" th:href="@{/css/app.css}">
+<script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 <header class="topbar">
+<div class="topbar-left">
+<button type="button" class="btn btn-ghost btn-sm sidebar-toggle" data-sidebar-toggle
+aria-label="Toggle tool list">☰</button>
 <a class="brand" th:href="@{/}">🧰 Tool Dev Desk</a>
-<span class="muted" th:text="${toolCount} + ' tool'">0 tool</span>
+</div>
+<span class="muted" th:text="${toolCount} + (${toolCount == 1} ? ' tool' : ' tools')">0 tools</span>
 </header>
 <div class="shell">
-<nav class="sidebar">
+<nav class="sidebar" id="sidebar">
+<input type="search" class="sidebar-filter" data-tool-filter placeholder="Filter tools  ( / )"
+aria-label="Filter tools" autocomplete="off">
 <p class="muted" th:if="${#maps.isEmpty(catalog)}">No tools yet.</p>
 <th:block th:each="entry : ${catalog}">
-<div class="sidebar-cat" th:text="${entry.key}">category</div>
+<div class="sidebar-cat" data-filter-cat th:text="${entry.key}">category</div>
 <a th:each="t : ${entry.value}"
+data-filter-item
+th:attr="data-filter-text=${t.name + ' ' + t.id + ' ' + t.description}"
 th:href="@{/tools/{id}(id=${t.id})}"
 th:text="${t.name}"
 th:classappend="${tool != null and tool.id == t.id} ? 'active'">tool</a>
