@@ -98,10 +98,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
-    private static final String MODEL_HINT = "Empty = provider default.\n"
-            + "Examples: deepseek -> deepseek-chat, deepseek-reasoner | anthropic -> claude-sonnet-5-5"
-            + " | claude-cli -> sonnet, opus | google-genai -> gemini-3.8-flash | openai -> gpt-4o-mini";
-    private static final String LLM_STEP_HINT = "Empty = use the provider and model above.\n"
+    private static final String LLM_STEP_HINT = "Empty = use the provider above.\n"
             + "Format: provider[:model], or claude-cli[:model][@effort] (effort: low, medium, high, xhigh, max)\n"
             + "Examples: deepseek | deepseek:deepseek-reasoner | anthropic:claude-sonnet-5-5 | claude-cli:opus@high";
 
@@ -133,7 +130,6 @@ public class MedDocTranslateTool implements ToolExtension {
                         + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
                         + "claude-cli needs no key, it uses the local Claude Code login.\n"
                         + factory().configHint()));
-        params.add(new ParamSpec("model", "string", false, "Model", null, MODEL_HINT));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
@@ -156,11 +152,9 @@ public class MedDocTranslateTool implements ToolExtension {
         return params;
     }
 
-    private static Map<String, String> llmOverrides(String provider, String model, Map<String, Object> in)
-            throws ToolException {
+    private static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
-        overrides.put(
-                ChatSpecUtils.DEFAULT_KEY, model == null || model.isBlank() ? provider : provider + ":" + model.trim());
+        overrides.put(ChatSpecUtils.DEFAULT_KEY, provider);
         for (Step step : Step.values()) {
             if (!step.usesLlm() || !(in.get(LLM_PREFIX + step.cliName()) instanceof String raw) || raw.isBlank()) {
                 continue;
@@ -213,7 +207,6 @@ public class MedDocTranslateTool implements ToolExtension {
         String provider = in.get("provider") == null
                 ? factory().defaultProvider()
                 : in.get("provider").toString();
-        String model = in.get("model") == null ? null : in.get("model").toString();
         Set<Step> steps = selectedSteps(in);
 
         Path data = dataDir(ctx);
@@ -226,7 +219,7 @@ public class MedDocTranslateTool implements ToolExtension {
             Path input = jobDir.resolve(safeFileName(file.filename()));
             Files.write(input, file.content());
             var lookup = factory().lookup();
-            var specs = ChatSpecUtils.resolve(llmOverrides(provider, model, in), lookup);
+            var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
             var service = new MedDocTranslationService(StepChats.of(specs, lookup));
             var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps));
             if (!Boolean.FALSE.equals(in.get("zipOutputs"))) {

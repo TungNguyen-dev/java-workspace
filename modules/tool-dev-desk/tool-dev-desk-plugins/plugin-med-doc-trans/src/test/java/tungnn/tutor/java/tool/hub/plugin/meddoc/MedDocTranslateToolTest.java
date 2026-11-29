@@ -26,7 +26,8 @@ class MedDocTranslateToolTest {
                         "llm-translate",
                         "llm-format-target",
                         "zipOutputs")
-                .doesNotContain("steps", "llm", "refineVietnamese", "step-load", "step-glossary", "llm-export");
+                .doesNotContain(
+                        "model", "steps", "llm", "refineVietnamese", "step-load", "step-glossary", "llm-export");
     }
 
     @Test
