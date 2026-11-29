@@ -23,7 +23,7 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
-import tungnn.tutor.java.core.lib.reflection.BeanPropertyUtils;
+import tungnn.tutor.java.core.lib.reflection.BeanPropertyParserUtils;
 import tungnn.tutor.java.core.lib.reflection.ReflectionUtils;
 
 public final class CsvUtils {
@@ -254,30 +254,29 @@ public final class CsvUtils {
 
         private CsvRecordMapper() {}
 
-        static List<BeanPropertyUtils.BeanProperty> propertiesOf(Class<?> clazz) {
+        static List<BeanPropertyParserUtils.BeanProperty> propertiesOf(Class<?> clazz) {
             if (!clazz.isRecord()) {
                 throw new IllegalArgumentException("Class is not record: " + clazz);
             }
-            return BeanPropertyUtils.propertiesOf(clazz);
+            return BeanPropertyParserUtils.parse(clazz);
         }
 
-        static List<String> headers(List<BeanPropertyUtils.BeanProperty> properties) {
-            return properties.stream().map(p -> p.name()).toList();
+        static List<String> headers(List<BeanPropertyParserUtils.BeanProperty> properties) {
+            return properties.stream().map(BeanPropertyParserUtils.BeanProperty::name).toList();
         }
 
         static <E> E toEntity(
-                CSVRecord csvRecord, Class<E> clazz, List<BeanPropertyUtils.BeanProperty> properties) {
+                CSVRecord csvRecord, Class<E> clazz, List<BeanPropertyParserUtils.BeanProperty> properties) {
             Object[] args = new Object[properties.size()];
             for (int i = 0; i < properties.size(); i++) {
                 var prop = properties.get(i);
-                args[i] = readValue(
-                        csvRecord, prop.name(), prop.type());
+                args[i] = readValue(csvRecord, prop.name(), prop.type());
             }
             return ReflectionUtils.instantiate(clazz, args);
         }
 
         @SuppressWarnings("unchecked")
-        static <E> Function<E, Object[]> toRowMapper(List<BeanPropertyUtils.BeanProperty> properties) {
+        static <E> Function<E, Object[]> toRowMapper(List<BeanPropertyParserUtils.BeanProperty> properties) {
             Function<E, Object>[] accessors = new Function[properties.size()];
 
             for (int i = 0; i < properties.size(); i++) {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.core.lib.reflection.fixture.Marker;
 import tungnn.tutor.java.core.lib.reflection.fixture.Named;
@@ -85,7 +86,9 @@ class MemberScopeTest {
                 .toList();
 
         assertThat(overridden).singleElement().extracting(Method::getDeclaringClass).isEqualTo(Sub.class);
-        assertThat(methodNames(MemberScope.HIERARCHY)).contains("packageMethod").doesNotContain("displayName");
+        assertThat(methodNames(MemberScope.HIERARCHY))
+                .contains("packageMethod", "displayName")
+                .doesNotContain("of");
     }
 
     @Test
@@ -150,5 +153,181 @@ class MemberScopeTest {
         assertThat(ReflectionUtils.superclasses(Sub.class)).containsExactly(OtherPackageBase.class, Object.class);
         assertThat(ReflectionUtils.interfaces(Sub.class)).containsExactly(Named.class);
         assertThat(ReflectionUtils.superclasses(Object.class)).isEmpty();
+    }
+
+    static class HidingRoot {
+        public int x;
+    }
+
+    static class HidingMiddle extends HidingRoot {
+        private int x;
+    }
+
+    static class HidingLeaf extends HidingMiddle {}
+
+    interface Base1 {
+        default String greet() {
+            return "base";
+        }
+    }
+
+    interface Base2 extends Base1 {
+        @Override
+        default String greet() {
+            return "specific";
+        }
+    }
+
+    static class InterfaceParent implements Base2 {}
+
+    static class InterfaceChild extends InterfaceParent implements Base1 {}
+
+    static class GenericBase<T> {
+        public void setValue(T value) {}
+
+        private void secret() {}
+    }
+
+    static class GenericSub extends GenericBase<String> {
+        @Override
+        public void setValue(String value) {}
+
+        private void secret() {}
+    }
+
+    @Test
+    void privateFieldStillHidesFieldsFurtherUp() {
+        assertThat(ReflectionUtils.fields(HidingLeaf.class, MemberScope.INHERITED))
+                .extracting(Field::getName)
+                .doesNotContain("x");
+        assertThat(ReflectionUtils.findField(HidingLeaf.class, "x", MemberScope.ALL))
+                .isEmpty();
+    }
+
+    @Test
+    void inheritedMethodPrefersMostSpecificInterface() {
+        assertThat(ReflectionUtils.findMethod(InterfaceChild.class, "greet", MemberScope.INHERITED))
+                .get()
+                .extracting(Method::getDeclaringClass)
+                .isEqualTo(Base2.class);
+    }
+
+    @Test
+    void genericOverrideReplacesErasedSuperclassMethod() {
+        assertThat(ReflectionUtils.methods(GenericSub.class, MemberScope.HIERARCHY).stream()
+                        .filter(method -> method.getName().equals("setValue")))
+                .singleElement()
+                .extracting(method -> method.getParameterTypes()[0])
+                .isEqualTo(String.class);
+        assertThat(ReflectionUtils.methods(GenericSub.class, MemberScope.INHERITED))
+                .extracting(Method::getName)
+                .doesNotContain("setValue");
+    }
+
+    @Test
+    void privateMethodsOfDifferentClassesAreKeptSeparately() {
+        assertThat(ReflectionUtils.methods(GenericSub.class, MemberScope.HIERARCHY).stream()
+                        .filter(method -> method.getName().equals("secret")))
+                .hasSize(2);
+    }
+
+    static class HiddenParent {
+        String code;
+        String other;
+    }
+
+    static class HiddenChild extends HiddenParent {
+        static int code;
+    }
+
+    static class HiddenInstanceChild extends HiddenParent {
+        int code;
+    }
+
+    static class NonPublicBase {
+        public String getId() {
+            return "id";
+        }
+    }
+
+    public static class PublicDto extends NonPublicBase {}
+
+    @Test
+    void visibleInstanceFieldsDropFieldsHiddenByStaticOnes() {
+        assertThat(ReflectionUtils.visibleInstanceFields(HiddenChild.class))
+                .extracting(Field::getName)
+                .containsExactly("other");
+    }
+
+    @Test
+    void visibleInstanceFieldsKeepNearestHidingField() {
+        var fields = ReflectionUtils.visibleInstanceFields(HiddenInstanceChild.class);
+
+        assertThat(fields).extracting(Field::getName).containsExactly("code", "other");
+        assertThat(fields.getFirst().getDeclaringClass()).isEqualTo(HiddenInstanceChild.class);
+    }
+
+    @Test
+    void makeAccessibleReturnsSameObjectAndOpensPrivateMember() throws ReflectiveOperationException {
+        var field = ReflectionUtils.findField(Sub.class, "own", MemberScope.DECLARED).orElseThrow();
+
+        assertThat(ReflectionUtils.makeAccessible(field)).isSameAs(field);
+        assertThat(field.get(new Sub())).isNull();
+    }
+
+    @Test
+    void visibilityBridgeDoesNotHideForwardedMethod() {
+        assertThat(Stream.of(PublicDto.class.getDeclaredMethods()).anyMatch(Method::isBridge))
+                .isTrue();
+        assertThat(methodNames(PublicDto.class, MemberScope.HIERARCHY)).contains("getId");
+        assertThat(methodNames(PublicDto.class, MemberScope.INHERITED)).contains("getId");
+    }
+
+    private static java.util.List<String> methodNames(Class<?> clazz, MemberScope scope) {
+        return ReflectionUtils.methods(clazz, scope).stream().map(Method::getName).toList();
+    }
+
+    interface Handler<T> {
+        default void handle(T value) {}
+    }
+
+    static class StringHandler implements Handler<String> {
+        @Override
+        public void handle(String value) {}
+    }
+
+    static class NonPublicOverloadBase {
+        public void foo(Object value) {}
+    }
+
+    public static class OverloadDto extends NonPublicOverloadBase {
+        public void foo(String value) {}
+    }
+
+    @Test
+    void genericDefaultMethodOverriddenByConcreteTypeIsNotListedTwice() {
+        assertThat(ReflectionUtils.methods(StringHandler.class, MemberScope.HIERARCHY).stream()
+                        .filter(method -> method.getName().equals("handle")))
+                .singleElement()
+                .extracting(Method::getDeclaringClass)
+                .isEqualTo(StringHandler.class);
+    }
+
+    @Test
+    void visibilityBridgeIsNotMistakenForGenericBridgeWhenOverloadExists() {
+        assertThat(Stream.of(OverloadDto.class.getDeclaredMethods()).anyMatch(Method::isBridge))
+                .isTrue();
+        assertThat(ReflectionUtils.methods(OverloadDto.class, MemberScope.HIERARCHY).stream()
+                        .filter(method -> method.getName().equals("foo")))
+                .hasSize(2);
+        assertThat(ReflectionUtils.methods(OverloadDto.class, MemberScope.INHERITED).stream()
+                        .filter(method -> method.getName().equals("foo")))
+                .hasSize(1);
+    }
+
+    @Test
+    void wrapMapsPrimitivesToWrappers() {
+        assertThat(ReflectionUtils.wrap(int.class)).isEqualTo(Integer.class);
+        assertThat(ReflectionUtils.wrap(String.class)).isEqualTo(String.class);
     }
 }

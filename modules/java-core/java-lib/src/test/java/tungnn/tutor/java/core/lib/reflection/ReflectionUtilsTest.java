@@ -23,9 +23,53 @@ class ReflectionUtilsTest {
     }
 
     static class Ambiguous {
-        Ambiguous(String value) {}
+        Ambiguous(Integer first, Object second) {}
 
-        Ambiguous(Object value) {}
+        Ambiguous(Object first, Integer second) {}
+    }
+
+    static class Overloaded {
+        final String used;
+
+        Overloaded(Object value) {
+            used = "object";
+        }
+
+        Overloaded(String value) {
+            used = "string";
+        }
+    }
+
+    static class BoxedOverloads {
+        final String used;
+
+        BoxedOverloads(int value) {
+            used = "int";
+        }
+
+        BoxedOverloads(Integer value) {
+            used = "integer";
+        }
+    }
+
+    static class PrimitiveVersusObject {
+        final String used;
+
+        PrimitiveVersusObject(int value) {
+            used = "int";
+        }
+
+        PrimitiveVersusObject(Object value) {
+            used = "object";
+        }
+    }
+
+    static class Widening {
+        final long value;
+
+        Widening(long value) {
+            this.value = value;
+        }
     }
 
     static class Failing {
@@ -68,9 +112,33 @@ class ReflectionUtilsTest {
 
     @Test
     void rejectsAmbiguousConstructors() {
-        assertThatThrownBy(() -> ReflectionUtils.instantiate(Ambiguous.class, "x"))
+        assertThatThrownBy(() -> ReflectionUtils.instantiate(Ambiguous.class, 1, 2))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Ambiguous");
+    }
+
+    @Test
+    void choosesMostSpecificConstructor() {
+        assertThat(ReflectionUtils.instantiate(Overloaded.class, "x").used).isEqualTo("string");
+        assertThat(ReflectionUtils.instantiate(Overloaded.class, 1).used).isEqualTo("object");
+    }
+
+    @Test
+    void prefersCandidatesThatNeedNoUnboxing() {
+        assertThat(ReflectionUtils.instantiate(BoxedOverloads.class, 1).used).isEqualTo("integer");
+        assertThat(ReflectionUtils.instantiate(PrimitiveVersusObject.class, 1).used).isEqualTo("object");
+    }
+
+    @Test
+    void widensPrimitiveArguments() {
+        assertThat(ReflectionUtils.instantiate(Widening.class, 5).value).isEqualTo(5L);
+    }
+
+    @Test
+    void reportsMissingConstructorAsIllegalArgument() {
+        assertThatThrownBy(() -> ReflectionUtils.instantiate(Widening.class, "x"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("No constructor");
     }
 
     @Test
