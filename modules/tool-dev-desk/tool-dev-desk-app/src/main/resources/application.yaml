@@ -1,6 +1,6 @@
 server:
-  port: ${HUB_PORT:8080}
-  address: ${HUB_BIND_ADDRESS:127.0.0.1}
+  port: ${DEV_DESK_PORT:8080}
+  address: ${DEV_DESK_BIND_ADDRESS:127.0.0.1}
   servlet:
     session:
       tracking-modes: cookie
@@ -14,9 +14,9 @@ spring:
       max-file-size: 20MB
       max-request-size: 25MB
 hub:
-  plugins-dir: ${HUB_PLUGINS_DIR:plugins}
-  data-dir: ${HUB_DATA_DIR:data}
-  watch: ${HUB_WATCH:true}
+  plugins-dir: ${DEV_DESK_PLUGINS_DIR:plugins}
+  data-dir: ${DEV_DESK_DATA_DIR:data}
+  watch: ${DEV_DESK_WATCH:true}
   security:
-    username: ${HUB_USERNAME:admin}
-    password: ${HUB_PASSWORD:}
+    username: ${DEV_DESK_USERNAME:admin}
+    password: ${DEV_DESK_PASSWORD:}
