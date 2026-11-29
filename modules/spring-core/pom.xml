@@ -26,7 +26,7 @@
         <maven.compiler.release>${java.version}</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <fmt-maven-plugin.version>2.27.0.2</fmt-maven-plugin.version>
-        <open-java-format.version>21.0.2</open-java-format.version>
+        <open-java-format.version>21.1.2</open-java-format.version>
     </properties>
 
     <dependencies>
