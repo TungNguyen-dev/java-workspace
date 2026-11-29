@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.List;
+import java.util.function.Function;
 import org.apache.fontbox.ttf.CmapLookup;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.io.RandomAccessReadBuffer;
@@ -20,13 +21,16 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.form.PDFormXObject;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.pdfbox.util.Matrix;
 import tungnn.tutor.java.infra.document.adapter.pdf.stripper.PositionAwareStripper;
 import tungnn.tutor.java.infra.document.adapter.pdf.stripper.WordAwareStripper;
 
-public class PdfDocumentUtils {
+public final class PdfDocumentUtils {
     private static final float MIN_WORD_GAP_PT = 1.5f;
     private static final float LINE_OVERLAP_RATIO = 0.5f;
+
+    private PdfDocumentUtils() {}
 
     public static PDDocument readDocument(InputStream inputStream) throws IOException {
         return Loader.loadPDF(new RandomAccessReadBuffer(inputStream));
@@ -34,30 +38,27 @@ public class PdfDocumentUtils {
 
     public static List<PositionAwareStripper.TextChunk> extractTextChunk(
             PDDocument document, PositionAwareStripper stripper) throws IOException {
-        List<PositionAwareStripper.TextChunk> tokens = new ArrayList<>();
-        stripper.setSortByPosition(true);
-        int totalPages = document.getNumberOfPages();
-        for (int i = 1; i <= totalPages; i++) {
-            stripper.setStartPage(i);
-            stripper.setEndPage(i);
-            stripper.getText(document);
-            tokens.addAll(stripper.getChunks());
-        }
-        return tokens;
+        return extractChunks(document, stripper, PositionAwareStripper::getChunks);
     }
 
     public static List<WordAwareStripper.WordChunk> extractWordChunk(PDDocument document, WordAwareStripper stripper)
             throws IOException {
-        List<WordAwareStripper.WordChunk> tokens = new ArrayList<>();
+        return extractChunks(document, stripper, WordAwareStripper::getChunks);
+    }
+
+    private static <S extends PDFTextStripper, C> List<C> extractChunks(
+            PDDocument document, S stripper, Function<S, List<C>> chunksOf) throws IOException {
+        // The strippers reset their chunks on every page, so chunks are collected page by page
+        List<C> chunks = new ArrayList<>();
         stripper.setSortByPosition(true);
         int totalPages = document.getNumberOfPages();
         for (int i = 1; i <= totalPages; i++) {
             stripper.setStartPage(i);
             stripper.setEndPage(i);
             stripper.getText(document);
-            tokens.addAll(stripper.getChunks());
+            chunks.addAll(chunksOf.apply(stripper));
         }
-        return tokens;
+        return chunks;
     }
 
     public static void writeDocument(Path path, List<WordAwareStripper.WordChunk> chunks) throws IOException {
@@ -112,9 +113,6 @@ public class PdfDocumentUtils {
             doc.save(path.toFile());
         }
     }
-
-    public static void writeDocument(
-            Path path, List<WordAwareStripper.WordChunk> chunks, Map<Integer, float[]> pageSizes) {}
 
     public static void mergeSideBySide(PDDocument docA, PDDocument docB, Path output) throws IOException {
         int pageCount = Math.min(docA.getNumberOfPages(), docB.getNumberOfPages());
