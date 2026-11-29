@@ -8,7 +8,8 @@ import java.util.List;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
-import tungnn.tutor.java.infra.document.utils.DocumentSemanticUnitCollector;
+import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
+import tungnn.tutor.java.infra.document.utils.TextBoxParagraph;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
@@ -67,9 +68,9 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
     protected List<DocumentText.Segment> collectSegments(XWPFDocument document) {
         var segments = new ArrayList<DocumentText.Segment>();
         var current = new ArrayList<DocumentText.Block>();
-        // 1. Paragraphs: a segment ends when the container changes or a heading starts a new section
+        // A segment ends when the container (body, or table row for cell paragraphs) changes or a heading starts
         Object currentContainer = null;
-        for (var paragraph : DocumentSemanticUnitCollector.collectParagraphs(document)) {
+        for (var paragraph : OfficeContentCollectorUtils.collectParagraphs(document)) {
             var container = containerOf(paragraph);
             if (!current.isEmpty() && (container != currentContainer || isHeading(paragraph))) {
                 flush(segments, current);
@@ -78,15 +79,14 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
             currentContainer = container;
         }
         flush(segments, current);
-        // 2. Table cells: one segment per table row
-        Object currentRow = null;
-        for (var cell : DocumentSemanticUnitCollector.collectTableCells(document)) {
-            var row = cell.getTableRow();
-            if (!current.isEmpty() && row != currentRow) {
+        // Text boxes that XMLBeans cannot type (DrawingML, mc:AlternateContent): one segment per text box
+        var currentTextBox = -1;
+        for (var paragraph : OfficeContentCollectorUtils.collectTextBoxParagraphs(document)) {
+            if (!current.isEmpty() && paragraph.textBoxIndex() != currentTextBox) {
                 flush(segments, current);
             }
-            current.add(new TableCellBlock(cell));
-            currentRow = row;
+            current.add(new TextBoxParagraphBlock(paragraph));
+            currentTextBox = paragraph.textBoxIndex();
         }
         flush(segments, current);
         return segments;
@@ -125,19 +125,15 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
         }
     }
 
-    private record TableCellBlock(XWPFTableCell tableCell) implements DocumentText.Block {
+    private record TextBoxParagraphBlock(TextBoxParagraph paragraph) implements DocumentText.Block {
         @Override
         public String content() {
-            return tableCell.getText();
+            return paragraph.getText();
         }
 
         @Override
         public void setContent(String content) {
-            if (!tableCell.getParagraphs().isEmpty()) {
-                tableCell.removeParagraph(0);
-            }
-            XWPFParagraph paragraph = tableCell.addParagraph();
-            paragraph.createRun().setText(content);
+            paragraph.setText(content);
         }
     }
 }

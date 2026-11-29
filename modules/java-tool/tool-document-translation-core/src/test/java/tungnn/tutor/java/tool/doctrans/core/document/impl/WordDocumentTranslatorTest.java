@@ -20,6 +20,22 @@ class WordDocumentTranslatorTest {
     }
 
     @Test
+    void shouldCollectEachTableCellOnlyOnce() throws Exception {
+        try (var document = new XWPFDocument()) {
+            var table = document.createTable(1, 2);
+            table.getRow(0).getCell(0).setText("left");
+            table.getRow(0).getCell(1).setText("right");
+            var translator = new WordDocumentTranslator(new DummyTextTranslator(), NoOpTranslationCache.INSTANCE);
+
+            var all = contents(translator.collectSegments(document)).stream()
+                    .flatMap(List::stream)
+                    .toList();
+
+            assertThat(all).containsExactlyInAnyOrder("left", "right");
+        }
+    }
+
+    @Test
     void shouldCutAtHeadingsAndGroupTableCellsByRow() throws Exception {
         try (var document = new XWPFDocument()) {
             document.createParagraph().createRun().setText("intro");

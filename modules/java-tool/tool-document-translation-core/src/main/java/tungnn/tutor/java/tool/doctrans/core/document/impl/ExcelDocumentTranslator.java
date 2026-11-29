@@ -7,7 +7,7 @@ import java.util.List;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFRichTextString;
 import org.apache.poi.xssf.usermodel.XSSFSimpleShape;
-import tungnn.tutor.java.infra.document.utils.DocumentSemanticUnitCollector;
+import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
@@ -56,7 +56,7 @@ public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook
         // 1. Cell: the cells of one row form a segment
         var rowBlocks = new ArrayList<DocumentText.Block>();
         Row currentRow = null;
-        for (var cell : DocumentSemanticUnitCollector.collectCells(document)) {
+        for (var cell : OfficeContentCollectorUtils.collectCells(document)) {
             if (currentRow != null && cell.getRow() != currentRow) {
                 addSegment(segments, rowBlocks);
                 rowBlocks = new ArrayList<>();
@@ -68,22 +68,22 @@ public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook
         // 2. Comment
         addSegment(
                 segments,
-                DocumentSemanticUnitCollector.collectComments(document).stream()
+                OfficeContentCollectorUtils.collectComments(document).stream()
                         .<DocumentText.Block>map(CommentBlock::new)
                         .toList());
         // 3. Header and 4. Footer: page furniture of the sheets
         var furniture = new ArrayList<DocumentText.Block>();
-        DocumentSemanticUnitCollector.collectHeaders(document).stream()
+        OfficeContentCollectorUtils.collectHeaders(document).stream()
                 .map(HeaderBlock::new)
                 .forEach(furniture::add);
-        DocumentSemanticUnitCollector.collectFooters(document).stream()
+        OfficeContentCollectorUtils.collectFooters(document).stream()
                 .map(FooterBlock::new)
                 .forEach(furniture::add);
         addSegment(segments, furniture);
         // 5. Shape
         addSegment(
                 segments,
-                DocumentSemanticUnitCollector.collectTextShapes(document).stream()
+                OfficeContentCollectorUtils.collectTextShapes(document).stream()
                         .<DocumentText.Block>map(ShapeBlock::new)
                         .toList());
         return segments;

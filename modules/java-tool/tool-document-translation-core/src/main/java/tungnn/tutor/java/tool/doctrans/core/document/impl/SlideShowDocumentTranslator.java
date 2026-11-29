@@ -9,7 +9,7 @@ import java.util.List;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFTableCell;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
-import tungnn.tutor.java.infra.document.utils.DocumentSemanticUnitCollector;
+import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
@@ -51,12 +51,12 @@ public class SlideShowDocumentTranslator extends AbstractDocumentTranslator<XMLS
     protected List<DocumentText.Segment> collectSegments(XMLSlideShow document) {
         // One segment per slide (notes, masters and layouts are their own sheets), in first-seen order.
         var textBlocksBySheet = new LinkedHashMap<Object, List<DocumentText.Block>>();
-        for (var shape : DocumentSemanticUnitCollector.collectTextShapes(document)) {
+        for (var shape : OfficeContentCollectorUtils.collectTextShapes(document)) {
             textBlocksBySheet
                     .computeIfAbsent(shape.getSheet(), sheet -> new ArrayList<>())
                     .add(new TextShapeBlock(shape));
         }
-        for (var cell : DocumentSemanticUnitCollector.collectTableCells(document)) {
+        for (var cell : OfficeContentCollectorUtils.collectTableCells(document)) {
             textBlocksBySheet
                     .computeIfAbsent(cell.getSheet(), sheet -> new ArrayList<>())
                     .add(new TableCellBlock(cell));
