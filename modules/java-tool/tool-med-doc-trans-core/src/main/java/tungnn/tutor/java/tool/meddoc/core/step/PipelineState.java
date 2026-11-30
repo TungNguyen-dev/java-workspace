@@ -134,6 +134,11 @@ public final class PipelineState {
         return path;
     }
 
+    public void revertTo(MarkdownDocument previousDocument, Path previousFile) {
+        document = previousDocument;
+        current = previousFile;
+    }
+
     public Path write(String fileName, MarkdownDocument result) throws IOException {
         var path = StepFilesUtils.write(runDir, fileName, result);
         document = result;

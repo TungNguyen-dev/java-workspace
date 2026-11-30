@@ -2,6 +2,7 @@ package tungnn.tutor.java.tool.meddoc.service.report;
 
 public enum StepStatus {
     DONE("done"),
+    WARNING("done with warnings"),
     FAILED("failed"),
     SKIPPED("skipped"),
     NOT_SELECTED("not selected"),

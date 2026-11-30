@@ -6,9 +6,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
-import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
 import tungnn.tutor.java.tool.meddoc.core.ocr.OcrFix;
+import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 
 public record MedDocReport(
         String sourceName,
@@ -47,6 +47,12 @@ public record MedDocReport(
         sb.append("- Output: ").append(outputText()).append('\n');
         if (failure != null) {
             sb.append("- Error: ").append(failure).append('\n');
+        }
+        var warnings = warnings();
+        if (!warnings.isEmpty()) {
+            sb.append("- Warnings: ")
+                    .append(warnings.stream().map(GateResult::render).collect(Collectors.joining("; ")))
+                    .append(" (the run continued, see the step output file)\n");
         }
         sb.append("- Run folder: ").append(runDir).append('\n');
         if (steps.contains(Step.TRANSLATE)) {
@@ -116,6 +122,10 @@ public record MedDocReport(
             sb.append("- … and ").append(suspects.size() - MAX_SUSPECTS).append(" more\n");
         }
         return sb.toString();
+    }
+
+    public List<GateResult> warnings() {
+        return gates.stream().filter(GateResult::warning).toList();
     }
 
     private String outputText() {

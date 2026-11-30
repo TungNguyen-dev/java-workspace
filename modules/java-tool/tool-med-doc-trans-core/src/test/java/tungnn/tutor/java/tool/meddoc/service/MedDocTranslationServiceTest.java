@@ -15,12 +15,12 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
-import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
-import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
 import tungnn.tutor.java.tool.meddoc.llm.StepChat;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
@@ -89,7 +89,12 @@ class MedDocTranslationServiceTest {
                 .exists();
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
-                        "01_load.md", "02_fix_ocr.md", "05_glossary.md", "06_translate.md", "11_chuong1_tieng_Viet.docx", "report.md");
+                        "01_load.md",
+                        "02_fix_ocr.md",
+                        "05_glossary.md",
+                        "06_translate.md",
+                        "11_chuong1_tieng_Viet.docx",
+                        "report.md");
         assertThat(runDir.resolve("02_fix_ocr.md")).content().contains("清热剂");
         assertThat(runDir.resolve("06_translate.md")).content().contains("Bài thuốc thanh nhiệt");
         assertThat(report.ocrFixes()).hasSize(1);
@@ -162,7 +167,8 @@ class MedDocTranslationServiceTest {
 
         var runDir = singleRunDir();
         assertThat(fileNames(runDir))
-                .containsExactlyInAnyOrder("01_load.md", "05_glossary.md", "06_translate.md", "07_polish_target.md", "report.md");
+                .containsExactlyInAnyOrder(
+                        "01_load.md", "05_glossary.md", "06_translate.md", "07_polish_target.md", "report.md");
         assertThat(runDir.resolve("07_polish_target.md")).content().contains("Bài thuốc thanh nhiệt (đã biên tập)");
         assertThat(report.finalFile()).hasFileName("07_polish_target.md");
         assertThat(report.render()).contains("PASS polish-target");
@@ -184,7 +190,7 @@ class MedDocTranslationServiceTest {
     }
 
     @Test
-    void shouldStopBeforeFormatTargetWhenThePolishTargetFailsTheGate() throws IOException {
+    void shouldKeepThePreviousResultAndStillExportWhenThePolishTargetFailsTheGate() throws IOException {
         var source = dir.resolve("chuong14.md");
         Files.writeString(source, "# 清热剂\n\n本方用于气分热盛证。\n");
         var llm = mock(TextChat.class);
@@ -199,13 +205,32 @@ class MedDocTranslationServiceTest {
         });
         var service = service(llm);
 
-        assertThatThrownBy(() -> service.run(request(
-                        source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.POLISH_TARGET, Step.FORMAT_TARGET))))
-                .isInstanceOf(QualityGateException.class)
-                .hasMessageContaining("'polish-target'");
+        var report = service.run(
+                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.POLISH_TARGET, Step.EXPORT)));
 
-        assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder("01_load.md", "05_glossary.md", "06_translate.md", "07_polish_target.md", "report.md");
+        assertThat(report.outputDocx()).isNotNull().exists();
+        assertThat(report.finalFile().getFileName().toString()).isEqualTo("06_translate.md");
+        assertThat(report.warnings()).singleElement().satisfies(gate -> assertThat(gate.stage())
+                .isEqualTo("polish-target"));
+        assertThat(report.skippedRefineSteps()).anyMatch(text -> text.startsWith("polish-target: output discarded"));
+        assertThat(report.render()).contains("polish-target — done with warnings");
+    }
+
+    @Test
+    void shouldWriteAReportWhenTheSetupFailsBeforeAnyStepRuns() throws IOException {
+        var source = dir.resolve("chuong9.md");
+        Files.writeString(source, "# 清热剂\n\n本方用于气分热盛证。\n");
+        var service = new MedDocTranslationService(StepChats.of(step -> {
+            throw new IllegalStateException("bad llm config");
+        }));
+
+        assertThatThrownBy(() -> service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE))))
+                .isInstanceOfSatisfying(MedDocRunException.class, e -> {
+                    assertThat(e.getMessage()).contains("bad llm config");
+                    assertThat(e.report()).contains("Error: bad llm config");
+                });
+
+        assertThat(singleRunDir().resolve("report.md")).content().contains("Error: bad llm config");
     }
 
     @Test
@@ -217,7 +242,8 @@ class MedDocTranslationServiceTest {
         var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE)));
 
         var runDir = singleRunDir();
-        assertThat(fileNames(runDir)).containsExactlyInAnyOrder("01_load.md", "05_glossary.md", "06_translate.md", "report.md");
+        assertThat(fileNames(runDir))
+                .containsExactlyInAnyOrder("01_load.md", "05_glossary.md", "06_translate.md", "report.md");
         assertThat(report.outputDocx()).isNull();
         assertThat(report.finalFile()).hasFileName("06_translate.md");
         assertThat(report.render()).contains("none (export not selected)").contains("OCR fixes: step not run");
@@ -286,7 +312,11 @@ class MedDocTranslationServiceTest {
         var service = service(llm(text -> text, text -> text));
 
         assertThatThrownBy(() -> service.run(request(source, LanguageCode.VI, EnumSet.copyOf(Step.all()))))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOfSatisfying(MedDocRunException.class, e -> {
+                    assertThat(e.getCause()).isInstanceOf(IllegalArgumentException.class);
+                    assertThat(e.runDir().getParent()).isEqualTo(dir.resolve("out"));
+                    assertThat(e.report()).contains("Error: Unsupported source format");
+                });
 
         assertThat(singleRunDir().resolve("report.md"))
                 .content()
@@ -326,7 +356,8 @@ class MedDocTranslationServiceTest {
 
         var runDir = singleRunDir();
         assertThat(fileNames(runDir))
-                .containsExactlyInAnyOrder("01_load.md", "02_fix_ocr.md", "05_glossary.md", "06_translate.md", "report.md");
+                .containsExactlyInAnyOrder(
+                        "01_load.md", "02_fix_ocr.md", "05_glossary.md", "06_translate.md", "report.md");
         assertThat(runDir.resolve("report.md"))
                 .content()
                 .contains("FAIL translate")
@@ -541,7 +572,7 @@ class MedDocTranslationServiceTest {
     }
 
     @Test
-    void shouldFailTheDoseCheckWhenTheTranslationChangesADose() throws IOException {
+    void shouldWarnButContinueWhenTheTranslationChangesADose() throws IOException {
         var source = dir.resolve("dose.md");
         Files.writeString(source, "# 章\n\n### 白虎汤\n\n石膏30g\n");
         var service = lenient(llm(
@@ -550,10 +581,15 @@ class MedDocTranslationServiceTest {
                         .replace("白虎汤", "Bạch hổ thang")
                         .replace("章", "Chương")));
 
-        assertThatThrownBy(() ->
-                        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.CHECK_DOSES))))
-                .isInstanceOf(QualityGateException.class)
-                .hasMessageContaining("check-doses");
+        var report = service.run(
+                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.CHECK_DOSES, Step.EXPORT)));
+
+        assertThat(report.outputDocx()).isNotNull().exists();
+        assertThat(report.warnings()).singleElement().satisfies(gate -> {
+            assertThat(gate.stage()).isEqualTo("check-doses");
+            assertThat(gate.render()).startsWith("WARN");
+        });
+        assertThat(report.render()).contains("Warnings:").contains("done with warnings");
         assertThat(singleRunDir().resolve("10_check_doses.md")).content().contains("30");
     }
 }

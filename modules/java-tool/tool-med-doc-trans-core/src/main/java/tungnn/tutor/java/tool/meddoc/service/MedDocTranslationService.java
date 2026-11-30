@@ -18,7 +18,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.ClasspathGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.CompositeGlossarySource;
@@ -37,6 +39,7 @@ import tungnn.tutor.java.tool.meddoc.core.step.PipelineState;
 import tungnn.tutor.java.tool.meddoc.core.step.PolishTargetStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.ScanSourceStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.ScanTargetStepRunner;
+import tungnn.tutor.java.tool.meddoc.core.step.StepOutcome;
 import tungnn.tutor.java.tool.meddoc.core.step.StepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.StructureSourceStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TranslateStepRunner;
@@ -113,18 +116,24 @@ public class MedDocTranslationService {
         var request = applyClaudeRule(requested, skipped);
         Files.createDirectories(request.outputDir());
         var runDir = createRunDir(request.outputDir());
-        var base = SourceMarkdownUtils.baseName(request.source());
-        var target = request.targetLanguage();
         var steps = request.steps();
         LOGGER.info("Run folder: {} (steps: {})", runDir, steps);
 
         var recorder = new StepRecorder(chats);
-        if (requested.runs(Step.POLISH_TARGET) && !request.runs(Step.POLISH_TARGET)) {
-            recorder.skip(Step.POLISH_TARGET, "Skipped because the translation uses Claude");
+        LlmMarkdownTranslator translator;
+        Map<Step, StepRunner> runners;
+        PipelineState state;
+        try {
+            var base = SourceMarkdownUtils.baseName(request.source());
+            if (requested.runs(Step.POLISH_TARGET) && !request.runs(Step.POLISH_TARGET)) {
+                recorder.skip(Step.POLISH_TARGET, "Skipped because the translation uses Claude");
+            }
+            translator = translatorFor(request);
+            runners = runnersFor(request, translator, polisherFor(request));
+            state = new PipelineState(runDir, base, request.targetLanguage(), steps, gatePolicy, skipped);
+        } catch (RuntimeException | LinkageError e) {
+            throw setupFailure(request, runDir, e);
         }
-        var translator = translatorFor(request);
-        var runners = runnersFor(request, translator, polisherFor(request));
-        var state = new PipelineState(runDir, base, target, steps, gatePolicy, skipped);
         var gates = new ArrayList<GateResult>();
         try {
             for (var step : Step.values()) {
@@ -133,19 +142,43 @@ public class MedDocTranslationService {
                     runStep(runner, state, recorder, gates);
                 }
             }
-        } catch (IOException | RuntimeException e) {
-            recorder.fail(e);
-            var failureReport = writeFailureReport(
-                    buildReport(request, state, translator, gates, recorder, String.valueOf(e.getMessage())), e);
-            if (e instanceof QualityGateException gateFailure) {
-                throw gateFailure.withReport(failureReport);
+        } catch (IOException | RuntimeException | Error e) {
+            String failureReport = null;
+            try {
+                recorder.fail(e);
+                failureReport = writeFailureReport(
+                        buildReport(request, state, translator, gates, recorder, ErrorUtils.describe(e)), e);
+            } catch (RuntimeException secondary) {
+                e.addSuppressed(secondary);
             }
-            throw e;
+            if (e instanceof QualityGateException gateFailure) {
+                throw failureReport == null ? gateFailure : gateFailure.withReport(failureReport);
+            }
+            if (e instanceof Error error && !(error instanceof LinkageError)) {
+                throw error;
+            }
+            throw new MedDocRunException(e, runDir, failureReport);
         }
 
         var report = buildReport(request, state, translator, gates, recorder, null);
-        Files.writeString(runDir.resolve("report.md"), report.render(), StandardCharsets.UTF_8);
+        try {
+            Files.writeString(runDir.resolve("report.md"), report.render(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("Could not write report.md in {}: {}", runDir, e.getMessage());
+        }
         return report;
+    }
+
+    private static MedDocRunException setupFailure(
+            MedDocTranslationRequest request, Path runDir, Throwable error) {
+        var rendered = "# Translation report: %s%n%n- Error: %s%n- Run folder: %s%n"
+                .formatted(request.source().getFileName(), ErrorUtils.describe(error), runDir);
+        try {
+            Files.writeString(runDir.resolve("report.md"), rendered, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            error.addSuppressed(e);
+        }
+        return new MedDocRunException(error, runDir, rendered);
     }
 
     private MedDocReport buildReport(
@@ -234,22 +267,61 @@ public class MedDocTranslationService {
         }
         LOGGER.info("[{}] {}", step.cliName(), runner.description(state));
         recorder.begin(step.cliName(), step, state.document());
-        var outcome = runner.run(state);
+        var outcome = runBestEffort(runner, state);
         check(
                 gates,
                 state.runDir(),
                 recorder.finish(outcome.gate(), outcome.document(), outcome.output(), outcome.details()));
     }
 
+    private static StepOutcome runBestEffort(StepRunner runner, PipelineState state) throws IOException {
+        var step = runner.step();
+        if (!step.bestEffort()) {
+            return runner.run(state);
+        }
+        var documentBefore = state.document();
+        var fileBefore = state.current();
+        StepOutcome outcome;
+        try {
+            outcome = runner.run(state);
+        } catch (IOException | RuntimeException e) {
+            var reason = ErrorUtils.describe(e);
+            return discard(state, step, documentBefore, fileBefore, new GateResult(
+                            step.cliName(), List.of("the step failed: " + reason), List.of(), false), null, List.of());
+        }
+        if (outcome.gate() == null || outcome.gate().passed()) {
+            return outcome;
+        }
+        return discard(state, step, documentBefore, fileBefore, outcome.gate(), outcome.output(), outcome.details());
+    }
+
+    private static StepOutcome discard(
+            PipelineState state,
+            Step step,
+            MarkdownDocument documentBefore,
+            Path fileBefore,
+            GateResult gate,
+            Path output,
+            List<String> details) {
+        state.revertTo(documentBefore, fileBefore);
+        state.skipped()
+                .add(step.cliName() + ": output discarded, the previous result is kept ("
+                        + String.join("; ", gate.problems()) + ")");
+        LOGGER.warn("[{}] Output discarded, continuing with the previous result", step.cliName());
+        return new StepOutcome(gate.asWarning(), documentBefore, output, details);
+    }
+
     private static void check(List<GateResult> gates, Path runDir, GateResult result) {
         gates.add(result);
         LOGGER.info("Gate {}", result.render());
-        if (!result.passed()) {
+        if (result.warning()) {
+            LOGGER.warn("Gate {}", result.render());
+        } else if (!result.passed()) {
             throw new QualityGateException(result, runDir);
         }
     }
 
-    private static String writeFailureReport(MedDocReport report, Exception failure) {
+    private static String writeFailureReport(MedDocReport report, Throwable failure) {
         var rendered = report.render();
         try {
             Files.writeString(report.runDir().resolve("report.md"), rendered, StandardCharsets.UTF_8);

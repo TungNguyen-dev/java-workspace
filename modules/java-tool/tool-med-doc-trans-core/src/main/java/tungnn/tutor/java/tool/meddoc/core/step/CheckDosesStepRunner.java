@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.meddoc.core.check.DoseCheckUtils;
@@ -29,13 +30,20 @@ public final class CheckDosesStepRunner implements StepRunner {
     }
 
     @Override
-    public StepOutcome run(PipelineState state) throws IOException {
-        var result = DoseCheckUtils.compare(state.sourceForCheck(), state.document());
-        var file = state.writeArtifact(step().outputName("md"), DoseCheckUtils.render(result));
-        return new StepOutcome(
-                QualityGateUtils.checkDoses(result, state.gatePolicy()),
-                state.document(),
-                file,
-                List.of("Sections compared: " + result.sections()));
+    public StepOutcome run(PipelineState state) {
+        try {
+            var result = DoseCheckUtils.compare(state.sourceForCheck(), state.document());
+            var file = state.writeArtifact(step().outputName("md"), DoseCheckUtils.render(result));
+            return new StepOutcome(
+                    QualityGateUtils.checkDoses(result, state.gatePolicy()),
+                    state.document(),
+                    file,
+                    List.of("Sections compared: " + result.sections()));
+        } catch (IOException | RuntimeException e) {
+            // Advisory step: a failure here must not stop the run before the export
+            var reason = ErrorUtils.describe(e);
+            return new StepOutcome(
+                    QualityGateUtils.checkDosesUnavailable(reason), state.document(), null, List.of("Error: " + reason));
+        }
     }
 }

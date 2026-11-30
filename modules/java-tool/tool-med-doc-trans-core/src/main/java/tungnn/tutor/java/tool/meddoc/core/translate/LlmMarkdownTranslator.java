@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownActions;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -166,20 +167,9 @@ public final class LlmMarkdownTranslator {
             success.incrementAndGet();
             return blocks;
         } catch (RuntimeException e) {
-            recordFailure(chunk, describe(e));
+            recordFailure(chunk, ErrorUtils.describe(e));
             return chunk.blocks();
         }
-    }
-
-    private static String describe(Throwable error) {
-        var parts = new ArrayList<String>();
-        for (Throwable t = error; t != null && parts.size() < 5; t = t.getCause() == t ? null : t.getCause()) {
-            var text = t.getMessage() == null ? t.getClass().getSimpleName() : t.getMessage();
-            if (parts.isEmpty() || !parts.getLast().equals(text)) {
-                parts.add(text);
-            }
-        }
-        return String.join(" <- caused by: ", parts);
     }
 
     private void checkHeadings(Chunk chunk, List<MarkdownBlock> translated) {

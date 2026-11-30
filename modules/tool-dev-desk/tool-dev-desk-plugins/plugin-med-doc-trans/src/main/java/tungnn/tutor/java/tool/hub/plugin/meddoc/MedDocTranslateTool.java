@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -23,11 +24,15 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
+import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
+import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationRequest;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
+import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 
 @Extension
 public class MedDocTranslateTool implements ToolExtension {
@@ -184,6 +189,47 @@ public class MedDocTranslateTool implements ToolExtension {
         return overrides;
     }
 
+    static String resultMessage(MedDocReport report) {
+        var warnings = report.warnings();
+        if (warnings.isEmpty()) {
+            return report.render();
+        }
+        return "WARNING: " + warnings.stream().map(GateResult::render).collect(Collectors.joining("; ")) + "\n\n"
+                + report.render();
+    }
+
+    private static ToolResult failureResult(Path runDir, String message, RuntimeException cause)
+            throws ToolException {
+        try {
+            return archive(runDir, runDir.getFileName().toString(), message);
+        } catch (IOException | RuntimeException io) {
+            cause.addSuppressed(io);
+            throw new ToolException(message, cause);
+        }
+    }
+
+    static ToolResult successResult(MedDocReport report, String message, boolean zip) throws IOException {
+        try {
+            return zip ? archive(report.runDir(), report.sourceName(), message) : singleFile(report, message);
+        } catch (IOException | RuntimeException first) {
+            try {
+                var note = message + "\n\nNOTE: packaging as " + (zip ? "a zip" : "a single file") + " failed ("
+                        + ErrorUtils.describe(first) + "), returned the other form instead.";
+                return zip ? singleFile(report, note) : archive(report.runDir(), report.sourceName(), note);
+            } catch (IOException | RuntimeException second) {
+                first.addSuppressed(second);
+                throw first;
+            }
+        }
+    }
+
+    private static ToolResult singleFile(MedDocReport report, String message) throws IOException {
+        var output = report.outputDocx() != null ? report.outputDocx() : report.finalFile();
+        var contentType = report.outputDocx() != null ? DOCX_TYPE : MARKDOWN_TYPE;
+        return new ToolResult(
+                true, new ToolFile(output.getFileName().toString(), contentType, Files.readAllBytes(output)), message);
+    }
+
     private static ToolResult archive(Path runDir, String name, String message) throws IOException {
         return new ToolResult(
                 true,
@@ -236,24 +282,19 @@ public class MedDocTranslateTool implements ToolExtension {
             var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
             var service = new MedDocTranslationService(StepChats.of(specs, lookup));
             var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps));
-            if (!Boolean.FALSE.equals(in.get("zipOutputs"))) {
-                return archive(report.runDir(), report.sourceName(), report.render());
-            }
-            var output = report.outputDocx() != null ? report.outputDocx() : report.finalFile();
-            var contentType = report.outputDocx() != null ? DOCX_TYPE : MARKDOWN_TYPE;
-            return new ToolResult(
-                    true,
-                    new ToolFile(output.getFileName().toString(), contentType, Files.readAllBytes(output)),
-                    report.render());
+            return successResult(report, resultMessage(report), !Boolean.FALSE.equals(in.get("zipOutputs")));
         } catch (ToolException e) {
             throw e;
         } catch (QualityGateException e) {
-            String message = "QUALITY GATE FAILED: " + e.getMessage() + (e.report() == null ? "" : "\n\n" + e.report());
-            try {
-                return archive(e.runDir(), e.runDir().getFileName().toString(), message);
-            } catch (IOException io) {
-                throw new ToolException(message, e);
-            }
+            return failureResult(
+                    e.runDir(),
+                    "QUALITY GATE FAILED: " + e.getMessage() + (e.report() == null ? "" : "\n\n" + e.report()),
+                    e);
+        } catch (MedDocRunException e) {
+            return failureResult(
+                    e.runDir(),
+                    "TRANSLATION FAILED: " + e.getMessage() + (e.report() == null ? "" : "\n\n" + e.report()),
+                    e);
         } catch (IllegalArgumentException e) {
             throw new ToolException(
                     "Incomplete LLM configuration or input: " + e.getMessage() + ". "

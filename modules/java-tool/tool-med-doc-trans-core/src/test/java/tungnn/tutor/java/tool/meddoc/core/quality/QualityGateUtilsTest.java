@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.meddoc.core.check.DoseCheckUtils;
+import tungnn.tutor.java.tool.meddoc.core.check.DoseMismatch;
 
 class QualityGateUtilsTest {
 
@@ -159,5 +161,25 @@ class QualityGateUtilsTest {
         assertThat(QualityGateUtils.export(java.nio.file.Path.of("does-not-exist.docx"))
                         .passed())
                 .isFalse();
+    }
+
+    @Test
+    void checkDosesShouldWarnInsteadOfBlockingWhenDosesDiffer() {
+        var mismatch = new DoseCheckUtils.Result(
+                2, List.of(new DoseMismatch("A", List.of("30"), List.of("3"))));
+
+        var gate = QualityGateUtils.checkDoses(mismatch, POLICY);
+
+        assertThat(gate.blocking()).isFalse();
+        assertThat(gate.warning()).isTrue();
+        assertThat(gate.render()).startsWith("WARN check-doses");
+    }
+
+    @Test
+    void checkDosesShouldPassWhenNothingDiffers() {
+        var gate = QualityGateUtils.checkDoses(new DoseCheckUtils.Result(2, List.of()), POLICY);
+
+        assertThat(gate.passed()).isTrue();
+        assertThat(gate.warning()).isFalse();
     }
 }

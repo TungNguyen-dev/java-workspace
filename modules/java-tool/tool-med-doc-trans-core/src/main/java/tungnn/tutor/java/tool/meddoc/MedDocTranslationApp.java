@@ -15,6 +15,7 @@ import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
+import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationRequest;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
 
@@ -46,6 +47,12 @@ public class MedDocTranslationApp {
             var report = service.run(request);
             System.out.println(report.render());
         } catch (QualityGateException e) {
+            if (e.report() != null) {
+                System.out.println(e.report());
+            }
+            System.err.println(e.getMessage());
+            System.exit(1);
+        } catch (MedDocRunException e) {
             if (e.report() != null) {
                 System.out.println(e.report());
             }

@@ -36,7 +36,11 @@ public record StepReport(
     }
 
     public String render(int index) {
-        var sb = new StringBuilder("### ").append(index).append(". ").append(name).append(" — ");
+        var sb = new StringBuilder("### ")
+                .append(index)
+                .append(". ")
+                .append(name)
+                .append(" — ");
         sb.append(status.text());
         if (elapsed != null) {
             sb.append(String.format(Locale.ROOT, " (%.1f s)", elapsed.toMillis() / 1000.0));
@@ -46,7 +50,11 @@ public record StepReport(
         if (outputFile != null) {
             body.append("- Output: ").append(outputFile);
             if (blocksBefore != null && blocksAfter != null) {
-                body.append(" (blocks ").append(blocksBefore).append(" -> ").append(blocksAfter).append(')');
+                body.append(" (blocks ")
+                        .append(blocksBefore)
+                        .append(" -> ")
+                        .append(blocksAfter)
+                        .append(')');
             } else if (blocksAfter != null) {
                 body.append(" (blocks ").append(blocksAfter).append(')');
             }
@@ -56,7 +64,7 @@ public record StepReport(
             body.append("- Gate: ").append(gate.render()).append('\n');
         }
         details.forEach(d -> body.append("- ").append(d).append('\n'));
-        if (status == StepStatus.DONE || status == StepStatus.FAILED) {
+        if (status == StepStatus.DONE || status == StepStatus.WARNING || status == StepStatus.FAILED) {
             body.append("- LLM: ")
                     .append(!usesLlm ? "not used" : llmUsage == null ? "0 calls" : llmUsage)
                     .append('\n');

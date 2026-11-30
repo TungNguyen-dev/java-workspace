@@ -10,6 +10,7 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
@@ -39,7 +40,9 @@ final class StepRecorder {
     }
 
     GateResult finish(GateResult gate, MarkdownDocument after, Path output, List<String> details) {
-        var status = gate == null || gate.passed() ? StepStatus.DONE : StepStatus.FAILED;
+        var status = gate == null || gate.passed()
+                ? StepStatus.DONE
+                : gate.warning() ? StepStatus.WARNING : StepStatus.FAILED;
         store(
                 status,
                 output == null ? null : output.getFileName().toString(),
@@ -49,15 +52,17 @@ final class StepRecorder {
         return gate;
     }
 
-    void fail(Exception error) {
+    void fail(Throwable error) {
         if (name == null) {
             return;
         }
-        store(StepStatus.FAILED, null, null, null, List.of("Error: " + error.getMessage()));
+        store(StepStatus.FAILED, null, null, null, List.of("Error: " + ErrorUtils.describe(error)));
     }
 
     void skip(Step skipped, String reason) {
-        reports.put(skipped.cliName(), StepReport.without(skipped.cliName(), StepStatus.SKIPPED, skipped.usesLlm(), reason));
+        reports.put(
+                skipped.cliName(),
+                StepReport.without(skipped.cliName(), StepStatus.SKIPPED, skipped.usesLlm(), reason));
     }
 
     List<StepReport> build(Set<Step> selected) {

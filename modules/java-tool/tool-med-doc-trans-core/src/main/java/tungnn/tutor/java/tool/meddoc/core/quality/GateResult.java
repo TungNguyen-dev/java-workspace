@@ -2,19 +2,32 @@ package tungnn.tutor.java.tool.meddoc.core.quality;
 
 import java.util.List;
 
-public record GateResult(String stage, List<String> problems, List<String> metrics) {
+public record GateResult(String stage, List<String> problems, List<String> metrics, boolean blocking) {
 
     public GateResult {
         problems = List.copyOf(problems);
         metrics = List.copyOf(metrics);
     }
 
+    public GateResult(String stage, List<String> problems, List<String> metrics) {
+        this(stage, problems, metrics, true);
+    }
+
     public boolean passed() {
         return problems.isEmpty();
     }
 
+    public boolean warning() {
+        return !passed() && !blocking;
+    }
+
+    public GateResult asWarning() {
+        return new GateResult(stage, problems, metrics, false);
+    }
+
     public String render() {
-        var sb = new StringBuilder(passed() ? "PASS " : "FAIL ").append(stage);
+        var label = passed() ? "PASS " : warning() ? "WARN " : "FAIL ";
+        var sb = new StringBuilder(label).append(stage);
         if (!problems.isEmpty()) {
             sb.append(": ").append(String.join("; ", problems));
         }

@@ -2,7 +2,10 @@ package tungnn.tutor.java.tool.meddoc.core.check;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
@@ -10,14 +13,32 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 public final class DoseCheckUtils {
 
     private static final int SECTION_LEVEL = 3;
-    private static final String CN_NUMBER = "[零一二两三四五六七八九十百半]+|nửa";
-    private static final String NUMBER = "(?:\\d+(?:[.,]\\d+)?|" + CN_NUMBER + ")";
+    private static final String CN_NUMBER = "[零一二两三四五六七八九十百半]+";
+    private static final String VI_WORD = "(?<!\\p{IsLatin})(?:một|mốt|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|trăm|nửa)(?!\\p{IsLatin})";
+    private static final String VI_NUMBER = VI_WORD + "(?:\\s+" + VI_WORD + ")*";
+    private static final String NUMBER = "(?:\\d+(?:[.,]\\d+)?|" + CN_NUMBER + "|" + VI_NUMBER + ")";
     private static final String RANGE = "(?:[~～\\-–—至]|đến)";
+    // The Latin look-ahead keeps units from matching the start of a longer word, e.g. "g" in "gừng"
     private static final String UNIT =
-            "(?:克|毫升|升|钱|两|分|枚|片|个|条|粒|丸|只|斤|[gG]ram|[gG]am|mg|[mM][lL]|g|chỉ|lạng|cân|tiền|phân|quả|trái|lát|miếng|viên|con|lít)";
-    private static final Pattern DOSE =
-            Pattern.compile("(" + NUMBER + ")(?:\\s*" + RANGE + "\\s*(" + NUMBER + "))?\\s*" + UNIT);
+            "(?:克|毫升|升|钱|两|分|枚|片|个|条|粒|丸|只|斤|把|[gG]ram|[gG]am|mg|[mM][lL]|g|chỉ|lạng|cân|tiền|phân|quả|trái|lát|miếng|viên|con|lít|thăng|nắm)(?!\\p{IsLatin})";
+    private static final Pattern DOSE = Pattern.compile(
+            "(" + NUMBER + ")(?:\\s*" + RANGE + "\\s*(" + NUMBER + "))?\\s*" + UNIT,
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final String DIGITS = "零一二三四五六七八九";
+    private static final Map<String, Integer> VI_DIGITS = Map.ofEntries(
+            Map.entry("một", 1),
+            Map.entry("mốt", 1),
+            Map.entry("hai", 2),
+            Map.entry("ba", 3),
+            Map.entry("bốn", 4),
+            Map.entry("tư", 4),
+            Map.entry("năm", 5),
+            Map.entry("lăm", 5),
+            Map.entry("sáu", 6),
+            Map.entry("bảy", 7),
+            Map.entry("bẩy", 7),
+            Map.entry("tám", 8),
+            Map.entry("chín", 9));
 
     public record Result(int sections, List<DoseMismatch> mismatches) {
 
@@ -47,7 +68,7 @@ public final class DoseCheckUtils {
 
     public static List<String> doses(String text) {
         var result = new ArrayList<String>();
-        var matcher = DOSE.matcher(text);
+        var matcher = DOSE.matcher(Normalizer.normalize(text, Normalizer.Form.NFC));
         while (matcher.find()) {
             addNumber(matcher.group(1), result);
             addNumber(matcher.group(2), result);
@@ -123,13 +144,46 @@ public final class DoseCheckUtils {
         if (raw.chars().allMatch(c -> Character.isDigit(c) || c == '.' || c == ',')) {
             return new BigDecimal(raw.replace(',', '.'));
         }
-        return parseChinese(raw);
+        if (raw.codePoints().anyMatch(c -> Character.UnicodeScript.of(c) == Character.UnicodeScript.HAN)) {
+            return parseChinese(raw);
+        }
+        return parseVietnamese(raw);
+    }
+
+    private static BigDecimal parseVietnamese(String raw) {
+        var words = raw.toLowerCase(Locale.ROOT).split("\\s+");
+        if (words.length == 1 && words[0].equals("nửa")) {
+            return new BigDecimal("0.5");
+        }
+        int total = 0;
+        int current = 0;
+        boolean pendingDigit = false;
+        for (var word : words) {
+            var digit = VI_DIGITS.get(word);
+            if (digit != null) {
+                if (pendingDigit) {
+                    return null;
+                }
+                current += digit;
+                pendingDigit = true;
+            } else if (word.equals("mười")) {
+                current += 10;
+                pendingDigit = false;
+            } else if (word.equals("mươi")) {
+                current = (current == 0 ? 1 : current) * 10;
+                pendingDigit = false;
+            } else if (word.equals("trăm")) {
+                total += (current == 0 ? 1 : current) * 100;
+                current = 0;
+                pendingDigit = false;
+            } else {
+                return null;
+            }
+        }
+        return BigDecimal.valueOf(total + current);
     }
 
     private static BigDecimal parseChinese(String raw) {
-        if (raw.equals("nửa")) {
-            return new BigDecimal("0.5");
-        }
         if (raw.equals("半")) {
             return new BigDecimal("0.5");
         }

@@ -1,6 +1,5 @@
 package tungnn.tutor.java.tool.meddoc.core.quality;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
@@ -53,7 +53,13 @@ public final class QualityGateUtils {
                 problems,
                 List.of(
                         "sections compared: " + result.sections(),
-                        "mismatches: " + result.mismatches().size()));
+                        "mismatches: " + result.mismatches().size()),
+                false);
+    }
+
+    public static GateResult checkDosesUnavailable(String reason) {
+        return new GateResult(
+                Step.CHECK_DOSES.cliName(), List.of("the dose check could not run: " + reason), List.of(), false);
     }
 
     public static GateResult glossary(int loaded, int matched) {

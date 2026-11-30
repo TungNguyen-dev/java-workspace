@@ -39,6 +39,10 @@ public enum Step {
         return this == FIX_OCR || this == TRANSLATE || this == POLISH_TARGET || this == FORMAT_TARGET;
     }
 
+    public boolean bestEffort() {
+        return this == POLISH_TARGET || this == FORMAT_TARGET;
+    }
+
     public String envName() {
         return name();
     }
