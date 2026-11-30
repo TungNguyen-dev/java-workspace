@@ -67,3 +67,43 @@ Use the `-all` jar (the shaded executable one). Run from the repo root so relati
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
 Details of each step: `modules/java-tool/tool-med-doc-trans-core/README.md`.
+
+## Build portable app
+
+`tools/package/package-app.sh` (macOS/Linux) and `tools/package/package-app.ps1` (Windows) turn an executable jar into a folder that runs without an installed JDK. They need JDK 25 with `jpackage` and `jdeps` on `PATH`. jpackage only builds for the OS and CPU it runs on, so build on each target OS.
+
+```bash
+# Preset (build modules first with --build)
+tools/package/package-app.sh --profile dev-desk --build
+tools/package/package-app.sh --profile med-doc-trans
+
+# Any executable jar (Spring Boot fat jar or shaded -all jar)
+tools/package/package-app.sh --jar crawler-tool-app-0.0.1-SNAPSHOT.jar
+```
+
+```powershell
+tools\package\package-app.ps1 -Profile dev-desk -Build
+```
+
+Output goes to `tools/bin/portable/<Name>-<mac|linux|win>/`:
+
+| Path | Meaning |
+| --- | --- |
+| `<Name>.app` or `<Name>/` | jpackage app image with the bundled runtime |
+| `run.sh` / `run.cmd` | Launcher: `cd` to its folder, loads `app.env`, starts the app |
+| `app.env` | Copy of `.env.example`, edit it before running; never copy `dev.env` |
+| `plugins/` | Dev Desk plugin zips (profile `dev-desk`) |
+
+| Option | Meaning |
+| --- | --- |
+| `--profile <name>` | Preset from `tools/package/profiles/<name>.conf`; CLI options override it |
+| `--jar <path\|name>` | Jar path, or a name looked up in `tools/bin` |
+| `--build` | Run `mvn package` for the profile's modules first |
+| `--name`, `--app-version` | App name and numeric version (default from the jar name; a leading `0` becomes `1`) |
+| `--add-modules`, `--java-options` | Extra JDK modules and JVM options |
+| `--extra <src[:dest]>`, `--deps-from <glob>` | Files copied next to the app; extra jars/zips scanned for needed JDK modules |
+| `--env-default K=V`, `--env-template` | Override a key in `app.env`; use another template |
+| `--console` | Windows console launcher (for CLI tools) |
+| `--keep-work` | Keep the temp work dir for debugging |
+
+Keep editable files (`app.env`, `plugins/`, data) outside the app bundle so macOS signatures stay valid. Run the launcher, not the `.app` directly, so the env is loaded.
