@@ -26,6 +26,11 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-text-correction-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-ai</artifactId>
         </dependency>

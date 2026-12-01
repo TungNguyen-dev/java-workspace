@@ -14,6 +14,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Hea
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
 
 class OcrCleanupTest {
 
@@ -67,6 +68,6 @@ class OcrCleanupTest {
                         new Heading(4, "【运用】"),
                         new Paragraph("【运用】"),
                         new Paragraph("石膏一两"));
-        assertThat(result.fixes()).extracting(OcrFix::blockIndex).containsExactly(0, 1, 2);
+        assertThat(result.fixes()).extracting(CorrectionFix::blockIndex).containsExactly(0, 1, 2);
     }
 }

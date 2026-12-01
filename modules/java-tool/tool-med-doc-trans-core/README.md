@@ -81,8 +81,8 @@ A refine step that matches nothing is still only a warning in the report. Pass a
 
 1. Normalizes the text with `MedMarkdownRefiners.forSource()`.
 2. Turns ordered lists into plain paragraphs, keeping the numbers as `1、...`. A paragraph that starts with `1.` would be parsed back as a list; `1、` stays a paragraph, so the translation sees it as normal text. After the translation the numbers are restored to `1. ...`.
-3. Sends every non-empty heading and paragraph to the LLM with the prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
-4. Keeps the corrected blocks and records each changed block as an `core.ocr.OcrFix` (block index, before, after).
+3. Sends every non-empty heading and paragraph to the LLM through `MarkdownTextCorrector` (`tool-text-correction-core`) with the `ZH_OCR` prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
+4. Keeps the corrected blocks and records each changed block as a `CorrectionFix` (block index, before, after).
 
 Then `core.check.SuspiciousTextUtils.scanSource` flags stray characters left after cleanup, paragraphs that look cut off, and herb composition lines with suspicious doses.
 
@@ -206,7 +206,7 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `core` | The domain: `Step`, and the packages below |
 | `core.step` | One `StepRunner` per step (`load`, `fix-ocr`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
 | `core.glossary` | `Glossary`, `GlossaryEntry`, `GlossarySource`, `FileGlossarySource`: the prepared term table used by `translate` |
-| `core.ocr` | `OcrCleanup`, `OcrFix`: LLM-based OCR correction |
+| `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
 | `core.translate` | `LlmMarkdownTranslator`: translation through `TextChat` (java-ai), section by section |
 | `core.markdown` | `MedMarkdownActions`, `MedMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |

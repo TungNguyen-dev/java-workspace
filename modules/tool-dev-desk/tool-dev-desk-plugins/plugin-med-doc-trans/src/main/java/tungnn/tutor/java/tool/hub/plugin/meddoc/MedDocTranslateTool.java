@@ -89,7 +89,11 @@ public class MedDocTranslateTool implements ToolExtension {
 
     @Override
     public void init(ToolContext ctx) {
-        factory = new MedLlmClientFactory(dataDir(ctx));
+        var dir = dataDir(ctx).toAbsolutePath();
+        // The parent is the hub data root, so one llm.properties there serves every plugin
+        factory = ctx != null && ctx.dataDir() != null
+                ? new MedLlmClientFactory(dir, dir.getParent())
+                : new MedLlmClientFactory(dir);
     }
 
     @Override

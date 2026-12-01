@@ -13,7 +13,7 @@ import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
 import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
-import tungnn.tutor.java.tool.meddoc.core.ocr.OcrFix;
+import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
 import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 
 public final class PipelineState {
@@ -28,7 +28,7 @@ public final class PipelineState {
     private MarkdownDocument chineseSource;
     private Path current;
     private Path docx;
-    private List<OcrFix> fixes = List.of();
+    private List<CorrectionFix> fixes = List.of();
     private MarkdownDocument sourceForCheck;
     private Glossary glossary;
     private final List<Suspect> suspects = new ArrayList<>();
@@ -120,11 +120,11 @@ public final class PipelineState {
         return suspects;
     }
 
-    public List<OcrFix> fixes() {
+    public List<CorrectionFix> fixes() {
         return fixes;
     }
 
-    public void setFixes(List<OcrFix> fixes) {
+    public void setFixes(List<CorrectionFix> fixes) {
         this.fixes = List.copyOf(fixes);
     }
 

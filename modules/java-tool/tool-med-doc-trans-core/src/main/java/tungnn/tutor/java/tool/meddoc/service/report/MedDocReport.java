@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
-import tungnn.tutor.java.tool.meddoc.core.ocr.OcrFix;
+import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 
 public record MedDocReport(
@@ -18,7 +18,7 @@ public record MedDocReport(
         Path runDir,
         Set<Step> steps,
         String failure,
-        List<OcrFix> ocrFixes,
+        List<CorrectionFix> ocrFixes,
         int translatedSections,
         int failedSections,
         String firstError,

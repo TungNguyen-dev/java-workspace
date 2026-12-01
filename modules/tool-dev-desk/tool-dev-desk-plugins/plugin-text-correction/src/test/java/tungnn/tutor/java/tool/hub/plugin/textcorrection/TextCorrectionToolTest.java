@@ -1,0 +1,75 @@
+package tungnn.tutor.java.tool.hub.plugin.textcorrection;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
+import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.tool.hub.api.ToolException;
+import tungnn.tutor.java.tool.hub.api.ToolFile;
+
+class TextCorrectionToolTest {
+
+    private static final ToolFile DOCUMENT =
+            new ToolFile("book.md", "text/markdown", "# teh title".getBytes(StandardCharsets.UTF_8));
+
+    private static TextCorrectionTool toolWith(TextChat chat) {
+        return new TextCorrectionTool((spec, env) -> new ConfiguredChat(chat, 1, false, "fake"));
+    }
+
+    @Test
+    void shouldReturnTheCorrectedMarkdown() throws ToolException {
+        var tool = toolWith((system, user) -> user.replace("teh", "the"));
+
+        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "provider", "deepseek"));
+
+        var file = (ToolFile) result.data();
+        assertThat(file.filename()).isEqualTo("book.corrected.md");
+        assertThat(new String(file.content(), StandardCharsets.UTF_8)).contains("# the title");
+        assertThat(result.message()).contains("changed 1 blocks");
+    }
+
+    @Test
+    void shouldZipTheReportWhenRequested() throws ToolException, IOException {
+        var tool = toolWith((system, user) -> user.replace("teh", "the"));
+
+        var result = tool.execute(
+                null,
+                Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "provider", "deepseek", "includeReport", true));
+
+        var names = new ArrayList<String>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(((ToolFile) result.data()).content()))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                names.add(entry.getName());
+            }
+        }
+        assertThat(names).containsExactly("book.corrected.md", "corrections.md");
+    }
+
+    @Test
+    void shouldFailWhenEveryCallFails() {
+        var tool = toolWith((system, user) -> {
+            throw new IllegalStateException("no key");
+        });
+
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "provider", "deepseek")))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("Every LLM call failed: no key");
+    }
+
+    @Test
+    void shouldRejectAnUnsupportedFile() {
+        var docx = new ToolFile("book.docx", null, new byte[0]);
+
+        assertThatThrownBy(() -> new TextCorrectionTool().execute(null, Map.of("file", docx)))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("Unsupported file");
+    }
+}
