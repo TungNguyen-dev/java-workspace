@@ -139,6 +139,8 @@ public class MedDocTranslateTool implements ToolExtension {
                 "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
                         + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
                         + "claude-cli needs no key, it uses the local Claude Code login.\n"
+                        + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
+                        + " do not apply here.\n"
                         + factory().configHint()));
         for (Step step : Step.values()) {
             if (step.selectable()) {
@@ -184,14 +186,17 @@ public class MedDocTranslateTool implements ToolExtension {
         return params;
     }
 
-    private static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
+    static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
         overrides.put(ChatSpecUtils.DEFAULT_KEY, provider);
         for (Step step : Step.values()) {
-            if (!step.usesLlm() || !(in.get(LLM_PREFIX + step.cliName()) instanceof String raw) || raw.isBlank()) {
+            if (!step.usesLlm()) {
                 continue;
             }
-            var spec = raw.strip();
+            // every step gets an override, so a DOCTRANS_LLM_<STEP> variable cannot replace what the form shows
+            var spec = in.get(LLM_PREFIX + step.cliName()) instanceof String raw && !raw.isBlank()
+                    ? raw.strip()
+                    : provider;
             try {
                 ChatSpecUtils.checkOverride(step.cliName(), spec);
             } catch (IllegalArgumentException e) {

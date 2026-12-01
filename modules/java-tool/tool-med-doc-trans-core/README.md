@@ -360,6 +360,8 @@ DOCTRANS_LLM_TRANSLATE=claude-cli:sonnet java -jar ... book.md --steps translate
 
 Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`TEXT_CORRECT`, `TRANSLATE`, `POLISH_TARGET`, `FORMAT_TARGET`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `structure-source`, `glossary`, `check-doses` and `export` do not use an LLM and cannot be configured.
 
+The dev-desk tool differs: each step uses its `llm-<step>` field, else the provider chosen on the form. `DOCTRANS_LLM_DEFAULT` and `DOCTRANS_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
+
 When the `translate` step uses Claude (`claude-cli` or the `anthropic` provider), the `polish-target` step is always skipped, even when it is selected with `--steps` or configured with `--llm polish-target=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps polish-target` in that case fails because nothing is left to run.
 
 A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export --llm translate=claude-cli`, no API key is needed at all.
