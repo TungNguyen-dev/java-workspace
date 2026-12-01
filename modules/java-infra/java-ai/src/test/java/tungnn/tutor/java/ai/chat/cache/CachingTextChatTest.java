@@ -85,4 +85,31 @@ class CachingTextChatTest {
         assertThatThrownBy(() -> cache.find("../outside", CacheKeyUtils.sha256("k")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void shouldNotStoreAnAnswerThatCleansToNothing() {
+        var thinking = new CachingTextChat(
+                (s, u) -> "<think>out of tokens", new FileChatCache(dir), CacheMode.ON, "n", "a");
+        thinking.chat("s", "u");
+
+        thinking.chat("s", "u");
+
+        assertThat(thinking.misses()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldNotBringBackTheOldAnswerAfterAFailedRefresh() {
+        chat(CacheMode.ON, "a").chat("s", "u");
+        var failing = new CachingTextChat(
+                (s, u) -> {
+                    throw new IllegalStateException("boom");
+                },
+                new FileChatCache(dir),
+                CacheMode.REFRESH,
+                "translate",
+                "a");
+        assertThatThrownBy(() -> failing.chat("s", "u")).isInstanceOf(IllegalStateException.class);
+
+        assertThat(chat(CacheMode.ON, "a").chat("s", "u")).isEqualTo("u-2");
+    }
 }

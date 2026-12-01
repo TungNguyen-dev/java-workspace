@@ -1,0 +1,20 @@
+package tungnn.tutor.java.ai.chat;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.config.LlmSpec;
+
+class LlmChatUtilsTest {
+
+    @Test
+    void shouldTellApartTheServersOfOneProvider() {
+        var spec = LlmSpec.parse("lm-studio:model");
+        Map<String, String> other = Map.of("LM_STUDIO_BASE_URL", "http://other:1234/v1");
+
+        assertThat(LlmChatUtils.endpointOf(spec, other::get))
+                .contains("http://other:1234/v1")
+                .isNotEqualTo(LlmChatUtils.endpointOf(spec, key -> null));
+    }
+}

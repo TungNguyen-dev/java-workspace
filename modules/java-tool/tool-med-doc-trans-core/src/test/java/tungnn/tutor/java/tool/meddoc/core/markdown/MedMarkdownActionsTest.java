@@ -1,6 +1,5 @@
 package tungnn.tutor.java.tool.meddoc.core.markdown;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -13,13 +12,14 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.ListItem;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.OrderedList;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.ai.chat.TextChat;
 
 class MedMarkdownActionsTest {
 
@@ -276,5 +276,22 @@ class MedMarkdownActionsTest {
         var document = doc(new Paragraph("3、凡具有和解少阳的方剂。"), new Paragraph("3.5g石膏"));
 
         assertThat(MedMarkdownActions.unnumberLists().apply(document).blocks()).isEqualTo(document.blocks());
+    }
+
+    @Test
+    void shouldReportAnEmptyLlmSectionAnswerAsAnError() {
+        var errors = new ArrayList<String>();
+        var document = doc(new Heading(3, "Bài A"), new Heading(4, "Thành phần"), new Paragraph("a"));
+
+        var result = MedMarkdownActions.llmSection(
+                        "Thành phần",
+                        4,
+                        (system, user) -> "<think>cut",
+                        "prompt",
+                        (parent, e) -> errors.add(parent))
+                .apply(document);
+
+        assertThat(result.blocks()).isEqualTo(document.blocks());
+        assertThat(errors).containsExactly("Bài A");
     }
 }

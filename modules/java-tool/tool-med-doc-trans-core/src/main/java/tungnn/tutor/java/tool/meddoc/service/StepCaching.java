@@ -46,6 +46,10 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
     }
 
     Optional<CachedStep> find(Step step, String key) {
+        if (mode == CacheMode.REFRESH) {
+            // dropped before the step runs, so a failed refresh cannot bring the replaced output back
+            cache.evict(step, key);
+        }
         return mode.reads() ? cache.find(step, key) : Optional.empty();
     }
 

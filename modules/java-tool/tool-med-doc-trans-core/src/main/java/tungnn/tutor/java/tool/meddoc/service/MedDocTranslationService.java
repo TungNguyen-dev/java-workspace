@@ -21,6 +21,7 @@ import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.cache.FileStepCache;
@@ -151,8 +152,9 @@ public class MedDocTranslationService {
             String failureReport = null;
             try {
                 recorder.fail(e);
-                failureReport = writeFailureReport(
-                        buildReport(request, state, translator, gates, recorder, ErrorUtils.describe(e)), e);
+                var failure = ErrorUtils.describe(e) + cacheHint(request, e);
+                failureReport =
+                        writeFailureReport(buildReport(request, state, translator, gates, recorder, failure), e);
             } catch (RuntimeException secondary) {
                 e.addSuppressed(secondary);
             }
@@ -172,6 +174,15 @@ public class MedDocTranslationService {
             LOGGER.warn("Could not write report.md in {}: {}", runDir, e.getMessage());
         }
         return report;
+    }
+
+    private static String cacheHint(MedDocTranslationRequest request, Throwable error) {
+        var cachedAnswers = request.cacheMode() == CacheMode.ON
+                && request.steps().stream().anyMatch(Step::usesLlm);
+        return cachedAnswers && error instanceof QualityGateException
+                ? ". A rerun reuses the cached LLM answers; choose cache mode refresh (--cache refresh) to ask the"
+                        + " LLM again"
+                : "";
     }
 
     private static MedDocRunException setupFailure(

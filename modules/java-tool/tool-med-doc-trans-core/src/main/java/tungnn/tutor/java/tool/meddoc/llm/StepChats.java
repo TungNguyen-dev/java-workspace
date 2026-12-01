@@ -12,6 +12,7 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ChatUsage;
+import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
@@ -69,7 +70,9 @@ public final class StepChats {
                     return ChatSpecUtils.create(spec, env);
                 },
                 step -> specs.get(step) != null && specs.get(step).isClaude(),
-                step -> String.valueOf(specs.get(step)));
+                step -> specs.get(step) == null
+                        ? ""
+                        : specs.get(step) + "|" + LlmChatUtils.endpointOf(specs.get(step), env));
     }
 
     public StepChats withCache(ChatCache cache, CacheMode mode) {

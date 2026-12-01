@@ -4,10 +4,12 @@
 | --- | --- | --- |
 | `java-jls` | Java Language Specification samples | `tungnn.tutor.java.core.jls` |
 | `java-lib` | Reusable utilities without third-party dependencies | `tungnn.tutor.java.core.lib` |
-| `java-design-pattern` | GoF design pattern samples | `tungnn.tutor.java.core.designpattern` |
+| `java-design-pattern` | GoF design pattern samples | unnamed package, see below |
 | `java-sample` | Runnable language and platform samples | `tungnn.tutor.java.core.sample` |
 | `java-algorithm` | Algorithms and data structures | `tungnn.tutor.java.core.algorithm` |
 | `java-architecture` | Application architecture samples | `tungnn.tutor.java.core.architecture` |
+
+The files of `java-design-pattern` are compact source files (a top-level `main` method), which belong to the unnamed package. The folders under `src/main/java/tungnn/tutor/java/core/designpattern` only group them: do not import them, run a file directly.
 
 Where new code goes:
 

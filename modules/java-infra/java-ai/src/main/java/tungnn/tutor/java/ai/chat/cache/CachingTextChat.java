@@ -3,6 +3,7 @@ package tungnn.tutor.java.ai.chat.cache;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.util.LlmOutputUtils;
 
 public final class CachingTextChat implements TextChat {
 
@@ -32,9 +33,14 @@ public final class CachingTextChat implements TextChat {
                 return cached.get();
             }
         }
+        if (mode == CacheMode.REFRESH) {
+            // dropped first, so a failed refresh cannot bring the replaced answer back
+            cache.evict(namespace, key);
+        }
         misses.incrementAndGet();
         var answer = delegate.chat(system, user);
-        if (mode.writes() && answer != null && !answer.isBlank()) {
+        // an answer with nothing left after cleaning is useless to every caller and must be asked again
+        if (mode.writes() && !LlmOutputUtils.clean(answer).isBlank()) {
             cache.save(namespace, key, answer);
         }
         return answer;

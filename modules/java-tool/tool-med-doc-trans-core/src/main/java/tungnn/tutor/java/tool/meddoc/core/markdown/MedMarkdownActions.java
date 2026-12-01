@@ -253,7 +253,16 @@ public final class MedMarkdownActions {
             BiConsumer<String, RuntimeException> onError) {
         Objects.requireNonNull(chat, "chat must not be null");
         return transformSection(
-                headingText, level, content -> LlmOutputUtils.clean(chat.chat(systemPrompt, content)), onError);
+                headingText,
+                level,
+                content -> {
+                    var answer = LlmOutputUtils.clean(chat.chat(systemPrompt, content));
+                    if (answer.isBlank()) {
+                        throw new IllegalStateException("The LLM returned an empty answer");
+                    }
+                    return answer;
+                },
+                onError);
     }
 
     public static MarkdownAction fixHeadingName(int level) {

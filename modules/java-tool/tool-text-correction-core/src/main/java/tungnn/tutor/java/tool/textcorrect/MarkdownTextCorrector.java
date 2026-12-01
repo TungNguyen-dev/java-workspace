@@ -14,6 +14,8 @@ import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils.SourceBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
@@ -49,7 +51,25 @@ public class MarkdownTextCorrector {
     }
 
     public CorrectionResult correct(MarkdownDocument source) {
-        var blocks = preprocess.apply(source).blocks();
+        return correctBlocks(preprocess.apply(source).blocks());
+    }
+
+    public SourceCorrection correctSource(String markdown) {
+        // only the corrected text is rewritten, so lists and spacing stay as written; nothing is preprocessed
+        var located = MarkdownDocumentUtils.parseWithRanges(markdown);
+        var result = correctBlocks(located.stream().map(SourceBlock::block).toList());
+        var text = new StringBuilder(markdown);
+        // back to front, so the offsets of the earlier blocks stay valid
+        for (var fix : result.fixes().reversed()) {
+            var target = located.get(fix.blockIndex());
+            var replacement =
+                    target.block() instanceof Heading ? fix.after().replaceAll("\\R+", " ") : fix.after();
+            text.replace(target.start(), target.end(), replacement);
+        }
+        return new SourceCorrection(text.toString(), result);
+    }
+
+    private CorrectionResult correctBlocks(List<MarkdownBlock> blocks) {
 
         var groups = new LinkedHashMap<String, List<Integer>>();
         int textBlocks = 0;
@@ -106,13 +126,20 @@ public class MarkdownTextCorrector {
         try {
             var fixed = LlmOutputUtils.clean(chat.chat(systemPrompt, text));
             // an empty answer would silently drop the block, so keep the original instead
-            if (fixed == null || fixed.isBlank()) return text;
+            if (fixed.isBlank()) {
+                recordFailure("the LLM returned an empty answer", failures, firstError);
+                return text;
+            }
             return fixed.strip();
         } catch (RuntimeException e) {
-            failures.incrementAndGet();
-            firstError.compareAndSet(null, String.valueOf(e.getMessage()));
-            LOGGER.warn("Text correction failed for a block, keeping the original text: {}", e.getMessage());
+            recordFailure(String.valueOf(e.getMessage()), failures, firstError);
             return text;
         }
+    }
+
+    private static void recordFailure(String message, AtomicInteger failures, AtomicReference<String> firstError) {
+        failures.incrementAndGet();
+        firstError.compareAndSet(null, message);
+        LOGGER.warn("Text correction failed for a block, keeping the original text: {}", message);
     }
 }

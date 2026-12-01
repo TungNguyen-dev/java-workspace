@@ -1,6 +1,8 @@
 package tungnn.tutor.java.ai.chat;
 
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
@@ -23,6 +25,26 @@ public final class LlmChatUtils {
             label = effort == null ? label : label + "@" + effort;
         }
         return new ConfiguredChat(chat, concurrency, spec.isClaude(), label);
+    }
+
+    public static String endpointOf(LlmSpec spec, UnaryOperator<String> env) {
+        // tells apart the servers that can answer for one provider and model name
+        var provider = spec.provider();
+        var baseUrl = provider.baseUrlEnv()
+                .map(env)
+                .filter(value -> !value.isBlank())
+                .map(String::strip)
+                .or(provider::defaultBaseUrl)
+                .orElse("");
+        var location = Stream.of(
+                        LlmClientProperties.EXTRA_PROJECT,
+                        LlmClientProperties.EXTRA_LOCATION,
+                        LlmClientProperties.EXTRA_REGION)
+                .map(key -> provider.extraEnv().get(key))
+                .map(name -> name == null ? null : env.apply(name))
+                .map(value -> value == null ? "" : value.strip())
+                .collect(Collectors.joining("|"));
+        return baseUrl + "|" + location;
     }
 
     public static int claudeCliConcurrency(UnaryOperator<String> env) {

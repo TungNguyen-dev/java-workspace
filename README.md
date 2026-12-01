@@ -41,7 +41,7 @@ cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipeli
 | `id`, `name`, `description`, `category` | How the pipeline is listed; only `id` is required |
 | `steps[].toolId` | Tool to run; its plugin must be loaded |
 | `steps[].label` | Name shown on the form and in the result |
-| `steps[].params` | Default parameter values, as strings |
+| `steps[].params` | Default parameter values, as strings. An option must match exactly, a boolean is `true` or `false` |
 | `steps[].inputParam` | Parameter that receives the previous file, default `file` |
 
 The sample `med-doc-zh-vi` needs the `document-converter`, `text-correction` and `med-doc-trans` plugins. It replaces the `fix-ocr` step of the translator with `text-correct`, so the medical normalization that `fix-ocr` applies before the LLM does not run, and list items are not corrected. Turn `step-fix-ocr` back on (and drop the middle step) when that matters.

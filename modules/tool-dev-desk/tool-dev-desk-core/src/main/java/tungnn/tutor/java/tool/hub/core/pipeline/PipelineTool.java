@@ -2,6 +2,7 @@ package tungnn.tutor.java.tool.hub.core.pipeline;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -94,6 +95,14 @@ public class PipelineTool implements ToolExtension {
             result = run(i, entries.get(i), stepInput);
             double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
             boolean last = i == entries.size() - 1;
+            if (result.incomplete()) {
+                // the files are kept for the user, but a failed step must not feed the next one
+                summary.add(summaryLine(i, seconds, fileOf(result.data()), result.message(), true));
+                if (!last) {
+                    summary.add("Pipeline stopped: step %d did not finish.".formatted(i + 1));
+                }
+                return ToolResult.incomplete(result.data(), String.join("\n", summary));
+            }
             var output = fileOf(result.data());
             if (output == null && !last) {
                 throw failure(i, "returned no single file to pass to the next step" + detail(result), null);
@@ -128,12 +137,21 @@ public class PipelineTool implements ToolExtension {
                 throw failure(index, "the tool has no parameter '" + name + "'", null);
             }
         }
+        // a form would silently replace a value it cannot show, so the definition is checked even when overridden
+        for (var param : all) {
+            var preset = step.params().get(param.name());
+            var problem = preset == null ? null : problemOf(param, preset);
+            if (problem != null) {
+                throw failure(index, "invalid value '%s' for '%s', %s".formatted(preset, param.name(), problem), null);
+            }
+        }
         var result = new LinkedHashMap<String, Object>();
         for (var param : stepParams(step, entry)) {
-            var value = input.get(prefix(index) + param.name());
-            if (value == null) {
-                value = typed(index, param, step.params().getOrDefault(param.name(), param.defaultValue()));
-            }
+            var key = prefix(index) + param.name();
+            // a key that is present with a null value is a field the user cleared
+            var value = input.containsKey(key)
+                    ? input.get(key)
+                    : typed(index, param, step.params().getOrDefault(param.name(), param.defaultValue()));
             if (value != null) {
                 result.put(param.name(), value);
             } else if (param.required()) {
@@ -147,8 +165,7 @@ public class PipelineTool implements ToolExtension {
         if (text == null || text.isBlank()) {
             return null;
         }
-        var type = param.type() == null ? "" : param.type().strip().toLowerCase(Locale.ROOT);
-        return switch (type) {
+        return switch (typeOf(param)) {
             case "boolean" -> Boolean.valueOf(text.strip());
             case "number" -> {
                 try {
@@ -159,6 +176,34 @@ public class PipelineTool implements ToolExtension {
             }
             default -> text;
         };
+    }
+
+    private static String problemOf(ParamSpec param, String value) {
+        var type = typeOf(param);
+        if (type.startsWith("enum:")) {
+            var options = Arrays.stream(param.type().strip().substring("enum:".length()).split("\\|"))
+                    .map(String::strip)
+                    .filter(option -> !option.isEmpty())
+                    .toList();
+            return options.contains(value) ? null : "expected one of " + String.join(", ", options);
+        }
+        return switch (type) {
+            case "boolean" -> value.equals("true") || value.equals("false") ? null : "expected true or false";
+            case "number" -> {
+                try {
+                    new BigDecimal(value.strip());
+                    yield null;
+                } catch (NumberFormatException e) {
+                    yield "expected a number";
+                }
+            }
+            case "file" -> "a file cannot be preset";
+            default -> null;
+        };
+    }
+
+    private static String typeOf(ParamSpec param) {
+        return param.type() == null ? "" : param.type().strip().toLowerCase(Locale.ROOT);
     }
 
     private ToolResult run(int index, ToolEntry entry, Map<String, Object> input) throws ToolException {

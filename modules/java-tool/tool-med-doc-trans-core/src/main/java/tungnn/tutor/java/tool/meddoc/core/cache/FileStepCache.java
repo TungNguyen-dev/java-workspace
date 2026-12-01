@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.cache;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
@@ -43,6 +44,16 @@ public final class FileStepCache implements StepCache {
             JsonUtils.writeToFile(MAPPER, file, entry);
         } catch (JsonException e) {
             LOGGER.warn("Could not write the step cache file {}: {}", file, e.getMessage());
+        }
+    }
+
+    @Override
+    public void evict(Step step, String key) {
+        var file = fileOf(step, key);
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            LOGGER.warn("Could not delete the step cache file {}: {}", file, e.getMessage());
         }
     }
 

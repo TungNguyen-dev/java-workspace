@@ -688,4 +688,38 @@ class MedDocTranslationServiceTest {
         assertThat(report.render()).contains("Warnings:").contains("done with warnings");
         assertThat(singleRunDir().resolve("10_check_doses.md")).content().contains("30");
     }
+
+    @Test
+    void shouldExplainHowToRefreshTheCacheWhenAGateFails() throws IOException {
+        var source = cacheSample();
+        var service = service(llm(text -> text, text -> text));
+
+        assertThatThrownBy(() -> service.run(cachedRequest(source, CacheMode.ON)))
+                .isInstanceOfSatisfying(
+                        QualityGateException.class,
+                        e -> assertThat(e.report()).contains("--cache refresh"));
+        assertThatThrownBy(() -> service.run(cachedRequest(source, CacheMode.OFF)))
+                .isInstanceOfSatisfying(
+                        QualityGateException.class,
+                        e -> assertThat(e.report()).doesNotContain("--cache refresh"));
+    }
+
+    @Test
+    void shouldForgetTheOldResultWhenARefreshFails() throws IOException {
+        var source = cacheSample();
+        var onlyFixOcr = request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR));
+        var cached = onlyFixOcr.withCache(CacheMode.ON, dir.resolve("cache"));
+        var calls = new AtomicInteger();
+        labelledLenient(counting(sampleLlm(), calls)).run(cached);
+        var firstCalls = calls.get();
+        TextChat broken = (system, user) -> {
+            throw new IllegalStateException("boom");
+        };
+        labelledLenient(broken).run(onlyFixOcr.withCache(CacheMode.REFRESH, dir.resolve("cache")));
+
+        var report = labelledLenient(counting(sampleLlm(), calls)).run(cached);
+
+        assertThat(calls).hasValue(2 * firstCalls);
+        assertThat(report.render()).doesNotContain("step output reused");
+    }
 }

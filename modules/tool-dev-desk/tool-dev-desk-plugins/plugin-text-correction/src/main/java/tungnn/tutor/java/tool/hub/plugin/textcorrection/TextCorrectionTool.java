@@ -23,7 +23,6 @@ import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -37,6 +36,7 @@ import tungnn.tutor.java.tool.textcorrect.CorrectionProfile;
 import tungnn.tutor.java.tool.textcorrect.CorrectionReportUtils;
 import tungnn.tutor.java.tool.textcorrect.CorrectionResult;
 import tungnn.tutor.java.tool.textcorrect.MarkdownTextCorrector;
+import tungnn.tutor.java.tool.textcorrect.SourceCorrection;
 
 @Extension
 public class TextCorrectionTool implements ToolExtension {
@@ -136,13 +136,14 @@ public class TextCorrectionTool implements ToolExtension {
             var concurrency = configured.maxConcurrency() == null
                     ? MarkdownTextCorrector.DEFAULT_CONCURRENCY
                     : configured.maxConcurrency();
-            var source = MarkdownDocumentUtils.parse(new String(file.content(), StandardCharsets.UTF_8));
-            var chat = cached(ctx, configured, spec, profile, cacheMode);
-            var result = new MarkdownTextCorrector(chat, profile, concurrency).correct(source);
+            var chat = cached(ctx, configured, spec, config().lookup(), profile, cacheMode);
+            var correction = new MarkdownTextCorrector(chat, profile, concurrency)
+                    .correctSource(new String(file.content(), StandardCharsets.UTF_8));
+            var result = correction.result();
             if (result.checkedTexts() > 0 && result.failedTexts() == result.checkedTexts()) {
                 throw new ToolException("Every LLM call failed: " + result.firstError());
             }
-            return toResult(file.filename(), result, Boolean.TRUE.equals(in.get("includeReport")));
+            return toResult(file.filename(), correction, Boolean.TRUE.equals(in.get("includeReport")));
         });
     }
 
@@ -156,7 +157,12 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private static TextChat cached(
-            ToolContext ctx, ConfiguredChat configured, LlmSpec spec, CorrectionProfile profile, CacheMode mode) {
+            ToolContext ctx,
+            ConfiguredChat configured,
+            LlmSpec spec,
+            UnaryOperator<String> env,
+            CorrectionProfile profile,
+            CacheMode mode) {
         if (ctx == null || ctx.dataDir() == null || mode == CacheMode.OFF || configured.label() == null) {
             return configured.chat();
         }
@@ -165,7 +171,7 @@ public class TextCorrectionTool implements ToolExtension {
                 new FileChatCache(ctx.dataDir().resolve("cache")),
                 mode,
                 "text-correct/" + profile.name(),
-                spec + "|" + configured.label());
+                spec + "|" + configured.label() + "|" + LlmChatUtils.endpointOf(spec, env));
     }
 
     private static CacheMode cacheModeOf(Object value) throws ToolException {
@@ -202,11 +208,12 @@ public class TextCorrectionTool implements ToolExtension {
         }
     }
 
-    private static ToolResult toResult(String filename, CorrectionResult result, boolean includeReport)
+    private static ToolResult toResult(String filename, SourceCorrection correction, boolean includeReport)
             throws IOException {
+        var result = correction.result();
         var baseName = baseName(filename);
         var correctedName = baseName + ".corrected.md";
-        var corrected = result.document().toMarkdown().getBytes(StandardCharsets.UTF_8);
+        var corrected = correction.markdown().getBytes(StandardCharsets.UTF_8);
         var message = "Checked %d texts, changed %d blocks".formatted(result.checkedTexts(), result.fixes().size());
         if (result.failedTexts() > 0) {
             message += ". WARNING: %d texts were kept unchanged because the LLM call failed: %s"

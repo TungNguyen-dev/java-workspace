@@ -181,4 +181,72 @@ class PipelineToolTest {
     private interface Behaviour {
         ToolResult run(Map<String, Object> input) throws ToolException;
     }
+
+    private void registerTyped(String id) {
+        registry.register(
+                id,
+                new ToolExtension() {
+                    @Override
+                    public ToolDescriptor descriptor() {
+                        return new ToolDescriptor(id, id, id, "test");
+                    }
+
+                    @Override
+                    public List<ParamSpec> params() {
+                        return List.of(
+                                new ParamSpec("file", "file", true, "File"),
+                                new ParamSpec("provider", "enum:one|two", true, "Provider", "one"),
+                                new ParamSpec("flag", "boolean", false, "Flag", "true"),
+                                new ParamSpec("count", "number", false, "Count"),
+                                new ParamSpec("note", "string", false, "Note", "default note"));
+                    }
+
+                    @Override
+                    public ToolResult execute(ToolContext ctx, Map<String, Object> input) {
+                        executed.add(id + " " + input.get("note"));
+                        return ToolResult.ok(input.get("file"));
+                    }
+                },
+                new DefaultToolContext(LoggerFactory.getLogger(id), Path.of("data")));
+    }
+
+    @Test
+    void rejectsPresetValuesTheFormCannotShow() {
+        registerTyped("t");
+        for (var preset : List.of(
+                Map.of("provider", "three"),
+                Map.of("provider", "One"),
+                Map.of("flag", "True"),
+                Map.of("count", "many"))) {
+            var error = assertThrows(
+                    ToolException.class,
+                    () -> pipeline(step("t", preset)).execute(null, input("s1.provider", "one")));
+
+            assertTrue(error.getMessage().contains("invalid value"), error.getMessage());
+        }
+        assertTrue(executed.isEmpty());
+    }
+
+    @Test
+    void doesNotRestoreTheDefaultOfAClearedField() throws ToolException {
+        registerTyped("t");
+
+        pipeline(step("t", Map.of("note", "preset"))).execute(null, input("s1.note", null));
+
+        assertEquals(List.of("t null"), executed);
+    }
+
+    @Test
+    void stopsAfterAnIncompleteStepAndKeepsItsFile() throws ToolException {
+        register("a", in -> ToolResult.incomplete(in.get("file"), "FAILED"));
+        register("b", PipelineToolTest::append);
+
+        var result = pipeline(step("a", null), step("b", null)).execute(null, input());
+
+        assertTrue(result.incomplete());
+        assertEquals("in", textOf(result));
+        assertTrue(result.message().contains("FAILED"));
+        assertTrue(result.message().contains("Pipeline stopped"));
+        assertEquals(List.of("a"), executed);
+    }
 }

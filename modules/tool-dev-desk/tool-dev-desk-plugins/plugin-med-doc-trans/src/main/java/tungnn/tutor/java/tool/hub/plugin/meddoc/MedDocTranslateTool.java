@@ -214,7 +214,8 @@ public class MedDocTranslateTool implements ToolExtension {
     private static ToolResult failureResult(Path runDir, String message, RuntimeException cause)
             throws ToolException {
         try {
-            return archive(runDir, runDir.getFileName().toString(), message);
+            var result = archive(runDir, runDir.getFileName().toString(), message);
+            return ToolResult.incomplete(result.data(), result.message());
         } catch (IOException | RuntimeException io) {
             cause.addSuppressed(io);
             throw new ToolException(message, cause);
