@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.lib.net.socket.sample;
+package tungnn.tutor.java.core.sample.net.socket;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
