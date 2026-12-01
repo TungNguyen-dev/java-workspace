@@ -45,9 +45,9 @@ public class PipelineTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
-    // Built on every call because the plugins behind the steps can be loaded or replaced at any time
     @Override
     public List<ParamSpec> params() {
+        // built on every call because the plugins behind the steps can be loaded or replaced at any time
         var params = new ArrayList<ParamSpec>();
         params.add(new ParamSpec(FILE_PARAM, "file", true, "Input document", null, flowHint()));
         for (int i = 0; i < definition.steps().size(); i++) {

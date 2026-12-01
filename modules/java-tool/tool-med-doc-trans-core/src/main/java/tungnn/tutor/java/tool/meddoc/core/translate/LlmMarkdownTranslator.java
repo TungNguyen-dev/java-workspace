@@ -189,8 +189,8 @@ public final class LlmMarkdownTranslator {
         }
     }
 
-    // a rejected answer must not be replayed from the cache on the next run
     private void evict(String systemPrompt, String text) {
+        // a rejected answer must not be replayed from the cache on the next run
         if (systemPrompt != null && chat instanceof CachingTextChat caching) {
             caching.evict(systemPrompt, text);
         }

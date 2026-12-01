@@ -22,12 +22,10 @@ public interface StepRunner {
 
     StepOutcome run(PipelineState state) throws IOException;
 
-    // Everything besides the input document and the model that shapes the output; empty = never cached
     default Optional<String> cacheFingerprint(PipelineState state) {
         return Optional.empty();
     }
 
-    // Read after a run; empty = the result is incomplete and must be produced again next time
     default Optional<StepSnapshot> snapshot() {
         return Optional.of(StepSnapshot.EMPTY);
     }

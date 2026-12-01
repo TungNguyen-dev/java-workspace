@@ -20,7 +20,6 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StepCaching.class);
 
-    // Bump when the code of a cached step changes the output for the same input and prompt
     private static final String VERSION = "1";
 
     Optional<String> keyOf(StepRunner runner, PipelineState state) {
@@ -29,6 +28,7 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
         }
         var step = runner.step();
         try {
+            // VERSION must be bumped when a code change alters a step output for the same input and prompt
             return runner.cacheFingerprint(state)
                     .flatMap(fingerprint -> chats.modelKey(step)
                             .map(model -> CacheKeyUtils.sha256(

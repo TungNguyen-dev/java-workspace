@@ -8,7 +8,6 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Lis
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.OrderedList;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 
-// Markdown text does not parse back to the same blocks (a "1. text" paragraph becomes a list), so blocks are stored
 public record CachedBlock(
         Type type, int number, String text, String language, List<List<CachedBlock>> items) {
 
@@ -20,6 +19,7 @@ public record CachedBlock(
     }
 
     public static CachedBlock of(MarkdownBlock block) {
+        // Markdown text does not parse back to the same blocks (a "1. text" paragraph becomes a list)
         return switch (block) {
             case Heading h -> new CachedBlock(Type.HEADING, h.level(), h.text(), null, null);
             case Paragraph p -> new CachedBlock(Type.PARAGRAPH, 0, p.text(), null, null);

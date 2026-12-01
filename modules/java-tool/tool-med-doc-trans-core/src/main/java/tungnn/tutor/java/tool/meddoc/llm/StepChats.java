@@ -72,16 +72,16 @@ public final class StepChats {
                 step -> String.valueOf(specs.get(step)));
     }
 
-    // Chats and usage counters stay shared with this instance, only the cache and its hit counters are new
     public StepChats withCache(ChatCache cache, CacheMode mode) {
         Objects.requireNonNull(cache, "cache must not be null");
         Objects.requireNonNull(mode, "mode must not be null");
+        // chats and usage counters stay shared with this instance, only the cache and its hit counters are new
         return new StepChats(this, cache, mode);
     }
 
-    // Empty when the model behind a step cannot be told apart from another one, such a step is never cached
     public Optional<String> modelKey(Step step) {
         var chat = meteredFor(step);
+        // without a label two models cannot be told apart, so the step must not be cached
         return chat == null || chat.label() == null ? Optional.empty() : Optional.of(modelKeyOf(step, chat));
     }
 
