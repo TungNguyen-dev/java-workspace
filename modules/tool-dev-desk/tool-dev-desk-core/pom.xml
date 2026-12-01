@@ -14,5 +14,9 @@
             <groupId>tungnn.tutor.java.tool</groupId>
             <artifactId>tool-dev-desk-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
     </dependencies>
 </project>

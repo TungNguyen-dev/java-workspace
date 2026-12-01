@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.pipeline.PipelineTool;
 
 @Component
 public class ToolCatalog {
@@ -39,7 +40,9 @@ public class ToolCatalog {
             log.error("Unable to read the descriptor of tool {}", ext.getClass().getName(), t);
             return Optional.empty();
         }
-        Cached cached = cache.get(id);
+        // A pipeline takes its fields from other plugins, so its view goes stale when they change
+        boolean cacheable = !(ext instanceof PipelineTool);
+        Cached cached = cacheable ? cache.get(id) : null;
         if (cached != null && cached.extension() == ext) return Optional.ofNullable(cached.view());
         ToolView view = null;
         try {
@@ -47,7 +50,7 @@ public class ToolCatalog {
         } catch (Throwable t) {
             log.error("Tool {} cannot be displayed and is hidden from the UI", id, t);
         }
-        cache.put(id, new Cached(ext, view));
+        if (cacheable) cache.put(id, new Cached(ext, view));
         return Optional.ofNullable(view);
     }
 

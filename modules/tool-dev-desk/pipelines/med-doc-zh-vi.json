@@ -1,0 +1,22 @@
+{
+  "id": "med-doc-zh-vi",
+  "name": "Medical textbook: DOCX to Vietnamese",
+  "description": "Convert a Chinese DOCX to Markdown, fix OCR errors, then translate it to Vietnamese",
+  "steps": [
+    {
+      "toolId": "docx-to-markdown",
+      "label": "DOCX to Markdown",
+      "params": { "output": "download" }
+    },
+    {
+      "toolId": "text-correct",
+      "label": "Fix OCR errors",
+      "params": { "profile": "ZH_OCR", "includeReport": "false" }
+    },
+    {
+      "toolId": "med-doc-trans",
+      "label": "Translate",
+      "params": { "targetLang": "VI", "step-fix-ocr": "false" }
+    }
+  ]
+}

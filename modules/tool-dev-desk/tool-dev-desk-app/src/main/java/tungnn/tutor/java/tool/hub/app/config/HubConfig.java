@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tungnn.tutor.java.tool.hub.core.PluginService;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.pipeline.PipelineService;
 
 @Configuration(proxyBeanMethods = false)
 public class HubConfig {
@@ -18,6 +19,16 @@ public class HubConfig {
     PluginService pluginService(HubProperties props, ToolRegistry registry) throws IOException {
         Files.createDirectories(props.pluginsDir());
         return new PluginService(props.pluginsDir(), props.dataDir(), props.allowedPlugins(), registry);
+    }
+
+    @Bean(initMethod = "reload")
+    PipelineService pipelineService(HubProperties props, ToolRegistry registry, PluginService pluginService) {
+        return new PipelineService(props.dataDir(), registry);
+    }
+
+    @Bean
+    PipelineWatcherLifecycle pipelineWatcherLifecycle(HubProperties props, PipelineService service) {
+        return new PipelineWatcherLifecycle(props, service);
     }
 
     @Bean

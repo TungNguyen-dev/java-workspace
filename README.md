@@ -27,6 +27,25 @@ Run from the repo root. `DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.e
 
 Open http://127.0.0.1:8080 after startup.
 
+## Tool pipelines (Dev Desk)
+
+A pipeline chains tools: the file returned by a step becomes the input file of the next one. Each `*.json` file in `<DEV_DESK_DATA_DIR>/pipelines/` shows up as the tool `pipeline-<id>`, with the parameters of every step on one form. With `DEV_DESK_WATCH=true` changed files are reloaded.
+
+```bash
+mkdir -p modules/tool-dev-desk/dist/data/pipelines
+cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipelines/
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name`, `description`, `category` | How the pipeline is listed; only `id` is required |
+| `steps[].toolId` | Tool to run; its plugin must be loaded |
+| `steps[].label` | Name shown on the form and in the result |
+| `steps[].params` | Default parameter values, as strings |
+| `steps[].inputParam` | Parameter that receives the previous file, default `file` |
+
+The sample `med-doc-zh-vi` needs the `document-converter`, `text-correction` and `med-doc-trans` plugins. It replaces the `fix-ocr` step of the translator with `text-correct`, so the medical normalization that `fix-ocr` applies before the LLM does not run, and list items are not corrected. Turn `step-fix-ocr` back on (and drop the middle step) when that matters.
+
 ## Browser Setup (Dev Desk plugin)
 
 Start or stop empty ChromeDriver windows from the Dev Desk UI at `/tools/browser-setup`. Pick `start` or `stop` and press Run. `start` tiles the windows in a grid; Chrome also closes when the plugin is unloaded or Dev Desk exits.
