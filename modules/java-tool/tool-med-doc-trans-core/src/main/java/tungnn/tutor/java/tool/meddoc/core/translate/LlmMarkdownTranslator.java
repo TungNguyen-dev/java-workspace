@@ -25,6 +25,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
 
 public final class LlmMarkdownTranslator {
@@ -91,10 +92,7 @@ public final class LlmMarkdownTranslator {
     }
 
     public MarkdownDocument translate(MarkdownDocument source, LanguageCode target, Glossary glossary) {
-        var prompt = promptTemplate
-                .replace(LANGUAGE_RULES_PLACEHOLDER, languageRules(target))
-                .replace(LANGUAGE_PLACEHOLDER, target.languageName());
-        return process(source, prompt, "Translating", glossary);
+        return process(source, translationPrompt(target), "Translating", glossary);
     }
 
     private static String languageRules(LanguageCode target) {
@@ -140,11 +138,26 @@ public final class LlmMarkdownTranslator {
         return List.copyOf(warnings);
     }
 
+    public void restoreSuccessCount(int count) {
+        success.set(count);
+    }
+
+    public String promptTemplate() {
+        return promptTemplate;
+    }
+
+    public String translationPrompt(LanguageCode target) {
+        return promptTemplate
+                .replace(LANGUAGE_RULES_PLACEHOLDER, languageRules(target))
+                .replace(LANGUAGE_PLACEHOLDER, target.languageName());
+    }
+
     private List<MarkdownBlock> translateChunk(Chunk chunk, String prompt, Glossary glossary) {
         var text = chunk.blocks().stream().map(MarkdownBlock::toMarkdown).collect(Collectors.joining("\n"));
         if (text.isBlank()) {
             return chunk.blocks();
         }
+        String systemPrompt = null;
         try {
             var glossarySection = glossary == null ? "" : glossary.promptSectionFor(text);
             if (!glossarySection.isEmpty() && LOGGER.isDebugEnabled()) {
@@ -154,31 +167,44 @@ public final class LlmMarkdownTranslator {
                         chunk.title(),
                         glossary.matching(text).size());
             }
-            var systemPrompt = prompt + glossarySection;
+            systemPrompt = prompt + glossarySection;
             var answer = LlmOutputUtils.clean(chat.chat(systemPrompt, text));
             var blocks = answer == null || answer.isBlank()
                     ? List.<MarkdownBlock>of()
                     : MarkdownDocumentUtils.parse(answer).blocks();
             if (blocks.isEmpty()) {
+                evict(systemPrompt, text);
                 recordFailure(chunk, "the LLM returned an empty translation");
                 return chunk.blocks();
             }
-            checkHeadings(chunk, blocks);
+            if (!checkHeadings(chunk, blocks)) {
+                evict(systemPrompt, text);
+            }
             success.incrementAndGet();
             return blocks;
         } catch (RuntimeException e) {
+            evict(systemPrompt, text);
             recordFailure(chunk, ErrorUtils.describe(e));
             return chunk.blocks();
         }
     }
 
-    private void checkHeadings(Chunk chunk, List<MarkdownBlock> translated) {
+    private void evict(String systemPrompt, String text) {
+        // a rejected answer must not be replayed from the cache on the next run
+        if (systemPrompt != null && chat instanceof CachingTextChat caching) {
+            caching.evict(systemPrompt, text);
+        }
+    }
+
+    private boolean checkHeadings(Chunk chunk, List<MarkdownBlock> translated) {
         var before = headingLevels(chunk.blocks());
         var after = headingLevels(translated);
-        if (!before.equals(after)) {
-            warnings.add("section %d (%s): heading levels changed from %s to %s"
-                    .formatted(chunk.index(), chunk.title(), before, after));
+        if (before.equals(after)) {
+            return true;
         }
+        warnings.add("section %d (%s): heading levels changed from %s to %s"
+                .formatted(chunk.index(), chunk.title(), before, after));
+        return false;
     }
 
     private static List<Integer> headingLevels(List<MarkdownBlock> blocks) {

@@ -2,7 +2,11 @@ package tungnn.tutor.java.tool.meddoc.core.step;
 
 import java.io.IOException;
 import java.util.Optional;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedBlock;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
+import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 
 public interface StepRunner {
 
@@ -17,4 +21,20 @@ public interface StepRunner {
     }
 
     StepOutcome run(PipelineState state) throws IOException;
+
+    default Optional<String> cacheFingerprint(PipelineState state) {
+        return Optional.empty();
+    }
+
+    default Optional<StepSnapshot> snapshot() {
+        return Optional.of(StepSnapshot.EMPTY);
+    }
+
+    default StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
+        var document = new MarkdownDocument(
+                cached.blocks().stream().map(CachedBlock::toBlock).toList());
+        var file = state.write(step().outputName("md"), document);
+        state.skipped().addAll(cached.skipped());
+        return new StepOutcome(cached.gate(), document, file, cached.details());
+    }
 }

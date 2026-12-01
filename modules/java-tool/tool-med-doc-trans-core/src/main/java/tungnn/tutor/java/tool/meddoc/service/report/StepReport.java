@@ -15,7 +15,8 @@ public record StepReport(
         GateResult gate,
         List<String> details,
         boolean usesLlm,
-        String llmUsage) {
+        String llmUsage,
+        String cache) {
 
     public StepReport {
         details = List.copyOf(details);
@@ -32,6 +33,7 @@ public record StepReport(
                 null,
                 reason == null ? List.of() : List.of(reason),
                 usesLlm,
+                null,
                 null);
     }
 
@@ -68,6 +70,9 @@ public record StepReport(
             body.append("- LLM: ")
                     .append(!usesLlm ? "not used" : llmUsage == null ? "0 calls" : llmUsage)
                     .append('\n');
+        }
+        if (cache != null) {
+            body.append("- Cache: ").append(cache).append('\n');
         }
         return body.isEmpty() ? sb.toString() : sb.append('\n').append(body).toString();
     }

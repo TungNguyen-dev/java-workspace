@@ -10,7 +10,7 @@ class StepTest {
     @Test
     void shouldParseNamesIgnoringCaseAndSpaces() {
         assertThat(Step.parse(" FIX-OCR, translate ,Export"))
-                .containsExactlyInAnyOrder(Step.FIX_OCR, Step.TRANSLATE, Step.EXPORT);
+                .containsExactlyInAnyOrder(Step.TEXT_CORRECT, Step.TRANSLATE, Step.EXPORT);
     }
 
     @Test
@@ -39,5 +39,12 @@ class StepTest {
     void shouldRejectAnEmptyList() {
         assertThatThrownBy(() -> Step.parse(" , ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Step.parse(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void shouldAcceptTheOldNameOfTheTextCorrectionStep() {
+        assertThat(Step.byCliName(" Fix-OCR ")).isEqualTo(Step.TEXT_CORRECT);
+        assertThat(Step.parse("fix-ocr,text-correct")).containsExactly(Step.TEXT_CORRECT);
+        assertThat(Step.validNames()).contains("text-correct").doesNotContain("fix-ocr");
     }
 }

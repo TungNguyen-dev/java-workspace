@@ -3,7 +3,7 @@
 ## Run dev-desk
 
 ```bash
-mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans -am clean package -DskipTests
+mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/
@@ -26,6 +26,25 @@ Run from the repo root. `DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.e
 | `DEV_DESK_USERNAME` / `DEV_DESK_PASSWORD` | `admin` / empty | Login credentials |
 
 Open http://127.0.0.1:8080 after startup.
+
+## Tool pipelines (Dev Desk)
+
+A pipeline chains tools: the file returned by a step becomes the input file of the next one. Each `*.json` file in `<DEV_DESK_DATA_DIR>/pipelines/` shows up as the tool `pipeline-<id>`, with the parameters of every step on one form. With `DEV_DESK_WATCH=true` changed files are reloaded.
+
+```bash
+mkdir -p modules/tool-dev-desk/dist/data/pipelines
+cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipelines/
+```
+
+| Field | Meaning |
+| --- | --- |
+| `id`, `name`, `description`, `category` | How the pipeline is listed; only `id` is required |
+| `steps[].toolId` | Tool to run; its plugin must be loaded |
+| `steps[].label` | Name shown on the form and in the result |
+| `steps[].params` | Default parameter values, as strings. An option must match exactly, a boolean is `true` or `false` |
+| `steps[].inputParam` | Parameter that receives the previous file, default `file` |
+
+The sample `med-doc-zh-vi` needs the `document-converter` and `med-doc-trans` plugins. The translator corrects OCR errors in its own `text-correct` step and reads `.docx` itself, so the first step is only there to show how steps are chained. A copy of the earlier sample in the data directory still sets `step-fix-ocr` and is rejected: copy the file again.
 
 ## Browser Setup (Dev Desk plugin)
 
@@ -58,7 +77,7 @@ Use the `-all` jar (the shaded executable one). Run from the repo root so relati
 | --- | --- | --- |
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
 | `--out` | folder of the input file | Directory that holds the run folders |
-| `--steps` | all steps | Comma separated: `fix-ocr,structure-source,glossary,translate,polish-target,format-target,check-doses,export` |
+| `--steps` | all steps | Comma separated: `text-correct,structure-source,glossary,translate,polish-target,format-target,check-doses,export` |
 | `--no-refine` | refine on | Removes `structure-source`, `polish-target` and `format-target` |
 
 | Variable | Default | Meaning |

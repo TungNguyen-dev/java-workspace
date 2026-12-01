@@ -16,6 +16,7 @@ import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
+import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 
 class MedDocTranslateToolTest {
@@ -127,5 +128,21 @@ class MedDocTranslateToolTest {
         assertThat(result.success()).isTrue();
         assertThat(result.message()).startsWith("done").contains("NOTE: packaging as a zip failed");
         assertThat(((ToolFile) result.data()).filename()).isEqualTo("06_translate.md");
+    }
+
+    @Test
+    void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
+        Map<String, String> env = Map.of(
+                "DOCTRANS_LLM_DEFAULT", "deepseek",
+                "DOCTRANS_LLM_POLISH_TARGET", "gemini",
+                "DOCTRANS_LLM_FIX_OCR", "deepseek");
+
+        var specs = ChatSpecUtils.resolve(
+                MedDocTranslateTool.llmOverrides("openai", Map.of("llm-translate", "anthropic")), env::get);
+
+        assertThat(specs.get(Step.TRANSLATE)).hasToString("anthropic");
+        assertThat(specs.get(Step.TEXT_CORRECT)).hasToString("openai");
+        assertThat(specs.get(Step.POLISH_TARGET)).hasToString("openai");
+        assertThat(specs.get(Step.FORMAT_TARGET)).hasToString("openai");
     }
 }

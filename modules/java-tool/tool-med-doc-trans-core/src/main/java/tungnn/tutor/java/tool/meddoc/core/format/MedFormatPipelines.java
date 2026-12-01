@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.TextChat;
@@ -117,10 +118,20 @@ public final class MedFormatPipelines {
                 .step("Normalize text", normalize(MedMarkdownRefiners.defaultMedical()));
     }
 
+    public static List<String> formatTargetPrompts() {
+        return Stream.of(
+                        "prompts/format-ingredients-table.md",
+                        "prompts/format-variant-formulas.md",
+                        "prompts/format-usage-instructions.md")
+                .map(ResourceUtils::getResourceAsString)
+                .toList();
+    }
+
     public static MarkdownPipeline formatTarget(TextChat chat, List<String> skipped, AtomicInteger llmFailures) {
-        var ingredientsPrompt = ResourceUtils.getResourceAsString("prompts/format-ingredients-table.md");
-        var variantFormulasPrompt = ResourceUtils.getResourceAsString("prompts/format-variant-formulas.md");
-        var usagePrompt = ResourceUtils.getResourceAsString("prompts/format-usage-instructions.md");
+        var prompts = formatTargetPrompts();
+        var ingredientsPrompt = prompts.get(0);
+        var variantFormulasPrompt = prompts.get(1);
+        var usagePrompt = prompts.get(2);
 
         return new MarkdownPipeline()
                 .step(

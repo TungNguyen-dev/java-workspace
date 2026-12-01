@@ -11,11 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
@@ -51,13 +53,25 @@ class MedDocTranslationServiceTest {
         return new MedDocTranslationService(chats(chat));
     }
 
+    private static MedDocTranslationService labelledLenient(TextChat llm) {
+        return labelledLenient(llm, "fake-model");
+    }
+
+    private static MedDocTranslationService labelledLenient(TextChat llm, String label) {
+        return lenient(StepChats.of(step -> new StepChat(llm, null, false, label)));
+    }
+
     private static MedDocTranslationService lenient(TextChat llm) {
+        return lenient(chats(llm));
+    }
+
+    private static MedDocTranslationService lenient(StepChats stepChats) {
         var defaults = GatePolicy.defaults();
         return new MedDocTranslationService(
-                chats(llm),
+                stepChats,
                 new GatePolicy(
                         defaults.minSourceHan(),
-                        defaults.minFixOcrHanRetention(),
+                        defaults.minTextCorrectHanRetention(),
                         defaults.minStructureSourceHanRetention(),
                         Integer.MAX_VALUE,
                         defaults.minBlockRatio(),
@@ -71,6 +85,88 @@ class MedDocTranslationServiceTest {
         return new MedDocTranslationRequest(source, target, dir.resolve("out"), steps);
     }
 
+    private static TextChat counting(TextChat delegate, AtomicInteger calls) {
+        return (system, user) -> {
+            calls.incrementAndGet();
+            return delegate.chat(system, user);
+        };
+    }
+
+    private MedDocTranslationRequest cachedRequest(Path source, CacheMode mode) {
+        return request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE, Step.EXPORT))
+                .withCache(mode, dir.resolve("cache"));
+    }
+
+    private Path cacheSample() throws IOException {
+        var source = dir.resolve("cache.md");
+        Files.writeString(source, "# 请热剂\n\n本方用于气分热盛证。\n");
+        return source;
+    }
+
+    private static TextChat sampleLlm() {
+        return llm(text -> text.replace("请", "清"), text -> text.replace("清热剂", "Bài thuốc thanh nhiệt"));
+    }
+
+    @Test
+    void shouldReuseCachedStepsOnTheSecondRun() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+
+        var first = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+        var second = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        assertThat(firstCalls).isPositive();
+        assertThat(calls).hasValue(firstCalls);
+        assertThat(second.textFixes()).isEqualTo(first.textFixes());
+        assertThat(second.translatedSections()).isEqualTo(first.translatedSections());
+        assertThat(second.gates()).isEqualTo(first.gates());
+        assertThat(second.render()).contains("- Cache: step output reused").doesNotContain("total: ");
+        assertThat(second.runDir().resolve("06_translate.md"))
+                .content()
+                .isEqualTo(Files.readString(first.runDir().resolve("06_translate.md")));
+    }
+
+    @Test
+    void shouldReuseLlmAnswersWhenOnlyTheStepCacheIsGone() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+        try (var files = Files.walk(dir.resolve("cache").resolve("steps"))) {
+            files.filter(Files::isRegularFile).forEach(f -> f.toFile().delete());
+        }
+
+        var report = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        assertThat(calls).hasValue(firstCalls);
+        assertThat(report.render()).contains("from the cache, 0 new");
+    }
+
+    @Test
+    void shouldCallTheLlmAgainOnRefreshOrForAnotherModel() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.REFRESH));
+        assertThat(calls).hasValue(2 * firstCalls);
+
+        labelledLenient(chat, "other-model").run(cachedRequest(source, CacheMode.ON));
+        assertThat(calls).hasValue(3 * firstCalls);
+    }
+
+    @Test
+    void shouldWriteNothingToTheCacheWhenOff() throws IOException {
+        labelledLenient(sampleLlm()).run(cachedRequest(cacheSample(), CacheMode.OFF));
+
+        assertThat(dir.resolve("cache")).doesNotExist();
+    }
+
     @Test
     void shouldWriteOneNumberedFilePerSelectedStep() throws IOException {
         var source = dir.resolve("chuong1.md");
@@ -79,7 +175,7 @@ class MedDocTranslationServiceTest {
                 lenient(llm(text -> text.replace("请", "清"), text -> text.replace("清热剂", "Bài thuốc thanh nhiệt")));
 
         var report =
-                service.run(request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.TRANSLATE, Step.EXPORT)));
+                service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE, Step.EXPORT)));
 
         var runDir = singleRunDir();
         assertThat(runDir.getFileName().toString()).matches("\\d{8}_\\d{6}(_\\d+)?");
@@ -90,29 +186,29 @@ class MedDocTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "01_load.md",
-                        "02_fix_ocr.md",
+                        "02_text_correct.md",
                         "05_glossary.md",
                         "06_translate.md",
                         "11_chuong1_tieng_Viet.docx",
                         "report.md");
-        assertThat(runDir.resolve("02_fix_ocr.md")).content().contains("清热剂");
+        assertThat(runDir.resolve("02_text_correct.md")).content().contains("清热剂");
         assertThat(runDir.resolve("06_translate.md")).content().contains("Bài thuốc thanh nhiệt");
-        assertThat(report.ocrFixes()).hasSize(1);
+        assertThat(report.textFixes()).hasSize(1);
         assertThat(report.translatedSections()).isEqualTo(1);
         assertThat(report.failedSections()).isZero();
         assertThat(report.render())
                 .contains("Target language: Vietnamese")
-                .contains("Steps: fix-ocr, translate, export")
+                .contains("Steps: text-correct, translate, export")
                 .contains("Run folder: " + runDir)
                 .contains("## Steps")
                 .contains("### 1. load — done")
-                .contains("### 2. fix-ocr — done")
+                .contains("### 2. text-correct — done")
                 .contains("### 4. structure-source — not selected")
                 .contains("### 6. translate — done")
                 .contains("### 11. export — done")
                 .contains("- LLM: not used")
                 .contains("## LLM usage")
-                .contains("fix-ocr: 2 calls, 0 failed, $n/a, tokens not reported by provider")
+                .contains("text-correct: 2 calls, 0 failed, $n/a, tokens not reported by provider")
                 .contains("total: 3 calls");
     }
 
@@ -246,7 +342,7 @@ class MedDocTranslationServiceTest {
                 .containsExactlyInAnyOrder("01_load.md", "05_glossary.md", "06_translate.md", "report.md");
         assertThat(report.outputDocx()).isNull();
         assertThat(report.finalFile()).hasFileName("06_translate.md");
-        assertThat(report.render()).contains("none (export not selected)").contains("OCR fixes: step not run");
+        assertThat(report.render()).contains("none (export not selected)").contains("Text corrections: step not run");
     }
 
     @Test
@@ -255,10 +351,10 @@ class MedDocTranslationServiceTest {
         Files.writeString(source, "# 请热剂\n\n本方用于气分热盛证。\n");
         var service = service(llm(text -> text.replace("请", "清"), text -> text));
 
-        var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.EXPORT)));
+        var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.EXPORT)));
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder("01_load.md", "02_fix_ocr.md", "11_chuong4_tieng_Viet.docx", "report.md");
+                .containsExactlyInAnyOrder("01_load.md", "02_text_correct.md", "11_chuong4_tieng_Viet.docx", "report.md");
         assertThat(report.outputDocx()).exists();
     }
 
@@ -282,7 +378,7 @@ class MedDocTranslationServiceTest {
                 text -> text,
                 text -> text.replace("伤寒少阳证", "Chứng thiếu dương").replace("往来寒热", "Hàn nhiệt vãng lai")));
 
-        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.TRANSLATE)));
+        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE)));
 
         assertThat(singleRunDir().resolve("06_translate.md"))
                 .content()
@@ -323,7 +419,7 @@ class MedDocTranslationServiceTest {
                 .contains("Output: none (the run failed)")
                 .contains("Error: Unsupported source format")
                 .contains("### 1. load — failed")
-                .contains("### 2. fix-ocr — not run (the run stopped earlier)");
+                .contains("### 2. text-correct — not run (the run stopped earlier)");
     }
 
     @Test
@@ -331,14 +427,14 @@ class MedDocTranslationServiceTest {
         var source = dir.resolve("chuong9.md");
         Files.writeString(source, "本方用于气分热盛证。\n");
         var service = lenient(llm(text -> text, text -> text));
-        var request = request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.TRANSLATE));
+        var request = request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE));
 
         var first = service.run(request);
-        var firstOcr = Files.readString(first.runDir().resolve("02_fix_ocr.md"));
+        var firstCorrected = Files.readString(first.runDir().resolve("02_text_correct.md"));
         var second = service.run(request);
 
         assertThat(second.runDir()).isNotEqualTo(first.runDir()).exists();
-        assertThat(first.runDir().resolve("02_fix_ocr.md")).content().isEqualTo(firstOcr);
+        assertThat(first.runDir().resolve("02_text_correct.md")).content().isEqualTo(firstCorrected);
     }
 
     @Test
@@ -350,18 +446,18 @@ class MedDocTranslationServiceTest {
         }));
 
         assertThatThrownBy(() -> service.run(
-                        request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.TRANSLATE, Step.EXPORT))))
+                        request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE, Step.EXPORT))))
                 .isInstanceOf(QualityGateException.class)
                 .hasMessageContaining("'translate'");
 
         var runDir = singleRunDir();
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
-                        "01_load.md", "02_fix_ocr.md", "05_glossary.md", "06_translate.md", "report.md");
+                        "01_load.md", "02_text_correct.md", "05_glossary.md", "06_translate.md", "report.md");
         assertThat(runDir.resolve("report.md"))
                 .content()
                 .contains("FAIL translate")
-                .contains("PASS fix-ocr");
+                .contains("PASS text-correct");
     }
 
     @Test
@@ -373,9 +469,9 @@ class MedDocTranslationServiceTest {
 
         assertThatThrownBy(() -> service.run(request(source, LanguageCode.VI, EnumSet.copyOf(Step.all()))))
                 .isInstanceOf(QualityGateException.class)
-                .hasMessageContaining("'fix-ocr'");
+                .hasMessageContaining("'text-correct'");
 
-        assertThat(fileNames(singleRunDir())).containsExactlyInAnyOrder("01_load.md", "02_fix_ocr.md", "report.md");
+        assertThat(fileNames(singleRunDir())).containsExactlyInAnyOrder("01_load.md", "02_text_correct.md", "report.md");
     }
 
     private Path singleRunDir() throws IOException {
@@ -406,7 +502,7 @@ class MedDocTranslationServiceTest {
                 chats,
                 new GatePolicy(
                         defaults.minSourceHan(),
-                        defaults.minFixOcrHanRetention(),
+                        defaults.minTextCorrectHanRetention(),
                         defaults.minStructureSourceHanRetention(),
                         Integer.MAX_VALUE,
                         defaults.minBlockRatio(),
@@ -425,7 +521,7 @@ class MedDocTranslationServiceTest {
         var defaults = GatePolicy.defaults();
         return new GatePolicy(
                 defaults.minSourceHan(),
-                defaults.minFixOcrHanRetention(),
+                defaults.minTextCorrectHanRetention(),
                 defaults.minStructureSourceHanRetention(),
                 Integer.MAX_VALUE,
                 defaults.minBlockRatio(),
@@ -591,5 +687,39 @@ class MedDocTranslationServiceTest {
         });
         assertThat(report.render()).contains("Warnings:").contains("done with warnings");
         assertThat(singleRunDir().resolve("10_check_doses.md")).content().contains("30");
+    }
+
+    @Test
+    void shouldExplainHowToRefreshTheCacheWhenAGateFails() throws IOException {
+        var source = cacheSample();
+        var service = service(llm(text -> text, text -> text));
+
+        assertThatThrownBy(() -> service.run(cachedRequest(source, CacheMode.ON)))
+                .isInstanceOfSatisfying(
+                        QualityGateException.class,
+                        e -> assertThat(e.report()).contains("--cache refresh"));
+        assertThatThrownBy(() -> service.run(cachedRequest(source, CacheMode.OFF)))
+                .isInstanceOfSatisfying(
+                        QualityGateException.class,
+                        e -> assertThat(e.report()).doesNotContain("--cache refresh"));
+    }
+
+    @Test
+    void shouldForgetTheOldResultWhenARefreshFails() throws IOException {
+        var source = cacheSample();
+        var onlyTextCorrect = request(source, LanguageCode.VI, EnumSet.of(Step.TEXT_CORRECT));
+        var cached = onlyTextCorrect.withCache(CacheMode.ON, dir.resolve("cache"));
+        var calls = new AtomicInteger();
+        labelledLenient(counting(sampleLlm(), calls)).run(cached);
+        var firstCalls = calls.get();
+        TextChat broken = (system, user) -> {
+            throw new IllegalStateException("boom");
+        };
+        labelledLenient(broken).run(onlyTextCorrect.withCache(CacheMode.REFRESH, dir.resolve("cache")));
+
+        var report = labelledLenient(counting(sampleLlm(), calls)).run(cached);
+
+        assertThat(calls).hasValue(2 * firstCalls);
+        assertThat(report.render()).doesNotContain("step output reused");
     }
 }

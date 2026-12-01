@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -89,7 +90,11 @@ public class MedDocTranslateTool implements ToolExtension {
 
     @Override
     public void init(ToolContext ctx) {
-        factory = new MedLlmClientFactory(dataDir(ctx));
+        var dir = dataDir(ctx).toAbsolutePath();
+        // The parent is the hub data root, so one llm.properties there serves every plugin
+        factory = ctx != null && ctx.dataDir() != null
+                ? new MedLlmClientFactory(dir, dir.getParent())
+                : new MedLlmClientFactory(dir);
     }
 
     @Override
@@ -109,7 +114,7 @@ public class MedDocTranslateTool implements ToolExtension {
 
     private static String stepHint(Step step) {
         return switch (step) {
-            case FIX_OCR -> "Repair OCR errors in the source text";
+            case TEXT_CORRECT -> "Fix OCR and spelling errors in the source text";
             case STRUCTURE_SOURCE -> "Rebuild headings and structure of the source";
             case TRANSLATE -> "Translate the document";
             case POLISH_TARGET -> "Polish the translated text";
@@ -134,6 +139,8 @@ public class MedDocTranslateTool implements ToolExtension {
                 "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
                         + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
                         + "claude-cli needs no key, it uses the local Claude Code login.\n"
+                        + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
+                        + " do not apply here.\n"
                         + factory().configHint()));
         for (Step step : Step.values()) {
             if (step.selectable()) {
@@ -162,6 +169,14 @@ public class MedDocTranslateTool implements ToolExtension {
             }
         }
         params.add(new ParamSpec(
+                "cache",
+                "enum:ON|OFF|REFRESH",
+                false,
+                "Cache",
+                CacheMode.ON.name(),
+                "ON reuses finished LLM answers and steps. REFRESH asks the LLM again and stores the new answers.",
+                ParamSpec.ADVANCED));
+        params.add(new ParamSpec(
                 "zipOutputs",
                 "boolean",
                 false,
@@ -171,14 +186,17 @@ public class MedDocTranslateTool implements ToolExtension {
         return params;
     }
 
-    private static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
+    static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
         overrides.put(ChatSpecUtils.DEFAULT_KEY, provider);
         for (Step step : Step.values()) {
-            if (!step.usesLlm() || !(in.get(LLM_PREFIX + step.cliName()) instanceof String raw) || raw.isBlank()) {
+            if (!step.usesLlm()) {
                 continue;
             }
-            var spec = raw.strip();
+            // every step gets an override, so a DOCTRANS_LLM_<STEP> variable cannot replace what the form shows
+            var spec = in.get(LLM_PREFIX + step.cliName()) instanceof String raw && !raw.isBlank()
+                    ? raw.strip()
+                    : provider;
             try {
                 ChatSpecUtils.checkOverride(step.cliName(), spec);
             } catch (IllegalArgumentException e) {
@@ -201,7 +219,8 @@ public class MedDocTranslateTool implements ToolExtension {
     private static ToolResult failureResult(Path runDir, String message, RuntimeException cause)
             throws ToolException {
         try {
-            return archive(runDir, runDir.getFileName().toString(), message);
+            var result = archive(runDir, runDir.getFileName().toString(), message);
+            return ToolResult.incomplete(result.data(), result.message());
         } catch (IOException | RuntimeException io) {
             cause.addSuppressed(io);
             throw new ToolException(message, cause);
@@ -237,6 +256,17 @@ public class MedDocTranslateTool implements ToolExtension {
                 message);
     }
 
+    private static CacheMode cacheMode(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return CacheMode.ON;
+        }
+        try {
+            return CacheMode.parse(value.toString());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
+        }
+    }
+
     private static Set<Step> selectedSteps(Map<String, Object> in) throws ToolException {
         Set<Step> steps = EnumSet.noneOf(Step.class);
         for (Step step : Step.values()) {
@@ -268,6 +298,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 ? factory().defaultProvider()
                 : in.get("provider").toString();
         Set<Step> steps = selectedSteps(in);
+        CacheMode cache = cacheMode(in.get("cache"));
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -281,7 +312,9 @@ public class MedDocTranslateTool implements ToolExtension {
             var lookup = factory().lookup();
             var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
             var service = new MedDocTranslationService(StepChats.of(specs, lookup));
-            var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps));
+            var request = new MedDocTranslationRequest(input, target, data.resolve("runs"), steps)
+                    .withCache(cache, data.resolve("cache"));
+            var report = service.run(request);
             return successResult(report, resultMessage(report), !Boolean.FALSE.equals(in.get("zipOutputs")));
         } catch (ToolException e) {
             throw e;

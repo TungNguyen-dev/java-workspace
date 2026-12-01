@@ -29,7 +29,7 @@ class StepChatsTest {
         var translate = chats.forStep(Step.TRANSLATE);
         assertThat(chats.forStep(Step.TRANSLATE)).isSameAs(translate);
         assertThat(created).hasValue(1);
-        assertThat(chats.forStep(Step.FIX_OCR)).isNotSameAs(translate);
+        assertThat(chats.forStep(Step.TEXT_CORRECT)).isNotSameAs(translate);
         assertThat(created).hasValue(2);
     }
 
@@ -41,7 +41,7 @@ class StepChatsTest {
 
         assertThat(fromSpecs.usesClaude(Step.TRANSLATE)).isTrue();
         assertThat(fromSpecs.usesClaude(Step.POLISH_TARGET)).isFalse();
-        assertThat(fromSpecs.usesClaude(Step.FIX_OCR)).isFalse();
+        assertThat(fromSpecs.usesClaude(Step.TEXT_CORRECT)).isFalse();
 
         var fromFactory = StepChats.of(step -> {
             created.incrementAndGet();
@@ -62,7 +62,7 @@ class StepChatsTest {
 
         assertThat(((MeteringChat) chat.chat()).delegate()).isInstanceOf(LlmClientChat.class);
         assertThat(chat.maxConcurrency()).isEqualTo(3);
-        assertThatThrownBy(() -> chats.forStep(Step.FIX_OCR)).hasMessageContaining("No LLM configured");
+        assertThatThrownBy(() -> chats.forStep(Step.TEXT_CORRECT)).hasMessageContaining("No LLM configured");
     }
 
     @Test
@@ -70,11 +70,11 @@ class StepChatsTest {
         TextChat shared = (system, user) -> "ok";
         var chats = StepChats.of(step -> StepChat.of(shared));
 
-        chats.forStep(Step.FIX_OCR).chat().chat("s", "u");
+        chats.forStep(Step.TEXT_CORRECT).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE).chat().chat("s", "u");
 
-        assertThat(chats.usageLine(Step.FIX_OCR)).contains("1 calls").contains("tokens not reported by provider");
+        assertThat(chats.usageLine(Step.TEXT_CORRECT)).contains("1 calls").contains("tokens not reported by provider");
         assertThat(chats.usageLine(Step.TRANSLATE)).contains("2 calls");
         assertThat(chats.usageLine(Step.POLISH_TARGET)).isNull();
         assertThat(chats.usageTotal()).contains("3 calls");

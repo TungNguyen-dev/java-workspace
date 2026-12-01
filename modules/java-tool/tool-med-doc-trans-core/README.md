@@ -2,7 +2,7 @@
 
 Translates Traditional Chinese Medicine documents, such as textbooks scanned from print and OCR'd, from Chinese into a target language (Vietnamese by default). It writes a DOCX and a report that lists what was fixed, what was skipped and what still looks suspicious.
 
-Every LLM step (`fix-ocr`, `translate`, `polish-target`, `format-target`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-document-translation-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and there is no translation cache for now.
+Every LLM step (`text-correct`, `translate`, `polish-target`, `format-target`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-document-translation-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and results are cached per LLM answer and per step (see [Cache](#cache)).
 
 ## Workflow
 
@@ -10,7 +10,7 @@ Every LLM step (`fix-ocr`, `translate`, `polish-target`, `format-target`) gets i
 source (.docx/.md/.markdown/.txt)
    │  load (always)                                ──► 01_load.md
    ▼
-   │  fix-ocr:          OCR cleanup                ──► 02_fix_ocr.md
+   │  text-correct:     OCR cleanup                ──► 02_text_correct.md
    ▼
    │  scan-source:      suspicious text (always)   ──► (report only)
    ▼
@@ -39,7 +39,7 @@ source (.docx/.md/.markdown/.txt)
 
 | Step | What it does |
 | --- | --- |
-| `fix-ocr` | OCR cleanup with the LLM, then a scan for suspicious text |
+| `text-correct` | OCR cleanup with the LLM, then a scan for suspicious text |
 | `structure-source` | Structures the Chinese text into headings |
 | `translate` | Translates with the LLM |
 | `polish-target` | Edits the Vietnamese translation into a friendlier style with the LLM (target `VI` only) |
@@ -60,8 +60,8 @@ After the load and after every selected step, `core.quality.QualityGateUtils` ch
 
 | Stage | Fails when | Default |
 | --- | --- | --- |
-| load | no text, or no Chinese text while `fix-ocr`, `structure-source` or `translate` will run | at least 1 Han character |
-| `fix-ocr` | text blocks are lost, or the share of Han characters kept drops (the LLM translated or cut the text) | kept ≥ 0.95 |
+| load | no text, or no Chinese text while `text-correct`, `structure-source` or `translate` will run | at least 1 Han character |
+| `text-correct` | text blocks are lost, or the share of Han characters kept drops (the LLM translated or cut the text) | kept ≥ 0.95 |
 | `structure-source` | no heading of level 1-3, or too many Han characters are lost | kept ≥ 0.80 (removed `文献摘要` and `病案` sections are not counted as lost) |
 | `translate` | failed sections, block count outside the range, too many blocks still in Chinese (target other than `ZH`), or changed heading levels when `structure-source` and `format-target` (VI) both run | 0 failed, ratio 0.8-1.25, ≤ 5% in Chinese |
 | `polish-target` | failed sections, block count outside the range, a changed number or level of headings, Chinese coming back | 0 failed, ratio 0.8-1.25 |
@@ -75,14 +75,16 @@ A refine step that matches nothing is still only a warning in the report. Pass a
 
 `SourceMarkdownUtils.toMarkdown` (java-document) reads `.docx` (through the DOCX → Markdown converter) and `.md`, `.markdown` or `.txt` (read as Markdown). Any other extension fails the run (the report is still written).
 
-### fix-ocr
+### text-correct
+
+This step was called `fix-ocr`. The old name still works in `--steps` and `--llm`, and `DOCTRANS_LLM_FIX_OCR` is used when `DOCTRANS_LLM_TEXT_CORRECT` is not set. The dev-desk parameters are `step-text-correct` and `llm-text-correct`.
 
 `core.ocr.OcrCleanup.clean`:
 
 1. Normalizes the text with `MedMarkdownRefiners.forSource()`.
 2. Turns ordered lists into plain paragraphs, keeping the numbers as `1、...`. A paragraph that starts with `1.` would be parsed back as a list; `1、` stays a paragraph, so the translation sees it as normal text. After the translation the numbers are restored to `1. ...`.
-3. Sends every non-empty heading and paragraph to the LLM with the prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
-4. Keeps the corrected blocks and records each changed block as an `core.ocr.OcrFix` (block index, before, after).
+3. Sends every non-empty heading and paragraph to the LLM through `MarkdownTextCorrector` (`tool-text-correction-core`) with the `ZH_OCR` prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
+4. Keeps the corrected blocks and records each changed block as a `CorrectionFix` (block index, before, after).
 
 Then `core.check.SuspiciousTextUtils.scanSource` flags stray characters left after cleanup, paragraphs that look cut off, and herb composition lines with suspicious doses.
 
@@ -173,7 +175,7 @@ Each run creates its own folder `<out>/<yyyyMMdd_HHmmss>/` (a suffix `_1`, `_2`,
 | File | Written by | Content |
 | --- | --- | --- |
 | `01_load.md` | load | Source converted to Markdown |
-| `02_fix_ocr.md` | `fix-ocr` | Source after OCR cleanup, still in Chinese |
+| `02_text_correct.md` | `text-correct` | Source after OCR cleanup, still in Chinese |
 | `04_structure_source.md` | `structure-source` | Chinese source after the structure refine. This is the file that gets translated |
 | `05_glossary.md` | `glossary` | Glossary of the names used for the translation (not the document: later steps ignore it) |
 | `06_translate.md` | `translate` | Translation |
@@ -204,9 +206,9 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `service.report` | `MedDocReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`, `StepChat`. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `core` | The domain: `Step`, and the packages below |
-| `core.step` | One `StepRunner` per step (`load`, `fix-ocr`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
+| `core.step` | One `StepRunner` per step (`load`, `text-correct`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
 | `core.glossary` | `Glossary`, `GlossaryEntry`, `GlossarySource`, `FileGlossarySource`: the prepared term table used by `translate` |
-| `core.ocr` | `OcrCleanup`, `OcrFix`: LLM-based OCR correction |
+| `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
 | `core.translate` | `LlmMarkdownTranslator`: translation through `TextChat` (java-ai), section by section |
 | `core.markdown` | `MedMarkdownActions`, `MedMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
@@ -219,7 +221,7 @@ Stored in `src/main/resources/prompts/`.
 
 | File | Used by |
 | --- | --- |
-| `ocr-correct-chinese.md` | `OcrCleanup` (`fix-ocr`) |
+| `ocr-correct-chinese.md` | `OcrCleanup` (`text-correct`) |
 | `translate-tcm-text.md` | `LlmMarkdownTranslator` (`translate`) |
 | `polish-vietnamese.md` | System prompt of the `polish-target` step |
 | `format-ingredients-table.md` | `Thành phần` section of `MedFormatPipelines` (`format-target`) |
@@ -286,7 +288,7 @@ Notes:
 Arguments of `MedDocTranslationApp`:
 
 ```
-MedDocTranslationApp <input.docx|md|txt> [--lang VI] [--out dir] [--steps fix-ocr,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
+MedDocTranslationApp <input.docx|md|txt> [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
 ```
 
 | Option | Default | Meaning |
@@ -302,11 +304,11 @@ Argument examples (put them after `MedDocTranslationApp` in `-Dexec.args`, or af
 # everything
 "Chương 3.docx"
 
-# only clean the OCR and look at 02_fix_ocr.md
-"Chương 3.docx" --steps fix-ocr
+# only clean the OCR and look at 02_text_correct.md
+"Chương 3.docx" --steps text-correct
 
 # translate an already cleaned file, no DOCX
-02_fix_ocr.md --steps structure-source,translate,format-target
+02_text_correct.md --steps structure-source,translate,format-target
 
 # translate to English, without the refine steps
 "Chương 3.docx" --lang EN --no-refine
@@ -356,7 +358,9 @@ java -jar tool-med-doc-trans-core-*-all.jar book.docx \
 DOCTRANS_LLM_TRANSLATE=claude-cli:sonnet java -jar ... book.md --steps translate,export
 ```
 
-Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`FIX_OCR`, `TRANSLATE`, `POLISH_TARGET`, `FORMAT_TARGET`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `structure-source`, `glossary`, `check-doses` and `export` do not use an LLM and cannot be configured.
+Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`TEXT_CORRECT`, `TRANSLATE`, `POLISH_TARGET`, `FORMAT_TARGET`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `structure-source`, `glossary`, `check-doses` and `export` do not use an LLM and cannot be configured.
+
+The dev-desk tool differs: each step uses its `llm-<step>` field, else the provider chosen on the form. `DOCTRANS_LLM_DEFAULT` and `DOCTRANS_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
 When the `translate` step uses Claude (`claude-cli` or the `anthropic` provider), the `polish-target` step is always skipped, even when it is selected with `--steps` or configured with `--llm polish-target=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps polish-target` in that case fails because nothing is left to run.
 
@@ -375,3 +379,14 @@ Claude CLI calls run in an empty working directory with no tools, MCP servers, s
 Each run lists the calls and tokens (input, cache, output, thinking) of every step that uses an LLM, with any backend, in its entry of the `## Steps` section and in the `## LLM usage` section of `report.md` (with a total), and in the log. The cost is only known for `claude-cli`; other backends show `$n/a`, and a provider that returns no usage data shows `tokens not reported by provider`. `in` always includes the cached tokens, `cache` is the part of it that was read from the cache. A call that fails after the model ran (for example a `claude-cli` answer cut at `max_tokens`) is counted as failed with its tokens and cost; a call that throws before any answer, or a backend API error, has no usage data. A step that fails still shows the usage of its calls. A real section measured on `sonnet` with `medium` effort costs about a third of `opus` with `high` effort and uses no thinking tokens.
 
 A failed call (usage limit, timeout, refusal, truncation at `max_tokens`) is a failed section: the original text is kept and the quality gate of that step stops the run.
+
+## Cache
+
+A run reuses the work of earlier runs at two levels, both under `<outputDir>/.cache` (the dev-desk plugin uses `<dataDir>/cache`):
+
+- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers.
+- `steps/<step>/`: the output of `text-correct`, `translate`, `polish-target` and `format-target`, keyed by the input document, the model, the prompts, the glossary and the gate policy. It is stored only when the gate passed and no section failed.
+
+Choose the mode with `--cache on|off|refresh` (default `on`). `refresh` asks the LLM again and stores the new answers; use it when a cached answer is wrong, for example after a quality gate failed on LLM output. Steps whose model cannot be identified (a custom `StepChats` without labels) are not cached.
+
+If a code change alters the output of a cached step without changing its prompt, bump `VERSION` in `service.StepCaching`.

@@ -36,7 +36,12 @@ public final class ParamBinder {
             }
             String raw = params.get(name);
             if (raw == null || raw.isBlank()) {
-                if (f.required()) errors.put(name, "Must not be empty");
+                if (f.required()) {
+                    errors.put(name, "Must not be empty");
+                } else if (f.defaultValue() != null && params.containsKey(name)) {
+                    // tells a pre-filled field the user cleared apart from one that was never sent
+                    input.put(name, null);
+                }
                 continue;
             }
             switch (f.widget()) {

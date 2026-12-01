@@ -10,6 +10,7 @@ import com.vladsch.flexmark.html2md.converter.FlexmarkHtmlConverter;
 import com.vladsch.flexmark.parser.Parser;
 import com.vladsch.flexmark.util.ast.Node;
 import com.vladsch.flexmark.util.data.MutableDataSet;
+import com.vladsch.flexmark.util.sequence.BasedSequence;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +22,8 @@ import org.jsoup.nodes.Element;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.*;
 
 public final class MarkdownDocumentUtils {
+    public record SourceBlock(MarkdownBlock block, int start, int end) {}
+
     private MarkdownDocumentUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
     }
@@ -45,6 +48,32 @@ public final class MarkdownDocumentUtils {
             }
         }
         return new MarkdownElement.MarkdownDocument(blocks);
+    }
+
+    public static List<SourceBlock> parseWithRanges(String markdownContent) {
+        if (markdownContent == null) {
+            return List.of();
+        }
+        Parser parser = Parser.builder(new MutableDataSet()).build();
+        List<SourceBlock> blocks = new ArrayList<>();
+        for (Node child : parser.parse(markdownContent).getChildren()) {
+            MarkdownBlock block = convertNodeToBlock(child);
+            if (block != null) {
+                var text = textRange(child);
+                blocks.add(new SourceBlock(block, text.getStartOffset(), text.getEndOffset()));
+            }
+        }
+        return blocks;
+    }
+
+    private static BasedSequence textRange(Node node) {
+        if (node instanceof Heading headingNode) {
+            return headingNode.getText();
+        }
+        if (node instanceof Paragraph paragraphNode) {
+            return paragraphNode.getContentChars().trim();
+        }
+        return node.getChars().trim();
     }
 
     public static void writeDocument(MarkdownElement.MarkdownDocument document, Path targetPath) throws IOException {

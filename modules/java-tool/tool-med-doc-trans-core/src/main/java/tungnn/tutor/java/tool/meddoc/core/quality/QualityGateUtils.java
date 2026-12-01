@@ -71,7 +71,7 @@ public final class QualityGateUtils {
         return new GateResult(step.cliName(), List.of(), List.of("suspects: " + suspects));
     }
 
-    public static GateResult fixOcr(MarkdownDocument before, MarkdownDocument after, GatePolicy policy) {
+    public static GateResult textCorrect(MarkdownDocument before, MarkdownDocument after, GatePolicy policy) {
         var problems = new ArrayList<String>();
         int textBefore = textBlocks(before);
         int textAfter = textBlocks(after);
@@ -79,11 +79,11 @@ public final class QualityGateUtils {
             problems.add("text blocks dropped from %d to %d".formatted(textBefore, textAfter));
         }
         double retention = ratio(hanCount(after), hanCount(before));
-        if (retention < policy.minFixOcrHanRetention()) {
-            problems.add("Han retention %s is below %s".formatted(fmt(retention), fmt(policy.minFixOcrHanRetention())));
+        if (retention < policy.minTextCorrectHanRetention()) {
+            problems.add("Han retention %s is below %s".formatted(fmt(retention), fmt(policy.minTextCorrectHanRetention())));
         }
         return new GateResult(
-                Step.FIX_OCR.cliName(),
+                Step.TEXT_CORRECT.cliName(),
                 problems,
                 List.of("Han retention: " + fmt(retention), "text blocks: " + textAfter));
     }

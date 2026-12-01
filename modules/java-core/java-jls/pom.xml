@@ -12,5 +12,5 @@
     </parent>
 
     <artifactId>java-jls</artifactId>
-    <description>Java Language Specification samples and design patterns</description>
+    <description>Java Language Specification samples</description>
 </project>

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -11,7 +12,11 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ChatUsage;
+import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.MeteringChat;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
+import tungnn.tutor.java.ai.chat.cache.ChatCache;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 
@@ -21,16 +26,36 @@ public final class StepChats {
 
     private final Function<Step, StepChat> factory;
     private final Predicate<Step> claudeLookup;
-    private final Map<Step, StepChat> created = new ConcurrentHashMap<>();
-    private final Map<Step, ChatUsage> usages = new ConcurrentHashMap<>();
+    private final Function<Step, String> specKeys;
+    private final Map<Step, StepChat> created;
+    private final Map<Step, ChatUsage> usages;
+    private final Map<Step, StepChat> cached = new ConcurrentHashMap<>();
+    private final ChatCache cache;
+    private final CacheMode cacheMode;
 
-    private StepChats(Function<Step, StepChat> factory, Predicate<Step> claudeLookup) {
+    private StepChats(
+            Function<Step, StepChat> factory, Predicate<Step> claudeLookup, Function<Step, String> specKeys) {
         this.factory = Objects.requireNonNull(factory, "factory must not be null");
         this.claudeLookup = claudeLookup;
+        this.specKeys = specKeys;
+        this.created = new ConcurrentHashMap<>();
+        this.usages = new ConcurrentHashMap<>();
+        this.cache = null;
+        this.cacheMode = CacheMode.OFF;
+    }
+
+    private StepChats(StepChats source, ChatCache cache, CacheMode cacheMode) {
+        this.factory = source.factory;
+        this.claudeLookup = source.claudeLookup;
+        this.specKeys = source.specKeys;
+        this.created = source.created;
+        this.usages = source.usages;
+        this.cache = cache;
+        this.cacheMode = cacheMode;
     }
 
     public static StepChats of(Function<Step, StepChat> factory) {
-        return new StepChats(factory, null);
+        return new StepChats(factory, null, null);
     }
 
     public static StepChats of(Map<Step, LlmSpec> specs, UnaryOperator<String> env) {
@@ -44,7 +69,37 @@ public final class StepChats {
                     LOGGER.info("[{}] using LLM {}", step.cliName(), spec);
                     return ChatSpecUtils.create(spec, env);
                 },
-                step -> specs.get(step) != null && specs.get(step).isClaude());
+                step -> specs.get(step) != null && specs.get(step).isClaude(),
+                step -> specs.get(step) == null
+                        ? ""
+                        : specs.get(step) + "|" + LlmChatUtils.endpointOf(specs.get(step), env));
+    }
+
+    public StepChats withCache(ChatCache cache, CacheMode mode) {
+        Objects.requireNonNull(cache, "cache must not be null");
+        Objects.requireNonNull(mode, "mode must not be null");
+        // chats and usage counters stay shared with this instance, only the cache and its hit counters are new
+        return new StepChats(this, cache, mode);
+    }
+
+    public Optional<String> modelKey(Step step) {
+        var chat = meteredFor(step);
+        // without a label two models cannot be told apart, so the step must not be cached
+        return chat == null || chat.label() == null ? Optional.empty() : Optional.of(modelKeyOf(step, chat));
+    }
+
+    private String modelKeyOf(Step step, StepChat chat) {
+        return specKeys == null ? chat.label() : specKeys.apply(step) + "|" + chat.label();
+    }
+
+    public String cacheLine(Step step) {
+        var chat = cached.get(step);
+        if (chat == null || !(chat.chat() instanceof CachingTextChat caching)) {
+            return null;
+        }
+        return caching.hits() + caching.misses() == 0
+                ? null
+                : "LLM answers: %d from the cache, %d new".formatted(caching.hits(), caching.misses());
     }
 
     public boolean usesClaude(Step step) {
@@ -81,6 +136,22 @@ public final class StepChats {
 
     public StepChat forStep(Step step) {
         Objects.requireNonNull(step, "step must not be null");
+        var chat = meteredFor(step);
+        if (chat == null || cache == null || cacheMode == CacheMode.OFF || chat.label() == null) {
+            return chat;
+        }
+        var modelKey = modelKeyOf(step, chat);
+        // the cache wraps the meter, so an answer served from the cache is not counted as an LLM call
+        return cached.computeIfAbsent(
+                step,
+                s -> new StepChat(
+                        new CachingTextChat(chat.chat(), cache, cacheMode, s.cliName(), modelKey),
+                        chat.maxConcurrency(),
+                        chat.claude(),
+                        chat.label()));
+    }
+
+    private StepChat meteredFor(Step step) {
         return created.computeIfAbsent(step, s -> {
             var raw = factory.apply(s);
             if (raw == null) {

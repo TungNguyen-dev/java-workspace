@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.meddoc.core.quality;
 
 public record GatePolicy(
         int minSourceHan,
-        double minFixOcrHanRetention,
+        double minTextCorrectHanRetention,
         double minStructureSourceHanRetention,
         int maxFailedSections,
         double minBlockRatio,

@@ -2,6 +2,11 @@ package tungnn.tutor.java.tool.meddoc.core.step;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
+import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
@@ -51,5 +56,30 @@ public final class TranslateStepRunner implements StepRunner {
         }
         var file = state.write(step().outputName("md"), result);
         return new StepOutcome(gate, result, file, details);
+    }
+
+    @Override
+    public Optional<String> cacheFingerprint(PipelineState state) {
+        var source = state.chineseSource();
+        // The finishing pass reads the Chinese source and the prompt carries the glossary, so both are inputs
+        return Optional.of(CacheKeyUtils.sha256(
+                translator.translationPrompt(state.target()),
+                state.target().name(),
+                String.valueOf(state.glossary()),
+                source == null ? null : source.toMarkdown()));
+    }
+
+    @Override
+    public Optional<StepSnapshot> snapshot() {
+        return translator.failureCount() > 0 || !translator.warnings().isEmpty()
+                ? Optional.empty()
+                : Optional.of(new StepSnapshot(translator.successCount(), List.of()));
+    }
+
+    @Override
+    public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
+        state.setSourceForCheck(state.document());
+        translator.restoreSuccessCount(cached.successfulSections());
+        return StepRunner.super.replay(state, cached);
     }
 }

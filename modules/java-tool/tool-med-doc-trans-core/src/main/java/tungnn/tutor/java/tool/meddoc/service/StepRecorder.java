@@ -27,6 +27,7 @@ final class StepRecorder {
     private Step step;
     private Integer blocksBefore;
     private long startNanos;
+    private boolean cacheHit;
 
     StepRecorder(StepChats chats) {
         this.chats = chats;
@@ -37,6 +38,11 @@ final class StepRecorder {
         this.step = step;
         this.blocksBefore = before == null ? null : before.blocks().size();
         this.startNanos = System.nanoTime();
+        this.cacheHit = false;
+    }
+
+    void cacheHit() {
+        cacheHit = true;
     }
 
     GateResult finish(GateResult gate, MarkdownDocument after, Path output, List<String> details) {
@@ -86,6 +92,7 @@ final class StepRecorder {
         if (usage != null) {
             LOGGER.info("Usage {}", usage);
         }
+        var cache = cacheHit ? "step output reused" : step == null ? null : chats.cacheLine(step);
         var elapsed = Duration.ofNanos(System.nanoTime() - startNanos);
         reports.put(
                 name,
@@ -99,7 +106,8 @@ final class StepRecorder {
                         gate,
                         details,
                         step != null && step.usesLlm(),
-                        usage));
+                        usage,
+                        cache));
         name = null;
         step = null;
     }
