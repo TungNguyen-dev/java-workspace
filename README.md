@@ -44,7 +44,7 @@ cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipeli
 | `steps[].params` | Default parameter values, as strings. An option must match exactly, a boolean is `true` or `false` |
 | `steps[].inputParam` | Parameter that receives the previous file, default `file` |
 
-The sample `med-doc-zh-vi` needs the `document-converter`, `text-correction` and `med-doc-trans` plugins. It replaces the `fix-ocr` step of the translator with `text-correct`, so the medical normalization that `fix-ocr` applies before the LLM does not run, and list items are not corrected. Turn `step-fix-ocr` back on (and drop the middle step) when that matters.
+The sample `med-doc-zh-vi` needs the `document-converter` and `med-doc-trans` plugins. The translator corrects OCR errors in its own `text-correct` step and reads `.docx` itself, so the first step is only there to show how steps are chained. A copy of the earlier sample in the data directory still sets `step-fix-ocr` and is rejected: copy the file again.
 
 ## Browser Setup (Dev Desk plugin)
 
@@ -77,7 +77,7 @@ Use the `-all` jar (the shaded executable one). Run from the repo root so relati
 | --- | --- | --- |
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
 | `--out` | folder of the input file | Directory that holds the run folders |
-| `--steps` | all steps | Comma separated: `fix-ocr,structure-source,glossary,translate,polish-target,format-target,check-doses,export` |
+| `--steps` | all steps | Comma separated: `text-correct,structure-source,glossary,translate,polish-target,format-target,check-doses,export` |
 | `--no-refine` | refine on | Removes `structure-source`, `polish-target` and `format-target` |
 
 | Variable | Default | Meaning |

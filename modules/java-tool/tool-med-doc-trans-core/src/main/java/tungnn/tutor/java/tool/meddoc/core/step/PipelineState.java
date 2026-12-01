@@ -53,7 +53,7 @@ public final class PipelineState {
     }
 
     public boolean needsChinese() {
-        return runs(Step.FIX_OCR) || runs(Step.STRUCTURE_SOURCE) || runs(Step.TRANSLATE);
+        return runs(Step.TEXT_CORRECT) || runs(Step.STRUCTURE_SOURCE) || runs(Step.TRANSLATE);
     }
 
     public Path runDir() {

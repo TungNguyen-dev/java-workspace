@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 
 class MedDocTranslationAppTest {
 
@@ -23,7 +24,7 @@ class MedDocTranslationAppTest {
                         new String[] {"book.md", "--steps", "fix-ocr,translate", "--lang", "en"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.FIX_OCR, Step.TRANSLATE);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TEXT_CORRECT, Step.TRANSLATE);
         assertThat(request.targetLanguage()).isEqualTo(LanguageCode.EN);
     }
 
@@ -33,7 +34,7 @@ class MedDocTranslationAppTest {
                 .request();
 
         assertThat(request.steps())
-                .containsExactlyInAnyOrder(Step.FIX_OCR, Step.TRANSLATE, Step.CHECK_DOSES, Step.EXPORT);
+                .containsExactlyInAnyOrder(Step.TEXT_CORRECT, Step.TRANSLATE, Step.CHECK_DOSES, Step.EXPORT);
     }
 
     @Test
@@ -85,5 +86,13 @@ class MedDocTranslationAppTest {
                 .hasMessageContaining("does not use an LLM");
         assertThatThrownBy(() -> MedDocTranslationApp.parse(new String[] {"book.md", "--llm", "fix-ocr=nope"}))
                 .hasMessageContaining("Unknown LLM provider");
+    }
+
+    @Test
+    void shouldStillAcceptTheOldNameForTheLlmOfTheCorrectionStep() {
+        var args = MedDocTranslationApp.parse(new String[] {"book.md", "--llm", "fix-ocr=anthropic"});
+
+        assertThat(ChatSpecUtils.resolve(args.llm(), key -> null).get(Step.TEXT_CORRECT))
+                .hasToString("anthropic");
     }
 }

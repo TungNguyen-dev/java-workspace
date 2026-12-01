@@ -32,8 +32,8 @@ class QualityGateUtilsTest {
     @Test
     void ocrShouldFailWhenHanCharactersAreLost() {
         var before = doc("# 清热剂\n\n本方用于气分热盛证。");
-        assertThat(QualityGateUtils.fixOcr(before, before, POLICY).passed()).isTrue();
-        assertThat(QualityGateUtils.fixOcr(before, doc("# Thanh nhiet\n\nBan dich"), POLICY)
+        assertThat(QualityGateUtils.textCorrect(before, before, POLICY).passed()).isTrue();
+        assertThat(QualityGateUtils.textCorrect(before, doc("# Thanh nhiet\n\nBan dich"), POLICY)
                         .passed())
                 .isFalse();
     }

@@ -34,7 +34,7 @@ import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.step.CheckDosesStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.ExportStepRunner;
-import tungnn.tutor.java.tool.meddoc.core.step.FixOcrStepRunner;
+import tungnn.tutor.java.tool.meddoc.core.step.TextCorrectStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.FormatTargetStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.GlossaryStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.LoadStepRunner;
@@ -93,7 +93,7 @@ public class MedDocTranslationService {
     }
 
     private static OcrCleanup ocrFor(StepChats chats) {
-        var chat = chats.forStep(Step.FIX_OCR);
+        var chat = chats.forStep(Step.TEXT_CORRECT);
         return chat.maxConcurrency() == null
                 ? new OcrCleanup(chat.chat())
                 : new OcrCleanup(chat.chat(), chat.maxConcurrency());
@@ -247,8 +247,8 @@ public class MedDocTranslationService {
         if (request.runs(Step.CHECK_DOSES)) {
             runners.put(Step.CHECK_DOSES, new CheckDosesStepRunner());
         }
-        if (request.runs(Step.FIX_OCR)) {
-            runners.put(Step.FIX_OCR, new FixOcrStepRunner(() -> ocrFor(chats)));
+        if (request.runs(Step.TEXT_CORRECT)) {
+            runners.put(Step.TEXT_CORRECT, new TextCorrectStepRunner(() -> ocrFor(chats)));
         }
         if (request.runs(Step.STRUCTURE_SOURCE)) {
             runners.put(Step.STRUCTURE_SOURCE, new StructureSourceStepRunner());

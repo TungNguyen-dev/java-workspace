@@ -18,7 +18,7 @@ public record MedDocReport(
         Path runDir,
         Set<Step> steps,
         String failure,
-        List<CorrectionFix> ocrFixes,
+        List<CorrectionFix> textFixes,
         int translatedSections,
         int failedSections,
         String firstError,
@@ -66,8 +66,8 @@ public record MedDocReport(
             }
             sb.append('\n');
         }
-        sb.append("- OCR fixes: ")
-                .append(steps.contains(Step.FIX_OCR) ? ocrFixes.size() + " blocks changed" : "step not run")
+        sb.append("- Text corrections: ")
+                .append(steps.contains(Step.TEXT_CORRECT) ? textFixes.size() + " blocks changed" : "step not run")
                 .append('\n');
         if (!skippedRefineSteps.isEmpty()) {
             sb.append("- Refine steps skipped or partly failed: ")
@@ -95,9 +95,9 @@ public record MedDocReport(
         llmUsage.forEach(line -> sb.append("- ").append(line).append('\n'));
         if (llmTotal != null) sb.append("- ").append(llmTotal).append('\n');
 
-        sb.append("\n## OCR fix examples\n\n");
-        if (ocrFixes.isEmpty()) sb.append("None.\n");
-        ocrFixes.stream()
+        sb.append("\n## Text correction examples\n\n");
+        if (textFixes.isEmpty()) sb.append("None.\n");
+        textFixes.stream()
                 .limit(MAX_FIX_EXAMPLES)
                 .forEach(f -> sb.append("- #")
                         .append(f.blockIndex())

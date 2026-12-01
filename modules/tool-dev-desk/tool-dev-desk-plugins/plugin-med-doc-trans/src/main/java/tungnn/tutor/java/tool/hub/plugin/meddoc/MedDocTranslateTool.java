@@ -114,7 +114,7 @@ public class MedDocTranslateTool implements ToolExtension {
 
     private static String stepHint(Step step) {
         return switch (step) {
-            case FIX_OCR -> "Repair OCR errors in the source text";
+            case TEXT_CORRECT -> "Fix OCR and spelling errors in the source text";
             case STRUCTURE_SOURCE -> "Rebuild headings and structure of the source";
             case TRANSLATE -> "Translate the document";
             case POLISH_TARGET -> "Polish the translated text";

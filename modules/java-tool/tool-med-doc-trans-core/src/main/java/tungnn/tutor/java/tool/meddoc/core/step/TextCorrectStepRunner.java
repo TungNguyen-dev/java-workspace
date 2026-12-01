@@ -13,23 +13,23 @@ import tungnn.tutor.java.tool.textcorrect.CorrectionResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.meddoc.core.ocr.OcrCleanup;
 
-public final class FixOcrStepRunner implements StepRunner {
+public final class TextCorrectStepRunner implements StepRunner {
 
     private final Supplier<OcrCleanup> cleanup;
     private CorrectionResult result;
 
-    public FixOcrStepRunner(Supplier<OcrCleanup> cleanup) {
+    public TextCorrectStepRunner(Supplier<OcrCleanup> cleanup) {
         this.cleanup = cleanup;
     }
 
     @Override
     public Step step() {
-        return Step.FIX_OCR;
+        return Step.TEXT_CORRECT;
     }
 
     @Override
     public String description(PipelineState state) {
-        return "Normalizing and fixing OCR errors";
+        return "Correcting OCR and spelling errors in the source";
     }
 
     @Override
@@ -39,10 +39,10 @@ public final class FixOcrStepRunner implements StepRunner {
         state.setFixes(result.fixes());
         var file = state.write(step().outputName("md"), result.document());
         return new StepOutcome(
-                QualityGateUtils.fixOcr(before, state.document(), state.gatePolicy()),
+                QualityGateUtils.textCorrect(before, state.document(), state.gatePolicy()),
                 state.document(),
                 file,
-                List.of("OCR fixes: " + result.fixes().size() + " blocks changed"));
+                List.of("Corrected blocks: " + result.fixes().size()));
     }
 
     @Override

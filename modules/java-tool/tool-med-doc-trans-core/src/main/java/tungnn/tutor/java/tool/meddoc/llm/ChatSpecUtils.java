@@ -1,6 +1,8 @@
 package tungnn.tutor.java.tool.meddoc.llm;
 
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
@@ -33,13 +35,18 @@ public final class ChatSpecUtils {
 
     public static Map<Step, LlmSpec> resolve(Map<String, String> overrides, UnaryOperator<String> env) {
         overrides.forEach(ChatSpecUtils::checkOverride);
+        var byName = canonicalKeys(overrides);
         var defaultSpec = LlmSpec.parse(firstNonBlank(
-                overrides.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK));
+                byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK));
         var specs = new EnumMap<Step, LlmSpec>(Step.class);
         for (var step : Step.values()) {
             if (step.usesLlm()) {
-                var configured =
-                        firstNonBlank(overrides.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()), null);
+                var configured = firstNonBlank(
+                        byName.get(step.cliName()),
+                        env.apply(ENV_STEP_PREFIX + step.envName()),
+                        step.aliasEnvName()
+                                .map(name -> env.apply(ENV_STEP_PREFIX + name))
+                                .orElse(null));
                 specs.put(step, configured == null ? defaultSpec : LlmSpec.parse(configured));
             }
         }
@@ -53,6 +60,24 @@ public final class ChatSpecUtils {
 
     public static int claudeCliConcurrency(UnaryOperator<String> env) {
         return LlmChatUtils.claudeCliConcurrency(env);
+    }
+
+    private static Map<String, String> canonicalKeys(Map<String, String> overrides) {
+        var result = new HashMap<String, String>();
+        overrides.forEach((key, value) -> {
+            if (DEFAULT_KEY.equals(key)) {
+                result.put(key, value);
+                return;
+            }
+            var name = Step.byCliName(key).cliName();
+            // the current name wins when the old alias is given as well
+            if (name.equals(key.strip().toLowerCase(Locale.ROOT))) {
+                result.put(name, value);
+            } else {
+                result.putIfAbsent(name, value);
+            }
+        });
+        return result;
     }
 
     private static String firstNonBlank(String... values) {
