@@ -1,7 +1,11 @@
 package tungnn.tutor.java.tool.meddoc.core.step;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Optional;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
+import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
@@ -41,5 +45,23 @@ public final class PolishTargetStepRunner implements StepRunner {
                 polished,
                 file,
                 StepDetailsUtils.sections(polisher));
+    }
+
+    @Override
+    public Optional<String> cacheFingerprint(PipelineState state) {
+        return Optional.of(CacheKeyUtils.sha256(polisher.promptTemplate(), state.target().name()));
+    }
+
+    @Override
+    public Optional<StepSnapshot> snapshot() {
+        return polisher.failureCount() > 0 || !polisher.warnings().isEmpty()
+                ? Optional.empty()
+                : Optional.of(new StepSnapshot(polisher.successCount(), List.of()));
+    }
+
+    @Override
+    public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
+        polisher.restoreSuccessCount(cached.successfulSections());
+        return StepRunner.super.replay(state, cached);
     }
 }

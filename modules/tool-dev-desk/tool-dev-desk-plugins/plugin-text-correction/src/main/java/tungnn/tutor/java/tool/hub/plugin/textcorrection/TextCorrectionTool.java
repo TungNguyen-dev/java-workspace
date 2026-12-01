@@ -17,6 +17,10 @@ import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
+import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
+import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
@@ -99,6 +103,14 @@ public class TextCorrectionTool implements ToolExtension {
                         "Empty = use the provider above. Format: provider[:model] or claude-cli[:model][@effort]",
                         ParamSpec.ADVANCED),
                 new ParamSpec(
+                        "cache",
+                        "enum:ON|OFF|REFRESH",
+                        false,
+                        "Cache",
+                        CacheMode.ON.name(),
+                        "ON reuses earlier LLM answers. REFRESH asks the LLM again and stores the new answers.",
+                        ParamSpec.ADVANCED),
+                new ParamSpec(
                         "includeReport",
                         "boolean",
                         false,
@@ -118,13 +130,15 @@ public class TextCorrectionTool implements ToolExtension {
         }
         var profile = profileOf(in.get("profile"));
         var spec = specOf(in);
+        var cacheMode = cacheModeOf(in.get("cache"));
         return PluginClassLoaderUtils.withPluginClassLoader(TextCorrectionTool.class, () -> {
             var configured = createChat(spec);
             var concurrency = configured.maxConcurrency() == null
                     ? MarkdownTextCorrector.DEFAULT_CONCURRENCY
                     : configured.maxConcurrency();
             var source = MarkdownDocumentUtils.parse(new String(file.content(), StandardCharsets.UTF_8));
-            var result = new MarkdownTextCorrector(configured.chat(), profile, concurrency).correct(source);
+            var chat = cached(ctx, configured, spec, profile, cacheMode);
+            var result = new MarkdownTextCorrector(chat, profile, concurrency).correct(source);
             if (result.checkedTexts() > 0 && result.failedTexts() == result.checkedTexts()) {
                 throw new ToolException("Every LLM call failed: " + result.firstError());
             }
@@ -138,6 +152,30 @@ public class TextCorrectionTool implements ToolExtension {
         } catch (IllegalArgumentException | IllegalStateException e) {
             throw new ToolException(
                     "Incomplete LLM configuration: " + e.getMessage() + ". " + config().configHint(), e);
+        }
+    }
+
+    private static TextChat cached(
+            ToolContext ctx, ConfiguredChat configured, LlmSpec spec, CorrectionProfile profile, CacheMode mode) {
+        if (ctx == null || ctx.dataDir() == null || mode == CacheMode.OFF || configured.label() == null) {
+            return configured.chat();
+        }
+        return new CachingTextChat(
+                configured.chat(),
+                new FileChatCache(ctx.dataDir().resolve("cache")),
+                mode,
+                "text-correct/" + profile.name(),
+                spec + "|" + configured.label());
+    }
+
+    private static CacheMode cacheModeOf(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return CacheMode.ON;
+        }
+        try {
+            return CacheMode.parse(value.toString());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
         }
     }
 

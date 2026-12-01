@@ -21,7 +21,9 @@ import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
+import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.cache.FileStepCache;
 import tungnn.tutor.java.tool.meddoc.core.glossary.ClasspathGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.CompositeGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
@@ -64,7 +66,7 @@ public class MedDocTranslationService {
         this.gatePolicy = Objects.requireNonNull(gatePolicy, "gatePolicy must not be null");
     }
 
-    private LlmMarkdownTranslator translatorFor(MedDocTranslationRequest request) {
+    private static LlmMarkdownTranslator translatorFor(MedDocTranslationRequest request, StepChats chats) {
         if (!request.runs(Step.TRANSLATE)) {
             // Only its counters are read when the translate step is not selected
             return LlmMarkdownTranslator.of(
@@ -79,7 +81,7 @@ public class MedDocTranslationService {
                 : LlmMarkdownTranslator.of(chat.chat(), chat.maxConcurrency());
     }
 
-    private LlmMarkdownTranslator polisherFor(MedDocTranslationRequest request) {
+    private static LlmMarkdownTranslator polisherFor(MedDocTranslationRequest request, StepChats chats) {
         if (!request.runs(Step.POLISH_TARGET)) {
             return null;
         }
@@ -89,7 +91,7 @@ public class MedDocTranslationService {
                 chat.maxConcurrency() == null ? LlmMarkdownTranslator.DEFAULT_CONCURRENCY : chat.maxConcurrency());
     }
 
-    private OcrCleanup ocrFor() {
+    private static OcrCleanup ocrFor(StepChats chats) {
         var chat = chats.forStep(Step.FIX_OCR);
         return chat.maxConcurrency() == null
                 ? new OcrCleanup(chat.chat())
@@ -119,7 +121,10 @@ public class MedDocTranslationService {
         var steps = request.steps();
         LOGGER.info("Run folder: {} (steps: {})", runDir, steps);
 
-        var recorder = new StepRecorder(chats);
+        var runChats = chats.withCache(new FileChatCache(request.cacheDir().resolve("llm")), request.cacheMode());
+        var stepCaching = new StepCaching(
+                new FileStepCache(request.cacheDir().resolve("steps")), request.cacheMode(), runChats, gatePolicy);
+        var recorder = new StepRecorder(runChats);
         LlmMarkdownTranslator translator;
         Map<Step, StepRunner> runners;
         PipelineState state;
@@ -128,8 +133,8 @@ public class MedDocTranslationService {
             if (requested.runs(Step.POLISH_TARGET) && !request.runs(Step.POLISH_TARGET)) {
                 recorder.skip(Step.POLISH_TARGET, "Skipped because the translation uses Claude");
             }
-            translator = translatorFor(request);
-            runners = runnersFor(request, translator, polisherFor(request));
+            translator = translatorFor(request, runChats);
+            runners = runnersFor(request, runChats, translator, polisherFor(request, runChats));
             state = new PipelineState(runDir, base, request.targetLanguage(), steps, gatePolicy, skipped);
         } catch (RuntimeException | LinkageError e) {
             throw setupFailure(request, runDir, e);
@@ -139,7 +144,7 @@ public class MedDocTranslationService {
             for (var step : Step.values()) {
                 var runner = runners.get(step);
                 if (runner != null) {
-                    runStep(runner, state, recorder, gates);
+                    runStep(runner, state, recorder, gates, stepCaching);
                 }
             }
         } catch (IOException | RuntimeException | Error e) {
@@ -219,8 +224,11 @@ public class MedDocTranslationService {
         return new CompositeGlossarySource(List.of(ClasspathGlossarySource.defaults(), request.glossarySource()));
     }
 
-    private Map<Step, StepRunner> runnersFor(
-            MedDocTranslationRequest request, LlmMarkdownTranslator translator, LlmMarkdownTranslator polisher) {
+    private static Map<Step, StepRunner> runnersFor(
+            MedDocTranslationRequest request,
+            StepChats chats,
+            LlmMarkdownTranslator translator,
+            LlmMarkdownTranslator polisher) {
         var runners = new EnumMap<Step, StepRunner>(Step.class);
         runners.put(Step.LOAD, new LoadStepRunner(request.source()));
         runners.put(Step.SCAN_SOURCE, new ScanSourceStepRunner());
@@ -229,7 +237,7 @@ public class MedDocTranslationService {
             runners.put(Step.CHECK_DOSES, new CheckDosesStepRunner());
         }
         if (request.runs(Step.FIX_OCR)) {
-            runners.put(Step.FIX_OCR, new FixOcrStepRunner(this::ocrFor));
+            runners.put(Step.FIX_OCR, new FixOcrStepRunner(() -> ocrFor(chats)));
         }
         if (request.runs(Step.STRUCTURE_SOURCE)) {
             runners.put(Step.STRUCTURE_SOURCE, new StructureSourceStepRunner());
@@ -253,7 +261,12 @@ public class MedDocTranslationService {
         return runners;
     }
 
-    private static void runStep(StepRunner runner, PipelineState state, StepRecorder recorder, List<GateResult> gates)
+    private static void runStep(
+            StepRunner runner,
+            PipelineState state,
+            StepRecorder recorder,
+            List<GateResult> gates,
+            StepCaching caching)
             throws IOException {
         var step = runner.step();
         var skipReason = runner.skipReason(state);
@@ -267,7 +280,20 @@ public class MedDocTranslationService {
         }
         LOGGER.info("[{}] {}", step.cliName(), runner.description(state));
         recorder.begin(step.cliName(), step, state.document());
-        var outcome = runBestEffort(runner, state);
+        var key = caching.keyOf(runner, state);
+        var cached = key.flatMap(k -> caching.find(step, k));
+        StepOutcome outcome;
+        if (cached.isPresent()) {
+            LOGGER.info("[{}] Reusing the cached output", step.cliName());
+            outcome = runner.replay(state, cached.get());
+            recorder.cacheHit();
+        } else {
+            var skippedFrom = state.skipped().size();
+            outcome = runBestEffort(runner, state);
+            if (key.isPresent()) {
+                caching.save(runner, state, key.get(), outcome, skippedFrom);
+            }
+        }
         check(
                 gates,
                 state.runDir(),

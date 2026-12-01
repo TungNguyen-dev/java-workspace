@@ -2,7 +2,7 @@
 
 Translates Traditional Chinese Medicine documents, such as textbooks scanned from print and OCR'd, from Chinese into a target language (Vietnamese by default). It writes a DOCX and a report that lists what was fixed, what was skipped and what still looks suspicious.
 
-Every LLM step (`fix-ocr`, `translate`, `polish-target`, `format-target`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-document-translation-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and there is no translation cache for now.
+Every LLM step (`fix-ocr`, `translate`, `polish-target`, `format-target`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-document-translation-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and results are cached per LLM answer and per step (see [Cache](#cache)).
 
 ## Workflow
 
@@ -375,3 +375,14 @@ Claude CLI calls run in an empty working directory with no tools, MCP servers, s
 Each run lists the calls and tokens (input, cache, output, thinking) of every step that uses an LLM, with any backend, in its entry of the `## Steps` section and in the `## LLM usage` section of `report.md` (with a total), and in the log. The cost is only known for `claude-cli`; other backends show `$n/a`, and a provider that returns no usage data shows `tokens not reported by provider`. `in` always includes the cached tokens, `cache` is the part of it that was read from the cache. A call that fails after the model ran (for example a `claude-cli` answer cut at `max_tokens`) is counted as failed with its tokens and cost; a call that throws before any answer, or a backend API error, has no usage data. A step that fails still shows the usage of its calls. A real section measured on `sonnet` with `medium` effort costs about a third of `opus` with `high` effort and uses no thinking tokens.
 
 A failed call (usage limit, timeout, refusal, truncation at `max_tokens`) is a failed section: the original text is kept and the quality gate of that step stops the run.
+
+## Cache
+
+A run reuses the work of earlier runs at two levels, both under `<outputDir>/.cache` (the dev-desk plugin uses `<dataDir>/cache`):
+
+- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers.
+- `steps/<step>/`: the output of `fix-ocr`, `translate`, `polish-target` and `format-target`, keyed by the input document, the model, the prompts, the glossary and the gate policy. It is stored only when the gate passed and no section failed.
+
+Choose the mode with `--cache on|off|refresh` (default `on`). `refresh` asks the LLM again and stores the new answers; use it when a cached answer is wrong, for example after a quality gate failed on LLM output. Steps whose model cannot be identified (a custom `StepChats` without labels) are not cached.
+
+If a code change alters the output of a cached step without changing its prompt, bump `VERSION` in `service.StepCaching`.

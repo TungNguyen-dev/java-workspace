@@ -1,0 +1,70 @@
+package tungnn.tutor.java.tool.meddoc.service;
+
+import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedBlock;
+import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
+import tungnn.tutor.java.tool.meddoc.core.cache.StepCache;
+import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
+import tungnn.tutor.java.tool.meddoc.core.step.PipelineState;
+import tungnn.tutor.java.tool.meddoc.core.step.StepOutcome;
+import tungnn.tutor.java.tool.meddoc.core.step.StepRunner;
+import tungnn.tutor.java.tool.meddoc.llm.StepChats;
+
+record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy gatePolicy) {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(StepCaching.class);
+
+    // Bump when the code of a cached step changes the output for the same input and prompt
+    private static final String VERSION = "1";
+
+    Optional<String> keyOf(StepRunner runner, PipelineState state) {
+        if (mode == CacheMode.OFF) {
+            return Optional.empty();
+        }
+        var step = runner.step();
+        try {
+            return runner.cacheFingerprint(state)
+                    .flatMap(fingerprint -> chats.modelKey(step)
+                            .map(model -> CacheKeyUtils.sha256(
+                                    VERSION,
+                                    step.cliName(),
+                                    model,
+                                    gatePolicy.toString(),
+                                    fingerprint,
+                                    String.valueOf(state.document().blocks()))));
+        } catch (RuntimeException e) {
+            // the step itself reports the problem, and may be allowed to fail without stopping the run
+            LOGGER.warn("[{}] Running without the step cache: {}", step.cliName(), e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    Optional<CachedStep> find(Step step, String key) {
+        return mode.reads() ? cache.find(step, key) : Optional.empty();
+    }
+
+    void save(StepRunner runner, PipelineState state, String key, StepOutcome outcome, int skippedFrom) {
+        if (outcome.gate() != null && !outcome.gate().passed()) {
+            return;
+        }
+        var blocks = outcome.document().blocks().stream().map(CachedBlock::of).toList();
+        var skipped = List.copyOf(state.skipped().subList(skippedFrom, state.skipped().size()));
+        runner.snapshot()
+                .ifPresent(snapshot -> cache.save(
+                        runner.step(),
+                        key,
+                        new CachedStep(
+                                blocks,
+                                outcome.gate(),
+                                outcome.details(),
+                                skipped,
+                                snapshot.successfulSections(),
+                                snapshot.fixes())));
+    }
+}

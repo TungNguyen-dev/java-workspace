@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -166,6 +167,14 @@ public class MedDocTranslateTool implements ToolExtension {
             }
         }
         params.add(new ParamSpec(
+                "cache",
+                "enum:ON|OFF|REFRESH",
+                false,
+                "Cache",
+                CacheMode.ON.name(),
+                "ON reuses finished LLM answers and steps. REFRESH asks the LLM again and stores the new answers.",
+                ParamSpec.ADVANCED));
+        params.add(new ParamSpec(
                 "zipOutputs",
                 "boolean",
                 false,
@@ -241,6 +250,17 @@ public class MedDocTranslateTool implements ToolExtension {
                 message);
     }
 
+    private static CacheMode cacheMode(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return CacheMode.ON;
+        }
+        try {
+            return CacheMode.parse(value.toString());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
+        }
+    }
+
     private static Set<Step> selectedSteps(Map<String, Object> in) throws ToolException {
         Set<Step> steps = EnumSet.noneOf(Step.class);
         for (Step step : Step.values()) {
@@ -272,6 +292,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 ? factory().defaultProvider()
                 : in.get("provider").toString();
         Set<Step> steps = selectedSteps(in);
+        CacheMode cache = cacheMode(in.get("cache"));
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -285,7 +306,9 @@ public class MedDocTranslateTool implements ToolExtension {
             var lookup = factory().lookup();
             var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
             var service = new MedDocTranslationService(StepChats.of(specs, lookup));
-            var report = service.run(new MedDocTranslationRequest(input, target, data.resolve("runs"), steps));
+            var request = new MedDocTranslationRequest(input, target, data.resolve("runs"), steps)
+                    .withCache(cache, data.resolve("cache"));
+            var report = service.run(request);
             return successResult(report, resultMessage(report), !Boolean.FALSE.equals(in.get("zipOutputs")));
         } catch (ToolException e) {
             throw e;

@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
@@ -24,7 +25,7 @@ public class MedDocTranslationApp {
     private static final String USAGE =
             "Usage: MedDocTranslationApp <input.docx|md|txt> [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
-                    + " [--llm <fix-ocr|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
+                    + " [--cache on|off|refresh] [--llm <fix-ocr|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
 
     record Args(MedDocTranslationRequest request, Map<String, String> llm) {}
 
@@ -75,13 +76,19 @@ public class MedDocTranslationApp {
         var refine = true;
         GlossarySource glossary = null;
         var llm = new LinkedHashMap<String, String>();
+        var cache = CacheMode.ON;
         for (int i = 1; i < args.length; i++) {
+            if (args[i].startsWith("--cache=")) {
+                cache = CacheMode.parse(args[i].substring("--cache=".length()));
+                continue;
+            }
             switch (args[i]) {
                 case "--lang" -> lang = parseLanguage(value(args, ++i, "--lang"));
                 case "--out" -> out = Path.of(value(args, ++i, "--out"));
                 case "--steps" -> steps = Step.parse(value(args, ++i, "--steps"));
                 case "--no-refine" -> refine = false;
                 case "--glossary" -> glossary = new FileGlossarySource(Path.of(value(args, ++i, "--glossary")));
+                case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
                 case "--llm" -> addLlm(llm, value(args, ++i, "--llm"));
                 default -> throw new IllegalArgumentException("Unknown option: " + args[i]);
             }
@@ -94,7 +101,7 @@ public class MedDocTranslationApp {
                 throw new IllegalArgumentException("--no-refine leaves no step to run");
             }
         }
-        return new Args(new MedDocTranslationRequest(source, lang, out, steps, glossary), llm);
+        return new Args(new MedDocTranslationRequest(source, lang, out, steps, glossary, cache, null), llm);
     }
 
     private static void addLlm(Map<String, String> llm, String assignment) {

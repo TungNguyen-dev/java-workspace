@@ -11,11 +11,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
@@ -51,10 +53,22 @@ class MedDocTranslationServiceTest {
         return new MedDocTranslationService(chats(chat));
     }
 
+    private static MedDocTranslationService labelledLenient(TextChat llm) {
+        return labelledLenient(llm, "fake-model");
+    }
+
+    private static MedDocTranslationService labelledLenient(TextChat llm, String label) {
+        return lenient(StepChats.of(step -> new StepChat(llm, null, false, label)));
+    }
+
     private static MedDocTranslationService lenient(TextChat llm) {
+        return lenient(chats(llm));
+    }
+
+    private static MedDocTranslationService lenient(StepChats stepChats) {
         var defaults = GatePolicy.defaults();
         return new MedDocTranslationService(
-                chats(llm),
+                stepChats,
                 new GatePolicy(
                         defaults.minSourceHan(),
                         defaults.minFixOcrHanRetention(),
@@ -69,6 +83,88 @@ class MedDocTranslationServiceTest {
 
     private MedDocTranslationRequest request(Path source, LanguageCode target, EnumSet<Step> steps) {
         return new MedDocTranslationRequest(source, target, dir.resolve("out"), steps);
+    }
+
+    private static TextChat counting(TextChat delegate, AtomicInteger calls) {
+        return (system, user) -> {
+            calls.incrementAndGet();
+            return delegate.chat(system, user);
+        };
+    }
+
+    private MedDocTranslationRequest cachedRequest(Path source, CacheMode mode) {
+        return request(source, LanguageCode.VI, EnumSet.of(Step.FIX_OCR, Step.TRANSLATE, Step.EXPORT))
+                .withCache(mode, dir.resolve("cache"));
+    }
+
+    private Path cacheSample() throws IOException {
+        var source = dir.resolve("cache.md");
+        Files.writeString(source, "# 请热剂\n\n本方用于气分热盛证。\n");
+        return source;
+    }
+
+    private static TextChat sampleLlm() {
+        return llm(text -> text.replace("请", "清"), text -> text.replace("清热剂", "Bài thuốc thanh nhiệt"));
+    }
+
+    @Test
+    void shouldReuseCachedStepsOnTheSecondRun() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+
+        var first = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+        var second = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        assertThat(firstCalls).isPositive();
+        assertThat(calls).hasValue(firstCalls);
+        assertThat(second.ocrFixes()).isEqualTo(first.ocrFixes());
+        assertThat(second.translatedSections()).isEqualTo(first.translatedSections());
+        assertThat(second.gates()).isEqualTo(first.gates());
+        assertThat(second.render()).contains("- Cache: step output reused").doesNotContain("total: ");
+        assertThat(second.runDir().resolve("06_translate.md"))
+                .content()
+                .isEqualTo(Files.readString(first.runDir().resolve("06_translate.md")));
+    }
+
+    @Test
+    void shouldReuseLlmAnswersWhenOnlyTheStepCacheIsGone() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+        try (var files = Files.walk(dir.resolve("cache").resolve("steps"))) {
+            files.filter(Files::isRegularFile).forEach(f -> f.toFile().delete());
+        }
+
+        var report = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        assertThat(calls).hasValue(firstCalls);
+        assertThat(report.render()).contains("from the cache, 0 new");
+    }
+
+    @Test
+    void shouldCallTheLlmAgainOnRefreshOrForAnotherModel() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+        var firstCalls = calls.get();
+
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.REFRESH));
+        assertThat(calls).hasValue(2 * firstCalls);
+
+        labelledLenient(chat, "other-model").run(cachedRequest(source, CacheMode.ON));
+        assertThat(calls).hasValue(3 * firstCalls);
+    }
+
+    @Test
+    void shouldWriteNothingToTheCacheWhenOff() throws IOException {
+        labelledLenient(sampleLlm()).run(cachedRequest(cacheSample(), CacheMode.OFF));
+
+        assertThat(dir.resolve("cache")).doesNotExist();
     }
 
     @Test

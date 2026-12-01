@@ -1,0 +1,9 @@
+package tungnn.tutor.java.tool.meddoc.core.cache;
+
+import java.util.List;
+import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
+
+public record StepSnapshot(int successfulSections, List<CorrectionFix> fixes) {
+
+    public static final StepSnapshot EMPTY = new StepSnapshot(0, List.of());
+}

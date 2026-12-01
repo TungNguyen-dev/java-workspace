@@ -6,12 +6,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 
@@ -62,6 +68,29 @@ class TextCorrectionToolTest {
         assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "provider", "deepseek")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("Every LLM call failed: no key");
+    }
+
+    @Test
+    void shouldReuseTheAnswersOfAnEarlierRun(@TempDir Path dir) throws ToolException {
+        var calls = new AtomicInteger();
+        var tool = toolWith((system, user) -> {
+            calls.incrementAndGet();
+            return user;
+        });
+        var ctx = new FixedToolContext(dir);
+        Map<String, Object> input = Map.of("file", DOCUMENT, "provider", "deepseek");
+
+        tool.execute(ctx, input);
+        tool.execute(ctx, input);
+
+        assertThat(calls).hasValue(1);
+    }
+
+    private record FixedToolContext(Path dataDir) implements ToolContext {
+        @Override
+        public Logger logger() {
+            return LoggerFactory.getLogger(TextCorrectionToolTest.class);
+        }
     }
 
     @Test

@@ -2,6 +2,8 @@ package tungnn.tutor.java.tool.meddoc.core.step;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
@@ -51,5 +53,16 @@ public final class FormatTargetStepRunner implements StepRunner {
                 refined,
                 file,
                 details);
+    }
+
+    @Override
+    public Optional<String> cacheFingerprint(PipelineState state) {
+        return Optional.of(CacheKeyUtils.sha256(
+                MedFormatPipelines.formatTargetPrompts().toArray(String[]::new)));
+    }
+
+    @Override
+    public Optional<StepSnapshot> snapshot() {
+        return failures.get() > 0 ? Optional.empty() : Optional.of(StepSnapshot.EMPTY);
     }
 }
