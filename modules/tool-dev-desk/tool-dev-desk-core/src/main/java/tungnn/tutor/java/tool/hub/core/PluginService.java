@@ -10,6 +10,9 @@ import java.util.Map;
 import java.util.Set;
 import org.pf4j.CompoundPluginDescriptorFinder;
 import org.pf4j.DefaultPluginManager;
+import org.pf4j.PluginLoader;
+import org.pf4j.PluginClassLoader;
+import org.pf4j.DefaultPluginLoader;
 import org.pf4j.ManifestPluginDescriptorFinder;
 import org.pf4j.PluginDescriptor;
 import org.pf4j.PluginDescriptorFinder;
@@ -37,11 +40,26 @@ public class PluginService {
     public PluginService(Path pluginsDir, Path dataRoot, Set<String> allowedPlugins, ToolRegistry registry) {
         this.pluginsDir = pluginsDir;
         this.allowedPlugins = Set.copyOf(allowedPlugins);
-        this.pm = new DefaultPluginManager(pluginsDir);
+        this.pm = newPluginManager(pluginsDir);
         this.registry = registry;
         this.dataRoot = dataRoot;
         pm.addPluginStateListener(
                 e -> log.info("[{}] {} -> {}", e.getPlugin().getPluginId(), e.getOldState(), e.getPluginState()));
+    }
+
+    private static PluginManager newPluginManager(Path pluginsDir) {
+        return new DefaultPluginManager(pluginsDir) {
+            @Override
+            protected PluginLoader createPluginLoader() {
+                return new DefaultPluginLoader(this) {
+                    @Override
+                    protected PluginClassLoader createPluginClassLoader(Path path, PluginDescriptor descriptor) {
+                        return new IsolatedPluginClassLoader(
+                                pluginManager, descriptor, PluginService.class.getClassLoader());
+                    }
+                };
+            }
+        };
     }
 
     private static Path expandedDir(Path zip) {
