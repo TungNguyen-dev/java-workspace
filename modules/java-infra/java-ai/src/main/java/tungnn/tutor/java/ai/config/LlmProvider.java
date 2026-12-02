@@ -18,7 +18,7 @@ public enum LlmProvider {
             .extraEnv(LlmClientProperties.EXTRA_LOCATION, "GOOGLE_CLOUD_LOCATION")),
     OLLAMA(ProviderSpec.nativeApi("OLLAMA")
             .baseUrl("http://localhost:11434")
-            .model("llama3")
+            .model("qwen2.5:3b")
             .apiKeyOptional()
             .apiKeyEnv(null)
             .baseUrlEnv("OLLAMA_NATIVE_BASE_URL")),
@@ -47,7 +47,7 @@ public enum LlmProvider {
             .apiKeyEnv("HF_TOKEN")),
     OLLAMA_OPENAI(ProviderSpec.openAiCompatible("OLLAMA")
             .baseUrl("http://localhost:11434/v1")
-            .model("llama3")
+            .model("qwen2.5:3b")
             .apiKeyOptional()
             .apiKeyEnv("OLLAMA_TOKEN")),
     GROQ(ProviderSpec.openAiCompatible("GROQ")

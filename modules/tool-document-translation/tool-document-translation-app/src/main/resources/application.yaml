@@ -43,13 +43,13 @@ doctrans:
         timeout-seconds: 120
       ollama:                                              # native Ollama API (/api/chat), no API key
         base-url: ${OLLAMA_NATIVE_BASE_URL:http://localhost:11434}
-        model: ${OLLAMA_MODEL:llama3}                      # e.g. llama3, qwen2.5, deepseek-r1:8b
+        model: ${OLLAMA_MODEL:qwen2.5:3b}                      # e.g. llama3, qwen2.5, deepseek-r1:8b
         temperature: 0
         timeout-seconds: 600
       ollama-openai:                                       # Ollama via its OpenAI-compatible endpoint
         base-url: ${OLLAMA_BASE_URL:http://localhost:11434/v1}
         api-key: ${OLLAMA_TOKEN:ollama}
-        model: ${OLLAMA_MODEL:llama3}
+        model: ${OLLAMA_MODEL:qwen2.5:3b}
         temperature: 0
         timeout-seconds: 600
       deepseek:
