@@ -3,7 +3,7 @@
 ## Run dev-desk
 
 ```bash
-mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
+mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/
@@ -45,6 +45,16 @@ cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipeli
 | `steps[].inputParam` | Parameter that receives the previous file, default `file` |
 
 The sample `med-doc-zh-vi` needs the `document-converter` and `med-doc-trans` plugins. The translator corrects OCR errors in its own `text-correct` step and reads `.docx` itself, so the first step is only there to show how steps are chained. A copy of the earlier sample in the data directory still sets `step-fix-ocr` and is rejected: copy the file again.
+
+## Citation Checker (Dev Desk plugin)
+
+Upload a `.docx`, `.md` or `.txt` document at `/tools/citation-check` and get an `.xlsx` report. It lists every in-text citation (`[1]`, `[1, 3]`, `[2-4]`, `(Smith, 2020)`), compares them with the reference list, and, with `Verify online` on, looks each reference up in Crossref (DOI or search) or at its URL. Sheets: `Verify` (OK / NG / UNVERIFIED per citation), `Internal` (unknown, uncited, gaps, order, missing fields) and `Summary`. A page that blocks automated access is reported as UNVERIFIED, never guessed.
+
+Set `CROSSREF_MAILTO` to send a contact address with the Crossref requests (optional). The same check runs from the command line with `tungnn.tutor.java.tool.citation.CitationCheckApp <file> [--out report.xlsx] [--offline]`.
+
+## Web Crawler (Dev Desk plugin)
+
+Crawl pages at `/tools/web-crawl`: one URL per line, 1-4 browsers, optional headless. One page returns a `.md` file; several return a zip of numbered `.md` files and the failed URLs are listed in the message. It uses the crawlers of `tool-crawler-core` and its own Chrome profiles (`crawler_N`), so it can run while Browser Setup holds `profile_N` windows. Chrome needs the same `WEBDRIVER_*` environment as Browser Setup.
 
 ## Browser Setup (Dev Desk plugin)
 

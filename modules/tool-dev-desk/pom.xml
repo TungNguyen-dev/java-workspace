@@ -17,6 +17,8 @@
         <module>tool-dev-desk-api</module>
         <module>tool-dev-desk-core</module>
         <module>tool-dev-desk-plugins/plugin-base64</module>
+        <module>tool-dev-desk-plugins/plugin-citation-check</module>
+        <module>tool-dev-desk-plugins/plugin-crawler</module>
         <module>tool-dev-desk-plugins/plugin-browser-setup</module>
         <module>tool-dev-desk-plugins/plugin-document-converter</module>
         <module>tool-dev-desk-plugins/plugin-docs-trans</module>
