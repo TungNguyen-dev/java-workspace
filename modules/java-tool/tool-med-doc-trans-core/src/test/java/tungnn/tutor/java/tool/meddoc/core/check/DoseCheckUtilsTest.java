@@ -114,4 +114,19 @@ class DoseCheckUtilsTest {
         assertThat(result.mismatches().getFirst().missing()).containsExactly("3");
         assertThat(result.mismatches().getFirst().extra()).containsExactly("2");
     }
+
+    @Test
+    void shouldReadAHalfAfterTheUnit() {
+        assertThat(DoseCheckUtils.doses("一两半 một tiền rưỡi 一钱半至二钱 mười hạt"))
+                .containsExactlyInAnyOrder("1.5", "1.5", "1.5", "2", "10");
+    }
+
+    @Test
+    void shouldIgnoreHowOftenADoseIsRepeatedWhenTheWholeDocumentIsCompared() {
+        var source = new MarkdownDocument(List.of(new Paragraph("各三十两(900 g)")));
+        var translated = new MarkdownDocument(
+                List.of(new Heading(3, "x"), new Paragraph("Sài hồ 30 lạng (900 g)\nCát cánh 30 lạng (900 g)")));
+
+        assertThat(DoseCheckUtils.compare(source, translated).mismatches()).isEmpty();
+    }
 }

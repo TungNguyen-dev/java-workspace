@@ -245,7 +245,7 @@ public class MedDocTranslationService {
             for (var i = 0; i < sources.size(); i++) {
                 var source = sources.get(i);
                 LOGGER.info("Batch file {}/{}: {}", i + 1, sources.size(), source.getFileName());
-                var fileDir = batchDir.resolve("%02d-%s".formatted(i + 1, SourceMarkdownUtils.baseName(source)));
+                var fileDir = batchDir.resolve("%02d-%s".formatted(i + 1, SourceMarkdownUtils.baseName(source).strip()));
                 // usage counters are cumulative per StepChats, each file needs its own to report only its calls
                 var fileChats = chats.withFreshUsage();
                 try {

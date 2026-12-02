@@ -20,9 +20,9 @@ public final class DoseCheckUtils {
     private static final String RANGE = "(?:[~～\\-–—至]|đến)";
     // The Latin look-ahead keeps units from matching the start of a longer word, e.g. "g" in "gừng"
     private static final String UNIT =
-            "(?:克|毫升|升|钱|两|分|枚|片|个|条|粒|丸|只|斤|把|[gG]ram|[gG]am|mg|[mM][lL]|g|chỉ|lạng|cân|tiền|phân|quả|trái|lát|miếng|viên|con|lít|thăng|nắm)(?!\\p{IsLatin})";
+            "(?:克|毫升|升|钱|两|分|枚|片|个|条|粒|丸|只|斤|把|[gG]ram|[gG]am|mg|[mM][lL]|g|chỉ|lạng|cân|tiền|phân|quả|trái|lát|miếng|viên|con|lít|thăng|nắm|hạt|cái|chiếc|củ|nhánh)(?!\\p{IsLatin})";
     private static final Pattern DOSE = Pattern.compile(
-            "(" + NUMBER + ")(?:\\s*" + RANGE + "\\s*(" + NUMBER + "))?\\s*" + UNIT,
+            "(" + NUMBER + ")(?:\\s*" + RANGE + "\\s*(" + NUMBER + "))?\\s*" + UNIT + "(半|\\s+rưỡi(?!\\p{IsLatin}))?",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final String DIGITS = "零一二三四五六七八九";
     private static final Map<String, Integer> VI_DIGITS = Map.ofEntries(
@@ -70,7 +70,11 @@ public final class DoseCheckUtils {
         var result = new ArrayList<String>();
         var matcher = DOSE.matcher(Normalizer.normalize(text, Normalizer.Form.NFC));
         while (matcher.find()) {
-            addNumber(matcher.group(1), result);
+            if (matcher.group(3) != null && matcher.group(2) == null) {
+                addHalfAbove(matcher.group(1), result);
+            } else {
+                addNumber(matcher.group(1), result);
+            }
             addNumber(matcher.group(2), result);
         }
         result.sort(String::compareTo);
@@ -114,9 +118,11 @@ public final class DoseCheckUtils {
         return sections;
     }
 
-    private static void compareSection(String title, String source, String translated, List<DoseMismatch> out) {
-        var expected = doses(source);
-        var actual = doses(translated);
+    private static void compareSection(
+            String title, String source, String translated, List<DoseMismatch> out) {
+        // a shared dose such as "each 30 g" is repeated per herb once the layout is rebuilt, so counts are not comparable
+        var expected = doses(source).stream().distinct().toList();
+        var actual = doses(translated).stream().distinct().toList();
         var missing = new ArrayList<>(expected);
         var extra = new ArrayList<>(actual);
         for (var value : actual) {
@@ -137,6 +143,13 @@ public final class DoseCheckUtils {
         var value = parse(raw);
         if (value != null) {
             out.add(value.stripTrailingZeros().toPlainString());
+        }
+    }
+
+    private static void addHalfAbove(String raw, List<String> out) {
+        var value = parse(raw);
+        if (value != null) {
+            out.add(value.add(new BigDecimal("0.5")).stripTrailingZeros().toPlainString());
         }
     }
 
