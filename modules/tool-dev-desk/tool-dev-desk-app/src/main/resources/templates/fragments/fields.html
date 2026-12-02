@@ -56,7 +56,7 @@
                     </option>
                 </select>
                 <div th:case="'FILE'" class="dropzone" data-dropzone>
-                    <input type="file" th:id="${fid}" th:name="${f.name}"
+                    <input type="file" th:id="${fid}" th:name="${f.name}" th:multiple="${f.multiple}"
                            th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
                     <span class="file-name" data-file-name></span>
                     <small class="muted" th:if="${result != null or error != null}">Files are not kept between runs — choose it again.</small>

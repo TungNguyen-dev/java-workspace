@@ -99,8 +99,8 @@ public class ToolController {
         Optional<ToolView> found = entry.flatMap(e -> catalog.view(e.extension()));
         if (found.isEmpty()) return notFound(id, ra);
         ToolView tool = found.get();
-        Map<String, MultipartFile> files =
-                request instanceof MultipartHttpServletRequest mr ? mr.getFileMap() : Map.of();
+        Map<String, List<MultipartFile>> files =
+                request instanceof MultipartHttpServletRequest mr ? mr.getMultiFileMap() : Map.of();
         BindResult bound = ParamBinder.bind(tool.fields(), params, files);
         if (bound.hasErrors()) {
             return render(model, tool, params, bound.errors(), null, "Invalid input");

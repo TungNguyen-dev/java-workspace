@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
@@ -23,11 +25,11 @@ import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
 public class MedDocTranslationApp {
 
     private static final String USAGE =
-            "Usage: MedDocTranslationApp <input.docx|md|txt> [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
+            "Usage: MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
-                    + " [--cache on|off|refresh] [--llm <text-correct|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
+                    + " [--translate-engine llm|claude-skill] [--cache on|off|refresh] [--llm <text-correct|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
 
-    record Args(MedDocTranslationRequest request, Map<String, String> llm) {}
+    record Args(List<Path> sources, MedDocTranslationRequest request, Map<String, String> llm) {}
 
     static void main(String[] args) throws IOException {
         Args parsed;
@@ -45,6 +47,14 @@ public class MedDocTranslationApp {
         var service = new MedDocTranslationService(StepChats.of(specs, System::getenv));
         var request = parsed.request();
         try {
+            if (parsed.sources().size() > 1) {
+                var batch = service.runAll(parsed.sources(), request);
+                System.out.println(batch.render());
+                if (!batch.failures().isEmpty()) {
+                    System.exit(1);
+                }
+                return;
+            }
             var report = service.run(request);
             System.out.println(report.render());
         } catch (QualityGateException e) {
@@ -66,10 +76,14 @@ public class MedDocTranslationApp {
     }
 
     static Args parse(String[] args) {
-        if (args.length < 1) {
+        var sources = Arrays.stream(args)
+                .takeWhile(arg -> !arg.startsWith("-"))
+                .map(Path::of)
+                .toList();
+        if (sources.isEmpty()) {
             throw new IllegalArgumentException("Missing input file");
         }
-        var source = Path.of(args[0]);
+        var source = sources.getFirst();
         var lang = LanguageCode.VI;
         var out = source.toAbsolutePath().getParent();
         Set<Step> steps = Step.all();
@@ -77,7 +91,8 @@ public class MedDocTranslationApp {
         GlossarySource glossary = null;
         var llm = new LinkedHashMap<String, String>();
         var cache = CacheMode.ON;
-        for (int i = 1; i < args.length; i++) {
+        var engine = TranslateEngine.LLM;
+        for (int i = sources.size(); i < args.length; i++) {
             if (args[i].startsWith("--cache=")) {
                 cache = CacheMode.parse(args[i].substring("--cache=".length()));
                 continue;
@@ -89,6 +104,7 @@ public class MedDocTranslationApp {
                 case "--no-refine" -> refine = false;
                 case "--glossary" -> glossary = new FileGlossarySource(Path.of(value(args, ++i, "--glossary")));
                 case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
+                case "--translate-engine" -> engine = TranslateEngine.parse(value(args, ++i, "--translate-engine"));
                 case "--llm" -> addLlm(llm, value(args, ++i, "--llm"));
                 default -> throw new IllegalArgumentException("Unknown option: " + args[i]);
             }
@@ -101,7 +117,8 @@ public class MedDocTranslationApp {
                 throw new IllegalArgumentException("--no-refine leaves no step to run");
             }
         }
-        return new Args(new MedDocTranslationRequest(source, lang, out, steps, glossary, cache, null), llm);
+        var request = new MedDocTranslationRequest(source, lang, out, steps, glossary, cache, null, engine);
+        return new Args(sources, request, llm);
     }
 
     private static void addLlm(Map<String, String> llm, String assignment) {
@@ -124,7 +141,7 @@ public class MedDocTranslationApp {
 
     private static LanguageCode parseLanguage(String code) {
         try {
-            return LanguageCode.valueOf(code.toUpperCase());
+            return LanguageCode.valueOf(code.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
                     "Unsupported language '" + code + "'. Valid codes: " + Arrays.toString(LanguageCode.values()));

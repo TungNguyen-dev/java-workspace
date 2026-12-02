@@ -30,7 +30,8 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
         try {
             // VERSION must be bumped when a code change alters a step output for the same input and prompt
             return runner.cacheFingerprint(state)
-                    .flatMap(fingerprint -> chats.modelKey(step)
+                    .flatMap(fingerprint -> runner.modelKey()
+                            .or(() -> chats.modelKey(step))
                             .map(model -> CacheKeyUtils.sha256(
                                     VERSION,
                                     step.cliName(),

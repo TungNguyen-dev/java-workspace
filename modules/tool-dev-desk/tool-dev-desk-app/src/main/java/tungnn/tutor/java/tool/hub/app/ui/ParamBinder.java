@@ -2,6 +2,7 @@ package tungnn.tutor.java.tool.hub.app.ui;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +13,7 @@ public final class ParamBinder {
     private ParamBinder() {}
 
     public static BindResult bind(
-            List<FieldView> fields, Map<String, String> params, Map<String, MultipartFile> files) {
+            List<FieldView> fields, Map<String, String> params, Map<String, List<MultipartFile>> files) {
         Map<String, Object> input = new LinkedHashMap<>();
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldView f : fields) {
@@ -22,16 +23,7 @@ public final class ParamBinder {
                 continue;
             }
             if (f.widget() == Widget.FILE) {
-                MultipartFile mf = files == null ? null : files.get(name);
-                if (mf == null || mf.isEmpty()) {
-                    if (f.required()) errors.put(name, "Please choose a file");
-                    continue;
-                }
-                try {
-                    input.put(name, new ToolFile(mf.getOriginalFilename(), mf.getContentType(), mf.getBytes()));
-                } catch (IOException e) {
-                    errors.put(name, "Unable to read file: " + e.getMessage());
-                }
+                bindFiles(f, files == null ? null : files.get(name), input, errors);
                 continue;
             }
             String raw = params.get(name);
@@ -60,6 +52,35 @@ public final class ParamBinder {
             }
         }
         return new BindResult(input, errors);
+    }
+
+    private static void bindFiles(
+            FieldView field, List<MultipartFile> parts, Map<String, Object> input, Map<String, String> errors) {
+        // browsers send one nameless empty part when nothing was chosen
+        var chosen = parts == null
+                ? List.<MultipartFile>of()
+                : parts.stream()
+                        .filter(part -> !part.isEmpty() || (field.multiple() && hasName(part)))
+                        .toList();
+        if (chosen.isEmpty()) {
+            if (field.required()) {
+                errors.put(field.name(), field.multiple() ? "Please choose at least one file" : "Please choose a file");
+            }
+            return;
+        }
+        try {
+            var uploads = new ArrayList<ToolFile>();
+            for (var part : field.multiple() ? chosen : chosen.subList(0, 1)) {
+                uploads.add(new ToolFile(part.getOriginalFilename(), part.getContentType(), part.getBytes()));
+            }
+            input.put(field.name(), field.multiple() ? List.copyOf(uploads) : uploads.getFirst());
+        } catch (IOException e) {
+            errors.put(field.name(), "Unable to read file: " + e.getMessage());
+        }
+    }
+
+    private static boolean hasName(MultipartFile part) {
+        return part.getOriginalFilename() != null && !part.getOriginalFilename().isBlank();
     }
 
     static boolean isTruthy(String v) {

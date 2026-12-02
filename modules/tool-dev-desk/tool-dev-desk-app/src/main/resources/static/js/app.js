@@ -227,8 +227,14 @@
       if (!input || !label) return;
 
       function update() {
-        var f = input.files && input.files[0];
-        label.textContent = f ? f.name + ' (' + formatSize(f.size) + ')' : '';
+        var files = Array.prototype.slice.call(input.files || [], 0, input.multiple ? undefined : 1);
+        if (files.length === 0) {
+          label.textContent = '';
+          return;
+        }
+        var total = files.reduce(function (sum, f) { return sum + f.size; }, 0);
+        var names = files.map(function (f) { return f.name; }).join(', ');
+        label.textContent = (files.length > 1 ? files.length + ' files: ' : '') + names + ' (' + formatSize(total) + ')';
       }
 
       input.addEventListener('change', update);

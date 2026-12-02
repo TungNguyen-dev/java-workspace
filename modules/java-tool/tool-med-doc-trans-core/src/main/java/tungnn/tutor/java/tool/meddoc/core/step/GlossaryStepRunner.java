@@ -11,9 +11,15 @@ import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
 public final class GlossaryStepRunner implements StepRunner {
 
     private final GlossarySource source;
+    private final String disabledReason;
 
     public GlossaryStepRunner(GlossarySource source) {
+        this(source, null);
+    }
+
+    public GlossaryStepRunner(GlossarySource source, String disabledReason) {
         this.source = source;
+        this.disabledReason = disabledReason;
     }
 
     @Override
@@ -28,6 +34,9 @@ public final class GlossaryStepRunner implements StepRunner {
 
     @Override
     public Optional<String> skipReason(PipelineState state) {
+        if (disabledReason != null) {
+            return Optional.of(disabledReason);
+        }
         if (!state.runs(Step.TRANSLATE)) {
             return Optional.of("the translate step is not selected");
         }

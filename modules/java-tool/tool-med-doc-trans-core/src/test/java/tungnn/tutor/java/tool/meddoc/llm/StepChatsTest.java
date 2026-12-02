@@ -3,9 +3,11 @@ package tungnn.tutor.java.tool.meddoc.llm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.ai.chat.ChatReply;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
@@ -13,9 +15,14 @@ import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmSpec;
 
 class StepChatsTest {
+
+    @TempDir
+    Path dir;
 
     @Test
     void shouldCreateEachStepChatLazilyAndOnce() {
@@ -63,6 +70,24 @@ class StepChatsTest {
         assertThat(((MeteringChat) chat.chat()).delegate()).isInstanceOf(LlmClientChat.class);
         assertThat(chat.maxConcurrency()).isEqualTo(3);
         assertThatThrownBy(() -> chats.forStep(Step.TEXT_CORRECT)).hasMessageContaining("No LLM configured");
+    }
+
+    @Test
+    void shouldKeepTheCacheButResetTheUsageForFreshUsage() {
+        var calls = new AtomicInteger();
+        var cache = new FileChatCache(dir);
+        var chats = StepChats.of(step -> new StepChat(
+                        (system, user) -> "answer " + calls.incrementAndGet(), null, false, "fake-model"))
+                .withCache(cache, CacheMode.ON);
+        chats.forStep(Step.TRANSLATE).chat().chat("system", "user");
+
+        var fresh = chats.withFreshUsage();
+        var answer = fresh.forStep(Step.TRANSLATE).chat().chat("system", "user");
+
+        assertThat(answer).isEqualTo("answer 1");
+        assertThat(calls).hasValue(1);
+        assertThat(fresh.usageTotal()).isNull();
+        assertThat(chats.usageTotal()).isNotNull();
     }
 
     @Test

@@ -19,6 +19,16 @@ class ToolViewTest {
     }
 
     @Test
+    void onlyTheFilesTypeAcceptsSeveralFiles() {
+        ToolView v = view(
+                List.of(new ParamSpec("a", "file", false, "A"), new ParamSpec("b", "files", false, "B")));
+
+        assertEquals(Widget.FILE, v.fields().get(1).widget());
+        assertFalse(v.fields().get(0).multiple());
+        assertTrue(v.fields().get(1).multiple());
+    }
+
+    @Test
     void groupsKeepOrderAndMergeNamedGroups() {
         ToolView v = view(List.of(
                 new ParamSpec("a", "string", false, "A"),

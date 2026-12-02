@@ -4,6 +4,8 @@ server:
   servlet:
     session:
       tracking-modes: cookie
+  tomcat:
+    max-part-count: 200
 spring:
   application:
     name: tool-dev-desk-app
@@ -12,7 +14,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 20MB
-      max-request-size: 25MB
+      max-request-size: 200MB
 hub:
   plugins-dir: ${DEV_DESK_PLUGINS_DIR:plugins}
   data-dir: ${DEV_DESK_DATA_DIR:data}

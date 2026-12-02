@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +18,7 @@ import tungnn.tutor.java.claude.support.ClaudeException;
 public final class ClaudeCliUtils {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliUtils.class);
     private static final int MAX_DETAIL_CHARS = 500;
+    private static final String SKILL_TOOLS = "Skill,Read,Write,Edit,Glob,Grep,Bash(python3:*)";
 
     private ClaudeCliUtils() {
         throw new UnsupportedOperationException("Utility class");
@@ -30,10 +32,49 @@ public final class ClaudeCliUtils {
             var output = run(systemFile.toString(), user, options);
             return parse(output);
         } finally {
-            try {
-                Files.deleteIfExists(systemFile);
-            } catch (IOException e) {
-                LOGGER.debug("Cannot delete {}: {}", systemFile, e.getMessage());
+            delete(systemFile);
+        }
+    }
+
+    private static void delete(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            LOGGER.debug("Cannot delete {}: {}", file, e.getMessage());
+        }
+    }
+
+    public static ClaudeCliResult runSkill(
+            String prompt, String appendSystemPrompt, Path workDir, ClaudeCliOptions options) {
+        Objects.requireNonNull(prompt, "prompt must not be null");
+        Objects.requireNonNull(workDir, "workDir must not be null");
+        Objects.requireNonNull(options, "options must not be null");
+        var command = new ArrayList<>(List.of(
+                options.executable(),
+                "-p",
+                "--model",
+                options.model(),
+                "--strict-mcp-config",
+                // only user settings: that is where the skills live, project and local settings stay out
+                "--setting-sources",
+                "user",
+                "--permission-mode",
+                "acceptEdits",
+                "--allowedTools",
+                SKILL_TOOLS,
+                "--no-session-persistence",
+                "--output-format",
+                "json"));
+        addEffort(command, options);
+        var systemFile = appendSystemPrompt == null ? null : writeSystemPrompt(appendSystemPrompt);
+        try {
+            if (systemFile != null) {
+                command.addAll(List.of("--append-system-prompt-file", systemFile.toString()));
+            }
+            return parse(execute(command, prompt, workDir, options));
+        } finally {
+            if (systemFile != null) {
+                delete(systemFile);
             }
         }
     }
@@ -59,7 +100,8 @@ public final class ClaudeCliUtils {
                 usage.path("output_tokens").asLong(0),
                 usage.path("output_tokens_details").path("thinking_tokens").asLong(0),
                 usage.path("cache_read_input_tokens").asLong(0),
-                usage.path("cache_creation_input_tokens").asLong(0));
+                usage.path("cache_creation_input_tokens").asLong(0),
+                node.path("permission_denials").size());
         if (node.path("is_error").asBoolean(false) || (!subtype.isEmpty() && !"success".equals(subtype))) {
             throw new ClaudeCliFailure(
                     "Claude CLI failed (subtype=%s, api_status=%s): %s"
@@ -94,13 +136,21 @@ public final class ClaudeCliUtils {
                 "--no-session-persistence",
                 "--output-format",
                 "json"));
+        addEffort(command, options);
+        return execute(command, user, options.workDir(), options);
+    }
+
+    private static void addEffort(List<String> command, ClaudeCliOptions options) {
         if (options.effort() != null && !options.effort().isBlank()) {
             command.addAll(List.of("--effort", options.effort()));
         }
+    }
+
+    private static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
         Process process;
         try {
             process = new ProcessBuilder(command)
-                    .directory(options.workDir().toFile())
+                    .directory(workDir.toFile())
                     .start();
         } catch (IOException e) {
             throw new ClaudeException(
@@ -114,7 +164,7 @@ public final class ClaudeCliUtils {
         var errReader = pump(process.getErrorStream(), stderr);
         try {
             try (var stdin = process.getOutputStream()) {
-                stdin.write(user.getBytes(StandardCharsets.UTF_8));
+                stdin.write(stdinText.getBytes(StandardCharsets.UTF_8));
             } catch (IOException e) {
                 // the process may have exited early; its exit code and stderr explain why
                 LOGGER.debug("Cannot write the prompt to the Claude CLI: {}", e.getMessage());
@@ -168,7 +218,7 @@ public final class ClaudeCliUtils {
         return thread;
     }
 
-    private static java.nio.file.Path writeSystemPrompt(String system) {
+    private static Path writeSystemPrompt(String system) {
         try {
             var file = Files.createTempFile("claude-system-", ".md");
             Files.writeString(file, system, StandardCharsets.UTF_8);

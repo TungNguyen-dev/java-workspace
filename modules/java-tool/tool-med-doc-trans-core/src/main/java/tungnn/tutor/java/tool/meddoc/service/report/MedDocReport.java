@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
 import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
@@ -28,10 +29,56 @@ public record MedDocReport(
         List<GateResult> gates,
         List<String> llmUsage,
         List<StepReport> stepReports,
-        String llmTotal) {
+        String llmTotal,
+        TranslateEngine translateEngine) {
+
+    public static final String CLAUDE_POLISH_SKIP = "polish-target: skipped because the translation uses Claude";
+
+    public static final String CLAUDE_SKILL_SKIP = "skipped because the translation uses the Claude skill";
 
     private static final int MAX_FIX_EXAMPLES = 10;
     private static final int MAX_SUSPECTS = 50;
+
+    public MedDocReport(
+            String sourceName,
+            LanguageCode targetLanguage,
+            Path outputDocx,
+            Path finalFile,
+            Path runDir,
+            Set<Step> steps,
+            String failure,
+            List<CorrectionFix> textFixes,
+            int translatedSections,
+            int failedSections,
+            String firstError,
+            List<String> skippedRefineSteps,
+            List<String> translationWarnings,
+            List<Suspect> suspects,
+            List<GateResult> gates,
+            List<String> llmUsage,
+            List<StepReport> stepReports,
+            String llmTotal) {
+        this(
+                sourceName,
+                targetLanguage,
+                outputDocx,
+                finalFile,
+                runDir,
+                steps,
+                failure,
+                textFixes,
+                translatedSections,
+                failedSections,
+                firstError,
+                skippedRefineSteps,
+                translationWarnings,
+                suspects,
+                gates,
+                llmUsage,
+                stepReports,
+                llmTotal,
+                TranslateEngine.LLM);
+    }
 
     public String render() {
         var sb = new StringBuilder();
@@ -55,7 +102,9 @@ public record MedDocReport(
                     .append(" (the run continued, see the step output file)\n");
         }
         sb.append("- Run folder: ").append(runDir).append('\n');
-        if (steps.contains(Step.TRANSLATE)) {
+        if (steps.contains(Step.TRANSLATE) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
+            sb.append("- Translated by: Claude CLI skill (whole document)\n");
+        } else if (steps.contains(Step.TRANSLATE)) {
             sb.append("- Sections translated by the LLM: ").append(translatedSections);
             if (failedSections > 0) {
                 sb.append(", failed (kept as the original): ")

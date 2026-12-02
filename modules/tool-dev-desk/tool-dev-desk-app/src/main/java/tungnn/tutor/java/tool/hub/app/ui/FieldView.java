@@ -11,4 +11,5 @@ public record FieldView(
         String description,
         String defaultValue,
         String hint,
-        String group) {}
+        String group,
+        boolean multiple) {}

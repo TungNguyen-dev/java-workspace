@@ -13,14 +13,19 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
+import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.meddoc.core.Step;
@@ -33,6 +38,7 @@ import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.step.CheckDosesStepRunner;
+import tungnn.tutor.java.tool.meddoc.core.step.ClaudeSkillTranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.ExportStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TextCorrectStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.FormatTargetStepRunner;
@@ -46,8 +52,10 @@ import tungnn.tutor.java.tool.meddoc.core.step.StepOutcome;
 import tungnn.tutor.java.tool.meddoc.core.step.StepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.StructureSourceStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TranslateStepRunner;
+import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
+import tungnn.tutor.java.tool.meddoc.service.report.MedDocBatchReport;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 
 public class MedDocTranslationService {
@@ -57,22 +65,33 @@ public class MedDocTranslationService {
 
     private final StepChats chats;
     private final GatePolicy gatePolicy;
+    private final Supplier<ClaudeSkillTranslator> skillTranslator;
 
     public MedDocTranslationService(StepChats chats) {
         this(chats, GatePolicy.defaults());
     }
 
     public MedDocTranslationService(StepChats chats, GatePolicy gatePolicy) {
+        this(chats, gatePolicy, () -> ClaudeSkillTranslator.fromEnv(System::getenv));
+    }
+
+    public MedDocTranslationService(StepChats chats, Supplier<ClaudeSkillTranslator> skillTranslator) {
+        this(chats, GatePolicy.defaults(), skillTranslator);
+    }
+
+    public MedDocTranslationService(
+            StepChats chats, GatePolicy gatePolicy, Supplier<ClaudeSkillTranslator> skillTranslator) {
         this.chats = Objects.requireNonNull(chats, "chats must not be null");
         this.gatePolicy = Objects.requireNonNull(gatePolicy, "gatePolicy must not be null");
+        this.skillTranslator = Objects.requireNonNull(skillTranslator, "skillTranslator must not be null");
     }
 
     private static LlmMarkdownTranslator translatorFor(MedDocTranslationRequest request, StepChats chats) {
-        if (!request.runs(Step.TRANSLATE)) {
-            // Only its counters are read when the translate step is not selected
+        if (!request.runs(Step.TRANSLATE) || request.usesClaudeSkill()) {
+            // Only its counters are read when the LLM does not translate
             return LlmMarkdownTranslator.of(
                     (system, user) -> {
-                        throw new IllegalStateException("The translate step is not selected");
+                        throw new IllegalStateException("The LLM translation is not selected");
                     },
                     1);
         }
@@ -99,26 +118,49 @@ public class MedDocTranslationService {
                 : new OcrCleanup(chat.chat(), chat.maxConcurrency());
     }
 
-    private MedDocTranslationRequest applyClaudeRule(MedDocTranslationRequest request, List<String> skipped) {
-        if (!request.runs(Step.POLISH_TARGET) || !chats.usesClaude(Step.TRANSLATE)) {
+    private MedDocTranslationRequest applyEngineRules(MedDocTranslationRequest request, List<String> skipped) {
+        var dropped = EnumSet.noneOf(Step.class);
+        if (request.usesClaudeSkill()) {
+            // the skill repairs the OCR errors and its translation needs no polishing
+            dropped.add(Step.TEXT_CORRECT);
+            dropped.add(Step.POLISH_TARGET);
+        } else if (request.runs(Step.POLISH_TARGET) && chats.usesClaude(Step.TRANSLATE)) {
+            dropped.add(Step.POLISH_TARGET);
+        }
+        dropped.retainAll(request.steps());
+        if (dropped.isEmpty()) {
             return request;
         }
         var remaining = EnumSet.copyOf(request.steps());
-        remaining.remove(Step.POLISH_TARGET);
+        remaining.removeAll(dropped);
         if (remaining.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "The polish-target step is skipped because the translation uses Claude, nothing is left to run");
+            throw new IllegalArgumentException("The " + names(dropped) + " step is " + skipReason(request)
+                    + ", nothing is left to run");
         }
-        LOGGER.warn("[polish-target] Skipped: the translation step uses Claude");
-        skipped.add("polish-target: skipped because the translation uses Claude");
+        for (var step : dropped) {
+            LOGGER.warn("[{}] Skipped: {}", step.cliName(), skipReason(request));
+            skipped.add(request.usesClaudeSkill()
+                    ? step.cliName() + ": " + MedDocReport.CLAUDE_SKILL_SKIP
+                    : MedDocReport.CLAUDE_POLISH_SKIP);
+        }
         return request.withSteps(remaining);
+    }
+
+    private static String skipReason(MedDocTranslationRequest request) {
+        return request.usesClaudeSkill()
+                ? MedDocReport.CLAUDE_SKILL_SKIP
+                : "skipped because the translation uses Claude";
+    }
+
+    private static String names(Set<Step> steps) {
+        return steps.stream().map(Step::cliName).collect(Collectors.joining(" and "));
     }
 
     public MedDocReport run(MedDocTranslationRequest requested) throws IOException {
         var skipped = new CopyOnWriteArrayList<String>();
-        var request = applyClaudeRule(requested, skipped);
+        var request = applyEngineRules(requested, skipped);
         Files.createDirectories(request.outputDir());
-        var runDir = createRunDir(request.outputDir());
+        var runDir = createRunDir(request.outputDir(), "");
         var steps = request.steps();
         LOGGER.info("Run folder: {} (steps: {})", runDir, steps);
 
@@ -126,16 +168,24 @@ public class MedDocTranslationService {
         var stepCaching = new StepCaching(
                 new FileStepCache(request.cacheDir().resolve("steps")), request.cacheMode(), runChats, gatePolicy);
         var recorder = new StepRecorder(runChats);
+        var skillUsage = new AtomicReference<String>();
         LlmMarkdownTranslator translator;
         Map<Step, StepRunner> runners;
         PipelineState state;
         try {
             var base = SourceMarkdownUtils.baseName(request.source());
-            if (requested.runs(Step.POLISH_TARGET) && !request.runs(Step.POLISH_TARGET)) {
-                recorder.skip(Step.POLISH_TARGET, "Skipped because the translation uses Claude");
+            for (var step : requested.steps()) {
+                if (!request.runs(step)) {
+                    var reason = skipReason(requested);
+                    recorder.skip(step, Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
+                }
             }
             translator = translatorFor(request, runChats);
             runners = runnersFor(request, runChats, translator, polisherFor(request, runChats));
+            if (request.usesClaudeSkill()) {
+                runners.put(
+                        Step.TRANSLATE, new ClaudeSkillTranslateStepRunner(skillTranslator.get(), skillUsage));
+            }
             state = new PipelineState(runDir, base, request.targetLanguage(), steps, gatePolicy, skipped);
         } catch (RuntimeException | LinkageError e) {
             throw setupFailure(request, runDir, e);
@@ -154,7 +204,7 @@ public class MedDocTranslationService {
                 recorder.fail(e);
                 var failure = ErrorUtils.describe(e) + cacheHint(request, e);
                 failureReport =
-                        writeFailureReport(buildReport(request, state, translator, gates, recorder, failure), e);
+                        writeFailureReport(buildReport(request, state, translator, gates, recorder, skillUsage.get(), failure), e);
             } catch (RuntimeException secondary) {
                 e.addSuppressed(secondary);
             }
@@ -167,7 +217,7 @@ public class MedDocTranslationService {
             throw new MedDocRunException(e, runDir, failureReport);
         }
 
-        var report = buildReport(request, state, translator, gates, recorder, null);
+        var report = buildReport(request, state, translator, gates, recorder, skillUsage.get(), null);
         try {
             Files.writeString(runDir.resolve("report.md"), report.render(), StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -176,9 +226,87 @@ public class MedDocTranslationService {
         return report;
     }
 
+    public MedDocBatchReport runAll(List<Path> sources, MedDocTranslationRequest template) throws IOException {
+        if (sources == null || sources.isEmpty()) {
+            throw new IllegalArgumentException("sources must not be empty");
+        }
+        var missing = sources.stream().filter(source -> !Files.isRegularFile(source)).toList();
+        if (!missing.isEmpty()) {
+            throw new IllegalArgumentException("Input files not found: " + missing);
+        }
+        // a request that can never run is rejected here, before an empty batch folder is left behind
+        applyEngineRules(template, new ArrayList<>());
+        Files.createDirectories(template.outputDir());
+        var batchDir = createRunDir(template.outputDir(), "batch_");
+        var items = new ArrayList<MedDocBatchReport.Item>();
+        var usage = new ChatUsage();
+        MedDocBatchReport report;
+        try {
+            for (var i = 0; i < sources.size(); i++) {
+                var source = sources.get(i);
+                LOGGER.info("Batch file {}/{}: {}", i + 1, sources.size(), source.getFileName());
+                var fileDir = batchDir.resolve("%02d-%s".formatted(i + 1, SourceMarkdownUtils.baseName(source)));
+                // usage counters are cumulative per StepChats, each file needs its own to report only its calls
+                var fileChats = chats.withFreshUsage();
+                try {
+                    items.add(runItem(fileChats, template.withSource(source).withOutputDir(fileDir)));
+                } finally {
+                    usage.add(fileChats.totalUsage());
+                }
+            }
+        } finally {
+            // also written when the batch stops early, so the finished files stay accounted for
+            report = writeBatchReport(new MedDocBatchReport(
+                    batchDir,
+                    items,
+                    sources.subList(items.size(), sources.size()),
+                    usage.calls() == 0 ? null : usage.render("total")));
+        }
+        return report;
+    }
+
+    private MedDocBatchReport.Item runItem(StepChats fileChats, MedDocTranslationRequest request) {
+        var source = request.source();
+        Path runDir;
+        String error;
+        String failureReport = null;
+        Throwable failure;
+        try {
+            var report = new MedDocTranslationService(fileChats, gatePolicy, skillTranslator).run(request);
+            return new MedDocBatchReport.Succeeded(source, report);
+        } catch (QualityGateException e) {
+            failure = e;
+            runDir = e.runDir();
+            error = e.getMessage();
+            failureReport = e.report();
+        } catch (MedDocRunException e) {
+            failure = e;
+            runDir = e.runDir();
+            error = e.getMessage();
+            failureReport = e.report();
+        } catch (IOException | RuntimeException | StackOverflowError e) {
+            failure = e;
+            runDir = request.outputDir();
+            error = ErrorUtils.describe(e);
+        }
+        LOGGER.error("Batch file {} failed: {}", source.getFileName(), error, failure);
+        return new MedDocBatchReport.Failed(source, runDir, error, failureReport, fileChats.usageTotal());
+    }
+
+    private static MedDocBatchReport writeBatchReport(MedDocBatchReport report) {
+        var file = report.batchDir().resolve(MedDocBatchReport.FILE_NAME);
+        try {
+            Files.writeString(file, report.render(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("Could not write {}: {}", file, e.getMessage());
+        }
+        return report;
+    }
+
     private static String cacheHint(MedDocTranslationRequest request, Throwable error) {
         var cachedAnswers = request.cacheMode() == CacheMode.ON
-                && request.steps().stream().anyMatch(Step::usesLlm);
+                && request.steps().stream()
+                        .anyMatch(step -> step.usesLlm() && !(step == Step.TRANSLATE && request.usesClaudeSkill()));
         return cachedAnswers && error instanceof QualityGateException
                 ? ". A rerun reuses the cached LLM answers; choose cache mode refresh (--cache refresh) to ask the"
                         + " LLM again"
@@ -203,7 +331,12 @@ public class MedDocTranslationService {
             LlmMarkdownTranslator translator,
             List<GateResult> gates,
             StepRecorder recorder,
+            String skillUsage,
             String failure) {
+        var usageLines = new ArrayList<>(chats.usageLines());
+        if (skillUsage != null) {
+            usageLines.add(skillUsage);
+        }
         return new MedDocReport(
                 state.baseName(),
                 request.targetLanguage(),
@@ -220,9 +353,10 @@ public class MedDocTranslationService {
                 translator.warnings(),
                 List.copyOf(state.suspects()),
                 List.copyOf(gates),
-                chats.usageLines(),
+                usageLines,
                 recorder.build(request.steps()),
-                chats.usageTotal());
+                chats.usageTotal(),
+                request.translateEngine());
     }
 
     private static GlossarySource glossarySourceFor(MedDocTranslationRequest request) {
@@ -253,7 +387,12 @@ public class MedDocTranslationService {
         if (request.runs(Step.STRUCTURE_SOURCE)) {
             runners.put(Step.STRUCTURE_SOURCE, new StructureSourceStepRunner());
         }
-        runners.put(Step.GLOSSARY, new GlossaryStepRunner(glossarySourceFor(request)));
+        if (request.usesClaudeSkill()) {
+            // the skill gets no glossary, so loading one would only mislead the report
+            runners.put(Step.GLOSSARY, new GlossaryStepRunner(null, "the translation uses the Claude skill"));
+        } else {
+            runners.put(Step.GLOSSARY, new GlossaryStepRunner(glossarySourceFor(request)));
+        }
         if (request.runs(Step.TRANSLATE)) {
             runners.put(Step.TRANSLATE, new TranslateStepRunner(translator));
         }
@@ -368,10 +507,10 @@ public class MedDocTranslationService {
         return rendered;
     }
 
-    private static Path createRunDir(Path outputDir) throws IOException {
+    private static Path createRunDir(Path outputDir, String prefix) throws IOException {
         var stamp = LocalDateTime.now().format(RUN_DIR_FORMAT);
         for (int attempt = 0; ; attempt++) {
-            var dir = outputDir.resolve(attempt == 0 ? stamp : stamp + "_" + attempt);
+            var dir = outputDir.resolve(prefix + (attempt == 0 ? stamp : stamp + "_" + attempt));
             try {
                 return Files.createDirectory(dir);
             } catch (FileAlreadyExistsException e) {

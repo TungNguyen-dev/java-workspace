@@ -1,0 +1,100 @@
+package tungnn.tutor.java.tool.meddoc.core.translate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.claude.cli.ClaudeCliResult;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
+import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+
+class ClaudeSkillTranslatorTest {
+
+    @TempDir
+    Path dir;
+
+    private static ClaudeCliResult answer(String text) {
+        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0);
+    }
+
+    private MarkdownDocument source() throws IOException {
+        var file = Files.writeString(dir.resolve("book.md"), "# 清热剂\n");
+        return SourceMarkdownUtils.toMarkdown(file);
+    }
+
+    private static ClaudeSkillTranslator writing(String fileName, String instructions, ArrayList<String> prompts) {
+        return new ClaudeSkillTranslator(
+                (prompt, system, workDir) -> {
+                    prompts.add(prompt);
+                    try {
+                        Files.writeString(workDir.resolve(fileName), "# Bài thuốc thanh nhiệt\n");
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    return answer("done");
+                },
+                "my-skill",
+                instructions,
+                "model");
+    }
+
+    @Test
+    void shouldCallTheSkillAndReadTheRequestedFile() throws IOException {
+        var prompts = new ArrayList<String>();
+        var workDir = dir.resolve("work");
+
+        var translation = writing("translated.md", null, prompts).translate(source(), LanguageCode.VI, workDir);
+
+        assertThat(translation.document().toMarkdown()).contains("Bài thuốc thanh nhiệt");
+        assertThat(prompts).singleElement().asString()
+                .startsWith("/my-skill " + workDir.resolve("source.md"))
+                .contains("Vietnamese", workDir.resolve("translated.md").toString());
+        assertThat(workDir.resolve("source.md")).content().contains("清热剂");
+    }
+
+    @Test
+    void shouldReadTheFileNamedByTheSkillItself() throws IOException {
+        var translator = writing("source_ban_dich_tieng_Viet.md", null, new ArrayList<>());
+
+        var translation = translator.translate(source(), LanguageCode.VI, dir.resolve("work"));
+
+        assertThat(translation.document().toMarkdown()).contains("Bài thuốc thanh nhiệt");
+    }
+
+    @Test
+    void shouldNotUseASlashCommandWhenTheSkillFileIsGiven() throws IOException {
+        var prompts = new ArrayList<String>();
+
+        writing("translated.md", "SKILL", prompts).translate(source(), LanguageCode.VI, dir.resolve("work"));
+
+        assertThat(prompts).singleElement().asString().doesNotContain("/my-skill").contains("system prompt");
+    }
+
+    @Test
+    void shouldFailWithTheAnswerWhenNoTranslationIsWritten() throws IOException {
+        var translator = new ClaudeSkillTranslator(
+                (prompt, system, workDir) -> answer("Unknown command"), "my-skill", null, "model");
+        var source = source();
+
+        assertThatThrownBy(() -> translator.translate(source, LanguageCode.VI, dir.resolve("work")))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("wrote no translation")
+                .hasMessageContaining("Unknown command");
+    }
+
+    @Test
+    void shouldRejectABadTimeout() {
+        var env = Map.of(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV, "soon");
+
+        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get))
+                .hasMessageContaining(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV);
+    }
+}

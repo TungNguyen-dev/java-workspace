@@ -26,6 +26,10 @@ public interface StepRunner {
         return Optional.empty();
     }
 
+    default Optional<String> modelKey() {
+        return Optional.empty();
+    }
+
     default Optional<StepSnapshot> snapshot() {
         return Optional.of(StepSnapshot.EMPTY);
     }

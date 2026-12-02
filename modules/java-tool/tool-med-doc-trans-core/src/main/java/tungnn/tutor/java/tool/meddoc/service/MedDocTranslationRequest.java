@@ -7,6 +7,7 @@ import java.util.Set;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
 
 public record MedDocTranslationRequest(
@@ -16,7 +17,8 @@ public record MedDocTranslationRequest(
         Set<Step> steps,
         GlossarySource glossarySource,
         CacheMode cacheMode,
-        Path cacheDir) {
+        Path cacheDir,
+        TranslateEngine translateEngine) {
 
     public static final String DEFAULT_CACHE_DIR = ".cache";
 
@@ -33,6 +35,17 @@ public record MedDocTranslationRequest(
         this(source, targetLanguage, outputDir, steps, glossarySource, null, null);
     }
 
+    public MedDocTranslationRequest(
+            Path source,
+            LanguageCode targetLanguage,
+            Path outputDir,
+            Set<Step> steps,
+            GlossarySource glossarySource,
+            CacheMode cacheMode,
+            Path cacheDir) {
+        this(source, targetLanguage, outputDir, steps, glossarySource, cacheMode, cacheDir, null);
+    }
+
     public MedDocTranslationRequest {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(outputDir, "outputDir must not be null");
@@ -45,16 +58,36 @@ public record MedDocTranslationRequest(
         steps = selected;
         cacheMode = Objects.requireNonNullElse(cacheMode, CacheMode.ON);
         cacheDir = cacheDir == null ? outputDir.resolve(DEFAULT_CACHE_DIR) : cacheDir;
+        translateEngine = Objects.requireNonNullElse(translateEngine, TranslateEngine.LLM);
+    }
+
+    public MedDocTranslationRequest withSource(Path newSource) {
+        return new MedDocTranslationRequest(
+                newSource, targetLanguage, outputDir, steps, glossarySource, cacheMode, cacheDir, translateEngine);
+    }
+
+    public MedDocTranslationRequest withOutputDir(Path directory) {
+        return new MedDocTranslationRequest(
+                source, targetLanguage, directory, steps, glossarySource, cacheMode, cacheDir, translateEngine);
     }
 
     public MedDocTranslationRequest withSteps(Set<Step> newSteps) {
         return new MedDocTranslationRequest(
-                source, targetLanguage, outputDir, newSteps, glossarySource, cacheMode, cacheDir);
+                source, targetLanguage, outputDir, newSteps, glossarySource, cacheMode, cacheDir, translateEngine);
     }
 
     public MedDocTranslationRequest withCache(CacheMode mode, Path directory) {
         return new MedDocTranslationRequest(
-                source, targetLanguage, outputDir, steps, glossarySource, mode, directory);
+                source, targetLanguage, outputDir, steps, glossarySource, mode, directory, translateEngine);
+    }
+
+    public MedDocTranslationRequest withTranslateEngine(TranslateEngine engine) {
+        return new MedDocTranslationRequest(
+                source, targetLanguage, outputDir, steps, glossarySource, cacheMode, cacheDir, engine);
+    }
+
+    public boolean usesClaudeSkill() {
+        return translateEngine == TranslateEngine.CLAUDE_SKILL && runs(Step.TRANSLATE);
     }
 
     public boolean runs(Step step) {

@@ -82,6 +82,11 @@ public final class StepChats {
         return new StepChats(this, cache, mode);
     }
 
+    public StepChats withFreshUsage() {
+        var fresh = new StepChats(factory, claudeLookup, specKeys);
+        return cache == null ? fresh : fresh.withCache(cache, cacheMode);
+    }
+
     public Optional<String> modelKey(Step step) {
         var chat = meteredFor(step);
         // without a label two models cannot be told apart, so the step must not be cached
@@ -128,9 +133,14 @@ public final class StepChats {
                 .toList();
     }
 
-    public String usageTotal() {
+    public ChatUsage totalUsage() {
         var total = new ChatUsage();
         usages.values().forEach(total::add);
+        return total;
+    }
+
+    public String usageTotal() {
+        var total = totalUsage();
         return total.calls() == 0 ? null : total.render("total");
     }
 

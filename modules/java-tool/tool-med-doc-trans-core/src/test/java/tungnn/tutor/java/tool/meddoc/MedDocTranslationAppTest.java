@@ -1,11 +1,13 @@
 package tungnn.tutor.java.tool.meddoc;
 
+import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 
 class MedDocTranslationAppTest {
@@ -43,6 +45,18 @@ class MedDocTranslationAppTest {
                 .request();
 
         assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE, Step.POLISH_TARGET);
+    }
+
+    @Test
+    void shouldParseTheTranslateEngine() {
+        var request = MedDocTranslationApp.parse(new String[] {"book.md", "--translate-engine", "claude-skill"})
+                .request();
+
+        assertThat(request.translateEngine()).isEqualTo(TranslateEngine.CLAUDE_SKILL);
+        assertThat(MedDocTranslationApp.parse(new String[] {"book.md"}).request().translateEngine())
+                .isEqualTo(TranslateEngine.LLM);
+        assertThatThrownBy(() -> MedDocTranslationApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
+                .hasMessageContaining("Unknown translate engine");
     }
 
     @Test
@@ -94,5 +108,17 @@ class MedDocTranslationAppTest {
 
         assertThat(ChatSpecUtils.resolve(args.llm(), key -> null).get(Step.TEXT_CORRECT))
                 .hasToString("anthropic");
+    }
+
+    @Test
+    void shouldTreatEveryLeadingArgumentAsAnInput() {
+        var args = MedDocTranslationApp.parse(new String[] {"a.md", "b.docx", "--steps", "translate"});
+
+        assertThat(args.sources()).containsExactly(Path.of("a.md"), Path.of("b.docx"));
+        assertThat(args.request().source()).isEqualTo(Path.of("a.md"));
+        assertThatThrownBy(() -> MedDocTranslationApp.parse(new String[] {"--steps", "translate"}))
+                .hasMessageContaining("Missing input file");
+        assertThatThrownBy(() -> MedDocTranslationApp.parse(new String[] {"a.md", "-lang", "EN"}))
+                .hasMessageContaining("Unknown option: -lang");
     }
 }

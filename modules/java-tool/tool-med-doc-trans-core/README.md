@@ -77,6 +77,8 @@ A refine step that matches nothing is still only a warning in the report. Pass a
 
 ### text-correct
 
+Not run when the translation uses the [Claude skill engine](#claude-skill-engine).
+
 This step was called `fix-ocr`. The old name still works in `--steps` and `--llm`, and `DOCTRANS_LLM_FIX_OCR` is used when `DOCTRANS_LLM_TEXT_CORRECT` is not set. The dev-desk parameters are `step-text-correct` and `llm-text-correct`.
 
 `core.ocr.OcrCleanup.clean`:
@@ -124,6 +126,8 @@ source,target,context
 `translate` then adds to its system prompt, for each section, only the entries whose source term appears in that section (the longest term wins, so `生石膏` does not also match `石膏`). When a term has several rows, all of them are listed with their context and the LLM picks the one that fits. `05_glossary.md` lists the entries found in the document for review.
 
 ### translate
+
+This section describes the default `llm` engine; see [Claude skill engine](#claude-skill-engine) for the other one.
 
 `core.translate.LlmMarkdownTranslator` splits the document into sections and sends each section to `LlmClient.chat` as one long Markdown text:
 
@@ -288,15 +292,17 @@ Notes:
 Arguments of `MedDocTranslationApp`:
 
 ```
-MedDocTranslationApp <input.docx|md|txt> [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
+MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
-| `--out` | folder of the input file | Directory that holds the run folders |
+| `--out` | folder of the first input file | Directory that holds the run folders |
 | `--steps` | all steps | Comma separated steps to run |
 | `--no-refine` | refine on | Removes `structure-source`, `polish-target` and `format-target` from the steps |
+
+Several inputs can be given before the first option. They run one after another into `<out>/batch_<timestamp>/NN-<name>/<timestamp>/`, with a `batch-report.md` in the batch folder. A failed file does not stop the others, and the exit code is 1 when any file failed. A step selection that cannot run is rejected before the batch starts. Running out of memory stops the batch, and `batch-report.md` then lists the files that did not run.
 
 Argument examples (put them after `MedDocTranslationApp` in `-Dexec.args`, or after the jar path):
 
@@ -309,6 +315,9 @@ Argument examples (put them after `MedDocTranslationApp` in `-Dexec.args`, or af
 
 # translate an already cleaned file, no DOCX
 02_text_correct.md --steps structure-source,translate,format-target
+
+# two chapters in one batch
+"Chương 3.docx" "Chương 4.docx"
 
 # translate to English, without the refine steps
 "Chương 3.docx" --lang EN --no-refine
@@ -325,7 +334,9 @@ var report = service.run(new MedDocTranslationRequest(
 System.out.println(report.render());
 ```
 
-`MedDocTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `export` did not run, and `finalFile()` is the last file written. The same service is used by the `MedDocTranslateTool` in `plugin-med-doc-trans` (dev-desk): its `steps` parameter takes the same comma separated names, `refineVietnamese=false` removes the two refine steps, and it writes the run folders under `<dataDir>/runs/` and keeps them. When `export` is not selected it returns the last Markdown file instead of a DOCX.
+`MedDocTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `export` did not run, and `finalFile()` is the last file written. The same service is used by the `MedDocTranslateTool` in `plugin-med-doc-trans` (dev-desk): it has one boolean `step-<name>` parameter per selectable step (for example `step-translate=false`), and it writes the run folders under `<dataDir>/runs/` and keeps them. When `export` is not selected it returns the last Markdown file instead of a DOCX.
+
+`service.runAll(sources, template)` runs one request per source, taking every other setting from the template, and returns a `MedDocBatchReport`. In dev-desk, uploading more than one file uses it and returns a single zip.
 
 ## Configuration
 
@@ -347,6 +358,25 @@ Add a step in `MedFormatPipelines.vietnamese`:
 ```
 
 For an LLM-based step, use `MedMarkdownActions.llmSection(headingText, level, llmClient, prompt, onError)` with a new prompt file in `prompts/`.
+
+## Claude skill engine
+
+`--translate-engine claude-skill` (dev-desk: **Translate engine** = `CLAUDE_SKILL`, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. The default engine is `llm`.
+
+- `text-correct`, `polish-target` and `glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `text-correct` and `polish-target` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped. The other selected steps run as usual, and `format-target` and `check-doses` still use the LLM chosen for them.
+- The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
+- The cost and tokens are shown in the `LLM usage` section of `report.md`, but are not part of the totals, including the batch total.
+- The result is cached like every step. The cache does not notice a change of the installed skill; use `--cache refresh` after editing it.
+- The skill merges lines broken by OCR, so the block ratio of the `translate` quality gate (0.8-1.25) can fail on very broken sources.
+
+Requirements: the `claude` CLI is logged in and the skill is installed in the user settings (`~/.claude/skills`). The run is unattended and lets Claude read files, write inside its work folder and run `python3`, so only translate documents you trust. Your user settings apply to the run as well (allow rules, hooks, `~/.claude/CLAUDE.md`). Denied tool calls are reported in the step details of `report.md`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MEDDOC_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one |
+| `MEDDOC_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
+| `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
+| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run; `--llm translate=...` does not apply |
 
 ## Choosing the LLM per step
 

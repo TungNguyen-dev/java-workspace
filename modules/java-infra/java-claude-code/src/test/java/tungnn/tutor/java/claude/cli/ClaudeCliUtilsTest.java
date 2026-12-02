@@ -54,6 +54,31 @@ class ClaudeCliUtilsTest {
     }
 
     @Test
+    void shouldRunASkillWithToolsInTheGivenDirectory() throws IOException {
+        var options = stub("""
+            cat > "%s/stdin.txt"
+            pwd -P > "%s/pwd.txt"
+            printf '%%s\\n' "$@" > "%s/args.txt"
+            for a in "$@"; do if [ "$prev" = "--append-system-prompt-file" ]; then cp "$a" "%s/system.txt"; fi; prev="$a"; done
+            echo '{"subtype":"success","is_error":false,"result":"done","stop_reason":"end_turn","permission_denials":[{"tool_name":"Bash"}]}'
+            """.formatted(dir, dir, dir, dir), Duration.ofSeconds(20));
+        var workDir = Files.createDirectory(dir.resolve("work"));
+
+        var result = ClaudeCliUtils.runSkill("/my-skill file.md", "SKILL", workDir, options);
+
+        assertThat(result.text()).isEqualTo("done");
+        assertThat(result.permissionDenials()).isEqualTo(1);
+        assertThat(Files.readString(dir.resolve("stdin.txt"))).isEqualTo("/my-skill file.md");
+        assertThat(Files.readString(dir.resolve("system.txt"))).isEqualTo("SKILL");
+        assertThat(Files.readString(dir.resolve("pwd.txt")).strip())
+                .isEqualTo(workDir.toRealPath().toString());
+        assertThat(Files.readAllLines(dir.resolve("args.txt")))
+                .containsSubsequence("--setting-sources", "user", "--permission-mode", "acceptEdits", "--allowedTools")
+                .contains("--strict-mcp-config", "--effort")
+                .doesNotContain("--disable-slash-commands", "--tools");
+    }
+
+    @Test
     void shouldFailOnAnErrorResult() throws IOException {
         var options = stub(
                 "cat >/dev/null; echo '{\"subtype\":\"success\",\"is_error\":true,\"result\":\"usage"

@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.hub.app.ui;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -7,7 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.multipart.MultipartFile;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
+import tungnn.tutor.java.tool.hub.api.ToolFile;
 
 class ParamBinderTest {
 
@@ -22,6 +26,32 @@ class ParamBinderTest {
         assertTrue(input.containsKey("preset"));
         assertNull(input.get("preset"));
         assertFalse(input.containsKey("plain"));
+    }
+
+    private static final List<FieldView> UPLOADS = FieldViewFactory.of(List.of(
+            new ParamSpec("one", "file", false, "One"), new ParamSpec("many", "files", true, "Many")));
+
+    private static MultipartFile upload(String filename, String content) {
+        return new MockMultipartFile("f", filename, "text/plain", content.getBytes());
+    }
+
+    @Test
+    void bindsEveryFileOfAMultiFileField() {
+        var parts = List.of(upload("a.md", "a"), upload("b.md", "b"));
+
+        var input = ParamBinder.bind(UPLOADS, Map.of(), Map.of("one", parts, "many", parts)).input();
+
+        assertEquals("a.md", ((ToolFile) input.get("one")).filename());
+        assertEquals(
+                List.of("a.md", "b.md"),
+                ((List<?>) input.get("many")).stream().map(f -> ((ToolFile) f).filename()).toList());
+    }
+
+    @Test
+    void rejectsARequiredMultiFileFieldWithoutAChosenFile() {
+        var bound = ParamBinder.bind(UPLOADS, Map.of(), Map.of("many", List.of(upload("", ""))));
+
+        assertEquals("Please choose at least one file", bound.errors().get("many"));
     }
 
     @Test

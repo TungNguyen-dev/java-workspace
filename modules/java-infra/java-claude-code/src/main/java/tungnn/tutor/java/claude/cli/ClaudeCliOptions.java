@@ -66,6 +66,10 @@ public record ClaudeCliOptions(String executable, String model, String effort, D
         return new ClaudeCliOptions(executable, model, newEffort.strip(), timeout, workDir);
     }
 
+    public ClaudeCliOptions withTimeout(Duration newTimeout) {
+        return new ClaudeCliOptions(executable, model, effort, newTimeout, workDir);
+    }
+
     private static String value(UnaryOperator<String> env, String name, String defaultValue) {
         var raw = env.apply(name);
         return raw == null || raw.isBlank() ? defaultValue : raw.strip();

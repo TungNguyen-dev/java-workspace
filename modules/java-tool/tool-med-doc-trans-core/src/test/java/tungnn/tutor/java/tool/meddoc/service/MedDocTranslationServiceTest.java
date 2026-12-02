@@ -7,8 +7,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -18,6 +20,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.claude.cli.ClaudeCliResult;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
+import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
+import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
@@ -108,6 +114,66 @@ class MedDocTranslationServiceTest {
     }
 
     @Test
+    void shouldTranslateWithTheClaudeSkillWithoutCorrectingOrPolishing() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var translator = new ClaudeSkillTranslator(
+                (prompt, system, workDir) -> {
+                    calls.incrementAndGet();
+                    try {
+                        Files.writeString(
+                                workDir.resolve("translated.md"),
+                                "# Bài thuốc thanh nhiệt\n\nDùng cho chứng nhiệt thịnh.\n");
+                    } catch (IOException e) {
+                        throw new UncheckedIOException(e);
+                    }
+                    return new ClaudeCliResult("short report", "end_turn", 0.25, 10, 20, 0, 0, 0);
+                },
+                "my-skill",
+                null,
+                "model");
+        var chats = StepChats.of(step -> {
+            throw new AssertionError("No LLM chat is expected for " + step);
+        });
+        var service = new MedDocTranslationService(chats, () -> translator);
+        var request = request(
+                        source,
+                        LanguageCode.VI,
+                        EnumSet.of(Step.TEXT_CORRECT, Step.TRANSLATE, Step.POLISH_TARGET, Step.EXPORT))
+                .withCache(CacheMode.ON, dir.resolve("cache"))
+                .withTranslateEngine(TranslateEngine.CLAUDE_SKILL);
+        request = new MedDocTranslationRequest(
+                        request.source(),
+                        request.targetLanguage(),
+                        request.outputDir(),
+                        request.steps(),
+                        new FileGlossarySource(dir.resolve("missing-glossary.csv")),
+                        request.cacheMode(),
+                        request.cacheDir(),
+                        request.translateEngine());
+
+        var first = service.run(request);
+        var second = service.run(request);
+
+        assertThat(calls).hasValue(1);
+        assertThat(first.steps()).containsExactlyInAnyOrder(Step.TRANSLATE, Step.EXPORT);
+        assertThat(first.render())
+                .contains(
+                        "### 5. glossary — skipped",
+                        "text-correct: " + MedDocReport.CLAUDE_SKILL_SKIP,
+                        "polish-target: " + MedDocReport.CLAUDE_SKILL_SKIP,
+                        "- Translated by: Claude CLI skill",
+                        "translate (Claude skill): cost $0.2500");
+        assertThat(first.runDir().resolve("claude_skill_report.md")).content().isEqualTo("short report");
+        assertThat(first.runDir().resolve("06_translate.md")).content().contains("Bài thuốc thanh nhiệt");
+        assertThat(first.runDir().resolve("02_text_correct.md")).doesNotExist();
+        assertThat(first.runDir().resolve("05_glossary.md")).doesNotExist();
+        assertThat(second.render())
+                .contains("- Cache: step output reused")
+                .doesNotContain("translate (Claude skill)", "claude_skill_report.md");
+    }
+
+    @Test
     void shouldReuseCachedStepsOnTheSecondRun() throws IOException {
         var source = cacheSample();
         var calls = new AtomicInteger();
@@ -158,6 +224,121 @@ class MedDocTranslationServiceTest {
 
         labelledLenient(chat, "other-model").run(cachedRequest(source, CacheMode.ON));
         assertThat(calls).hasValue(3 * firstCalls);
+    }
+
+    @Test
+    void shouldContinueTheBatchAfterAFailedFile() throws IOException {
+        var good = Files.createDirectories(dir.resolve("a")).resolve("book.md");
+        var bad = Files.createDirectories(dir.resolve("b")).resolve("book.md");
+        Files.writeString(good, "# 请热剂\n\n本方用于气分热盛证。\n");
+        Files.writeString(bad, "# 坏文件\n\n坏内容用于测试。\n");
+        var chat = llm(UnaryOperator.identity(), text -> {
+            if (text.contains("坏")) {
+                return text;
+            }
+            return text.replace("请热剂", "Bài thuốc thanh nhiệt").replace("本方用于气分热盛证。", "Dùng cho chứng nhiệt.");
+        });
+        var template = request(bad, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.EXPORT));
+
+        var batch = service(chat).runAll(List.of(bad, good), template);
+
+        assertThat(batch.items()).hasSize(2);
+        assertThat(batch.failures()).singleElement().satisfies(f -> assertThat(f.source()).isEqualTo(bad));
+        assertThat(batch.succeeded()).singleElement().satisfies(s -> {
+            assertThat(s.source()).isEqualTo(good);
+            assertThat(s.report().outputDocx()).exists();
+        });
+        assertThat(batch.batchDir().getFileName().toString()).startsWith("batch_");
+        assertThat(batch.items().get(0).runDir().getParent()).hasFileName("01-book");
+        assertThat(batch.items().get(1).runDir().getParent()).hasFileName("02-book");
+        assertThat(batch.batchDir().resolve("batch-report.md"))
+                .content()
+                .contains("succeeded: 1, failed: 1", "FAILED");
+    }
+
+    @Test
+    void shouldReportOnlyItsOwnLlmCallsForEachBatchFile() throws IOException {
+        var source = cacheSample();
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.EXPORT))
+                .withCache(CacheMode.OFF, dir.resolve("cache"));
+
+        var batch = lenient(sampleLlm()).runAll(List.of(source, source), template);
+
+        assertThat(batch.succeeded()).hasSize(2);
+        assertThat(batch.render()).contains("All files: total");
+        assertThat(batch.succeeded().get(1).report().llmTotal())
+                .isNotNull()
+                .startsWith(batch.succeeded().get(0).report().llmTotal().split(",")[0]);
+    }
+
+    @Test
+    void shouldContinueTheBatchAfterAStackOverflow() throws IOException {
+        var source = cacheSample();
+        var created = new AtomicInteger();
+        var service = lenient(StepChats.of(step -> {
+            if (created.getAndIncrement() == 0) {
+                throw new StackOverflowError("too deep");
+            }
+            return StepChat.of(sampleLlm());
+        }));
+
+        var batch = service.runAll(
+                List.of(source, source), request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.EXPORT)));
+
+        assertThat(batch.failures()).singleElement().satisfies(f -> assertThat(f.error()).contains("too deep"));
+        assertThat(batch.succeeded()).hasSize(1);
+        assertThat(batch.render()).contains("#2 cache.md: ", "All files: ");
+    }
+
+    @Test
+    void shouldWriteTheBatchReportWhenTheBatchStopsEarly() throws IOException {
+        var source = cacheSample();
+        var created = new AtomicInteger();
+        var service = lenient(StepChats.of(step -> {
+            if (created.getAndIncrement() == 1) {
+                throw new OutOfMemoryError("simulated");
+            }
+            return StepChat.of(sampleLlm());
+        }));
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.EXPORT))
+                .withCache(CacheMode.OFF, dir.resolve("cache"));
+
+        assertThatThrownBy(() -> service.runAll(List.of(source, source, source), template))
+                .isInstanceOf(OutOfMemoryError.class);
+
+        try (var files = Files.walk(dir.resolve("out"))) {
+            assertThat(files.filter(f -> f.endsWith("batch-report.md")))
+                    .singleElement()
+                    .satisfies(report -> assertThat(report)
+                            .content()
+                            .contains("Files: 3, succeeded: 1, failed: 0", "Not run (the batch stopped early)"));
+        }
+    }
+
+    @Test
+    void shouldLeaveNoBatchFolderForARequestThatCannotRun() throws IOException {
+        var source = cacheSample();
+        var service = new MedDocTranslationService(recording(new ArrayList<>(), true));
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.POLISH_TARGET));
+
+        assertThatThrownBy(() -> service.runAll(List.of(source, source), template))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(dir.resolve("out")).doesNotExist();
+    }
+
+    @Test
+    void shouldRejectABatchBeforeAnyLlmCallWhenAnInputIsMissing() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var service = service(counting(sampleLlm(), calls));
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE));
+
+        assertThatThrownBy(() -> service.runAll(List.of(source, dir.resolve("none.md")), template))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("none.md");
+        assertThatThrownBy(() -> service.runAll(List.of(), template))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(calls).hasValue(0);
     }
 
     @Test

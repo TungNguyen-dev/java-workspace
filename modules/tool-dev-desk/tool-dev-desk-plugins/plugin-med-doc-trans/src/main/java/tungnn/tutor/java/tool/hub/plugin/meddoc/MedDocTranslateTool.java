@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -25,6 +26,8 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.meddoc.core.Step;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
+import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
@@ -33,6 +36,7 @@ import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationRequest;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
+import tungnn.tutor.java.tool.meddoc.service.report.MedDocBatchReport;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 
 @Extension
@@ -73,6 +77,36 @@ public class MedDocTranslateTool implements ToolExtension {
         return SUPPORTED.stream().anyMatch(lower::endsWith);
     }
 
+    private static List<ToolFile> inputFiles(Object value) throws ToolException {
+        // a pipeline step hands over a single file, the upload form a list
+        List<?> raw = value instanceof List<?> list ? list : value == null ? List.of() : List.of(value);
+        if (raw.isEmpty() || !raw.stream().allMatch(item -> item instanceof ToolFile file && file.filename() != null)) {
+            throw new ToolException("Please provide the document to translate.");
+        }
+        var files = raw.stream().map(ToolFile.class::cast).toList();
+        var unsupported = files.stream()
+                .map(ToolFile::filename)
+                .filter(name -> !supported(name))
+                .map(name -> "'" + name + "'")
+                .collect(Collectors.joining(", "));
+        if (!unsupported.isEmpty()) {
+            throw new ToolException("Unsupported file " + unsupported + ". Supported: .docx, .md, .txt");
+        }
+        return files;
+    }
+
+    private static List<Path> writeInputs(Path jobDir, List<ToolFile> files) throws IOException {
+        var paths = new ArrayList<Path>();
+        for (int i = 0; i < files.size(); i++) {
+            // one folder per file, so equal names do not overwrite each other and reports keep the real name
+            var folder = Files.createDirectories(jobDir.resolve(String.valueOf(i + 1)));
+            var path = folder.resolve(safeFileName(files.get(i).filename()));
+            Files.write(path, files.get(i).content());
+            paths.add(path);
+        }
+        return paths;
+    }
+
     private static void deleteRecursively(Path dir) {
         if (!Files.exists(dir)) return;
         try (var s = Files.walk(dir)) {
@@ -102,8 +136,8 @@ public class MedDocTranslateTool implements ToolExtension {
         return new ToolDescriptor(
                 "med-doc-trans",
                 "Medical Document Translator",
-                "Convert a Dong y textbook (.docx/.md/.txt) to Markdown, fix OCR errors, translate it with an LLM"
-                        + " and get a DOCX plus a report of doubtful passages",
+                "Convert Dong y textbooks (.docx/.md/.txt) to Markdown, fix OCR errors, translate them with an LLM"
+                        + " and get a DOCX per file plus a report of doubtful passages",
                 "translation",
                 ToolLayout.FILE);
     }
@@ -128,7 +162,8 @@ public class MedDocTranslateTool implements ToolExtension {
     @Override
     public List<ParamSpec> params() {
         var params = new ArrayList<ParamSpec>();
-        params.add(new ParamSpec("file", "file", true, "Document", null, "Supported: .docx, .md, .txt"));
+        params.add(new ParamSpec(
+                "file", "files", true, "Documents", null, "One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name(), null));
         params.add(new ParamSpec(
                 "provider",
@@ -142,6 +177,14 @@ public class MedDocTranslateTool implements ToolExtension {
                         + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
                         + " do not apply here.\n"
                         + factory().configHint()));
+        params.add(new ParamSpec(
+                "translateEngine",
+                "enum:LLM|CLAUDE_SKILL",
+                false,
+                "Translate engine",
+                TranslateEngine.LLM.name(),
+                "CLAUDE_SKILL runs the Claude CLI skill /dich-giao-trinh-markdown on the whole file;"
+                        + " text-correct and polish-target are skipped."));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
@@ -242,8 +285,79 @@ public class MedDocTranslateTool implements ToolExtension {
         }
     }
 
+    static ToolResult batchResult(MedDocBatchReport batch, boolean zip) throws ToolException {
+        var message = batchMessage(batch);
+        ToolFile archive;
+        try {
+            archive = batchArchive(batch, zip);
+        } catch (IOException | RuntimeException first) {
+            try {
+                archive = batchArchive(batch, !zip);
+                message += "\n\nNOTE: packaging " + (zip ? "all outputs" : "the final files") + " failed ("
+                        + ErrorUtils.describe(first) + "), returned the other form instead.";
+            } catch (IOException | RuntimeException second) {
+                first.addSuppressed(second);
+                throw new ToolException(
+                        "Packaging failed, the outputs are in " + batch.batchDir() + "\n\n" + message, first);
+            }
+        }
+        return batch.failures().isEmpty()
+                ? new ToolResult(true, archive, message)
+                : ToolResult.incomplete(archive, message);
+    }
+
+    private static String batchMessage(MedDocBatchReport batch) {
+        if (!batch.failures().isEmpty()) {
+            return "WARNING: %d/%d files failed\n\n%s"
+                    .formatted(batch.failures().size(), batch.items().size(), batch.render());
+        }
+        return batch.hasWarnings()
+                ? "WARNING: some files need a review\n\n" + batch.render()
+                : batch.render();
+    }
+
+    private static ToolFile batchArchive(MedDocBatchReport batch, boolean allOutputs) throws IOException {
+        var name = "batch-%d-files-med-doc-trans.zip".formatted(batch.items().size());
+        var content = allOutputs ? RunArchiveUtils.zip(batch.batchDir()) : RunArchiveUtils.zip(finalFiles(batch));
+        return new ToolFile(name, "application/zip", content);
+    }
+
+    private static Map<String, Path> finalFiles(MedDocBatchReport batch) {
+        var entries = new LinkedHashMap<String, Path>();
+        var report = batch.batchDir().resolve(MedDocBatchReport.FILE_NAME);
+        if (Files.exists(report)) {
+            entries.put(MedDocBatchReport.FILE_NAME, report);
+        }
+        for (int i = 0; i < batch.items().size(); i++) {
+            var prefix = "%02d-".formatted(i + 1);
+            switch (batch.items().get(i)) {
+                case MedDocBatchReport.Succeeded done -> {
+                    var output = outputOf(done.report());
+                    entries.put(prefix + output.getFileName(), output);
+                    var fileReport = done.runDir().resolve("report.md");
+                    if (Files.exists(fileReport)) {
+                        entries.put(prefix + "report.md", fileReport);
+                    }
+                }
+                // a failed file keeps its whole run folder, the partial outputs are needed to find the cause
+                case MedDocBatchReport.Failed failed -> {
+                    // the folder is missing when it could not even be created
+                    if (Files.isDirectory(failed.runDir())) {
+                        entries.put(
+                                prefix + "failed-" + SourceMarkdownUtils.baseName(failed.source()), failed.runDir());
+                    }
+                }
+            }
+        }
+        return entries;
+    }
+
+    private static Path outputOf(MedDocReport report) {
+        return report.outputDocx() != null ? report.outputDocx() : report.finalFile();
+    }
+
     private static ToolResult singleFile(MedDocReport report, String message) throws IOException {
-        var output = report.outputDocx() != null ? report.outputDocx() : report.finalFile();
+        var output = outputOf(report);
         var contentType = report.outputDocx() != null ? DOCX_TYPE : MARKDOWN_TYPE;
         return new ToolResult(
                 true, new ToolFile(output.getFileName().toString(), contentType, Files.readAllBytes(output)), message);
@@ -267,6 +381,17 @@ public class MedDocTranslateTool implements ToolExtension {
         }
     }
 
+    private static TranslateEngine translateEngine(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return TranslateEngine.LLM;
+        }
+        try {
+            return TranslateEngine.parse(value.toString());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
+        }
+    }
+
     private static Set<Step> selectedSteps(Map<String, Object> in) throws ToolException {
         Set<Step> steps = EnumSet.noneOf(Step.class);
         for (Step step : Step.values()) {
@@ -282,12 +407,7 @@ public class MedDocTranslateTool implements ToolExtension {
 
     @Override
     public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
-        if (!(in.get("file") instanceof ToolFile file) || file.filename() == null) {
-            throw new ToolException("Please provide the document to translate.");
-        }
-        if (!supported(file.filename())) {
-            throw new ToolException("Unsupported file '" + file.filename() + "'. Supported: .docx, .md, .txt");
-        }
+        var files = inputFiles(in.get("file"));
         LanguageCode target;
         try {
             target = LanguageCode.valueOf(String.valueOf(in.get("targetLang")).toUpperCase(Locale.ROOT));
@@ -299,6 +419,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 : in.get("provider").toString();
         Set<Step> steps = selectedSteps(in);
         CacheMode cache = cacheMode(in.get("cache"));
+        TranslateEngine engine = translateEngine(in.get("translateEngine"));
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -306,16 +427,20 @@ public class MedDocTranslateTool implements ToolExtension {
         ClassLoader previous = thread.getContextClassLoader();
         thread.setContextClassLoader(MedDocTranslateTool.class.getClassLoader());
         try {
-            Files.createDirectories(jobDir);
-            Path input = jobDir.resolve(safeFileName(file.filename()));
-            Files.write(input, file.content());
+            var inputs = writeInputs(jobDir, files);
             var lookup = factory().lookup();
             var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
-            var service = new MedDocTranslationService(StepChats.of(specs, lookup));
-            var request = new MedDocTranslationRequest(input, target, data.resolve("runs"), steps)
-                    .withCache(cache, data.resolve("cache"));
+            var service = new MedDocTranslationService(
+                    StepChats.of(specs, lookup), () -> ClaudeSkillTranslator.fromEnv(lookup));
+            var request = new MedDocTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
+                    .withCache(cache, data.resolve("cache"))
+                    .withTranslateEngine(engine);
+            boolean zip = !Boolean.FALSE.equals(in.get("zipOutputs"));
+            if (inputs.size() > 1) {
+                return batchResult(service.runAll(inputs, request), zip);
+            }
             var report = service.run(request);
-            return successResult(report, resultMessage(report), !Boolean.FALSE.equals(in.get("zipOutputs")));
+            return successResult(report, resultMessage(report), zip);
         } catch (ToolException e) {
             throw e;
         } catch (QualityGateException e) {

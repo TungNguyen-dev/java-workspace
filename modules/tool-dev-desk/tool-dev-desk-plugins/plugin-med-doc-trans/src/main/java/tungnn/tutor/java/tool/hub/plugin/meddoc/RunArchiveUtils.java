@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -20,11 +21,38 @@ final class RunArchiveUtils {
                 var walk = Files.walk(runDir)) {
             List<Path> files = walk.filter(Files::isRegularFile).sorted().toList();
             for (Path file : files) {
-                zip.putNextEntry(new ZipEntry(runDir.relativize(file).toString().replace('\\', '/')));
-                Files.copy(file, zip);
-                zip.closeEntry();
+                add(zip, entryName(runDir, file), file);
             }
         }
         return bytes.toByteArray();
+    }
+
+    static byte[] zip(Map<String, Path> entries) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            for (var entry : entries.entrySet()) {
+                var path = entry.getValue();
+                if (!Files.isDirectory(path)) {
+                    add(zip, entry.getKey(), path);
+                    continue;
+                }
+                try (var walk = Files.walk(path)) {
+                    for (Path file : walk.filter(Files::isRegularFile).sorted().toList()) {
+                        add(zip, entry.getKey() + "/" + entryName(path, file), file);
+                    }
+                }
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    private static String entryName(Path root, Path file) {
+        return root.relativize(file).toString().replace('\\', '/');
+    }
+
+    private static void add(ZipOutputStream zip, String name, Path file) throws IOException {
+        zip.putNextEntry(new ZipEntry(name));
+        Files.copy(file, zip);
+        zip.closeEntry();
     }
 }
