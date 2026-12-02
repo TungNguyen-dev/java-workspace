@@ -1,7 +1,6 @@
 package tungnn.tutor.java.tool.hub.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,6 +54,11 @@ public class ToolController {
     private static String notFound(String id, RedirectAttributes ra) {
         ra.addFlashAttribute("flash", "Tool '" + id + "' does not exist or the plugin has been removed.");
         return "redirect:/";
+    }
+
+    // The login user owns a download, not the HTTP session: a long run or a session change must not break the link
+    private static String ownerOf(HttpServletRequest request) {
+        return request.getUserPrincipal() == null ? "anonymous" : request.getUserPrincipal().getName();
     }
 
     private static MediaType safeMediaType(String type) {
@@ -114,7 +118,7 @@ public class ToolController {
                 String msg = result.message() == null ? "Tool reported an error" : result.message();
                 return render(model, tool, params, Map.of(), null, msg);
             }
-            ResultView view = resultViews.create(result, ms, file -> downloads.put(request.getSession().getId(), file));
+            ResultView view = resultViews.create(result, ms, file -> downloads.put(ownerOf(request), file));
             return render(model, tool, params, Map.of(), view, null);
         } catch (ToolException e) {
             log.warn("Tool {} reported an error", id, e);
@@ -129,9 +133,13 @@ public class ToolController {
     }
 
     @GetMapping("/tools/{id}/download/{token}")
-    public ResponseEntity<byte[]> download(@PathVariable String id, @PathVariable String token, HttpSession session) {
-        ToolFile file = downloads.get(session.getId(), token).orElse(null);
-        if (file == null) return ResponseEntity.notFound().build();
+    public ResponseEntity<byte[]> download(
+            @PathVariable String id, @PathVariable String token, HttpServletRequest request) {
+        ToolFile file = downloads.get(ownerOf(request), token).orElse(null);
+        if (file == null) {
+            log.warn("Download {} of tool {} not found: it expired, was evicted or the app restarted", token, id);
+            return ResponseEntity.notFound().build();
+        }
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,

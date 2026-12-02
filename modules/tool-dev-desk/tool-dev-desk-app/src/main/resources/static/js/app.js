@@ -266,7 +266,8 @@
 
       function fields() {
         return Array.prototype.filter.call(form.elements, function (el) {
-          return el.name && el.type !== 'file' && el.type !== 'submit' && el.type !== 'button';
+          // hidden inputs include the per-session _csrf token, restoring a stale one makes the POST fail with 403
+          return el.name && el.type !== 'file' && el.type !== 'submit' && el.type !== 'button' && el.type !== 'hidden';
         });
       }
 
