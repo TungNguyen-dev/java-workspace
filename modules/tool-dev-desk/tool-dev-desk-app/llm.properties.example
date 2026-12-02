@@ -1,0 +1,26 @@
+# Copy to <DEV_DESK_DATA_DIR>/llm.properties (default: data/llm.properties) or to its parent folder.
+# The environment variable wins over this file. Empty values count as unset.
+# Keys match .env.example; only the ones dev-desk reads are listed here.
+
+# --- Default LLM provider of the dev-desk forms ---
+# deepseek | google-genai | openai | anthropic | mistral-ai | groq | openrouter | hugging-face | ollama-openai | ollama | lm-studio | claude-cli
+DOCTRANS_TRANSLATOR_PROVIDER=deepseek
+DEEPSEEK_API_KEY=
+
+# --- Medical document translation ---
+# Default of the "Translate engine" field: llm | claude-skill. The form wins.
+MEDDOC_TRANSLATE_ENGINE=llm
+
+# engine = claude-skill (DOCTRANS_LLM_* do not apply in dev-desk, use the form fields instead)
+MEDDOC_CLAUDE_SKILL=dich-giao-trinh-markdown
+MEDDOC_CLAUDE_SKILL_FILE=
+# Empty = CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT; e.g. opus / high. The "Claude skill model" field overrides both.
+MEDDOC_CLAUDE_SKILL_MODEL=
+MEDDOC_CLAUDE_SKILL_EFFORT=
+MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS=3600
+
+# Claude Code CLI (claude-cli provider and fallback of the skill)
+CLAUDE_CLI_PATH=claude
+CLAUDE_CLI_MODEL=sonnet
+CLAUDE_CLI_EFFORT=medium
+CLAUDE_CLI_TIMEOUT_SECONDS=600

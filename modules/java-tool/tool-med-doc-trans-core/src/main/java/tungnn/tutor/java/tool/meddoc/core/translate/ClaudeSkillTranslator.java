@@ -6,8 +6,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
@@ -21,6 +23,8 @@ public final class ClaudeSkillTranslator {
     public static final String SKILL_ENV = "MEDDOC_CLAUDE_SKILL";
     public static final String SKILL_FILE_ENV = "MEDDOC_CLAUDE_SKILL_FILE";
     public static final String TIMEOUT_SECONDS_ENV = "MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS";
+    public static final String MODEL_ENV = "MEDDOC_CLAUDE_SKILL_MODEL";
+    public static final String EFFORT_ENV = "MEDDOC_CLAUDE_SKILL_EFFORT";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
     private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(60);
 
@@ -32,10 +36,11 @@ public final class ClaudeSkillTranslator {
     private static final String SLASH_COMMAND = "/%s %s";
     private static final String FILE_COMMAND = "Translate the file %s by following the skill in the system prompt.";
     private static final String TASK = """
-            Target language: %s.
-            Write the translated Markdown to %s.
-            This run is unattended: do not use SendUserFile and do not ask questions.
-            Run every python3 command on its own: no other command before it, no ';', '&&' or pipes.""";
+        Target language: %s.
+        Write the translated Markdown to %s.
+        This run is unattended: do not use SendUserFile and do not ask questions.
+        Run every python3 command on its own: no other command before it, no ';', '&&' or pipes.\
+        """;
 
     @FunctionalInterface
     public interface SkillRunner {
@@ -57,7 +62,18 @@ public final class ClaudeSkillTranslator {
     }
 
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env) {
-        var options = ClaudeCliOptions.fromEnv(env).withTimeout(timeout(env));
+        return fromEnv(env, null, null);
+    }
+
+    public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
+        checkEffort(EFFORT_ENV, env.apply(EFFORT_ENV));
+        checkEffort("effort", effort);
+        var options = ClaudeCliOptions.fromEnv(env)
+                .withModel(env.apply(MODEL_ENV))
+                .withEffort(env.apply(EFFORT_ENV))
+                .withModel(model)
+                .withEffort(effort)
+                .withTimeout(timeout(env));
         var skill = env.apply(SKILL_ENV);
         var skillFile = env.apply(SKILL_FILE_ENV);
         return new ClaudeSkillTranslator(
@@ -104,6 +120,15 @@ public final class ClaudeSkillTranslator {
                 + ". Check that the skill is installed (set " + SKILL_ENV + " or " + SKILL_FILE_ENV
                 + "). Claude answered: "
                 + (answer.length() <= MAX_ANSWER_CHARS ? answer : answer.substring(0, MAX_ANSWER_CHARS) + "..."));
+    }
+
+    private static void checkEffort(String source, String effort) {
+        if (effort != null
+                && !effort.isBlank()
+                && !LlmSpec.EFFORTS.contains(effort.strip().toLowerCase(Locale.ROOT))) {
+            throw new IllegalArgumentException(
+                    "Invalid value for " + source + ": '" + effort + "', expected one of " + LlmSpec.EFFORTS);
+        }
     }
 
     private static Duration timeout(UnaryOperator<String> env) {

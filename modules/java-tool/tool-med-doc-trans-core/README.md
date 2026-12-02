@@ -361,7 +361,7 @@ For an LLM-based step, use `MedMarkdownActions.llmSection(headingText, level, ll
 
 ## Claude skill engine
 
-`--translate-engine claude-skill` (dev-desk: **Translate engine** = `CLAUDE_SKILL`, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. The default engine is `llm`.
+`--translate-engine claude-skill` (dev-desk: **Translate engine** = `CLAUDE_SKILL`, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. The default engine is `llm`, or the value of `MEDDOC_TRANSLATE_ENGINE` when set (the flag and the dev-desk field override it).
 
 - `text-correct`, `polish-target` and `glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `text-correct` and `polish-target` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped. The other selected steps run as usual, and `format-target` and `check-doses` still use the LLM chosen for them.
 - The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
@@ -375,8 +375,12 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 | --- | --- | --- |
 | `MEDDOC_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one |
 | `MEDDOC_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
+| `MEDDOC_TRANSLATE_ENGINE` | `llm` | Default engine: `llm` or `claude-skill`; `--translate-engine` and the dev-desk **Translate engine** field win |
 | `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
-| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run; `--llm translate=...` does not apply |
+| `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT` | unset | Model and effort of the skill; unset = `CLAUDE_CLI_MODEL` / `CLAUDE_CLI_EFFORT`. The dev-desk **Claude skill model** field (`model[@effort]`, e.g. `opus@high`) wins |
+| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run and fallback model/effort; `--llm translate=...` does not apply |
+
+The `llm` and `claude-skill` settings can all stay in the environment at once; only the chosen engine is used. In dev-desk the `DOCTRANS_LLM_*` variables do not apply, the form fields do.
 
 ## Choosing the LLM per step
 

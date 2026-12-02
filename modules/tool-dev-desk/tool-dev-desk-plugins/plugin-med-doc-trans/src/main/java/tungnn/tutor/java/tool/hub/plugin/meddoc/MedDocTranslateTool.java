@@ -15,6 +15,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -25,12 +27,12 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
-import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
+import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
@@ -48,6 +50,7 @@ public class MedDocTranslateTool implements ToolExtension {
     private static final String LANGUAGE_TYPE = languageType();
     private static final String STEP_PREFIX = "step-";
     private static final String LLM_PREFIX = "llm-";
+    private static final String CLAUDE_SKILL_MODEL = "claudeSkillModel";
 
     private volatile MedLlmClientFactory factory;
 
@@ -162,8 +165,7 @@ public class MedDocTranslateTool implements ToolExtension {
     @Override
     public List<ParamSpec> params() {
         var params = new ArrayList<ParamSpec>();
-        params.add(new ParamSpec(
-                "file", "files", true, "Documents", null, "One or more .docx, .md, .txt files"));
+        params.add(new ParamSpec("file", "files", true, "Documents", null, "One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name(), null));
         params.add(new ParamSpec(
                 "provider",
@@ -182,9 +184,21 @@ public class MedDocTranslateTool implements ToolExtension {
                 "enum:LLM|CLAUDE_SKILL",
                 false,
                 "Translate engine",
-                TranslateEngine.LLM.name(),
-                "CLAUDE_SKILL runs the Claude CLI skill /dich-giao-trinh-markdown on the whole file;"
-                        + " text-correct and polish-target are skipped."));
+                defaultEngineName(),
+                "Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
+                        + "LLM translates in chunks with the LLM settings of this form.\n"
+                        + "CLAUDE_SKILL runs the Claude CLI skill (" + ClaudeSkillTranslator.SKILL_ENV
+                        + ") on the whole file; text-correct and polish-target are skipped."));
+        params.add(new ParamSpec(
+                CLAUDE_SKILL_MODEL,
+                "string",
+                false,
+                "Claude skill model",
+                null,
+                "Only used when the engine is CLAUDE_SKILL. Format: model[@effort], e.g. opus@high.\n"
+                        + "Empty = " + ClaudeSkillTranslator.MODEL_ENV + " / " + ClaudeSkillTranslator.EFFORT_ENV
+                        + ", then CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT.",
+                ParamSpec.ADVANCED));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
@@ -259,8 +273,7 @@ public class MedDocTranslateTool implements ToolExtension {
                 + report.render();
     }
 
-    private static ToolResult failureResult(Path runDir, String message, RuntimeException cause)
-            throws ToolException {
+    private static ToolResult failureResult(Path runDir, String message, RuntimeException cause) throws ToolException {
         try {
             var result = archive(runDir, runDir.getFileName().toString(), message);
             return ToolResult.incomplete(result.data(), result.message());
@@ -311,9 +324,7 @@ public class MedDocTranslateTool implements ToolExtension {
             return "WARNING: %d/%d files failed\n\n%s"
                     .formatted(batch.failures().size(), batch.items().size(), batch.render());
         }
-        return batch.hasWarnings()
-                ? "WARNING: some files need a review\n\n" + batch.render()
-                : batch.render();
+        return batch.hasWarnings() ? "WARNING: some files need a review\n\n" + batch.render() : batch.render();
     }
 
     private static ToolFile batchArchive(MedDocBatchReport batch, boolean allOutputs) throws IOException {
@@ -381,14 +392,36 @@ public class MedDocTranslateTool implements ToolExtension {
         }
     }
 
-    private static TranslateEngine translateEngine(Object value) throws ToolException {
-        if (value == null || value.toString().isBlank()) {
-            return TranslateEngine.LLM;
-        }
+    private String defaultEngineName() {
         try {
-            return TranslateEngine.parse(value.toString());
+            return factory().defaultEngine().name();
+        } catch (IllegalArgumentException e) {
+            // a bad env value must not break the form, execute reports it when the field is left blank
+            return TranslateEngine.LLM.name();
+        }
+    }
+
+    private TranslateEngine translateEngine(Object value) throws ToolException {
+        try {
+            return value == null || value.toString().isBlank()
+                    ? factory().defaultEngine()
+                    : TranslateEngine.parse(value.toString());
         } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage(), e);
+        }
+    }
+
+    static LlmSpec claudeSkillSpec(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return null;
+        }
+        var raw = value.toString().strip();
+        var prefix = LlmProvider.CLAUDE_CLI.cliName();
+        var spec = raw.startsWith(prefix + ":") || raw.startsWith(prefix + "@") ? raw : prefix + ":" + raw;
+        try {
+            return LlmSpec.parse(spec);
+        } catch (IllegalArgumentException e) {
+            throw new ToolException("Invalid Claude skill model: " + e.getMessage(), e);
         }
     }
 
@@ -420,6 +453,7 @@ public class MedDocTranslateTool implements ToolExtension {
         Set<Step> steps = selectedSteps(in);
         CacheMode cache = cacheMode(in.get("cache"));
         TranslateEngine engine = translateEngine(in.get("translateEngine"));
+        var skillSpec = claudeSkillSpec(in.get(CLAUDE_SKILL_MODEL));
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -430,8 +464,10 @@ public class MedDocTranslateTool implements ToolExtension {
             var inputs = writeInputs(jobDir, files);
             var lookup = factory().lookup();
             var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
+            var skillModel = skillSpec == null ? null : skillSpec.model();
+            var skillEffort = skillSpec == null ? null : skillSpec.effort();
             var service = new MedDocTranslationService(
-                    StepChats.of(specs, lookup), () -> ClaudeSkillTranslator.fromEnv(lookup));
+                    StepChats.of(specs, lookup), () -> ClaudeSkillTranslator.fromEnv(lookup, skillModel, skillEffort));
             var request = new MedDocTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withCache(cache, data.resolve("cache"))
                     .withTranslateEngine(engine);

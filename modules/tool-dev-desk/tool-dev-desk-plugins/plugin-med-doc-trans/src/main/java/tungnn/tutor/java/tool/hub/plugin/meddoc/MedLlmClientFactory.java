@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.hub.plugin.meddoc;
 import java.nio.file.Path;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
+import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 
 final class MedLlmClientFactory {
 
@@ -20,6 +21,10 @@ final class MedLlmClientFactory {
 
     String defaultProvider() {
         return config.defaultProvider(ENV_DEFAULT_PROVIDER);
+    }
+
+    TranslateEngine defaultEngine() {
+        return TranslateEngine.fromEnv(lookup());
     }
 
     String configHint() {

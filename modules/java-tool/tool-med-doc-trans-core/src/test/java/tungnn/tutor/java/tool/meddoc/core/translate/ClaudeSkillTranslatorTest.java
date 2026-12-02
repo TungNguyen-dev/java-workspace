@@ -54,7 +54,9 @@ class ClaudeSkillTranslatorTest {
         var translation = writing("translated.md", null, prompts).translate(source(), LanguageCode.VI, workDir);
 
         assertThat(translation.document().toMarkdown()).contains("Bài thuốc thanh nhiệt");
-        assertThat(prompts).singleElement().asString()
+        assertThat(prompts)
+                .singleElement()
+                .asString()
                 .startsWith("/my-skill " + workDir.resolve("source.md"))
                 .contains("Vietnamese", workDir.resolve("translated.md").toString());
         assertThat(workDir.resolve("source.md")).content().contains("清热剂");
@@ -75,7 +77,11 @@ class ClaudeSkillTranslatorTest {
 
         writing("translated.md", "SKILL", prompts).translate(source(), LanguageCode.VI, dir.resolve("work"));
 
-        assertThat(prompts).singleElement().asString().doesNotContain("/my-skill").contains("system prompt");
+        assertThat(prompts)
+                .singleElement()
+                .asString()
+                .doesNotContain("/my-skill")
+                .contains("system prompt");
     }
 
     @Test
@@ -96,5 +102,36 @@ class ClaudeSkillTranslatorTest {
 
         assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get))
                 .hasMessageContaining(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV);
+    }
+
+    @Test
+    void shouldTakeTheModelFromTheArgumentsThenTheSkillEnvThenTheCliEnv() {
+        var cli = Map.of("CLAUDE_CLI_MODEL", "haiku", "CLAUDE_CLI_EFFORT", "low");
+        var skill = Map.of(
+                "CLAUDE_CLI_MODEL",
+                "haiku",
+                "CLAUDE_CLI_EFFORT",
+                "low",
+                ClaudeSkillTranslator.MODEL_ENV,
+                "sonnet",
+                ClaudeSkillTranslator.EFFORT_ENV,
+                "high");
+
+        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).isEqualTo("claude-skill|haiku@low");
+        assertThat(ClaudeSkillTranslator.fromEnv(skill::get).modelKey()).isEqualTo("claude-skill|sonnet@high");
+        assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", null).modelKey())
+                .isEqualTo("claude-skill|opus@high");
+        assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", "max").modelKey())
+                .isEqualTo("claude-skill|opus@max");
+    }
+
+    @Test
+    void shouldRejectAnUnknownEffort() {
+        var env = Map.of(ClaudeSkillTranslator.EFFORT_ENV, "turbo");
+
+        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get))
+                .hasMessageContaining(ClaudeSkillTranslator.EFFORT_ENV);
+        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(Map.<String, String>of()::get, "opus", "turbo"))
+                .hasMessageContaining("turbo");
     }
 }

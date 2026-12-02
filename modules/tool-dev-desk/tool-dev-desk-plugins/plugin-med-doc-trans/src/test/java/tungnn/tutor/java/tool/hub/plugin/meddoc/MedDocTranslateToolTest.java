@@ -17,11 +17,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.tool.hub.api.ToolContext;
-import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.hub.api.ToolContext;
+import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
+import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
@@ -77,6 +77,27 @@ class MedDocTranslateToolTest {
         assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "translateEngine", "x")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("Unknown translate engine");
+    }
+
+    @Test
+    void shouldParseTheClaudeSkillModelWithOrWithoutTheBackendPrefix() throws ToolException {
+        assertThat(MedDocTranslateTool.claudeSkillSpec(null)).isNull();
+        assertThat(MedDocTranslateTool.claudeSkillSpec(" ")).isNull();
+        var plain = MedDocTranslateTool.claudeSkillSpec("opus@high");
+        var prefixed = MedDocTranslateTool.claudeSkillSpec("claude-cli:opus@high");
+        assertThat(plain.model()).isEqualTo("opus");
+        assertThat(plain.effort()).isEqualTo("high");
+        assertThat(prefixed).isEqualTo(plain);
+    }
+
+    @Test
+    void shouldRejectAnInvalidClaudeSkillModel() {
+        var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
+
+        assertThatThrownBy(() ->
+                        tool.execute(null, Map.of("file", md, "targetLang", "VI", "claudeSkillModel", "opus@turbo")))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("Invalid Claude skill model");
     }
 
     @Test

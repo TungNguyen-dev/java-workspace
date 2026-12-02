@@ -9,13 +9,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
-import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
@@ -27,7 +27,8 @@ public class MedDocTranslationApp {
     private static final String USAGE =
             "Usage: MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
-                    + " [--translate-engine llm|claude-skill] [--cache on|off|refresh] [--llm <text-correct|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
+                    + " [--translate-engine llm|claude-skill] [--cache on|off|refresh] [--llm"
+                    + " <text-correct|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
 
     record Args(List<Path> sources, MedDocTranslationRequest request, Map<String, String> llm) {}
 
@@ -91,7 +92,7 @@ public class MedDocTranslationApp {
         GlossarySource glossary = null;
         var llm = new LinkedHashMap<String, String>();
         var cache = CacheMode.ON;
-        var engine = TranslateEngine.LLM;
+        var engine = TranslateEngine.fromEnv(System::getenv);
         for (int i = sources.size(); i < args.length; i++) {
             if (args[i].startsWith("--cache=")) {
                 cache = CacheMode.parse(args[i].substring("--cache=".length()));
