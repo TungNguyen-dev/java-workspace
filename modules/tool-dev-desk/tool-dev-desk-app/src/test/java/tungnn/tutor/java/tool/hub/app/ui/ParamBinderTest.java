@@ -36,6 +36,20 @@ class ParamBinderTest {
     }
 
     @Test
+    void folderFieldKeepsTheRelativePathsOfItsFiles() {
+        var fields = FieldViewFactory.of(List.of(new ParamSpec("dir", "folder", true, "Dir")));
+        var parts = List.of(upload("spec/a/b.txt", "b"), upload("spec/c.txt", "c"));
+
+        var input = ParamBinder.bind(fields, Map.of(), Map.of("dir", parts)).input();
+
+        assertEquals(
+                List.of("spec/a/b.txt", "spec/c.txt"),
+                ((List<?>) input.get("dir")).stream()
+                        .map(file -> ((ToolFile) file).filename())
+                        .toList());
+    }
+
+    @Test
     void bindsEveryFileOfAMultiFileField() {
         var parts = List.of(upload("a.md", "a"), upload("b.md", "b"));
 

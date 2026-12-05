@@ -29,6 +29,16 @@ class ToolViewTest {
     }
 
     @Test
+    void folderTypeIsAMultiFileDirectoryPicker() {
+        ToolView v = view(List.of(new ParamSpec("d", "folder", false, "D"), new ParamSpec("b", "files", false, "B")));
+
+        assertEquals(Widget.FILE, v.fields().get(0).widget());
+        assertTrue(v.fields().get(0).multiple());
+        assertTrue(v.fields().get(0).directory());
+        assertFalse(v.fields().get(1).directory());
+    }
+
+    @Test
     void groupsKeepOrderAndMergeNamedGroups() {
         ToolView v = view(List.of(
                 new ParamSpec("a", "string", false, "A"),

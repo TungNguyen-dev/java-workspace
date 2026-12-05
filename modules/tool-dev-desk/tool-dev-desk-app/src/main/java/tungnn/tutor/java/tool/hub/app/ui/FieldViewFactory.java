@@ -24,7 +24,7 @@ public final class FieldViewFactory {
                 case "text" -> Widget.TEXTAREA;
                 case "number" -> Widget.NUMBER;
                 case "boolean" -> Widget.CHECKBOX;
-                case "file", "files" -> Widget.FILE;
+                case "file", "files", "folder" -> Widget.FILE;
                 default -> Widget.INPUT;
             };
         }
@@ -41,7 +41,8 @@ public final class FieldViewFactory {
                 p.defaultValue(),
                 p.hint(),
                 group,
-                lower.equals("files"));
+                lower.equals("files") || lower.equals("folder"),
+                lower.equals("folder"));
     }
 
     public static List<FieldView> of(List<ParamSpec> params) {

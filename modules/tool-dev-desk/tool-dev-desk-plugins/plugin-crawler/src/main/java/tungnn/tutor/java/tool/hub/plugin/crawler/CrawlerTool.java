@@ -9,9 +9,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -20,6 +18,8 @@ import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;
+import tungnn.tutor.java.tool.crawler.course.Course;
+import tungnn.tutor.java.tool.crawler.output.CrawlResultWriter;
 import tungnn.tutor.java.tool.crawler.output.FileCrawlResultWriter;
 import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
 import tungnn.tutor.java.tool.crawler.service.WebCrawlService;
@@ -39,7 +39,6 @@ public class CrawlerTool implements ToolExtension {
     private static final int MIN_DRIVERS = 1;
     private static final int MAX_DRIVERS = 4;
     private static final int DEFAULT_DRIVERS = 2;
-    private static final int MAX_URLS = 100;
     private static final String PROFILE_PREFIX = "crawler_";
     private static final String MARKDOWN_TYPE = "text/markdown";
 
@@ -67,7 +66,22 @@ public class CrawlerTool implements ToolExtension {
     @Override
     public List<ParamSpec> params() {
         return List.of(
-                new ParamSpec("urls", "text", true, "URLs", null, "One URL per line"),
+                new ParamSpec("source", "enum:urls|course|spec", true, "Source", "urls", "Which input below is used"),
+                new ParamSpec("urls", "text", false, "URLs", null, "Source urls: one URL per line"),
+                new ParamSpec(
+                        "course",
+                        "files",
+                        false,
+                        "Course files",
+                        null,
+                        "Source course: .txt files, one URL per line, each file becomes a folder"),
+                new ParamSpec(
+                        "spec",
+                        "folder",
+                        false,
+                        "Spec folder",
+                        null,
+                        "Source spec: folder of course .txt files, subfolders are kept"),
                 new ParamSpec(
                         "drivers",
                         "number",
@@ -80,13 +94,13 @@ public class CrawlerTool implements ToolExtension {
 
     @Override
     public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
-        var urls = urlsOf(in.get("urls"));
+        var plan = CrawlInputs.read(sourceOf(in.get("source")), in);
         var drivers = driversOf(in.get("drivers"));
         var headless = Boolean.parseBoolean(String.valueOf(in.get("headless")));
         // Selenium resolves its services through the context class loader, also on the crawl worker threads
         return PluginClassLoaderUtils.withPluginClassLoader(CrawlerTool.class, () -> {
-            try (var service = serviceFactory.create(Math.min(drivers, urls.size()), headless)) {
-                return crawl(service, urls);
+            try (var service = serviceFactory.create(Math.min(drivers, plan.total()), headless)) {
+                return crawl(service, plan);
             }
         });
     }
@@ -108,43 +122,62 @@ public class CrawlerTool implements ToolExtension {
                 pool);
     }
 
-    private static ToolResult crawl(WebCrawlService service, List<String> urls) throws IOException {
-        var requests = urls.stream().<WebCrawler.Request>map(WebCrawler.Request.PageUrl::new).toList();
+    private static ToolResult crawl(WebCrawlService service, CrawlInputs.Plan plan) throws IOException {
+        var requests = plan.courses().stream()
+                .flatMap(course -> course.urls().stream())
+                .<WebCrawler.Request>map(WebCrawler.Request.PageUrl::new)
+                .toList();
         var results = service.crawlAll(requests);
 
         var directory = Files.createTempDirectory("web-crawl");
         try {
-            var writer = new FileCrawlResultWriter(directory);
-            var width = String.valueOf(urls.size()).length();
+            var root = new FileCrawlResultWriter(directory);
             var files = new ArrayList<Path>();
             var failures = new ArrayList<String>();
-            for (var i = 0; i < results.size(); i++) {
-                switch (results.get(i)) {
-                    case WebCrawler.Result.Success success -> {
-                        // The index keeps pages with the same or an empty title from overwriting each other
-                        var prefix = urls.size() == 1 ? "" : ("%0" + width + "d - ").formatted(i + 1);
-                        files.add(Path.of(writer.write(success, prefix)));
+            var offset = 0;
+            for (var course : plan.courses()) {
+                var writer = plan.flat() ? root : courseWriter(root, course);
+                var count = course.urls().size();
+                var width = String.valueOf(count).length();
+                for (var i = 0; i < count; i++) {
+                    switch (results.get(offset + i)) {
+                        case WebCrawler.Result.Success success -> {
+                            // The index keeps pages with the same or an empty title from overwriting each other
+                            var prefix = plan.flat() && count == 1 ? "" : ("%0" + width + "d - ").formatted(i + 1);
+                            files.add(Path.of(writer.write(success, prefix)));
+                        }
+                        case WebCrawler.Result.Failure failure ->
+                            failures.add(failure.url() + " (" + failure.exception().getMessage() + ")");
                     }
-                    case WebCrawler.Result.Failure failure ->
-                        failures.add(failure.url() + " (" + failure.exception().getMessage() + ")");
                 }
+                offset += count;
             }
-            return toResult(files, failures, urls.size());
+            return toResult(directory, files, failures, plan);
         } finally {
             deleteRecursively(directory);
         }
     }
 
-    private static ToolResult toResult(List<Path> files, List<String> failures, int total) throws IOException {
+    private static CrawlResultWriter courseWriter(CrawlResultWriter writer, Course course) {
+        var target = writer;
+        for (var folder : course.folders()) {
+            target = target.inFolder(folder);
+        }
+        return target.inFolder(course.name());
+    }
+
+    private static ToolResult toResult(Path root, List<Path> files, List<String> failures, CrawlInputs.Plan plan)
+            throws IOException {
+        var total = plan.total();
         if (files.isEmpty()) {
             return ToolResult.fail("No page could be crawled. Failed: " + String.join("; ", failures));
         }
         ToolFile file;
-        if (files.size() == 1 && total == 1) {
+        if (plan.flat() && files.size() == 1 && total == 1) {
             file = new ToolFile(files.getFirst().getFileName().toString(), MARKDOWN_TYPE, Files.readAllBytes(files.getFirst()));
         } else {
             var name = "crawl-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".zip";
-            file = new ToolFile(name, "application/zip", zip(files));
+            file = new ToolFile(name, "application/zip", zip(root, files));
         }
         var message = "Crawled %d of %d pages".formatted(files.size(), total);
         if (failures.isEmpty()) {
@@ -153,11 +186,11 @@ public class CrawlerTool implements ToolExtension {
         return ToolResult.incomplete(file, message + ". Failed: " + String.join("; ", failures));
     }
 
-    private static byte[] zip(List<Path> files) throws IOException {
+    private static byte[] zip(Path root, List<Path> files) throws IOException {
         var bytes = new ByteArrayOutputStream();
         try (var out = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
             for (var path : files) {
-                out.putNextEntry(new ZipEntry(path.getFileName().toString()));
+                out.putNextEntry(new ZipEntry(root.relativize(path).toString().replace('\\', '/')));
                 out.write(Files.readAllBytes(path));
                 out.closeEntry();
             }
@@ -165,22 +198,8 @@ public class CrawlerTool implements ToolExtension {
         return bytes.toByteArray();
     }
 
-    private static List<String> urlsOf(Object raw) throws ToolException {
-        if (raw == null || raw.toString().isBlank()) {
-            throw new ToolException("Please provide at least one URL.");
-        }
-        var urls = new LinkedHashSet<String>();
-        for (var token : raw.toString().strip().split("\\s+")) {
-            var lower = token.toLowerCase(Locale.ROOT);
-            if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-                throw new ToolException("Invalid URL: " + token);
-            }
-            urls.add(token);
-        }
-        if (urls.size() > MAX_URLS) {
-            throw new ToolException("Too many URLs: " + urls.size() + " (maximum " + MAX_URLS + ")");
-        }
-        return List.copyOf(urls);
+    private static String sourceOf(Object raw) {
+        return raw == null || raw.toString().isBlank() ? "urls" : raw.toString().strip();
     }
 
     private static int driversOf(Object raw) throws ToolException {
@@ -199,7 +218,7 @@ public class CrawlerTool implements ToolExtension {
         return drivers;
     }
 
-    private static void deleteRecursively(Path directory) {
+    static void deleteRecursively(Path directory) {
         try (var paths = Files.walk(directory)) {
             paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
         } catch (IOException ignored) {

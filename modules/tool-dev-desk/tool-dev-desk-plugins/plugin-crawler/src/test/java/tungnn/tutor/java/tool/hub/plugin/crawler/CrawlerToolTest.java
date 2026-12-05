@@ -89,4 +89,79 @@ class CrawlerToolTest {
         assertThatThrownBy(() -> tool.execute(null, Map.of("urls", "https://a.org", "drivers", 9)))
                 .hasMessageContaining("between 1 and 4");
     }
+
+    private static ToolFile text(String name, String content) {
+        return new ToolFile(name, "text/plain", content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static List<String> zipNames(ToolFile file) throws IOException {
+        var names = new ArrayList<String>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(file.content()))) {
+            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                names.add(entry.getName());
+            }
+        }
+        return names;
+    }
+
+    @Test
+    void courseFilesBecomeFolders() throws ToolException, IOException {
+        var result = tool.execute(
+                null,
+                Map.of(
+                        "source",
+                        "course",
+                        "course",
+                        List.of(
+                                text("course-a.txt", "https://example.org/a1\nhttps://example.org/a2\n"),
+                                text("course-b.txt", "# note\nhttps://example.org/b1\n"))));
+
+        assertThat(zipNames((ToolFile) result.data()))
+                .containsExactlyInAnyOrder(
+                        "course-a/1 - Same_title.md", "course-a/2 - Same_title.md", "course-b/1 - Same_title.md");
+    }
+
+    @Test
+    void specFolderKeepsTheHierarchyWithoutThePickedFolderName() throws ToolException, IOException {
+        var result = tool.execute(
+                null,
+                Map.of(
+                        "source",
+                        "spec",
+                        "spec",
+                        List.of(
+                                text("spec/java/basics.txt", "https://example.org/a"),
+                                text("spec/top.txt", "https://example.org/b"),
+                                text("spec/.DS_Store", "x"),
+                                text("spec/readme.md", "ignored"))));
+
+        assertThat(zipNames((ToolFile) result.data()))
+                .containsExactlyInAnyOrder("java/basics/1 - Same_title.md", "top/1 - Same_title.md");
+    }
+
+    @Test
+    void specFilesWithoutRelativePathsAreScannedFlat() throws ToolException, IOException {
+        var result = tool.execute(
+                null, Map.of("source", "spec", "spec", List.of(text("top.txt", "https://example.org/b"))));
+
+        assertThat(zipNames((ToolFile) result.data())).containsExactly("top/1 - Same_title.md");
+    }
+
+    @Test
+    void rejectsInvalidCourseAndSpecInput() {
+        assertThatThrownBy(() -> tool.execute(null, Map.of("source", "course")))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("course file");
+        assertThatThrownBy(() -> tool.execute(null, Map.of("source", "spec", "spec", List.of(text("s/../x.txt", "u")))))
+                .hasMessageContaining("Invalid file path");
+        assertThatThrownBy(() -> tool.execute(
+                        null, Map.of("source", "course", "course", List.of(text("empty.txt", "# only a comment")))))
+                .hasMessageContaining("no url");
+        assertThatThrownBy(() -> tool.execute(
+                        null,
+                        Map.of("source", "course", "course", List.of(text("a.txt", "https://x.org"), text("a.md", "https://y.org")))))
+                .hasMessageContaining("Duplicate course file");
+        assertThatThrownBy(() -> tool.execute(null, Map.of("source", "other")))
+                .hasMessageContaining("Unknown source");
+    }
 }

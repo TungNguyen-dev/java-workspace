@@ -5,7 +5,7 @@ server:
     session:
       tracking-modes: cookie
   tomcat:
-    max-part-count: 200
+    max-part-count: 1000
 spring:
   application:
     name: tool-dev-desk-app
@@ -20,6 +20,9 @@ hub:
   data-dir: ${DEV_DESK_DATA_DIR:data}
   watch: ${DEV_DESK_WATCH:true}
   allowed-plugins: ${DEV_DESK_ALLOWED_PLUGINS:}
+  show-experimental: ${DEV_DESK_SHOW_EXPERIMENTAL:false}
+  sidebar:
+    categories: [document, translation, web, selenium, encoding]
   security:
     username: ${DEV_DESK_USERNAME:admin}
     password: ${DEV_DESK_PASSWORD:}

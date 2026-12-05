@@ -51,8 +51,11 @@ public class ToolController {
         this.downloads = downloads;
     }
 
-    private static String notFound(String id, RedirectAttributes ra) {
-        ra.addFlashAttribute("flash", "Tool '" + id + "' does not exist or the plugin has been removed.");
+    private String notFound(String id, RedirectAttributes ra) {
+        String message = catalog.isHiddenAsExperimental(id)
+                ? "Tool '" + id + "' is experimental and hidden. Set DEV_DESK_SHOW_EXPERIMENTAL=true to show it."
+                : "Tool '" + id + "' does not exist or the plugin has been removed.";
+        ra.addFlashAttribute("flash", message);
         return "redirect:/";
     }
 

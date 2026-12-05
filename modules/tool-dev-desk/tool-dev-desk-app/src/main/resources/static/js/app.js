@@ -226,6 +226,17 @@
       var label = zone.querySelector('[data-file-name]');
       if (!input || !label) return;
 
+      function keepCourseFilesOnly() {
+        if (!input.hasAttribute('webkitdirectory') || !input.files || !window.DataTransfer) return;
+        var kept = new DataTransfer();
+        Array.prototype.forEach.call(input.files, function (f) {
+          var path = f.webkitRelativePath || f.name;
+          var hidden = path.split('/').some(function (part) { return part.charAt(0) === '.'; });
+          if (!hidden && /\.txt$/i.test(f.name)) kept.items.add(f);
+        });
+        input.files = kept.files;
+      }
+
       function update() {
         var files = Array.prototype.slice.call(input.files || [], 0, input.multiple ? undefined : 1);
         if (files.length === 0) {
@@ -233,11 +244,19 @@
           return;
         }
         var total = files.reduce(function (sum, f) { return sum + f.size; }, 0);
+        if (input.hasAttribute('webkitdirectory')) {
+          var root = (files[0].webkitRelativePath || '').split('/')[0] || files[0].name;
+          label.textContent = root + ' (' + files.length + ' files, ' + formatSize(total) + ')';
+          return;
+        }
         var names = files.map(function (f) { return f.name; }).join(', ');
         label.textContent = (files.length > 1 ? files.length + ' files: ' : '') + names + ' (' + formatSize(total) + ')';
       }
 
-      input.addEventListener('change', update);
+      input.addEventListener('change', function () {
+        keepCourseFilesOnly();
+        update();
+      });
       ['dragenter', 'dragover'].forEach(function (name) {
         zone.addEventListener(name, function (e) {
           e.preventDefault();
@@ -251,6 +270,10 @@
       });
       zone.addEventListener('drop', function (e) {
         e.preventDefault();
+        if (input.hasAttribute('webkitdirectory')) {
+          label.textContent = 'Dropping is not supported for folders. Click to choose a folder.';
+          return;
+        }
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
           input.files = e.dataTransfer.files;
           update();

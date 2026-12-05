@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.tool.hub.api.Experimental;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -21,6 +22,7 @@ import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.hub.core.ToolEntry;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 
+@Experimental
 public class PipelineTool implements ToolExtension {
 
     public static final String ID_PREFIX = "pipeline-";
@@ -197,7 +199,7 @@ public class PipelineTool implements ToolExtension {
                     yield "expected a number";
                 }
             }
-            case "file" -> "a file cannot be preset";
+            case "file", "files", "folder" -> "a file cannot be preset";
             default -> null;
         };
     }

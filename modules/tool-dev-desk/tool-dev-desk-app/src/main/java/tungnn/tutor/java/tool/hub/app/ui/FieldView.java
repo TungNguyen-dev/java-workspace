@@ -12,4 +12,5 @@ public record FieldView(
         String defaultValue,
         String hint,
         String group,
-        boolean multiple) {}
+        boolean multiple,
+        boolean directory) {}
