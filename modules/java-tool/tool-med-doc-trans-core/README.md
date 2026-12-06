@@ -439,7 +439,7 @@ The engine translates section by section, one after another, in a single Claude 
 - **No per-section cache.** The session engine bypasses `CachingTextChat`, because a cache hit would skip a turn and leave the session without that section. A run that failed halfway translates everything again; only the step-level cache applies.
 - **The cost depends on CLI behavior.** `total_cost_usd` is the total of the session so far, so `ClaudeCliSessionChat` reports the difference between turns. If the CLI changes this, the cost in the report becomes wrong.
 - **Session files are removed by scanning `~/.claude/projects/*`** for `<session id>.jsonl` (`ClaudeCliSession.close`). If the CLI changes where it stores sessions, files are left behind silently. A crash before `close` also leaves them.
-- **The system prompt cannot change inside a session.** The CLI records it on the first turn (`--system-prompt-snapshot`), so the glossary entries travel in each user message. This costs a few tokens per section and `ClaudeSessionChat` starts a new session when the system prompt differs.
+- **The system prompt cannot change inside a session.** The CLI records it on the first turn (`--system-prompt-snapshot`), so the glossary entries travel in each user message. This costs a few tokens per section and `ClaudeCliSessionChat` starts a new session when the system prompt differs.
 
 ### Reporting
 
