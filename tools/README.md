@@ -30,15 +30,7 @@ tools/run-jar.sh tool-dev-desk-app-1.0-SNAPSHOT
 
 `DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.env` must be absolute paths to `tools/bin/plugins` and `modules/tool-dev-desk/dist/data`; relative paths resolve against the working directory. Each plugin build writes its zip to `modules/tool-dev-desk/dist/plugins`, so re-run the `cp` step after rebuilding a plugin; with `DEV_DESK_WATCH=true` the app hot-reloads the new zip.
 
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `DEV_DESK_PORT` | `8080` | HTTP port |
-| `DEV_DESK_BIND_ADDRESS` | `127.0.0.1` | Bind address |
-| `DEV_DESK_PLUGINS_DIR` | `plugins` | Plugin directory |
-| `DEV_DESK_DATA_DIR` | `data` | Data directory |
-| `DEV_DESK_WATCH` | `true` | Hot-reload plugins |
-| `DEV_DESK_ALLOWED_PLUGINS` | empty (all) | Comma-separated plugin ids allowed to load, e.g. `base64,docs-trans` |
-| `DEV_DESK_USERNAME` / `DEV_DESK_PASSWORD` | `admin` / empty | Login credentials |
+The `DEV_DESK_*` variables and their defaults are listed in [tool-dev-desk-app](../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
 Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings: [modules/tool-dev-desk/README.md](../modules/tool-dev-desk/README.md).
 

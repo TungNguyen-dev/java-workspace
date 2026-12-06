@@ -2,6 +2,8 @@
 
 Reads usage, balance and cost of AI APIs from the provider side and merges them into one report. Root package: `tungnn.tutor.java.ai.usage`.
 
+Adding a provider (Vietnamese): [docs/guides/add-usage-provider.md](../../../docs/guides/add-usage-provider.md).
+
 | Package | Content |
 | --- | --- |
 | `spi` | `UsageProvider` (the SPI), `UsageCapability`, `UsageContext`, `UsageException` |

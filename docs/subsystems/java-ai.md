@@ -1,0 +1,61 @@
+# java-ai: từ cấu hình tới lời gọi LLM
+
+> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai`
+
+`java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
+
+## Luồng dựng một lời gọi
+
+```mermaid
+flowchart LR
+    env[env + llm.properties] --> lookup[LlmEnvConfig.lookup]
+    lookup --> props[LlmClientProperties.fromEnv]
+    prov[LlmProvider + ProviderSpec] --> props
+    props --> utils[ChatModelUtils.create]
+    utils --> fac[ChatModelFactory của provider]
+    fac --> model[Spring AI ChatModel]
+    model --> client[SpringAiLlmClient]
+    client --> chat[LlmClientChat]
+    chat --> cache[CachingTextChat]
+```
+
+1. **Chọn provider.** `LlmProvider.from(name)` chấp nhận tên linh hoạt (hoa/thường, `-` hoặc `_`, vài alias như `HF`, `GEMINI`). `LlmEnvConfig.defaultProvider(key)` chọn provider mặc định, xem [../guides/configuration.md](../guides/configuration.md).
+2. **Dựng thuộc tính.** `LlmClientProperties` là record bất biến: provider, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens`, `timeout` (mặc định 120 giây), `maxRetries`, `extra`. Constructor áp default của provider và ném `IllegalArgumentException` kèm tên biến cần đặt khi thiếu key, model hoặc base URL bắt buộc. `toString()` che API key.
+3. **Dựng model.** `ChatModelUtils.create(properties)` chọn `ChatModelFactory` bằng một `switch` đầy đủ trên `LlmProvider`. Mọi endpoint tương thích OpenAI dùng chung `OpenAiCompatibleChatModelFactory`. Lý do không dùng auto-config: [ADR 0001](../decisions/0001-no-spring-ai-auto-configuration.md).
+4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `chat` (chuỗi, `Prompt`, hoặc entity có kiểu) và `stream`; log thời gian ở mức debug.
+5. **Bọc chat.** `LlmClientChat` cài cả `TextChat` (chuỗi vào/ra) lẫn `MeteredChat` (`chatWithUsage` trả `ChatReply` có token, chi phí, `finishReason`, `reasoning`).
+
+## Lớp chat
+
+| Thành phần | Vai trò |
+| --- | --- |
+| `TextChat` | Giao diện tối giản `chat(system, user)` mà tool dùng |
+| `MeteredChat` / `ChatReply` | Thêm số liệu: `inputTokens`, `cacheReadTokens`, `outputTokens`, `thinkingTokens`, `costUsd`; `truncated()` và `filtered()` suy ra từ `finishReason` |
+| `MeteringChat`, `MeteredChatException` | Cộng dồn usage; `MeteredChatException` mang theo `ChatReply` đã tính khi lời gọi lỗi |
+| `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`) để dùng làm khóa cache và báo cáo |
+| `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
+| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; giữ tên biến `DOCTRANS_CLAUDE_CLI_CONCURRENCY` |
+
+Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi provider, nên không cộng thêm lần nữa (commit `449dd6c` sửa lỗi đếm trùng).
+
+## Cache câu trả lời
+
+`CachingTextChat` bọc một `TextChat` khác:
+
+- Khóa là SHA-256 của `namespace`, `modelKey`, `system`, `user` (`CacheKeyUtils.sha256`), nên đổi model, prompt hay namespace đều là cache miss.
+- `CacheMode` quyết định đọc/ghi: `mode.reads()`, `mode.writes()`, có `OFF`, `ON`, `REFRESH` (xóa rồi hỏi lại; nếu lần hỏi lại lỗi thì không phục hồi câu trả lời cũ).
+- Câu trả lời mà sau khi `LlmOutputUtils.clean` chỉ còn rỗng thì không được lưu.
+- `FileChatCache` lưu mỗi câu trả lời thành một file `<namespace>/<2 ký tự đầu của khóa>/<khóa>.txt`, ghi qua file tạm rồi move để tránh file dở. Lỗi cache chỉ log cảnh báo, không làm hỏng lần chạy.
+
+## Claude
+
+Hai đường riêng cho Claude:
+
+- `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
+- `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
+- Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java-infra/java-claude-code/README.md).
+
+## Điểm mở rộng
+
+- Thêm provider: [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
+- Thêm lớp bọc chat mới: cài `TextChat` (và `MeteredChat` nếu có số liệu) và đặt trong `chat`.

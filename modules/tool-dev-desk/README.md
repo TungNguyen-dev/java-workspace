@@ -2,6 +2,8 @@
 
 Dev Desk: a web UI (Spring MVC + Thymeleaf) that builds the interface of each tool automatically from its parameter specs. Tools are delivered as plugins (zip files) loaded at runtime, optionally hot-reloaded.
 
+Design and internals (Vietnamese): [docs/subsystems/dev-desk.md](../../docs/subsystems/dev-desk.md). Adding a plugin: [docs/guides/add-dev-desk-plugin.md](../../docs/guides/add-dev-desk-plugin.md).
+
 | Module | Content |
 | --- | --- |
 | [`tool-dev-desk-api`](tool-dev-desk-api/README.md) | Plugin contract: `ToolResult`, `ToolContext`, `ParamSpec`, `ToolLayout`, `ToolFile`, `Experimental` |

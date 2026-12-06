@@ -15,7 +15,7 @@ set -a; source dev.env; set +a
 `tungnn.tutor.java.embedding.cli.EmbeddingCli`
 
 ```bash
-ingest docs/document-translation
+ingest docs/subsystems
 search "how are documents translated" --top-k 5
 ask "how are documents translated" --llm ollama:qwen2.5:14b
 ```

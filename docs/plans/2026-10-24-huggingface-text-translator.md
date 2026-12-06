@@ -1,5 +1,9 @@
 # Plan điều chỉnh: `HuggingFaceTextTranslator` trong module core, dùng Spring AI
 
+> Trạng thái: Superseded · Cập nhật: 2026-12-06 · Module: `modules/java-tool/tool-document-translation-core`
+
+> **Đã được thay thế.** Plan này đã được làm ở commit `d905377` (thêm `HuggingFaceTextTranslator`, `HuggingFaceChatClientFactory`, `HuggingFaceProperties`), rồi các class đó bị gỡ ở commit `af1797b` ("consolidate text translators into LLM-based translator"). Hugging Face hiện được hỗ trợ qua `LlmProvider.HUGGING_FACE` (`https://router.huggingface.co/v1`, token `HF_TOKEN`) trong `java-ai`, dùng chung `LlmTextTranslator`. Plan giữ lại làm tư liệu, xem [ADR 0001](../decisions/0001-no-spring-ai-auto-configuration.md). Phiên bản Spring AI nhắc bên dưới (1.1.8) đã cũ; workspace hiện dùng Spring AI 2.1.
+
 Tài liệu tham khảo và plan trước của mình khác nhau ở một điểm chính: cách gọi API. Vì core đã có Spring AI, mình đổi hướng so với plan trước (khi đó mình đề xuất `HttpClient` thuần).
 
 ## 1. Quyết định chính

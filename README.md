@@ -26,7 +26,7 @@ mvn clean install -DskipTests
 | `modules/tool-document-translation` | Spring Boot REST application that translates documents | [README](modules/tool-document-translation/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
 
-Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` design notes.
+Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` the technical docs (Vietnamese): architecture, guides, subsystems and design decisions, see [docs/README.md](docs/README.md).
 
 ## Applications
 

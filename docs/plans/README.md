@@ -1,0 +1,11 @@
+# Plans
+
+> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
+
+Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ thống hiện tại: nguồn đúng về hiện trạng là code và các doc trong [architecture/](../architecture/overview.md) và [subsystems/](../subsystems/dev-desk.md). Khi xong hoặc bị thay thế, đổi trạng thái ở header và ở bảng dưới.
+
+| Plan | Trạng thái | Ghi chú |
+| --- | --- | --- |
+| [2026-10-24-huggingface-text-translator.md](2026-10-24-huggingface-text-translator.md) | Superseded | Đã làm ở `d905377`, các class bị gỡ ở `af1797b`; Hugging Face nay là `LlmProvider.HUGGING_FACE` trong `java-ai` |
+
+Template: [../templates/plan.md](../templates/plan.md). Đặt tên file `YYYY-MM-DD-<slug>.md`.

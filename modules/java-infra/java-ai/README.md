@@ -2,6 +2,8 @@
 
 LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`.
 
+Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../docs/guides/add-llm-provider.md).
+
 | Package | Content |
 | --- | --- |
 | `client` | `LlmClient`, `SpringAiLlmClient`, `ClaudeCliChatModel` (Claude Code CLI as a chat model) |

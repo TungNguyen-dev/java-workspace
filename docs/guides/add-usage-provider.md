@@ -1,0 +1,35 @@
+# Thêm một provider đọc usage/cost
+
+> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai-usage`, `plugin-ai-usage`
+
+`java-ai-usage` đọc usage, số dư và chi phí từ phía provider rồi gộp thành một báo cáo. Provider được nạp bằng `ServiceLoader`, nên thêm provider không phải sửa `UsageService` hay plugin.
+
+## Các bước
+
+1. Tạo class `XxxUsageProvider implements UsageProvider` trong `tungnn.tutor.java.ai.usage.provider.<tên>`. Cần cài:
+
+   | Method | Ý nghĩa |
+   | --- | --- |
+   | `id()` | Định danh ngắn, chữ thường (`anthropic`, `deepseek`, `gemini`). Dùng làm giá trị của param `provider` trong tool |
+   | `displayName()` | Tên hiển thị |
+   | `capabilities()` | Tập con của `UsageCapability`: `BALANCE`, `TOKENS`, `REQUESTS`, `COST` |
+   | `configHint()` | Câu nói biến nào cần đặt; hiện trên form tool và khi `NOT_CONFIGURED` |
+   | `isConfigured(UsageContext)` | `true` khi đủ thông tin gọi API |
+   | `fetch(UsageQuery, UsageContext)` | Trả `UsageSnapshot`; lỗi thì ném `UsageException` |
+
+2. Đọc cấu hình qua `UsageContext.value(key)` hoặc `value(key, fallback)`, không đọc `System.getenv` trực tiếp. Hàm tra này đi qua `LlmEnvConfig.lookup()` nên hỗ trợ cả `llm.properties`, xem [configuration.md](configuration.md).
+3. Dùng các record trong `model` (`Money`, `Balance`, `TokenUsage`, `RequestCount`, `CostLine`, `UsageSnapshot`) và `UsageHttpUtils` cho HTTP.
+4. Thêm tên đầy đủ của class vào `src/main/resources/META-INF/services/tungnn.tutor.java.ai.usage.spi.UsageProvider` (mỗi dòng một class).
+5. Ghi provider, dữ liệu trả về và biến môi trường vào bảng Providers trong [README java-ai-usage](../../modules/java-infra/java-ai-usage/README.md#providers), và tên biến vào `.env.example`.
+
+## Hành vi `UsageService` cần biết
+
+- Các provider được gọi song song (virtual thread). Một provider lỗi không làm hỏng báo cáo: kết quả của nó là `ERROR` kèm thông báo.
+- Mỗi provider có timeout (`UsageContext.DEFAULT_TIMEOUT` = 30 giây); quá hạn thì `ERROR` "Timed out".
+- Provider mà `isConfigured` trả `false` được báo `NOT_CONFIGURED` kèm `configHint()`, không gọi `fetch`.
+- `UsageService.loadInstalled()` dùng classloader của `UsageProvider` để nạp service. Lý do: [ADR 0004](../decisions/0004-plugin-classloader-rules.md).
+
+## Test
+
+- Viết `XxxUsageProviderTest` chạy với HTTP stub cục bộ và fixture JSON (xem `AnthropicUsageProviderTest`).
+- Thêm một test có điều kiện biến môi trường vào `UsageProviderLiveIT`. Xem [testing.md](testing.md).

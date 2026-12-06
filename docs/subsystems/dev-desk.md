@@ -1,0 +1,71 @@
+# Dev Desk: plugin runtime, classloader, pipeline
+
+> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/tool-dev-desk`
+
+Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
+
+## Các lớp
+
+| Module | Vai trò |
+| --- | --- |
+| `tool-dev-desk-api` | Hợp đồng plugin: `ToolExtension` (extends `org.pf4j.ExtensionPoint`), `ToolDescriptor`, `ParamSpec`, `ToolResult`, `ToolContext`, `ToolFile`, `ToolLayout`, `@Experimental` |
+| `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline` |
+| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `ResultViewFactory` |
+| `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` |
+
+## Vòng đời plugin
+
+```mermaid
+sequenceDiagram
+    participant FS as plugins dir (*.zip)
+    participant W as PluginWatcher
+    participant S as PluginService
+    participant R as ToolRegistry
+    participant UI as ToolCatalog / ToolController
+
+    Note over S: khởi động: loadAll()
+    FS->>S: loadAll() nạp mọi zip
+    S->>S: pf4j mở zip, tạo IsolatedPluginClassLoader
+    S->>R: register(pluginId, ToolExtension, ToolContext)
+    FS-->>W: zip tạo/sửa/xóa
+    W->>W: debounce 700 ms, chờ file ổn định
+    W->>S: loadOne(zip) hoặc unloadZip(zip)
+    S->>R: unregisterPlugin / register
+    UI->>R: all(), entry(id)
+```
+
+- `PluginService.loadAll()` nạp mọi zip trong `DEV_DESK_PLUGINS_DIR`. Plugin có `plugin.id` ngoài `DEV_DESK_ALLOWED_PLUGINS` (nếu danh sách không rỗng) bị bỏ qua (`isAllowed`).
+- Mỗi zip được pf4j giải nén cạnh nó; `PluginService` đọc descriptor từ `plugin.properties` (hoặc `MANIFEST`). `unloadZip` xóa thư mục đã giải nén.
+- Với `DEV_DESK_WATCH=true`, `PluginWatcher` (chạy bởi `PluginWatcherLifecycle`) theo dõi thư mục. Sự kiện được debounce 700 ms và chờ file ngừng thay đổi (kiểm tra mỗi 300 ms, tối đa 20 lần) trước khi nạp, để không đọc zip đang được copy dở. Chỉ file `.zip` không bắt đầu bằng dấu chấm được xét.
+- Với mỗi `ToolExtension` của plugin, `registerExtensions` gọi `ToolRegistry.register(pluginId, ext, context)`. Lỗi của một extension chỉ được log, không dừng cả plugin.
+- `ToolContext` do `DefaultToolContext` cấp: một logger và `dataDir` riêng cho plugin dưới `DEV_DESK_DATA_DIR`.
+
+## Classloader
+
+`PluginService` thay `PluginClassLoader` mặc định bằng `IsolatedPluginClassLoader` (cha là classloader của host). Hệ quả cần nhớ khi viết plugin: `ServiceLoader` và tài nguyên của plugin phải được tìm bằng classloader của chính class plugin. Lý do và các quy tắc đã ghi lại: [ADR 0004](../decisions/0004-plugin-classloader-rules.md). `PluginClassLoaderUtils.withPluginClassLoader` (trong `tool-dev-desk-api`) bọc phần thực thi tool để đặt context classloader đúng.
+
+## Từ tham số tới giao diện
+
+1. `ToolCatalog.view(ext)` gọi `descriptor()` và `params()` rồi dựng `ToolView` qua `FieldViewFactory` và `LayoutResolver` (theo `ToolLayout`).
+2. Tool gắn `@Experimental` bị ẩn trừ khi `DEV_DESK_SHOW_EXPERIMENTAL=true`; truy cập trực tiếp tool bị ẩn trả về thông báo riêng (`isHiddenAsExperimental`).
+3. Tool lỗi khi dựng view bị ghi log và ẩn khỏi UI thay vì làm hỏng cả danh sách.
+4. View được cache theo `id` và chỉ dùng lại khi cùng instance extension; pipeline không được cache vì tham số của nó phụ thuộc plugin khác.
+5. `ToolController` nhận form, gọi `execute`, rồi `ResultViewFactory` chọn cách hiển thị theo kiểu của `ToolResult.data()`; file trả về đi qua `DownloadStore`.
+
+Thứ tự tool và nhóm ở sidebar cấu hình bằng `hub.sidebar.categories` và `hub.sidebar.tools` (`HubProperties.Sidebar`).
+
+## Pipeline
+
+Pipeline nối nhiều tool: file mà một bước trả về là file đầu vào của bước sau. Mỗi file `*.json` trong `<DEV_DESK_DATA_DIR>/pipelines/` trở thành tool `pipeline-<id>`.
+
+- `PipelineService` (owner id `pipelines` trong registry) đọc định nghĩa bằng `PipelineLoader`, và đăng ký mỗi cái dưới dạng `PipelineTool`. `reloadIfChanged()` so một "fingerprint" (tên, kích thước, thời gian sửa) để chỉ nạp lại khi file đổi.
+- `PipelineTool` được đánh dấu `@Experimental`. Form của nó gồm một param `file` và các param của từng bước, tiền tố `s1.`, `s2.`...; param nhận file của bước trước (`inputParam`, mặc định `file`) bị bỏ khỏi form.
+- Khi chạy, mọi thứ kiểm tra được đều được kiểm tra trước khi bước đầu tiên tốn thời gian hay gọi LLM: tool có tồn tại, tham số có tồn tại, giá trị khớp kiểu (`enum`, `boolean`, `number`; `file`/`files`/`folder` không được gán sẵn).
+- Bước nào trả `incomplete` thì pipeline dừng, giữ lại file đã có cho người dùng nhưng không đưa sang bước sau. Bước lỗi ném `ToolException` có dạng `Step N (<toolId>): <lý do>`.
+- Bước không phải bước cuối phải trả đúng một file (`ToolFile`, hoặc `Map` có đúng một giá trị là `ToolFile`).
+
+Định dạng JSON của pipeline và ví dụ `med-doc-zh-vi`: [README Dev Desk](../../modules/tool-dev-desk/README.md#tool-pipelines).
+
+## Thêm plugin
+
+Xem [../guides/add-dev-desk-plugin.md](../guides/add-dev-desk-plugin.md).

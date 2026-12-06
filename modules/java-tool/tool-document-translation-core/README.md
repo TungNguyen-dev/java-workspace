@@ -2,6 +2,8 @@
 
 Translation of text and documents with an LLM. Root package: `tungnn.tutor.java.tool.doctrans`.
 
+Design and internals (Vietnamese): [docs/subsystems/document-translation.md](../../../docs/subsystems/document-translation.md).
+
 | Package | Content |
 | --- | --- |
 | `core.text` | `TextTranslator`, `LanguageCode`, requests and results |
