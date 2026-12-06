@@ -121,14 +121,14 @@ class StepChatsTest {
                 return new ChatReply("ok", 1500L, 0L, 500L, null, null);
             }
         }
-        var chats = StepChats.of(step -> new StepChat(new Metered(), null, false, "deepseek:deepseek-chat"));
+        var chats = StepChats.of(step -> new StepChat(new Metered(), null, false, "deepseek:deepseek-flash"));
         var chat = chats.forStep(Step.POLISH_TARGET).chat();
 
         chat.chat("s", "u");
         assertThatThrownBy(() -> chat.chat("s", "boom")).isInstanceOf(IllegalStateException.class);
 
         assertThat(chats.usageLine(Step.POLISH_TARGET))
-                .isEqualTo("polish-target (deepseek:deepseek-chat): 2 calls, 1 failed, $n/a, in 1.5k (cache 0),"
+                .isEqualTo("polish-target (deepseek:deepseek-flash): 2 calls, 1 failed, $n/a, in 1.5k (cache 0),"
                         + " out 500, thinking 0");
     }
 

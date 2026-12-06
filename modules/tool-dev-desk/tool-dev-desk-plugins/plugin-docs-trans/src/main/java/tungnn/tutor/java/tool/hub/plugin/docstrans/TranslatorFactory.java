@@ -37,7 +37,7 @@ final class TranslatorFactory {
             "claude-cli");
     static final String CONFIG_FILE = "llm.properties";
     static final String MODEL_HINT = "Empty = provider default.\n"
-            + "Examples: deepseek -> deepseek-chat, deepseek-reasoner | anthropic -> claude-sonnet-5-5"
+            + "Examples: deepseek -> deepseek-flash, deepseek-v4-pro | anthropic -> claude-sonnet-5-5"
             + " | claude-cli -> sonnet, opus | google-genai -> gemini-3.8-flash | openai -> gpt-4o-mini";
     static final String PROVIDER_HINT = "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key"
             + " is set (e.g. DEEPSEEK_API_KEY).\n"

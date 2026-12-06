@@ -147,7 +147,7 @@ public class MedDocTranslateTool implements ToolExtension {
 
     private static final String LLM_STEP_HINT = "Empty = use the provider above.\n"
             + "Format: provider[:model], or claude-cli[:model][@effort] (effort: low, medium, high, xhigh, max)\n"
-            + "Examples: deepseek | deepseek:deepseek-reasoner | anthropic:claude-sonnet-5-5 | claude-cli:opus@high";
+            + "Examples: deepseek | deepseek:deepseek-v4-pro | anthropic:claude-sonnet-5-5 | claude-cli:opus@high";
 
     private static String stepHint(Step step) {
         return switch (step) {

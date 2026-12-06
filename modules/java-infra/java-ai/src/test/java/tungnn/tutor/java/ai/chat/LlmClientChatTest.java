@@ -89,7 +89,7 @@ class LlmClientChatTest {
 
             @Override
             public Optional<String> model() {
-                return Optional.of("deepseek-chat");
+                return Optional.of("deepseek-flash");
             }
 
             @Override

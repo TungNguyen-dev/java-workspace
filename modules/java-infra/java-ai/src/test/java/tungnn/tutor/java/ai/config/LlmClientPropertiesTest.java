@@ -14,7 +14,7 @@ class LlmClientPropertiesTest {
                 .apiKey(" key ")
                 .build();
         assertThat(props.baseUrl()).hasValue("https://api.deepseek.com");
-        assertThat(props.model()).isEqualTo("deepseek-chat");
+        assertThat(props.model()).isEqualTo("deepseek-flash");
         assertThat(props.apiKey()).hasValue("key");
         assertThat(props.timeout()).isEqualTo(LlmClientProperties.DEFAULT_TIMEOUT);
         assertThat(props.maxRetries()).isZero();

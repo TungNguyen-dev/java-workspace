@@ -24,7 +24,7 @@ public enum LlmProvider {
             .baseUrlEnv("OLLAMA_NATIVE_BASE_URL")),
     DEEPSEEK(ProviderSpec.nativeApi("DEEPSEEK")
             .baseUrl("https://api.deepseek.com")
-            .model("deepseek-chat")),
+            .model("deepseek-flash")),
     MISTRAL_AI(ProviderSpec.nativeApi("MISTRAL_AI")
             .baseUrl("https://api.mistral.ai")
             .model("mistral-small-latest")),

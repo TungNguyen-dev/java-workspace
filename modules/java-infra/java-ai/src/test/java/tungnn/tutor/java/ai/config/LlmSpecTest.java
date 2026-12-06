@@ -11,7 +11,7 @@ class LlmSpecTest {
     void shouldParseBackendAndOptionalModel() {
         assertThat(LlmSpec.parse("claude-cli")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null));
         assertThat(LlmSpec.parse("Claude-CLI:opus")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
-        assertThat(LlmSpec.parse("deepseek:deepseek-chat")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-chat"));
+        assertThat(LlmSpec.parse("deepseek:deepseek-flash")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
         assertThat(LlmSpec.parse("deepseek:")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, null));
     }
 
