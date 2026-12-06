@@ -2,7 +2,7 @@
 
 > Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
 
-Stack test: JUnit Jupiter, AssertJ, Mockito (khai báo ở root `pom.xml`, scope `test`). Surefire chạy với `-Dnet.bytebuddy.experimental=true` để Mockito/ByteBuddy chạy được trên JDK 25.
+Stack test: JUnit Jupiter, AssertJ, Mockito, đóng gói trong module `java-testing` (root `pom.xml` kéo vào với scope `test`; module Spring Boot tự khai báo). `java-testing` cũng chứa `junit-platform.properties`, `log4j2-test.xml` và helper `StubServer`, `FixtureUtils`. Surefire chạy với `-Dnet.bytebuddy.experimental=true` để Mockito/ByteBuddy chạy được trên JDK 25.
 
 ## Hai loại test
 
@@ -35,7 +35,7 @@ Lệnh cuối lấy từ README `java-ai-usage`. Khi chạy live IT, nạp `dev.
 
 ## Cách viết test cho code gọi dịch vụ ngoài
 
-- `java-ai-usage`: unit test chạy với một HTTP stub cục bộ và fixture JSON; `UsageServiceTest` dùng provider giả (`Fake`) để kiểm tra cô lập lỗi và timeout.
+- `java-ai-usage`: unit test chạy với `StubServer` (từ `java-testing`) và fixture JSON đọc bằng `FixtureUtils`; `UsageServiceTest` dùng provider giả (`Fake`) để kiểm tra cô lập lỗi và timeout.
 - `java-ai`: test với `ChatModel` giả (xem `SpringAiLlmClientTest`, `LlmClientChatTest`).
 - Dev Desk: test tool bằng cách tiêm phụ thuộc qua constructor package-private, ví dụ `AiUsageTool(UsageService, UnaryOperator<String>, Clock)`.
 - Test không được phụ thuộc secret thật. Test cần key phải là `*LiveIT` và có điều kiện môi trường.

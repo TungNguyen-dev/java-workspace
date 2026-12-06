@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{HH:mm:ss.SSS} %5p [%t] %c{1.} : %m%n%xEx" disableAnsi="true"/>
+        </Console>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="tungnn.tutor.java" level="${sys:log.level:-${env:LOG_LEVEL:-INFO}}"/>
+
+        <Root level="WARN">
+            <AppenderRef ref="Console"/>
+        </Root>
+    </Loggers>
+</Configuration>

@@ -4,8 +4,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Aggregator and shared parent: owns the Java/encoding/plugin settings and the logging + testing
-         stack for every project under modules/ except the Spring Boot ones that inherit spring-boot-starter-parent
+    <!-- Aggregator and shared parent: owns the Java/encoding/plugin settings and the logging stack (java-logging) and
+         testing stack (java-testing) for every project under modules/ except the Spring Boot ones that inherit spring-boot-starter-parent
          (spring-core, tool-crawler, tool-document-translation); those only share the log4j2.xml from java-logging. -->
     <groupId>tungnn.tutor.java</groupId>
     <artifactId>java-workspace</artifactId>
@@ -25,9 +25,7 @@
         <java-logging.version>1.0.0-SNAPSHOT</java-logging.version>
 
         <!-- Testing -->
-        <junit.jupiter.version>6.1.3</junit.jupiter.version>
-        <mockito.version>5.11.0</mockito.version>
-        <assertj.version>3.27.6</assertj.version>
+        <java-testing.version>1.0.0-SNAPSHOT</java-testing.version>
 
         <!-- Build plugins -->
         <maven.compiler.version>3.14.0</maven.compiler.version>
@@ -38,6 +36,7 @@
 
     <modules>
         <module>modules/java-logging</module>
+        <module>modules/java-testing</module>
         <module>modules/java-core</module>
         <module>modules/java-infra</module>
         <module>modules/java-benchmark</module>
@@ -65,31 +64,14 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>org.junit</groupId>
-                <artifactId>junit-bom</artifactId>
-                <version>${junit.jupiter.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
-                <groupId>org.assertj</groupId>
-                <artifactId>assertj-core</artifactId>
-                <version>${assertj.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mockito</groupId>
-                <artifactId>mockito-core</artifactId>
-                <version>${mockito.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.mockito</groupId>
-                <artifactId>mockito-junit-jupiter</artifactId>
-                <version>${mockito.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>tungnn.tutor.java</groupId>
                 <artifactId>java-logging</artifactId>
                 <version>${java-logging.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>tungnn.tutor.java</groupId>
+                <artifactId>java-testing</artifactId>
+                <version>${java-testing.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -120,23 +102,8 @@
         </dependency>
 
         <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.assertj</groupId>
-            <artifactId>assertj-core</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-junit-jupiter</artifactId>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-testing</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

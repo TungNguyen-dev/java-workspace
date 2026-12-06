@@ -15,9 +15,9 @@ import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.gemini.GeminiUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
-import tungnn.tutor.java.ai.usage.support.Fixtures;
-import tungnn.tutor.java.ai.usage.support.StubServer;
-import tungnn.tutor.java.ai.usage.support.StubServer.Reply;
+import tungnn.tutor.java.testing.FixtureUtils;
+import tungnn.tutor.java.testing.StubServer;
+import tungnn.tutor.java.testing.StubServer.Reply;
 
 class GeminiUsageProviderTest {
 
@@ -36,9 +36,9 @@ class GeminiUsageProviderTest {
 
     private static Reply route(StubServer.Request request) {
         if (request.path().endsWith("/queries")) {
-            return Reply.ok(Fixtures.read("gemini/bigquery.json"));
+            return Reply.ok(FixtureUtils.read("gemini/bigquery.json"));
         }
-        return Reply.ok(Fixtures.read(
+        return Reply.ok(FixtureUtils.read(
                 request.query().contains("generate_content_usage_output_token_count")
                         ? "gemini/tokens.json"
                         : "gemini/requests.json"));
@@ -79,7 +79,7 @@ class GeminiUsageProviderTest {
     void shouldWarnInsteadOfFailingWhenTokenMetricIsMissingOrBillingTableUnset() throws Exception {
         try (var server = StubServer.start(request -> request.query().contains("generate_content_usage_output_token_count")
                 ? new Reply(404, "{\"error\":\"unknown metric\"}")
-                : Reply.ok(Fixtures.read("gemini/requests.json")))) {
+                : Reply.ok(FixtureUtils.read("gemini/requests.json")))) {
             var snapshot = new GeminiUsageProvider(() -> "token-1")
                     .fetch(UsageQuery.lastDays(7, CLOCK), context(server.baseUrl(), null));
 

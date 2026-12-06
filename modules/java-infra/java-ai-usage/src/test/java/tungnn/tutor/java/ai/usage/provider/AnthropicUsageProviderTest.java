@@ -14,9 +14,9 @@ import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.anthropic.AnthropicUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
-import tungnn.tutor.java.ai.usage.support.Fixtures;
-import tungnn.tutor.java.ai.usage.support.StubServer;
-import tungnn.tutor.java.ai.usage.support.StubServer.Reply;
+import tungnn.tutor.java.testing.FixtureUtils;
+import tungnn.tutor.java.testing.StubServer;
+import tungnn.tutor.java.testing.StubServer.Reply;
 
 class AnthropicUsageProviderTest {
 
@@ -33,12 +33,12 @@ class AnthropicUsageProviderTest {
     void shouldParseUsageAcrossPagesAndConvertCentsToDollars() throws Exception {
         try (var server = StubServer.start(request -> {
             if (request.path().equals(AnthropicUsageProvider_USAGE)) {
-                return Reply.ok(Fixtures.read(
+                return Reply.ok(FixtureUtils.read(
                         request.query().contains("page=page-2")
                                 ? "anthropic/usage-page2.json"
                                 : "anthropic/usage-page1.json"));
             }
-            return Reply.ok(Fixtures.read("anthropic/cost.json"));
+            return Reply.ok(FixtureUtils.read("anthropic/cost.json"));
         })) {
             var snapshot = new AnthropicUsageProvider()
                     .fetch(UsageQuery.lastDays(7, CLOCK), context(server.baseUrl()));

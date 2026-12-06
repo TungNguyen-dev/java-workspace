@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.deepseek.DeepSeekUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
-import tungnn.tutor.java.ai.usage.support.Fixtures;
-import tungnn.tutor.java.ai.usage.support.StubServer;
-import tungnn.tutor.java.ai.usage.support.StubServer.Reply;
+import tungnn.tutor.java.testing.FixtureUtils;
+import tungnn.tutor.java.testing.StubServer;
+import tungnn.tutor.java.testing.StubServer.Reply;
 
 class DeepSeekUsageProviderTest {
 
@@ -21,7 +21,7 @@ class DeepSeekUsageProviderTest {
 
     @Test
     void shouldParseBalanceStringsAsDecimals() throws Exception {
-        try (var server = StubServer.start(request -> Reply.ok(Fixtures.read("deepseek/balance.json")))) {
+        try (var server = StubServer.start(request -> Reply.ok(FixtureUtils.read("deepseek/balance.json")))) {
             var env = Map.of("DEEPSEEK_API_KEY", "key-1", "DEEPSEEK_BASE_URL", server.baseUrl());
             var ctx = new UsageContext(env::get, UsageContext.DEFAULT_TIMEOUT, CLOCK);
 
