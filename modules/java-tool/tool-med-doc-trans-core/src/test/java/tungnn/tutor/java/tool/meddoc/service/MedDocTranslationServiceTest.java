@@ -30,7 +30,7 @@ import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
-import tungnn.tutor.java.tool.meddoc.llm.StepChat;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 
 class MedDocTranslationServiceTest {
@@ -52,7 +52,7 @@ class MedDocTranslationServiceTest {
     }
 
     private static StepChats chats(TextChat chat) {
-        return StepChats.of(step -> StepChat.of(chat));
+        return StepChats.of(step -> ConfiguredChat.of(chat));
     }
 
     private static MedDocTranslationService service(TextChat chat) {
@@ -64,7 +64,7 @@ class MedDocTranslationServiceTest {
     }
 
     private static MedDocTranslationService labelledLenient(TextChat llm, String label) {
-        return lenient(StepChats.of(step -> new StepChat(llm, null, false, label)));
+        return lenient(StepChats.of(step -> new ConfiguredChat(llm, null, false, label)));
     }
 
     private static MedDocTranslationService lenient(TextChat llm) {
@@ -279,7 +279,7 @@ class MedDocTranslationServiceTest {
             if (created.getAndIncrement() == 0) {
                 throw new StackOverflowError("too deep");
             }
-            return StepChat.of(sampleLlm());
+            return ConfiguredChat.of(sampleLlm());
         }));
 
         var batch = service.runAll(
@@ -298,7 +298,7 @@ class MedDocTranslationServiceTest {
             if (created.getAndIncrement() == 1) {
                 throw new OutOfMemoryError("simulated");
             }
-            return StepChat.of(sampleLlm());
+            return ConfiguredChat.of(sampleLlm());
         }));
         var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.EXPORT))
                 .withCache(CacheMode.OFF, dir.resolve("cache"));
@@ -676,7 +676,7 @@ class MedDocTranslationServiceTest {
         var requested = new java.util.concurrent.CopyOnWriteArrayList<Step>();
         var chats = StepChats.of(step -> {
             requested.add(step);
-            return StepChat.of((system, user) -> user.replace("甲", "A"));
+            return ConfiguredChat.of((system, user) -> user.replace("甲", "A"));
         });
         var defaults = GatePolicy.defaults();
         var service = new MedDocTranslationService(
@@ -715,7 +715,7 @@ class MedDocTranslationServiceTest {
     private static StepChats recording(List<Step> requested, boolean claudeTranslate) {
         return StepChats.of(step -> {
             requested.add(step);
-            return StepChat.of((system, user) -> user, step == Step.TRANSLATE && claudeTranslate);
+            return ConfiguredChat.of((system, user) -> user, step == Step.TRANSLATE && claudeTranslate);
         });
     }
 

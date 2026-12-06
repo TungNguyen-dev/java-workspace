@@ -47,6 +47,10 @@ public final class LlmChatUtils {
         return baseUrl + "|" + location;
     }
 
+    public static String specKey(LlmSpec spec, UnaryOperator<String> env) {
+        return spec + "|" + endpointOf(spec, env);
+    }
+
     public static int claudeCliConcurrency(UnaryOperator<String> env) {
         var raw = env.apply(CLAUDE_CLI_CONCURRENCY_ENV);
         if (raw == null || raw.isBlank()) {

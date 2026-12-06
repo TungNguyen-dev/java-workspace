@@ -17,4 +17,13 @@ class LlmChatUtilsTest {
                 .contains("http://other:1234/v1")
                 .isNotEqualTo(LlmChatUtils.endpointOf(spec, key -> null));
     }
+
+    @Test
+    void shouldKeepTheCacheKeyAsSpecThenEndpoint() {
+        var spec = LlmSpec.parse("deepseek:deepseek-chat");
+
+        assertThat(LlmChatUtils.specKey(spec, key -> null))
+                .isEqualTo("deepseek:deepseek-chat|" + LlmChatUtils.endpointOf(spec, key -> null));
+        assertThat(LlmChatUtils.specKey(spec, key -> null)).startsWith("deepseek:deepseek-chat|");
+    }
 }

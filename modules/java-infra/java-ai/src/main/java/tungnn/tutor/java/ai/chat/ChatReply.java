@@ -1,6 +1,7 @@
 package tungnn.tutor.java.ai.chat;
 
 import org.springframework.ai.chat.metadata.FinishReasonCategory;
+import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 
 public record ChatReply(
         String text,
@@ -24,6 +25,23 @@ public record ChatReply(
 
     public static ChatReply withoutUsage(String text) {
         return new ChatReply(text, null, null, null, null, null);
+    }
+
+    public static ChatReply ofClaudeCli(ClaudeCliResult result) {
+        return ofClaudeCli(result, result == null ? null : result.costUsd());
+    }
+
+    public static ChatReply ofClaudeCli(ClaudeCliResult result, Double costUsd) {
+        if (result == null) {
+            return withoutUsage(null);
+        }
+        return new ChatReply(
+                result.text(),
+                result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens(),
+                result.cacheReadTokens(),
+                result.outputTokens(),
+                result.thinkingTokens(),
+                costUsd);
     }
 
     public ChatReply withDetails(FinishReasonCategory finishReason, String reasoning) {

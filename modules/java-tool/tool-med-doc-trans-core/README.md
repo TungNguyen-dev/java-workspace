@@ -208,7 +208,7 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `meddoc` | `MedDocTranslationApp`, the command-line entry point |
 | `service` | The public API: `MedDocTranslationService` (the workflow), `MedDocTranslationRequest` |
 | `service.report` | `MedDocReport`, `StepReport`, `StepStatus`: the content of `report.md` |
-| `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`, `StepChat`. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
+| `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `core` | The domain: `Step`, and the packages below |
 | `core.step` | One `StepRunner` per step (`load`, `text-correct`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
 | `core.glossary` | `Glossary`, `GlossaryEntry`, `GlossarySource`, `FileGlossarySource`: the prepared term table used by `translate` |
@@ -431,13 +431,13 @@ Known gaps and shortcuts, to be handled later. They are grouped by area, with th
 
 ### Claude session engine (`claude-session`)
 
-The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `llm.ClaudeSessionChat`, `LlmMarkdownTranslator.session`).
+The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `ClaudeCliSessionChat` (java-ai), `LlmMarkdownTranslator.session`).
 
 - **Context limit is unverified.** It is not known whether `claude -p` compacts the context itself when a long document fills it, or fails. Only a 4-section file was tried. Today a failed turn restarts the session, so the remaining sections lose the earlier context, and the failed section is kept as the original. Try a large document, then decide between compacting, splitting the document or rotating the session at a size limit.
 - **A restart drops all context.** After a failure the new session starts empty, so terms chosen earlier can drift. Consider re-sending a short summary or the terms already used.
 - **Strictly sequential.** Sections cannot run in parallel inside one session, so a large document is much slower than the `llm` engine (concurrency 2 to 5). Splitting a document across several sessions is the only way to get parallelism back.
 - **No per-section cache.** The session engine bypasses `CachingTextChat`, because a cache hit would skip a turn and leave the session without that section. A run that failed halfway translates everything again; only the step-level cache applies.
-- **The cost depends on CLI behavior.** `total_cost_usd` is the total of the session so far, so `ClaudeSessionChat` reports the difference between turns. If the CLI changes this, the cost in the report becomes wrong.
+- **The cost depends on CLI behavior.** `total_cost_usd` is the total of the session so far, so `ClaudeCliSessionChat` reports the difference between turns. If the CLI changes this, the cost in the report becomes wrong.
 - **Session files are removed by scanning `~/.claude/projects/*`** for `<session id>.jsonl` (`ClaudeCliSession.close`). If the CLI changes where it stores sessions, files are left behind silently. A crash before `close` also leaves them.
 - **The system prompt cannot change inside a session.** The CLI records it on the first turn (`--system-prompt-snapshot`), so the glossary entries travel in each user message. This costs a few tokens per section and `ClaudeSessionChat` starts a new session when the system prompt differs.
 
@@ -448,7 +448,6 @@ The engine translates section by section, one after another, in a single Claude 
 
 ### Code
 
-- `ClaudeSessionChat.replyOf` and `ClaudeCliChatModel.replyOf` build a `ChatReply` from a `ClaudeCliResult` in the same way. Move it to one shared place.
 - The dev-desk form field `claudeSkillModel` is reused for `CLAUDE_SESSION`. Rename it to a neutral name such as `claudeModel` (the saved forms and the tests use the old key, so it needs a migration or an alias).
 - `MedDocTranslationService.run` is split in two overloads to close the session. The setup and run blocks inside would be easier to read if they were extracted into smaller methods.
 

@@ -46,6 +46,13 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
         return new LlmSpec(provider, headEffort ? null : tail.substring(0, at), effort);
     }
 
+    public static void checkEffort(String source, String effort) {
+        if (effort != null && !effort.isBlank() && !EFFORTS.contains(effort.strip().toLowerCase(Locale.ROOT))) {
+            throw new IllegalArgumentException(
+                    "Invalid value for " + source + ": '" + effort + "', expected one of " + EFFORTS);
+        }
+    }
+
     public boolean isClaudeCli() {
         return provider == LlmProvider.CLAUDE_CLI;
     }

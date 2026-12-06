@@ -5,8 +5,10 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 
 public final class ChatSpecUtils {
@@ -15,8 +17,8 @@ public final class ChatSpecUtils {
     public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
     public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
     public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
-    public static final int DEFAULT_CLAUDE_CLI_CONCURRENCY = LlmChatUtils.DEFAULT_CLAUDE_CLI_CONCURRENCY;
-    public static final String CLAUDE_CLI_CONCURRENCY_ENV = LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV;
+    public static final String SESSION_MODEL_ENV = "MEDDOC_CLAUDE_SESSION_MODEL";
+    public static final String SESSION_EFFORT_ENV = "MEDDOC_CLAUDE_SESSION_EFFORT";
     private static final String FALLBACK = "deepseek";
 
     private ChatSpecUtils() {
@@ -53,13 +55,15 @@ public final class ChatSpecUtils {
         return specs;
     }
 
-    public static StepChat create(LlmSpec spec, UnaryOperator<String> env) {
-        var configured = LlmChatUtils.create(spec, env);
-        return new StepChat(configured.chat(), configured.maxConcurrency(), configured.claude(), configured.label());
+    public static ConfiguredChat create(LlmSpec spec, UnaryOperator<String> env) {
+        return LlmChatUtils.create(spec, env);
     }
 
-    public static int claudeCliConcurrency(UnaryOperator<String> env) {
-        return LlmChatUtils.claudeCliConcurrency(env);
+    public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, String model, String effort) {
+        var options = ClaudeCliOptions.fromEnv(env);
+        var chosenModel = model != null && !model.isBlank() ? model : env.apply(SESSION_MODEL_ENV);
+        var chosenEffort = effort != null && !effort.isBlank() ? effort : env.apply(SESSION_EFFORT_ENV);
+        return options.withModel(chosenModel).withEffort(chosenEffort);
     }
 
     private static Map<String, String> canonicalKeys(Map<String, String> overrides) {

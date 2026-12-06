@@ -61,4 +61,20 @@ class LlmSpecTest {
         assertThatThrownBy(() -> LlmSpec.parse(" ")).hasMessageContaining("must not be blank");
         assertThatThrownBy(() -> LlmSpec.parse("nope:model")).hasMessageContaining("Unknown LLM provider");
     }
+
+    @org.junit.jupiter.api.Test
+    void shouldParseProviderNamesWrittenInUpperCase() {
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK").provider()).isEqualTo(LlmProvider.DEEPSEEK);
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI").provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("claude-cli@high").effort()).isEqualTo("high");
+    }
+
+    @org.junit.jupiter.api.Test
+    void shouldRejectAnUnknownEffortInCheckEffort() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LlmSpec.checkEffort("effort", "turbo"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Invalid value for effort");
+        LlmSpec.checkEffort("effort", null);
+        LlmSpec.checkEffort("effort", " HIGH ");
+    }
 }

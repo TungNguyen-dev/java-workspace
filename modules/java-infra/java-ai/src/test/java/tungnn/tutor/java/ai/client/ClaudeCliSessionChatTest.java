@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.meddoc.llm;
+package tungnn.tutor.java.ai.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 
-class ClaudeSessionChatTest {
+class ClaudeCliSessionChatTest {
 
     @TempDir
     Path dir;
@@ -31,7 +31,7 @@ class ClaudeSessionChatTest {
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
         var options = new ClaudeCliOptions(script.toString(), "opus", null, Duration.ofSeconds(20), dir);
 
-        try (var chat = new ClaudeSessionChat(options)) {
+        try (var chat = new ClaudeCliSessionChat(options)) {
             var costs = new double[3];
             for (var i = 0; i < 3; i++) {
                 costs[i] = chat.chatWithUsage("SYSTEM", "turn " + i).costUsd();

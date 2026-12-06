@@ -53,7 +53,7 @@ A layout describes one statement format by 0-based column index: either `amountC
 - the terminal/IDE running the tool needs **Full Disk Access** (System Settings > Privacy & Security);
 - `senders` is mandatory (substring match on the From address), so unrelated personal mail is never read by the LLM;
 - `mailboxes` limits the scan to mailboxes by name (empty = all); the same Message-ID found in several mailboxes is read once;
-- mail bodies go through the LLM extractor, so `FINANCE_LLM_PROVIDER` must be set;
+- mail bodies go through the LLM extractor, so `FINANCE_LLM_PROVIDER` must be set (an LLM spec: `provider`, `provider:model` or `claude-cli@effort`);
 - the first run (no cursor yet) parses every mail of the configured senders; later runs only look at files modified since the last sync;
 - a mail that Mail has not fully downloaded is a `.partial.emlx`; open it in Mail first if its body or attachments are missing.
 

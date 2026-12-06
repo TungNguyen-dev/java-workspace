@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -66,8 +65,8 @@ public final class ClaudeSkillTranslator {
     }
 
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
-        checkEffort(EFFORT_ENV, env.apply(EFFORT_ENV));
-        checkEffort("effort", effort);
+        LlmSpec.checkEffort(EFFORT_ENV, env.apply(EFFORT_ENV));
+        LlmSpec.checkEffort("effort", effort);
         var options = ClaudeCliOptions.fromEnv(env)
                 .withModel(env.apply(MODEL_ENV))
                 .withEffort(env.apply(EFFORT_ENV))
@@ -120,15 +119,6 @@ public final class ClaudeSkillTranslator {
                 + ". Check that the skill is installed (set " + SKILL_ENV + " or " + SKILL_FILE_ENV
                 + "). Claude answered: "
                 + (answer.length() <= MAX_ANSWER_CHARS ? answer : answer.substring(0, MAX_ANSWER_CHARS) + "..."));
-    }
-
-    private static void checkEffort(String source, String effort) {
-        if (effort != null
-                && !effort.isBlank()
-                && !LlmSpec.EFFORTS.contains(effort.strip().toLowerCase(Locale.ROOT))) {
-            throw new IllegalArgumentException(
-                    "Invalid value for " + source + ": '" + effort + "', expected one of " + LlmSpec.EFFORTS);
-        }
     }
 
     private static Duration timeout(UnaryOperator<String> env) {

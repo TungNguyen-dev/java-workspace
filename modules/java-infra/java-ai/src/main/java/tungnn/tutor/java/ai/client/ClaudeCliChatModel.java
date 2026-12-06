@@ -57,7 +57,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         try {
             return toResponse(ClaudeCliUtils.ask(request(prompt, tools), resolved), !tools.isEmpty(), true);
         } catch (ClaudeCliFailure e) {
-            throw new MeteredChatException(e, replyOf(e.partialResult()));
+            throw new MeteredChatException(e, ChatReply.ofClaudeCli(e.partialResult()));
         }
     }
 
@@ -76,7 +76,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                             sink.next(toResponse(result, false, false));
                             sink.complete();
                         } catch (ClaudeCliFailure e) {
-                            sink.error(new MeteredChatException(e, replyOf(e.partialResult())));
+                            sink.error(new MeteredChatException(e, ChatReply.ofClaudeCli(e.partialResult())));
                         } catch (RuntimeException e) {
                             sink.error(e);
                         }
@@ -132,19 +132,6 @@ public final class ClaudeCliChatModel implements ChatModel {
             target.append("\n\n");
         }
         target.append(text);
-    }
-
-    private static ChatReply replyOf(ClaudeCliResult result) {
-        if (result == null) {
-            return ChatReply.withoutUsage(null);
-        }
-        return new ChatReply(
-                result.text(),
-                result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens(),
-                result.cacheReadTokens(),
-                result.outputTokens(),
-                result.thinkingTokens(),
-                result.costUsd());
     }
 
     private static ChatResponse chunk(String text) {

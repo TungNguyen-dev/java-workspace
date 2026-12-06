@@ -28,7 +28,7 @@ import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
-import tungnn.tutor.java.tool.meddoc.llm.ClaudeSessionChat;
+import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.meddoc.core.Step;
@@ -57,6 +57,7 @@ import tungnn.tutor.java.tool.meddoc.core.step.StructureSourceStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
+import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocBatchReport;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
@@ -85,7 +86,7 @@ public class MedDocTranslationService {
 
     public MedDocTranslationService(
             StepChats chats, GatePolicy gatePolicy, Supplier<ClaudeSkillTranslator> skillTranslator) {
-        this(chats, gatePolicy, skillTranslator, () -> ClaudeSessionChat.optionsFromEnv(System::getenv, null, null));
+        this(chats, gatePolicy, skillTranslator, () -> ChatSpecUtils.claudeSessionOptions(System::getenv, null, null));
     }
 
     public MedDocTranslationService(
@@ -177,7 +178,7 @@ public class MedDocTranslationService {
             return run(requested, request, skipped, null);
         }
         // one session per document, closed when the document is done
-        try (var sessionChat = new ClaudeSessionChat(sessionOptions.get())) {
+        try (var sessionChat = new ClaudeCliSessionChat(sessionOptions.get())) {
             return run(requested, request, skipped, sessionChat);
         }
     }
@@ -186,7 +187,7 @@ public class MedDocTranslationService {
             MedDocTranslationRequest requested,
             MedDocTranslationRequest request,
             List<String> skipped,
-            ClaudeSessionChat sessionChat)
+            ClaudeCliSessionChat sessionChat)
             throws IOException {
         var sessionUsage = new ChatUsage();
         Files.createDirectories(request.outputDir());

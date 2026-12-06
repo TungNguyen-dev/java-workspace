@@ -12,6 +12,7 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ChatUsage;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
@@ -24,17 +25,17 @@ public final class StepChats {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StepChats.class);
 
-    private final Function<Step, StepChat> factory;
+    private final Function<Step, ConfiguredChat> factory;
     private final Predicate<Step> claudeLookup;
     private final Function<Step, String> specKeys;
-    private final Map<Step, StepChat> created;
+    private final Map<Step, ConfiguredChat> created;
     private final Map<Step, ChatUsage> usages;
-    private final Map<Step, StepChat> cached = new ConcurrentHashMap<>();
+    private final Map<Step, ConfiguredChat> cached = new ConcurrentHashMap<>();
     private final ChatCache cache;
     private final CacheMode cacheMode;
 
     private StepChats(
-            Function<Step, StepChat> factory, Predicate<Step> claudeLookup, Function<Step, String> specKeys) {
+            Function<Step, ConfiguredChat> factory, Predicate<Step> claudeLookup, Function<Step, String> specKeys) {
         this.factory = Objects.requireNonNull(factory, "factory must not be null");
         this.claudeLookup = claudeLookup;
         this.specKeys = specKeys;
@@ -54,7 +55,7 @@ public final class StepChats {
         this.cacheMode = cacheMode;
     }
 
-    public static StepChats of(Function<Step, StepChat> factory) {
+    public static StepChats of(Function<Step, ConfiguredChat> factory) {
         return new StepChats(factory, null, null);
     }
 
@@ -72,7 +73,7 @@ public final class StepChats {
                 step -> specs.get(step) != null && specs.get(step).isClaude(),
                 step -> specs.get(step) == null
                         ? ""
-                        : specs.get(step) + "|" + LlmChatUtils.endpointOf(specs.get(step), env));
+                        : LlmChatUtils.specKey(specs.get(step), env));
     }
 
     public StepChats withCache(ChatCache cache, CacheMode mode) {
@@ -93,7 +94,7 @@ public final class StepChats {
         return chat == null || chat.label() == null ? Optional.empty() : Optional.of(modelKeyOf(step, chat));
     }
 
-    private String modelKeyOf(Step step, StepChat chat) {
+    private String modelKeyOf(Step step, ConfiguredChat chat) {
         return specKeys == null ? chat.label() : specKeys.apply(step) + "|" + chat.label();
     }
 
@@ -144,7 +145,7 @@ public final class StepChats {
         return total.calls() == 0 ? null : total.render("total");
     }
 
-    public StepChat forStep(Step step) {
+    public ConfiguredChat forStep(Step step) {
         Objects.requireNonNull(step, "step must not be null");
         var chat = meteredFor(step);
         if (chat == null || cache == null || cacheMode == CacheMode.OFF || chat.label() == null) {
@@ -154,21 +155,21 @@ public final class StepChats {
         // the cache wraps the meter, so an answer served from the cache is not counted as an LLM call
         return cached.computeIfAbsent(
                 step,
-                s -> new StepChat(
+                s -> new ConfiguredChat(
                         new CachingTextChat(chat.chat(), cache, cacheMode, s.cliName(), modelKey),
                         chat.maxConcurrency(),
                         chat.claude(),
                         chat.label()));
     }
 
-    private StepChat meteredFor(Step step) {
+    private ConfiguredChat meteredFor(Step step) {
         return created.computeIfAbsent(step, s -> {
             var raw = factory.apply(s);
             if (raw == null) {
                 return null;
             }
             var usage = usages.computeIfAbsent(s, key -> new ChatUsage());
-            return new StepChat(
+            return new ConfiguredChat(
                     new MeteringChat(raw.chat(), usage), raw.maxConcurrency(), raw.claude(), raw.label());
         });
     }

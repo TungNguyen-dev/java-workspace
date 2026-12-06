@@ -1,7 +1,6 @@
-package tungnn.tutor.java.tool.meddoc.llm;
+package tungnn.tutor.java.ai.client;
 
 import java.util.Objects;
-import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ChatReply;
@@ -14,26 +13,16 @@ import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.claude.cli.ClaudeCliSession;
 import tungnn.tutor.java.claude.support.ClaudeException;
 
-public final class ClaudeSessionChat implements TextChat, MeteredChat, AutoCloseable {
-    private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeSessionChat.class);
-
-    public static final String MODEL_ENV = "MEDDOC_CLAUDE_SESSION_MODEL";
-    public static final String EFFORT_ENV = "MEDDOC_CLAUDE_SESSION_EFFORT";
+public final class ClaudeCliSessionChat implements TextChat, MeteredChat, AutoCloseable {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliSessionChat.class);
 
     private final ClaudeCliOptions options;
     private ClaudeCliSession session;
     private String system;
     private double lastCost;
 
-    public ClaudeSessionChat(ClaudeCliOptions options) {
+    public ClaudeCliSessionChat(ClaudeCliOptions options) {
         this.options = Objects.requireNonNull(options, "options must not be null");
-    }
-
-    public static ClaudeCliOptions optionsFromEnv(UnaryOperator<String> env, String model, String effort) {
-        var options = ClaudeCliOptions.fromEnv(env);
-        var chosenModel = model != null && !model.isBlank() ? model : env.apply(MODEL_ENV);
-        var chosenEffort = effort != null && !effort.isBlank() ? effort : env.apply(EFFORT_ENV);
-        return options.withModel(chosenModel).withEffort(chosenEffort);
     }
 
     public ClaudeCliOptions options() {
@@ -97,12 +86,6 @@ public final class ClaudeSessionChat implements TextChat, MeteredChat, AutoClose
             cost = Math.max(0, result.costUsd() - lastCost);
             lastCost = result.costUsd();
         }
-        return new ChatReply(
-                result.text(),
-                result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens(),
-                result.cacheReadTokens(),
-                result.outputTokens(),
-                result.thinkingTokens(),
-                cost);
+        return ChatReply.ofClaudeCli(result, cost);
     }
 }

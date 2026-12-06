@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.llm;
 
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -29,7 +30,7 @@ class StepChatsTest {
         var created = new AtomicInteger();
         var chats = StepChats.of(step -> {
             created.incrementAndGet();
-            return StepChat.of((system, user) -> step.name());
+            return ConfiguredChat.of((system, user) -> step.name());
         });
 
         assertThat(created).hasValue(0);
@@ -52,7 +53,7 @@ class StepChatsTest {
 
         var fromFactory = StepChats.of(step -> {
             created.incrementAndGet();
-            return step == Step.TRANSLATE ? StepChat.of((system, user) -> user, true) : null;
+            return step == Step.TRANSLATE ? ConfiguredChat.of((system, user) -> user, true) : null;
         });
         assertThat(fromFactory.usesClaude(Step.TRANSLATE)).isTrue();
         assertThat(fromFactory.usesClaude(Step.POLISH_TARGET)).isFalse();
@@ -76,7 +77,7 @@ class StepChatsTest {
     void shouldKeepTheCacheButResetTheUsageForFreshUsage() {
         var calls = new AtomicInteger();
         var cache = new FileChatCache(dir);
-        var chats = StepChats.of(step -> new StepChat(
+        var chats = StepChats.of(step -> new ConfiguredChat(
                         (system, user) -> "answer " + calls.incrementAndGet(), null, false, "fake-model"))
                 .withCache(cache, CacheMode.ON);
         chats.forStep(Step.TRANSLATE).chat().chat("system", "user");
@@ -93,7 +94,7 @@ class StepChatsTest {
     @Test
     void shouldCountUsagePerStepEvenWhenTheFactoryReturnsOneSharedChat() {
         TextChat shared = (system, user) -> "ok";
-        var chats = StepChats.of(step -> StepChat.of(shared));
+        var chats = StepChats.of(step -> ConfiguredChat.of(shared));
 
         chats.forStep(Step.TEXT_CORRECT).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE).chat().chat("s", "u");
@@ -121,7 +122,7 @@ class StepChatsTest {
                 return new ChatReply("ok", 1500L, 0L, 500L, null, null);
             }
         }
-        var chats = StepChats.of(step -> new StepChat(new Metered(), null, false, "deepseek:deepseek-flash"));
+        var chats = StepChats.of(step -> new ConfiguredChat(new Metered(), null, false, "deepseek:deepseek-flash"));
         var chat = chats.forStep(Step.POLISH_TARGET).chat();
 
         chat.chat("s", "u");
@@ -146,7 +147,7 @@ class StepChatsTest {
                         new IllegalStateException("truncated"), new ChatReply(null, 900L, 0L, 300L, 0L, 0.02));
             }
         }
-        var chats = StepChats.of(step -> new StepChat(new Failing(), null, false, "claude-cli:sonnet@medium"));
+        var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude-cli:sonnet@medium"));
         var chat = chats.forStep(Step.TRANSLATE).chat();
 
         assertThatThrownBy(() -> chat.chat("s", "u"))

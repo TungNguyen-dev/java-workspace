@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.mail.AppleMailUtils;
 import tungnn.tutor.java.tool.finance.config.FinanceConfig;
@@ -82,8 +82,7 @@ public final class FinanceSyncAssembler {
         var providerName = env.get("FINANCE_LLM_PROVIDER");
         var llm = providerName == null || providerName.isBlank()
                 ? null
-                : LlmClientUtils.fromEnv(
-                        LlmProvider.valueOf(providerName.strip().toUpperCase()));
+                : LlmClientUtils.create(LlmSpec.parse(providerName), System::getenv);
 
         var extractors = new ArrayList<TransactionExtractor>();
         extractors.add(new TabularStatementExtractor(tabular));
