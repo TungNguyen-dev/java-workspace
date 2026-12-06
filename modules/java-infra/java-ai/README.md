@@ -19,3 +19,25 @@ Providers are configured with environment variables such as `<PROVIDER>_API_KEY`
 Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Bearer` instead of `X-Api-Key`, so a proxy set through `ANTHROPIC_BASE_URL` must accept Bearer tokens. Cached tokens are already included in the prompt tokens Spring AI reports, for every provider.
 
 For Claude only, with SDK features such as prompt caching and token counting, see [java-claude-code](../java-claude-code/README.md).
+
+## Session memory
+
+Multi-turn conversations use Spring AI Session Memory. `ChatMemory` is deprecated in Spring AI 2.1 and is not used here.
+
+```java
+var service = SessionUtils.inMemoryService();
+var chat = SessionUtils.chat(client, service, SessionUtils.newSessionId());
+chat.chat("My name is Tung");
+chat.chat("What is my name?");   // the earlier turn is sent along
+```
+
+- `SessionUtils.windowAdvisors(service, maxTurns, keepTurns)` compacts the history to the last `keepTurns` turns once it passes `maxTurns`.
+- `SessionUtils.summarizingAdvisors(...)` summarises the older turns with a `ChatModel` instead of dropping them.
+- `SessionUtils.service(repository)` accepts any `SessionRepository`, for example a JDBC one from `spring-ai-session-jdbc`.
+- The system prompt is sent with every turn and is not stored in the session.
+
+| ChatMemory | Session memory |
+| --- | --- |
+| `MessageChatMemoryAdvisor` | `SessionAdvisors` |
+| `MessageWindowChatMemory` | compaction, `EventFilter.lastN` |
+| `ChatMemoryRepository` | `SessionRepository` |
