@@ -17,7 +17,8 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 
 final class CrawlInputs {
 
-    static final int MAX_URLS = 100;
+    static final String MAX_URLS_ENV = "CRAWLER_MAX_URLS";
+    static final int DEFAULT_MAX_URLS = 100;
     private static final String COURSE_EXTENSION = ".txt";
 
     record Plan(List<Course> courses, boolean flat) {
@@ -40,8 +41,9 @@ final class CrawlInputs {
                 case "spec" -> new Plan(specFolder(in.get("spec"), work), false);
                 default -> throw new ToolException("Unknown source: " + source);
             };
-            if (plan.total() > MAX_URLS) {
-                throw new ToolException("Too many URLs: " + plan.total() + " (maximum " + MAX_URLS + ")");
+            var maxUrls = maxUrls(System.getenv());
+            if (plan.total() > maxUrls) {
+                throw new ToolException("Too many URLs: " + plan.total() + " (maximum " + maxUrls + ")");
             }
             return plan;
         } catch (IOException e) {
@@ -53,12 +55,27 @@ final class CrawlInputs {
         }
     }
 
+    static int maxUrls(Map<String, String> env) throws ToolException {
+        var raw = env.get(MAX_URLS_ENV);
+        if (raw == null || raw.isBlank()) {
+            return DEFAULT_MAX_URLS;
+        }
+        try {
+            var value = Integer.parseInt(raw.strip());
+            if (value > 0) {
+                return value;
+            }
+        } catch (NumberFormatException ignored) {
+            // Reported below together with the non-positive case
+        }
+        throw new ToolException("Invalid value for " + MAX_URLS_ENV + ": '" + raw + "'");
+    }
+
     private static void rejectOtherSources(String source, Map<String, Object> in) throws ToolException {
         for (var other : List.of("urls", "course", "spec")) {
             if (!other.equals(source) && isFilled(in.get(other))) {
-                throw new ToolException(
-                        "Source is set to '" + source + "' but the '" + other + "' input is also filled. "
-                                + "Change Source to '" + other + "' or clear that input.");
+                throw new ToolException("Source is set to '" + source + "' but the '" + other
+                        + "' input is also filled. Change Source to '" + other + "' or clear that input.");
             }
         }
     }
