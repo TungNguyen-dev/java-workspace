@@ -166,11 +166,19 @@ public final class ClaudeCliChatModel implements ChatModel {
         }
         var output = ClaudeCliPromptUtils.toAssistantMessage(result, withTools);
         var finish = ChatGenerationMetadata.builder()
-                .finishReason(output.hasToolCalls() ? "tool_calls" : result.stopReason())
+                .finishReason(finishReasonOf(result, output.hasToolCalls()))
                 .build();
         return ChatResponse.builder()
                 .generations(List.of(new Generation(output, finish)))
                 .metadata(metadata.build())
                 .build();
+    }
+
+    // the CLI reports "tool_use" for every structured-output reply, including the final answer
+    private static String finishReasonOf(ClaudeCliResult result, boolean hasToolCalls) {
+        if (hasToolCalls) {
+            return "tool_calls";
+        }
+        return "tool_use".equals(result.stopReason()) ? "end_turn" : result.stopReason();
     }
 }

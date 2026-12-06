@@ -37,7 +37,6 @@ class ClaudeCliChatModelTest {
         assumeTrue(!System.getProperty("os.name").toLowerCase().contains("win"));
     }
 
-    // every call appends its stdin to stdin-N.txt and its arguments to args-N.txt, N being the call number
     private ClaudeCliChatModel model(String body) throws IOException {
         var script = dir.resolve("claude-stub.sh");
         Files.writeString(script, """
@@ -117,14 +116,16 @@ class ClaudeCliChatModelTest {
             fi
             """), LlmProvider.CLAUDE_CLI);
 
-        var text = client.chatClient()
+        var response = client.chatClient()
                 .prompt()
                 .user("2+3?")
                 .tools(new Calculator())
                 .call()
-                .content();
+                .chatResponse();
 
-        assertThat(text).isEqualTo("The sum is 5");
+        assertThat(response.getResult().getOutput().getText()).isEqualTo("The sum is 5");
+        assertThat(response.getResult().getMetadata().getFinishReasonCategory())
+                .isEqualTo(org.springframework.ai.chat.metadata.FinishReasonCategory.COMPLETED);
         assertThat(Calculator.CALLS).containsExactly("2+3");
         assertThat(file("args-1.txt")).contains("--json-schema");
         assertThat(file("stdin-2.txt"))

@@ -22,6 +22,9 @@ public final class ClaudeCliPromptUtils {
         var turns = messages.stream()
                 .filter(m -> m instanceof UserMessage || m instanceof AssistantMessage || m instanceof ToolResponseMessage)
                 .toList();
+        if (turns.isEmpty()) {
+            return "";
+        }
         if (turns.size() == 1 && turns.getFirst() instanceof UserMessage only) {
             return only.getText();
         }
