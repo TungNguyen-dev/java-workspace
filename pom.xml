@@ -6,7 +6,7 @@
 
     <!-- Aggregator and shared parent: owns the Java/encoding/plugin settings and the logging + testing
          stack for every project under modules/ except the Spring Boot ones that inherit spring-boot-starter-parent
-         (spring-core, tool-crawler, tool-document-translation); those only share java-logging. -->
+         (spring-core, tool-crawler, tool-document-translation); those only share the log4j2.xml from java-logging. -->
     <groupId>tungnn.tutor.java</groupId>
     <artifactId>java-workspace</artifactId>
     <version>1.0.0-SNAPSHOT</version>
@@ -100,6 +100,18 @@
             <artifactId>slf4j-api</artifactId>
         </dependency>
         <!-- Backend + log4j2.xml for tests, IDE runs and shaded jars; optional so libraries never leak it to consumers -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-slf4j2-impl</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
             <artifactId>java-logging</artifactId>

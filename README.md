@@ -16,7 +16,7 @@ mvn clean install -DskipTests
 
 | Module | Content | README |
 | --- | --- | --- |
-| `modules/java-logging` | Shared Log4j2 backend and `log4j2.xml` | [README](modules/java-logging/README.md) |
+| `modules/java-logging` | Shared `log4j2.xml` | [README](modules/java-logging/README.md) |
 | `modules/java-core` | Language samples, utilities, design patterns, algorithms, architecture | [README](modules/java-core/README.md) |
 | `modules/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java-infra/README.md) |
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
