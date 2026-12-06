@@ -195,4 +195,64 @@ class ClaudeCliUtilsTest {
                     .containsSubsequence("--session-id", session.sessionId());
         }
     }
+
+    @Test
+    void shouldReadTheStructuredOutputAndPassTheSchema() throws IOException {
+        var options = stub("""
+            echo "$@" > "%s/args.txt"
+            cat > /dev/null
+            echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"{\\"answer\\":\\"hi\\"}","structured_output":{"answer":"hi"},"usage":{"input_tokens":1,"output_tokens":2}}'
+            """.formatted(dir), Duration.ofSeconds(20));
+
+        var result = ClaudeCliUtils.ask(new ClaudeCliRequest("S", "U", "{\"type\":\"object\"}"), options);
+
+        assertThat(result.structuredOutput()).isEqualTo("{\"answer\":\"hi\"}");
+        assertThat(Files.readString(dir.resolve("args.txt"))).contains("--json-schema {\"type\":\"object\"}");
+    }
+
+    @Test
+    void shouldAcceptAnEmptyResultWhenThereIsAStructuredOutput() {
+        var result = ClaudeCliUtils.parse(
+                "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"\",\"structured_output\":{\"a\":1}}");
+
+        assertThat(result.structuredOutput()).isEqualTo("{\"a\":1}");
+    }
+
+    @Test
+    void shouldStreamTheTextDeltasThenReturnTheResult() throws IOException {
+        var options = stub("""
+            cat > /dev/null
+            echo '{"type":"system","subtype":"init"}'
+            echo '{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"1 2 "}}}'
+            echo '{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"3"}}}'
+            echo '{"type":"assistant","message":{"content":[{"type":"text","text":"1 2 3"}]}}'
+            echo '{"stop_reason":"end_turn","total_cost_usd":0.25,"usage":{"input_tokens":3,"output_tokens":4},"is_error":false,"subtype":"success","result":"1 2 3","type":"result"}'
+            """, Duration.ofSeconds(20));
+        var chunks = new java.util.ArrayList<String>();
+
+        var result = ClaudeCliUtils.stream(ClaudeCliRequest.of("S", "U"), options, chunks::add);
+
+        assertThat(chunks).containsExactly("1 2 ", "3");
+        assertThat(result.text()).isEqualTo("1 2 3");
+        assertThat(result.costUsd()).isEqualTo(0.25);
+        assertThat(result.outputTokens()).isEqualTo(4);
+    }
+
+    @Test
+    void shouldFailTheStreamWhenThereIsNoResult() throws IOException {
+        var options = stub("cat > /dev/null\necho '{\"type\":\"system\"}'", Duration.ofSeconds(20));
+
+        assertThatThrownBy(() -> ClaudeCliUtils.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
+                .isInstanceOf(ClaudeException.class)
+                .hasMessageContaining("without a result");
+    }
+
+    @Test
+    void shouldKillTheStreamAfterTheTimeout() throws IOException {
+        var options = stub("cat > /dev/null\nsleep 30", Duration.ofMillis(500));
+
+        assertThatThrownBy(() -> ClaudeCliUtils.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
+                .isInstanceOf(ClaudeException.class)
+                .hasMessageContaining("timed out");
+    }
 }

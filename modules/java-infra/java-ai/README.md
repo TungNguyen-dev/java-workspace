@@ -41,3 +41,14 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 | `MessageChatMemoryAdvisor` | `SessionAdvisors` |
 | `MessageWindowChatMemory` | compaction, `EventFilter.lastN` |
 | `ChatMemoryRepository` | `SessionRepository` |
+
+## Claude Code CLI provider
+
+`LlmProvider.CLAUDE_CLI` runs `claude -p` and behaves like any other `ChatClient`:
+
+- Multi-turn: the whole history of the `Prompt` is sent as a transcript, so `SessionChat` and any memory advisor work. Each call is still a separate process.
+- Streaming: `LlmClient.stream` reads `stream-json` and emits text deltas as they arrive.
+- Per-request options: `ClaudeCliChatOptions.builder().model("haiku").effort("low").timeout(...)` overrides the defaults for one call.
+- Tool calling: Java `@Tool` methods work through `ChatClient.tools(...)`. The tool definitions go into the system prompt and the reply is forced into a JSON schema, so Spring AI runs the tools and the CLI built-in tools stay off.
+
+Limits: the CLI has no temperature, topP or maxTokens flags (they are ignored), and a request with tools is not streamed incrementally.

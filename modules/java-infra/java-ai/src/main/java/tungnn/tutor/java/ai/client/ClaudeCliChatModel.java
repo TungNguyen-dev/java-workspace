@@ -1,21 +1,31 @@
 package tungnn.tutor.java.ai.client;
 
+import java.util.List;
 import java.util.Objects;
-import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.definition.ToolDefinition;
+import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
 import tungnn.tutor.java.ai.chat.ChatReply;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
 import tungnn.tutor.java.ai.util.ChatUsageUtils;
+import tungnn.tutor.java.ai.util.ClaudeCliPromptUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
+import tungnn.tutor.java.claude.cli.ClaudeCliRequest;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
 
@@ -33,29 +43,85 @@ public final class ClaudeCliChatModel implements ChatModel {
 
     @Override
     public ChatOptions getOptions() {
-        return ChatOptions.builder().model(options.model()).build();
+        return ClaudeCliChatOptions.builder()
+                .model(options.model())
+                .effort(options.effort())
+                .timeout(options.timeout())
+                .build();
     }
 
     @Override
     public ChatResponse call(Prompt prompt) {
-        var system = new StringBuilder();
-        var user = new StringBuilder();
-        for (var message : prompt.getInstructions()) {
-            switch (message) {
-                case SystemMessage m -> append(system, m.getText());
-                case UserMessage m -> append(user, m.getText());
-                case AssistantMessage ignored ->
-                    throw new UnsupportedOperationException("Claude CLI is single-turn: assistant messages are not supported");
-                default ->
-                    throw new UnsupportedOperationException(
-                            "Claude CLI does not support message type " + message.getMessageType());
-            }
-        }
+        var tools = toolsOf(prompt);
+        var resolved = resolve(prompt);
         try {
-            return toResponse(ClaudeCliUtils.ask(system.isEmpty() ? null : system.toString(), user.toString(), options));
+            return toResponse(ClaudeCliUtils.ask(request(prompt, tools), resolved), !tools.isEmpty());
         } catch (ClaudeCliFailure e) {
             throw new MeteredChatException(e, replyOf(e.partialResult()));
         }
+    }
+
+    @Override
+    public Flux<ChatResponse> stream(Prompt prompt) {
+        var tools = toolsOf(prompt);
+        if (!tools.isEmpty()) {
+            // tool calls arrive as one structured document, so there is nothing to show before it is complete
+            return Flux.defer(() -> Flux.just(call(prompt))).subscribeOn(Schedulers.boundedElastic());
+        }
+        return Flux.<ChatResponse>create(sink -> {
+                    var runner = Thread.ofVirtual().unstarted(() -> {
+                        try {
+                            var result = ClaudeCliUtils.stream(
+                                    request(prompt, tools), resolve(prompt), text -> sink.next(chunk(text)));
+                            sink.next(toResponse(result, false));
+                            sink.complete();
+                        } catch (ClaudeCliFailure e) {
+                            sink.error(new MeteredChatException(e, replyOf(e.partialResult())));
+                        } catch (RuntimeException e) {
+                            sink.error(e);
+                        }
+                    });
+                    sink.onDispose(runner::interrupt);
+                    runner.start();
+                })
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private ClaudeCliOptions resolve(Prompt prompt) {
+        var resolved = options;
+        if (prompt.getOptions() != null) {
+            resolved = resolved.withModel(prompt.getOptions().getModel());
+            if (prompt.getOptions() instanceof ClaudeCliChatOptions cli) {
+                resolved = resolved.withEffort(cli.getEffort());
+                if (cli.getTimeout() != null) {
+                    resolved = resolved.withTimeout(cli.getTimeout());
+                }
+            }
+        }
+        return resolved;
+    }
+
+    private static List<ToolDefinition> toolsOf(Prompt prompt) {
+        if (prompt.getOptions() instanceof ToolCallingChatOptions tooling && tooling.getToolCallbacks() != null) {
+            return tooling.getToolCallbacks().stream().map(ToolCallback::getToolDefinition).toList();
+        }
+        return List.of();
+    }
+
+    private static ClaudeCliRequest request(Prompt prompt, List<ToolDefinition> tools) {
+        var system = new StringBuilder();
+        for (Message message : prompt.getInstructions()) {
+            if (message instanceof SystemMessage m) {
+                append(system, m.getText());
+            }
+        }
+        String schema = null;
+        if (!tools.isEmpty()) {
+            append(system, ClaudeCliPromptUtils.toolInstructions(tools));
+            schema = ClaudeCliPromptUtils.toolSchema(tools);
+        }
+        var user = ClaudeCliPromptUtils.transcript(prompt.getInstructions());
+        return new ClaudeCliRequest(system.isEmpty() ? null : system.toString(), user, schema);
     }
 
     private static void append(StringBuilder target, String text) {
@@ -81,7 +147,13 @@ public final class ClaudeCliChatModel implements ChatModel {
                 result.costUsd());
     }
 
-    private static ChatResponse toResponse(ClaudeCliResult result) {
+    private static ChatResponse chunk(String text) {
+        return ChatResponse.builder()
+                .generations(List.of(new Generation(new org.springframework.ai.chat.messages.AssistantMessage(text))))
+                .build();
+    }
+
+    private static ChatResponse toResponse(ClaudeCliResult result, boolean withTools) {
         var usage = new DefaultUsage(
                 (int) (result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens()),
                 (int) result.outputTokens());
@@ -92,8 +164,12 @@ public final class ClaudeCliChatModel implements ChatModel {
         if (result.costUsd() != null) {
             metadata.keyValue(ChatUsageUtils.META_COST_USD, result.costUsd());
         }
+        var output = ClaudeCliPromptUtils.toAssistantMessage(result, withTools);
+        var finish = ChatGenerationMetadata.builder()
+                .finishReason(output.hasToolCalls() ? "tool_calls" : result.stopReason())
+                .build();
         return ChatResponse.builder()
-                .generations(java.util.List.of(new Generation(new AssistantMessage(result.text()))))
+                .generations(List.of(new Generation(output, finish)))
                 .metadata(metadata.build())
                 .build();
     }

@@ -2,8 +2,10 @@ package tungnn.tutor.java.claude.cli;
 
 import com.anthropic.core.ObjectMappers;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,6 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.claude.support.ClaudeException;
@@ -25,12 +29,35 @@ public final class ClaudeCliUtils {
     }
 
     public static ClaudeCliResult ask(String system, String user, ClaudeCliOptions options) {
-        Objects.requireNonNull(user, "user must not be null");
+        return ask(ClaudeCliRequest.of(system, user), options);
+    }
+
+    public static ClaudeCliResult ask(ClaudeCliRequest request, ClaudeCliOptions options) {
+        Objects.requireNonNull(request, "request must not be null");
         Objects.requireNonNull(options, "options must not be null");
-        var systemFile = writeSystemPrompt(system == null ? "" : system);
+        var systemFile = writeSystemPrompt(request.system() == null ? "" : request.system());
         try {
-            var output = run(systemFile.toString(), user, options);
-            return parse(output);
+            var command = baseCommand(systemFile.toString(), options, false);
+            command.add("--no-session-persistence");
+            addEffort(command, options);
+            addJsonSchema(command, request);
+            return parse(execute(command, request.user(), options.workDir(), options));
+        } finally {
+            delete(systemFile);
+        }
+    }
+
+    public static ClaudeCliResult stream(ClaudeCliRequest request, ClaudeCliOptions options, Consumer<String> onText) {
+        Objects.requireNonNull(request, "request must not be null");
+        Objects.requireNonNull(options, "options must not be null");
+        Objects.requireNonNull(onText, "onText must not be null");
+        var systemFile = writeSystemPrompt(request.system() == null ? "" : request.system());
+        try {
+            var command = baseCommand(systemFile.toString(), options, true);
+            command.add("--no-session-persistence");
+            addEffort(command, options);
+            addJsonSchema(command, request);
+            return streamProcess(command, request.user(), options, onText);
         } finally {
             delete(systemFile);
         }
@@ -92,6 +119,7 @@ public final class ClaudeCliUtils {
         var usage = node.path("usage");
         var cost =
                 node.hasNonNull("total_cost_usd") ? node.get("total_cost_usd").asDouble() : null;
+        var structured = node.hasNonNull("structured_output") ? node.get("structured_output").toString() : null;
         var result = new ClaudeCliResult(
                 text,
                 stopReason,
@@ -101,7 +129,8 @@ public final class ClaudeCliUtils {
                 usage.path("output_tokens_details").path("thinking_tokens").asLong(0),
                 usage.path("cache_read_input_tokens").asLong(0),
                 usage.path("cache_creation_input_tokens").asLong(0),
-                node.path("permission_denials").size());
+                node.path("permission_denials").size(),
+                structured);
         if (node.path("is_error").asBoolean(false) || (!subtype.isEmpty() && !"success".equals(subtype))) {
             throw new ClaudeCliFailure(
                     "Claude CLI failed (subtype=%s, api_status=%s): %s"
@@ -111,7 +140,7 @@ public final class ClaudeCliUtils {
         if ("max_tokens".equals(stopReason)) {
             throw new ClaudeCliFailure("Claude response was truncated at max_tokens", result);
         }
-        if (text.isBlank()) {
+        if (text.isBlank() && structured == null) {
             throw new ClaudeCliFailure("Claude CLI returned an empty result", result);
         }
         LOGGER.debug(
@@ -126,7 +155,7 @@ public final class ClaudeCliUtils {
         Objects.requireNonNull(options, "options must not be null");
         var systemFile = writeSystemPrompt(system == null ? "" : system);
         try {
-            var command = baseCommand(systemFile.toString(), options);
+            var command = baseCommand(systemFile.toString(), options, false);
             command.addAll(List.of(resume ? "--resume" : "--session-id", sessionId));
             addEffort(command, options);
             return parse(execute(command, user, options.workDir(), options));
@@ -135,15 +164,8 @@ public final class ClaudeCliUtils {
         }
     }
 
-    private static String run(String systemFile, String user, ClaudeCliOptions options) {
-        var command = baseCommand(systemFile, options);
-        command.add("--no-session-persistence");
-        addEffort(command, options);
-        return execute(command, user, options.workDir(), options);
-    }
-
-    private static List<String> baseCommand(String systemFile, ClaudeCliOptions options) {
-        return new ArrayList<>(List.of(
+    private static List<String> baseCommand(String systemFile, ClaudeCliOptions options, boolean streaming) {
+        var command = new ArrayList<>(List.of(
                 options.executable(),
                 "-p",
                 "--model",
@@ -157,7 +179,17 @@ public final class ClaudeCliUtils {
                 "",
                 "--disable-slash-commands",
                 "--output-format",
-                "json"));
+                streaming ? "stream-json" : "json"));
+        if (streaming) {
+            command.addAll(List.of("--verbose", "--include-partial-messages"));
+        }
+        return command;
+    }
+
+    private static void addJsonSchema(List<String> command, ClaudeCliRequest request) {
+        if (request.jsonSchema() != null && !request.jsonSchema().isBlank()) {
+            command.addAll(List.of("--json-schema", request.jsonSchema()));
+        }
     }
 
     private static void addEffort(List<String> command, ClaudeCliOptions options) {
@@ -166,27 +198,34 @@ public final class ClaudeCliUtils {
         }
     }
 
-    private static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
-        Process process;
+    private static Process start(List<String> command, Path workDir, ClaudeCliOptions options) {
         try {
-            process = new ProcessBuilder(command).directory(workDir.toFile()).start();
+            return new ProcessBuilder(command).directory(workDir.toFile()).start();
         } catch (IOException e) {
             throw new ClaudeException(
                     "Cannot start the Claude CLI '%s' (set %s): %s"
                             .formatted(options.executable(), ClaudeCliOptions.PATH_ENV, e.getMessage()),
                     e);
         }
+    }
+
+    private static void writeStdin(Process process, String stdinText) {
+        try (var stdin = process.getOutputStream()) {
+            stdin.write(stdinText.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            // the process may have exited early; its exit code and stderr explain why
+            LOGGER.debug("Cannot write the prompt to the Claude CLI: {}", e.getMessage());
+        }
+    }
+
+    private static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
+        var process = start(command, workDir, options);
         var stdout = new ByteArrayOutputStream();
         var stderr = new ByteArrayOutputStream();
         var outReader = pump(process.getInputStream(), stdout);
         var errReader = pump(process.getErrorStream(), stderr);
         try {
-            try (var stdin = process.getOutputStream()) {
-                stdin.write(stdinText.getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) {
-                // the process may have exited early; its exit code and stderr explain why
-                LOGGER.debug("Cannot write the prompt to the Claude CLI: {}", e.getMessage());
-            }
+            writeStdin(process, stdinText);
             if (!process.waitFor(options.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
                 process.destroyForcibly();
                 throw new ClaudeException("Claude CLI timed out after " + options.timeout());
@@ -204,6 +243,91 @@ public final class ClaudeCliUtils {
                     failureMessage(process.exitValue(), out, stderr.toString(StandardCharsets.UTF_8)));
         }
         return out;
+    }
+
+    private static ClaudeCliResult streamProcess(
+            List<String> command, String stdinText, ClaudeCliOptions options, Consumer<String> onText) {
+        var process = start(command, options.workDir(), options);
+        var stderr = new ByteArrayOutputStream();
+        var errReader = pump(process.getErrorStream(), stderr);
+        var reader = Thread.currentThread();
+        var timedOut = new AtomicBoolean();
+        var watchdog = Thread.ofVirtual().start(() -> {
+            var deadline = System.nanoTime() + options.timeout().toNanos();
+            try {
+                // a blocked read cannot be interrupted, so the watchdog kills the process when the reader is
+                // interrupted (the caller cancelled) or the deadline passes
+                while (!process.waitFor(100, TimeUnit.MILLISECONDS)) {
+                    if (reader.isInterrupted() || System.nanoTime() > deadline) {
+                        timedOut.set(!reader.isInterrupted());
+                        process.destroyForcibly();
+                        return;
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        String resultLine = null;
+        try {
+            writeStdin(process, stdinText);
+            try (var lines = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = lines.readLine()) != null) {
+                    var text = textDelta(line);
+                    if (text != null) {
+                        onText.accept(text);
+                    } else if (isResult(line)) {
+                        resultLine = line;
+                    }
+                }
+            } catch (IOException e) {
+                LOGGER.debug("Cannot read the Claude CLI output: {}", e.getMessage());
+            }
+            process.waitFor();
+            errReader.join();
+        } catch (InterruptedException e) {
+            process.destroyForcibly();
+            Thread.currentThread().interrupt();
+            throw new ClaudeException("Interrupted while waiting for the Claude CLI", e);
+        } finally {
+            watchdog.interrupt();
+        }
+        if (reader.isInterrupted()) {
+            throw new ClaudeException("The Claude CLI stream was cancelled");
+        }
+        if (timedOut.get()) {
+            throw new ClaudeException("Claude CLI timed out after " + options.timeout());
+        }
+        var err = stderr.toString(StandardCharsets.UTF_8);
+        if (process.exitValue() != 0) {
+            throw new ClaudeException(failureMessage(process.exitValue(), resultLine == null ? "" : resultLine, err));
+        }
+        if (resultLine == null) {
+            throw new ClaudeException("Claude CLI stream ended without a result: " + abbreviate(err));
+        }
+        return parse(resultLine);
+    }
+
+    static String textDelta(String line) {
+        if (!line.contains("text_delta")) {
+            return null;
+        }
+        try {
+            var node = ObjectMappers.jsonMapper().readTree(line);
+            var delta = node.path("event").path("delta");
+            if ("stream_event".equals(node.path("type").asText()) && "text_delta".equals(delta.path("type").asText())) {
+                return delta.path("text").asText("");
+            }
+        } catch (IOException e) {
+            LOGGER.debug("Skipping an unreadable Claude CLI stream line: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private static boolean isResult(String line) {
+        // the final line is the same document as the plain json output; quotes inside message text are escaped
+        return !line.startsWith("{\"type\":\"stream_event\"") && line.contains("\"type\":\"result\"");
     }
 
     private static String failureMessage(int exitCode, String stdout, String stderr) {

@@ -9,7 +9,8 @@ public record ClaudeCliResult(
         long thinkingTokens,
         long cacheReadTokens,
         long cacheCreationTokens,
-        int permissionDenials) {
+        int permissionDenials,
+        String structuredOutput) {
 
     public ClaudeCliResult(
             String text,
@@ -29,6 +30,30 @@ public record ClaudeCliResult(
                 thinkingTokens,
                 cacheReadTokens,
                 cacheCreationTokens,
-                0);
+                0,
+                null);
+    }
+
+    public ClaudeCliResult(
+            String text,
+            String stopReason,
+            Double costUsd,
+            long inputTokens,
+            long outputTokens,
+            long thinkingTokens,
+            long cacheReadTokens,
+            long cacheCreationTokens,
+            int permissionDenials) {
+        this(
+                text,
+                stopReason,
+                costUsd,
+                inputTokens,
+                outputTokens,
+                thinkingTokens,
+                cacheReadTokens,
+                cacheCreationTokens,
+                permissionDenials,
+                null);
     }
 }

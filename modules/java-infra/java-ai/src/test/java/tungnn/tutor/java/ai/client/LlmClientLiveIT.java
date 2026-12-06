@@ -44,4 +44,48 @@ class LlmClientLiveIT {
     void ollama() {
         assertAnswers(LlmProvider.OLLAMA);
     }
+
+    @Test
+    void claudeCliRemembersEarlierTurns() {
+        var chat = tungnn.tutor.java.ai.util.SessionUtils.chat(
+                LlmClientUtils.create(LlmProvider.CLAUDE_CLI, "haiku", System::getenv),
+                tungnn.tutor.java.ai.util.SessionUtils.inMemoryService(),
+                "live-cli");
+
+        chat.chat("My name is Zorblax. Reply with one word: ok");
+        var answer = chat.chat("What is my name? Reply with the name only.");
+
+        assertThat(answer).contains("Zorblax");
+    }
+
+    @Test
+    void claudeCliStreamsText() {
+        var client = LlmClientUtils.create(LlmProvider.CLAUDE_CLI, "haiku", System::getenv);
+
+        var chunks = client.stream(null, "Count from 1 to 5 separated by spaces").collectList().block();
+
+        assertThat(chunks).isNotEmpty();
+        assertThat(String.join("", chunks)).contains("5");
+    }
+
+    public static class Calculator {
+        @org.springframework.ai.tool.annotation.Tool(description = "Adds two integers")
+        public int add(int a, int b) {
+            return a + b;
+        }
+    }
+
+    @Test
+    void claudeCliCallsJavaTools() {
+        var client = LlmClientUtils.create(LlmProvider.CLAUDE_CLI, "haiku", System::getenv);
+
+        var answer = client.chatClient()
+                .prompt()
+                .user("Use the add tool to compute 1234 + 4321 and reply with the number only.")
+                .tools(new Calculator())
+                .call()
+                .content();
+
+        assertThat(answer).contains("5555");
+    }
 }
