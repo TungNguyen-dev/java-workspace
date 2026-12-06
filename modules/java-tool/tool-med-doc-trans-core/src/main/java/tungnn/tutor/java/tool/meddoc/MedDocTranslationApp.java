@@ -27,7 +27,7 @@ public class MedDocTranslationApp {
     private static final String USAGE =
             "Usage: MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
-                    + " [--translate-engine llm|claude-skill] [--cache on|off|refresh] [--llm"
+                    + " [--translate-engine llm|claude-skill|claude-session] [--cache on|off|refresh] [--llm"
                     + " <text-correct|translate|polish-target|format-target|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
 
     record Args(List<Path> sources, MedDocTranslationRequest request, Map<String, String> llm) {}

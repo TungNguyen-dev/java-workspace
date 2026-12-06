@@ -105,7 +105,10 @@ public record MedDocReport(
         if (steps.contains(Step.TRANSLATE) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
             sb.append("- Translated by: Claude CLI skill (whole document)\n");
         } else if (steps.contains(Step.TRANSLATE)) {
-            sb.append("- Sections translated by the LLM: ").append(translatedSections);
+            sb.append(translateEngine == TranslateEngine.CLAUDE_SESSION
+                            ? "- Sections translated in one Claude CLI session: "
+                            : "- Sections translated by the LLM: ")
+                    .append(translatedSections);
             if (failedSections > 0) {
                 sb.append(", failed (kept as the original): ")
                         .append(failedSections)

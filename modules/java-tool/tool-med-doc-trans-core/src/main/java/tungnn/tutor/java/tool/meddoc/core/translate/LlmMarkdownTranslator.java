@@ -40,6 +40,12 @@ public final class LlmMarkdownTranslator {
     private static final String LANGUAGE_PLACEHOLDER = "{targetLanguage}";
     private static final String LANGUAGE_RULES_PLACEHOLDER = "{languageRules}";
     private static final String LANGUAGE_RULES_PREFIX = "prompts/translate-tcm-text.";
+    private static final String SESSION_INSTRUCTION = """
+
+        Translate only the section below. Reply with its translation only, without any introduction, and do not \
+        refer to earlier sections.
+
+        """;
     private static final int MAX_SECTION_LEVEL = 3;
     private static final int PRESCRIPTION_LEVEL = 3;
 
@@ -48,6 +54,7 @@ public final class LlmMarkdownTranslator {
     private final int maxConcurrency;
     private final int maxChunkChars;
     private final int maxPrescriptionChars;
+    private final boolean session;
     private final AtomicInteger success = new AtomicInteger();
     private final AtomicInteger failure = new AtomicInteger();
     private final AtomicReference<String> firstError = new AtomicReference<>();
@@ -62,15 +69,26 @@ public final class LlmMarkdownTranslator {
     }
 
     public LlmMarkdownTranslator(TextChat chat, int maxConcurrency, int maxChunkChars, int maxPrescriptionChars) {
-        this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars);
+        this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars, false);
     }
 
     public static LlmMarkdownTranslator of(TextChat chat, int maxConcurrency) {
         return new LlmMarkdownTranslator(chat, maxConcurrency, DEFAULT_MAX_CHUNK_CHARS);
     }
 
+    public static LlmMarkdownTranslator session(TextChat chat) {
+        return new LlmMarkdownTranslator(
+                chat, PROMPT_RESOURCE, 1, DEFAULT_MAX_CHUNK_CHARS, DEFAULT_MAX_PRESCRIPTION_CHARS, true);
+    }
+
     private LlmMarkdownTranslator(
-            TextChat chat, String promptResource, int maxConcurrency, int maxChunkChars, int maxPrescriptionChars) {
+            TextChat chat,
+            String promptResource,
+            int maxConcurrency,
+            int maxChunkChars,
+            int maxPrescriptionChars,
+            boolean session) {
+        this.session = session;
         this.chat = Objects.requireNonNull(chat, "chat must not be null");
         this.promptTemplate = ResourceUtils.getResourceAsString(promptResource);
         this.maxConcurrency = Math.max(1, maxConcurrency);
@@ -84,7 +102,12 @@ public final class LlmMarkdownTranslator {
 
     public static LlmMarkdownTranslator polisher(TextChat chat, int maxConcurrency) {
         return new LlmMarkdownTranslator(
-                chat, POLISH_PROMPT_RESOURCE, maxConcurrency, DEFAULT_MAX_CHUNK_CHARS, DEFAULT_MAX_PRESCRIPTION_CHARS);
+                chat,
+                POLISH_PROMPT_RESOURCE,
+                maxConcurrency,
+                DEFAULT_MAX_CHUNK_CHARS,
+                DEFAULT_MAX_PRESCRIPTION_CHARS,
+                false);
     }
 
     public MarkdownDocument translate(MarkdownDocument source, LanguageCode target) {
@@ -112,7 +135,16 @@ public final class LlmMarkdownTranslator {
         var chunks = chunk(source.blocks());
         LOGGER.info("{} {} blocks in {} sections", action, source.blocks().size(), chunks.size());
 
-        var translated = ConcurrentUtils.executeConcurrently(chunks, c -> translateChunk(c, prompt, glossary), maxConcurrency);
+        List<List<MarkdownBlock>> translated;
+        if (session) {
+            // every section is a turn of one conversation, so they must be sent one by one and in order
+            translated = new ArrayList<>();
+            for (var c : chunks) {
+                translated.add(translateChunk(c, prompt, glossary));
+            }
+        } else {
+            translated = ConcurrentUtils.executeConcurrently(chunks, c -> translateChunk(c, prompt, glossary), maxConcurrency);
+        }
 
         var blocks = new ArrayList<MarkdownBlock>();
         translated.forEach(blocks::addAll);
@@ -167,8 +199,10 @@ public final class LlmMarkdownTranslator {
                         chunk.title(),
                         glossary.matching(text).size());
             }
-            systemPrompt = prompt + glossarySection;
-            var answer = LlmOutputUtils.clean(chat.chat(systemPrompt, text));
+            // the session records its system prompt on the first turn, so the glossary travels in the user message
+            systemPrompt = session ? prompt : prompt + glossarySection;
+            var userMessage = session ? glossarySection + SESSION_INSTRUCTION + text : text;
+            var answer = LlmOutputUtils.clean(chat.chat(systemPrompt, userMessage));
             var blocks = answer == null || answer.isBlank()
                     ? List.<MarkdownBlock>of()
                     : MarkdownDocumentUtils.parse(answer).blocks();

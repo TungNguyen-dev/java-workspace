@@ -90,6 +90,10 @@ public record MedDocTranslationRequest(
         return translateEngine == TranslateEngine.CLAUDE_SKILL && runs(Step.TRANSLATE);
     }
 
+    public boolean usesClaudeSession() {
+        return translateEngine == TranslateEngine.CLAUDE_SESSION && runs(Step.TRANSLATE);
+    }
+
     public boolean runs(Step step) {
         return steps.contains(step);
     }

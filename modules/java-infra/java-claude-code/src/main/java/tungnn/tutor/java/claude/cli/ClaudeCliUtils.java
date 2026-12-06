@@ -119,8 +119,31 @@ public final class ClaudeCliUtils {
         return result;
     }
 
+    public static ClaudeCliResult converse(
+            String system, String user, String sessionId, boolean resume, ClaudeCliOptions options) {
+        Objects.requireNonNull(user, "user must not be null");
+        Objects.requireNonNull(sessionId, "sessionId must not be null");
+        Objects.requireNonNull(options, "options must not be null");
+        var systemFile = writeSystemPrompt(system == null ? "" : system);
+        try {
+            var command = baseCommand(systemFile.toString(), options);
+            command.addAll(List.of(resume ? "--resume" : "--session-id", sessionId));
+            addEffort(command, options);
+            return parse(execute(command, user, options.workDir(), options));
+        } finally {
+            delete(systemFile);
+        }
+    }
+
     private static String run(String systemFile, String user, ClaudeCliOptions options) {
-        var command = new ArrayList<>(List.of(
+        var command = baseCommand(systemFile, options);
+        command.add("--no-session-persistence");
+        addEffort(command, options);
+        return execute(command, user, options.workDir(), options);
+    }
+
+    private static List<String> baseCommand(String systemFile, ClaudeCliOptions options) {
+        return new ArrayList<>(List.of(
                 options.executable(),
                 "-p",
                 "--model",
@@ -133,11 +156,8 @@ public final class ClaudeCliUtils {
                 "--setting-sources",
                 "",
                 "--disable-slash-commands",
-                "--no-session-persistence",
                 "--output-format",
                 "json"));
-        addEffort(command, options);
-        return execute(command, user, options.workDir(), options);
     }
 
     private static void addEffort(List<String> command, ClaudeCliOptions options) {
@@ -149,9 +169,7 @@ public final class ClaudeCliUtils {
     private static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
         Process process;
         try {
-            process = new ProcessBuilder(command)
-                    .directory(workDir.toFile())
-                    .start();
+            process = new ProcessBuilder(command).directory(workDir.toFile()).start();
         } catch (IOException e) {
             throw new ClaudeException(
                     "Cannot start the Claude CLI '%s' (set %s): %s"

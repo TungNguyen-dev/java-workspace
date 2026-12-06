@@ -156,4 +156,43 @@ class ClaudeCliUtilsTest {
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining(ClaudeCliOptions.PATH_ENV);
     }
+
+    @Test
+    void shouldStartASessionThenResumeItWithoutDisablingPersistence() throws IOException {
+        var options = stub("""
+            cat >/dev/null
+            printf '%%s\\n' "$@" > "%s/args-$(ls %s | grep -c '^args-').txt"
+            echo '{"subtype":"success","is_error":false,"result":"ok","stop_reason":"end_turn"}'
+            """.formatted(dir, dir), Duration.ofSeconds(20));
+        var id = java.util.UUID.randomUUID().toString();
+
+        ClaudeCliUtils.converse("SYSTEM", "one", id, false, options);
+        ClaudeCliUtils.converse("SYSTEM", "two", id, true, options);
+
+        var first = Files.readAllLines(dir.resolve("args-0.txt"));
+        var second = Files.readAllLines(dir.resolve("args-1.txt"));
+        assertThat(first).containsSubsequence("--session-id", id).doesNotContain("--resume", "--no-session-persistence");
+        assertThat(second).containsSubsequence("--resume", id).doesNotContain("--session-id", "--no-session-persistence");
+    }
+
+    @Test
+    void shouldUseANewSessionIdAfterARestart() throws IOException {
+        var options = stub("""
+            cat >/dev/null
+            printf '%%s\\n' "$@" > "%s/args-$(ls %s | grep -c '^args-').txt"
+            echo '{"subtype":"success","is_error":false,"result":"ok","stop_reason":"end_turn"}'
+            """.formatted(dir, dir), Duration.ofSeconds(20));
+        try (var session = new ClaudeCliSession(options, "SYSTEM")) {
+            var firstId = session.sessionId();
+            session.send("one");
+            session.send("two");
+            session.restart();
+            session.send("three");
+
+            assertThat(session.sessionId()).isNotEqualTo(firstId);
+            assertThat(Files.readAllLines(dir.resolve("args-1.txt"))).containsSubsequence("--resume", firstId);
+            assertThat(Files.readAllLines(dir.resolve("args-2.txt")))
+                    .containsSubsequence("--session-id", session.sessionId());
+        }
+    }
 }

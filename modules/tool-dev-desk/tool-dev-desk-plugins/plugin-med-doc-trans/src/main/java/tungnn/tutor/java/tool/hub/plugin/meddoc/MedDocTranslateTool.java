@@ -33,6 +33,8 @@ import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
+import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
+import tungnn.tutor.java.tool.meddoc.llm.ClaudeSessionChat;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
@@ -181,21 +183,23 @@ public class MedDocTranslateTool implements ToolExtension {
                         + factory().configHint()));
         params.add(new ParamSpec(
                 "translateEngine",
-                "enum:LLM|CLAUDE_SKILL",
+                "enum:LLM|CLAUDE_SKILL|CLAUDE_SESSION",
                 false,
                 "Translate engine",
                 defaultEngineName(),
                 "Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
                         + "LLM translates in chunks with the LLM settings of this form.\n"
                         + "CLAUDE_SKILL runs the Claude CLI skill (" + ClaudeSkillTranslator.SKILL_ENV
-                        + ") on the whole file; text-correct and polish-target are skipped."));
+                        + ") on the whole file; text-correct and polish-target are skipped.\n"
+                        + "CLAUDE_SESSION translates in sections like LLM, but sends them one after another in a"
+                        + " single Claude CLI session so the context is kept; polish-target is skipped."));
         params.add(new ParamSpec(
                 CLAUDE_SKILL_MODEL,
                 "string",
                 false,
                 "Claude skill model",
                 null,
-                "Only used when the engine is CLAUDE_SKILL. Format: model[@effort], e.g. opus@high.\n"
+                "Used when the engine is CLAUDE_SKILL or CLAUDE_SESSION. Format: model[@effort], e.g. opus@high.\n"
                         + "Empty = " + ClaudeSkillTranslator.MODEL_ENV + " / " + ClaudeSkillTranslator.EFFORT_ENV
                         + ", then CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT.",
                 ParamSpec.ADVANCED));
@@ -467,7 +471,10 @@ public class MedDocTranslateTool implements ToolExtension {
             var skillModel = skillSpec == null ? null : skillSpec.model();
             var skillEffort = skillSpec == null ? null : skillSpec.effort();
             var service = new MedDocTranslationService(
-                    StepChats.of(specs, lookup), () -> ClaudeSkillTranslator.fromEnv(lookup, skillModel, skillEffort));
+                    StepChats.of(specs, lookup),
+                    GatePolicy.defaults(),
+                    () -> ClaudeSkillTranslator.fromEnv(lookup, skillModel, skillEffort),
+                    () -> ClaudeSessionChat.optionsFromEnv(lookup, skillModel, skillEffort));
             var request = new MedDocTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withCache(cache, data.resolve("cache"))
                     .withTranslateEngine(engine);

@@ -30,4 +30,10 @@ class TranslateEngineTest {
                 .hasMessageContaining(TranslateEngine.ENV)
                 .hasMessageContaining("Unknown translate engine");
     }
+
+    @Test
+    void shouldReadTheClaudeSessionEngine() {
+        assertThat(TranslateEngine.parse("claude-session")).isEqualTo(TranslateEngine.CLAUDE_SESSION);
+        assertThat(TranslateEngine.parse("CLAUDE_SESSION")).isEqualTo(TranslateEngine.CLAUDE_SESSION);
+    }
 }

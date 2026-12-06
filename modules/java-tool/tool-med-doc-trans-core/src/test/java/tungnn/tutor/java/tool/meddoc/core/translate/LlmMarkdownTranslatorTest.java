@@ -227,4 +227,26 @@ class LlmMarkdownTranslatorTest {
         assertThat(result.blocks()).containsExactly(new Heading(1, "章"), new Paragraph("A药"));
         assertThat(translator.successCount()).isEqualTo(1);
     }
+
+    @Test
+    void shouldSendTheSectionsOneByOneInOrderWithTheSameSystemPromptInSessionMode() {
+        var systems = new java.util.ArrayList<String>();
+        var users = new java.util.ArrayList<String>();
+        TextChat llm = (system, user) -> {
+            systems.add(system);
+            users.add(user);
+            return user.contains("甲") ? "A" : "B";
+        };
+        var translator = LlmMarkdownTranslator.session(llm);
+        var source = doc(new Heading(3, "甲方"), new Paragraph("甲药"), new Heading(3, "乙方"), new Paragraph("乙药"));
+
+        var result = translator.translate(source, LanguageCode.VI);
+
+        assertThat(systems).hasSize(2).containsOnly(systems.get(0));
+        assertThat(users.get(0)).contains("甲方").doesNotContain("乙方");
+        assertThat(users.get(1)).contains("乙方");
+        assertThat(users).allSatisfy(user -> assertThat(user).contains("Translate only the section below"));
+        assertThat(result.blocks()).hasSize(2);
+        assertThat(translator.successCount()).isEqualTo(2);
+    }
 }

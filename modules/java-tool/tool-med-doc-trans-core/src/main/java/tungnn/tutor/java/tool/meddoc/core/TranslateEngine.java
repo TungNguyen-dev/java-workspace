@@ -7,7 +7,8 @@ import java.util.stream.Collectors;
 
 public enum TranslateEngine {
     LLM("llm"),
-    CLAUDE_SKILL("claude-skill");
+    CLAUDE_SKILL("claude-skill"),
+    CLAUDE_SESSION("claude-session");
 
     public static final String ENV = "MEDDOC_TRANSLATE_ENGINE";
 
