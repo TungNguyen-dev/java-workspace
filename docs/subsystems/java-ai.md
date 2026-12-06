@@ -32,7 +32,8 @@ flowchart LR
 | `TextChat` | Giao diện tối giản `chat(system, user)` mà tool dùng |
 | `MeteredChat` / `ChatReply` | Thêm số liệu: `inputTokens`, `cacheReadTokens`, `outputTokens`, `thinkingTokens`, `costUsd`; `truncated()` và `filtered()` suy ra từ `finishReason` |
 | `MeteringChat`, `MeteredChatException` | Cộng dồn usage; `MeteredChatException` mang theo `ChatReply` đã tính khi lời gọi lỗi |
-| `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`) để dùng làm khóa cache và báo cáo |
+| `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`), mức song song và cờ Claude, dùng làm khóa cache và báo cáo; `LlmChatUtils.specKey` dựng phần khóa spec + endpoint |
+| `ClaudeCliSessionChat` | Hội thoại nhiều lượt trong một phiên Claude CLI, báo chi phí từng lượt (CLI chỉ trả tổng phiên) |
 | `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
 | `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; giữ tên biến `DOCTRANS_CLAUDE_CLI_CONCURRENCY` |
 
@@ -53,6 +54,9 @@ Hai đường riêng cho Claude:
 
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
 - `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
+  - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
+  - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
+  - Phiên nhiều lượt: `ClaudeCliSessionChat` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
 - Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java-infra/java-claude-code/README.md).
 
 ## Điểm mở rộng

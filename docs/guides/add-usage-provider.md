@@ -26,6 +26,8 @@
 
 - Các provider được gọi song song (virtual thread). Một provider lỗi không làm hỏng báo cáo: kết quả của nó là `ERROR` kèm thông báo.
 - Mỗi provider có timeout (`UsageContext.DEFAULT_TIMEOUT` = 30 giây); quá hạn thì `ERROR` "Timed out".
+- Id provider được so không phân biệt hoa thường ở cả hai phía (param `provider` và `id()`).
+- Id được yêu cầu mà không có provider nào khớp thì báo `ERROR` "Unknown provider '<id>' (installed: ...)" thay vì bị bỏ qua.
 - Provider mà `isConfigured` trả `false` được báo `NOT_CONFIGURED` kèm `configHint()`, không gọi `fetch`.
 - `UsageService.loadInstalled()` dùng classloader của `UsageProvider` để nạp service. Lý do: [ADR 0004](../decisions/0004-plugin-classloader-rules.md).
 
