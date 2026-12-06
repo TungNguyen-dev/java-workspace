@@ -209,6 +209,11 @@ public final class ClaudeCliUtils {
         }
     }
 
+    private static Thread writeStdinAsync(Process process, String stdinText) {
+        // a CLI that stops reading would block a synchronous write once the pipe is full, before any timeout applies
+        return Thread.ofVirtual().start(() -> writeStdin(process, stdinText));
+    }
+
     private static void writeStdin(Process process, String stdinText) {
         try (var stdin = process.getOutputStream()) {
             stdin.write(stdinText.getBytes(StandardCharsets.UTF_8));
@@ -225,7 +230,7 @@ public final class ClaudeCliUtils {
         var outReader = pump(process.getInputStream(), stdout);
         var errReader = pump(process.getErrorStream(), stderr);
         try {
-            writeStdin(process, stdinText);
+            writeStdinAsync(process, stdinText);
             if (!process.waitFor(options.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
                 process.destroyForcibly();
                 throw new ClaudeException("Claude CLI timed out after " + options.timeout());
@@ -270,7 +275,7 @@ public final class ClaudeCliUtils {
         });
         String resultLine = null;
         try {
-            writeStdin(process, stdinText);
+            writeStdinAsync(process, stdinText);
             try (var lines = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = lines.readLine()) != null) {

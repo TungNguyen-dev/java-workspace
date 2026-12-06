@@ -45,6 +45,19 @@ class GeminiUsageProviderTest {
     }
 
     @Test
+    void shouldAlignTheMonitoringBucketsToUtcDays() throws Exception {
+        var clock = java.time.Clock.fixed(Instant.parse("2026-12-05T15:30:00Z"), java.time.ZoneOffset.UTC);
+        try (var server = StubServer.start(GeminiUsageProviderTest::route)) {
+            new GeminiUsageProvider(() -> "token-1")
+                    .fetch(UsageQuery.lastDays(7, clock), context(server.baseUrl(), null));
+
+            assertThat(server.requests().getFirst().query())
+                    .contains("interval.startTime=2026-11-28T00%3A00%3A00Z")
+                    .contains("interval.endTime=2026-12-06T00%3A00%3A00Z");
+        }
+    }
+
+    @Test
     void shouldCollectRequestsTokensAndCost() throws Exception {
         try (var server = StubServer.start(GeminiUsageProviderTest::route)) {
             var provider = new GeminiUsageProvider(() -> "token-1");

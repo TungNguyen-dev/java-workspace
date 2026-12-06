@@ -139,6 +139,16 @@ class ClaudeCliUtilsTest {
     }
 
     @Test
+    void shouldTimeOutWhenTheCliNeverReadsAHugePrompt() throws IOException {
+        var options = stub("exec sleep 30", Duration.ofSeconds(2));
+        var huge = "x".repeat(4_000_000);
+
+        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", huge, options))
+                .isInstanceOf(ClaudeException.class)
+                .hasMessageContaining("timed out");
+    }
+
+    @Test
     void shouldKillTheProcessOnTimeout() throws IOException {
         var options = stub("sleep 30", Duration.ofSeconds(1));
 

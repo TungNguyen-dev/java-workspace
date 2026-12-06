@@ -96,6 +96,17 @@ class UsageServiceTest {
     }
 
     @Test
+    void shouldReportUnknownProviderIds() {
+        var service = new UsageService(List.of(new Fake("one", true, () -> empty("one"))));
+
+        var report = service.fetch(UsageQuery.lastDays(1, CLOCK), context(Duration.ofSeconds(5)), Set.of("ONE", "typo"));
+
+        assertThat(report.results()).extracting(ProviderResult::providerId).containsExactly("one", "typo");
+        assertThat(report.results().get(1).status()).isEqualTo(Status.ERROR);
+        assertThat(report.results().get(1).error()).contains("Unknown provider 'typo'").contains("one");
+    }
+
+    @Test
     void shouldTimeOutSlowProviderWithoutBlockingOthers() {
         var service = new UsageService(List.of(
                 new Fake("slow", true, () -> {

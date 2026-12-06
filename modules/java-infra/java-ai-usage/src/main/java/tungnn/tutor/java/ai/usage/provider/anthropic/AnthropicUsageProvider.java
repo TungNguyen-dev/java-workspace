@@ -91,10 +91,8 @@ public final class AnthropicUsageProvider implements UsageProvider {
     }
 
     private static Map<String, String> headers(String key) {
-        // Both forms are sent because the Admin API docs have shown each of them
         var headers = new LinkedHashMap<String, String>();
         headers.put("x-api-key", key);
-        headers.put("Authorization", "Bearer " + key);
         headers.put("anthropic-version", API_VERSION);
         return headers;
     }

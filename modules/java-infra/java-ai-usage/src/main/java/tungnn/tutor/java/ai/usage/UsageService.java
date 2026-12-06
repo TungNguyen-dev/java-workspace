@@ -50,7 +50,11 @@ public final class UsageService {
                 ? Set.<String>of()
                 : providerIds.stream().map(id -> id.toLowerCase(Locale.ROOT)).collect(java.util.stream.Collectors.toSet());
         var selected = providers.stream()
-                .filter(p -> wanted.isEmpty() || wanted.contains(p.id()))
+                .filter(p -> wanted.isEmpty() || wanted.contains(p.id().toLowerCase(Locale.ROOT)))
+                .toList();
+        var unknown = wanted.stream()
+                .filter(id -> providers.stream().noneMatch(p -> p.id().toLowerCase(Locale.ROOT).equals(id)))
+                .sorted()
                 .toList();
         var contextLoader = Thread.currentThread().getContextClassLoader();
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -64,6 +68,10 @@ public final class UsageService {
             var results = new ArrayList<ProviderResult>();
             for (int i = 0; i < selected.size(); i++) {
                 results.add(await(selected.get(i), futures.get(i), ctx.timeout()));
+            }
+            for (var id : unknown) {
+                results.add(new ProviderResult(
+                        id, Status.ERROR, null, "Unknown provider '%s' (installed: %s)".formatted(id, providerIds()), Duration.ZERO));
             }
             return new UsageReport(query, results);
         }

@@ -67,6 +67,7 @@ class AnthropicUsageProviderTest {
 
             var usage = server.requests().getFirst();
             assertThat(usage.header("x-api-key")).isEqualTo("sk-ant-admin-test");
+            assertThat(usage.header("Authorization")).isNull();
             assertThat(usage.header("anthropic-version")).isNotBlank();
             assertThat(usage.query())
                     .contains("starting_at=2026-12-02T00%3A00%3A00Z")

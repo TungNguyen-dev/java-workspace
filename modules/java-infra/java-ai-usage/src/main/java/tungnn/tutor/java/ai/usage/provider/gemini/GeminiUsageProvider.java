@@ -174,6 +174,16 @@ public final class GeminiUsageProvider implements UsageProvider {
         }
     }
 
+    private static java.time.Instant utcDayStart(java.time.Instant instant) {
+        return instant.truncatedTo(java.time.temporal.ChronoUnit.DAYS);
+    }
+
+    // Monitoring aligns its buckets to the end time, so a UTC midnight end makes every bucket a UTC calendar day
+    private static java.time.Instant utcDayEnd(java.time.Instant instant) {
+        var start = utcDayStart(instant);
+        return start.equals(instant) ? instant : start.plus(1, java.time.temporal.ChronoUnit.DAYS);
+    }
+
     private static List<JsonNode> timeSeries(
             HttpClient client,
             String base,
@@ -190,8 +200,8 @@ public final class GeminiUsageProvider implements UsageProvider {
         for (int i = 0; i < MAX_PAGES; i++) {
             var params = new ArrayList<String>(List.of(
                     "filter", filter,
-                    "interval.startTime", query.from().toString(),
-                    "interval.endTime", query.to().toString(),
+                    "interval.startTime", utcDayStart(query.from()).toString(),
+                    "interval.endTime", utcDayEnd(query.to()).toString(),
                     "aggregation.alignmentPeriod", DAY_SECONDS + "s",
                     "aggregation.perSeriesAligner", "ALIGN_SUM",
                     "aggregation.crossSeriesReducer", "REDUCE_SUM",
