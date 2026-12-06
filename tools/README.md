@@ -20,7 +20,7 @@ tools/run-jar.sh [-l] <jar-name[.jar]|path/to/file.jar> [args...]
 ## Run dev-desk
 
 ```bash
-mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
+mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-ai-usage,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/

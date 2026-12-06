@@ -15,6 +15,7 @@ Each plugin builds a zip into `dist/plugins/` and declares itself in `src/main/r
 
 | Plugin id | Module | Content |
 | --- | --- | --- |
+| `ai-usage` | [plugin-ai-usage](tool-dev-desk-plugins/plugin-ai-usage/README.md) | AI provider usage, balance and cost |
 | `base64` | [plugin-base64](tool-dev-desk-plugins/plugin-base64/README.md) | Base64 encode/decode |
 | `citation-check` | [plugin-citation-check](tool-dev-desk-plugins/plugin-citation-check/README.md) | Citation checker |
 | `crawler` | [plugin-crawler](tool-dev-desk-plugins/plugin-crawler/README.md) | Web crawler to Markdown |

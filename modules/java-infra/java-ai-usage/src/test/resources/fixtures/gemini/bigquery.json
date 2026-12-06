@@ -1,0 +1,7 @@
+{
+  "jobComplete": true,
+  "rows": [
+    {"f": [{"v": "2026-12-01"}, {"v": "Gemini 3.8 Flash input"}, {"v": "USD"}, {"v": "1.2500"}]},
+    {"f": [{"v": "2026-12-02"}, {"v": "Gemini 3.8 Flash output"}, {"v": "USD"}, {"v": "0.75"}]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "data": [
+    {
+      "starting_at": "2026-12-01T00:00:00Z",
+      "ending_at": "2026-12-02T00:00:00Z",
+      "results": [
+        {"amount": "123.45", "currency": "USD", "description": "Claude Sonnet 5.5 Usage - Input Tokens", "model": "claude-sonnet-5-5", "cost_type": "tokens"},
+        {"amount": "5", "currency": "USD", "description": null, "model": null, "cost_type": "web_search"}
+      ]
+    }
+  ],
+  "has_more": false,
+  "next_page": null
+}

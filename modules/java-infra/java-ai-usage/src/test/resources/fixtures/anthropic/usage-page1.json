@@ -1,0 +1,19 @@
+{
+  "data": [
+    {
+      "starting_at": "2026-12-01T00:00:00Z",
+      "ending_at": "2026-12-02T00:00:00Z",
+      "results": [
+        {
+          "model": "claude-sonnet-5-5",
+          "uncached_input_tokens": 1000,
+          "cache_read_input_tokens": 500,
+          "cache_creation": {"ephemeral_1h_input_tokens": 30, "ephemeral_5m_input_tokens": 70},
+          "output_tokens": 250
+        }
+      ]
+    }
+  ],
+  "has_more": true,
+  "next_page": "page-2"
+}
