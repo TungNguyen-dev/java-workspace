@@ -16,7 +16,6 @@
     <properties>
         <doctrans-core.version>0.0.1-SNAPSHOT</doctrans-core.version>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
-        <spring-ai.version>2.0.1</spring-ai.version>
         <guava.version>33.4.0-jre</guava.version>
     </properties>
     <dependencyManagement>

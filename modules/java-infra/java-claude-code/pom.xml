@@ -17,7 +17,7 @@
     <description>Utilities for calling Claude from Java through the official Anthropic Java SDK</description>
 
     <properties>
-        <anthropic-java.version>3.3.0</anthropic-java.version>
+        <anthropic-java.version>3.8.0</anthropic-java.version>
     </properties>
 
     <dependencies>

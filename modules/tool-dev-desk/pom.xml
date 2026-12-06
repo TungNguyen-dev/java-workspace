@@ -16,6 +16,7 @@
     <modules>
         <module>tool-dev-desk-api</module>
         <module>tool-dev-desk-core</module>
+        <module>tool-dev-desk-plugins/plugin-ai-usage</module>
         <module>tool-dev-desk-plugins/plugin-base64</module>
         <module>tool-dev-desk-plugins/plugin-citation-check</module>
         <module>tool-dev-desk-plugins/plugin-crawler</module>
@@ -29,9 +30,10 @@
     <properties>
         <hub.plugins.output.dir>${project.basedir}/../../dist/plugins</hub.plugins.output.dir>
         <pf4j.version>3.14.1</pf4j.version>
-        <spring-boot.version>4.1.1</spring-boot.version>
+        <spring-boot.version>4.2.0</spring-boot.version>
         <java.workspace.infra.version>1.0.0-SNAPSHOT</java.workspace.infra.version>
-        <jackson.version>3.1.5</jackson.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <jackson.version>3.1.8</jackson.version>
     </properties>
     <dependencyManagement>
         <dependencies>

@@ -18,6 +18,11 @@
 
     <properties>
         <java-lib.version>1.0.0-SNAPSHOT</java-lib.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <!-- Align Jackson with Spring Boot 4.2.x; without a Boot BOM, Maven mediation mixes
+        jackson-core 3.0.x / jackson-annotations 2.18 and Spring AI fails at runtime. -->
+        <jackson.version>3.1.8</jackson.version>
+        <jackson2.version>2.21.8</jackson2.version>
     </properties>
     <modules>
         <module>java-ast</module>
@@ -40,6 +45,7 @@
         <module>java-docker</module>
         <module>java-claude-code</module>
         <module>java-embedding</module>
+        <module>java-ai-usage</module>
 
     </modules>
 

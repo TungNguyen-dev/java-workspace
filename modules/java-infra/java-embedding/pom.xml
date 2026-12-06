@@ -11,11 +11,6 @@
     </parent>
     <artifactId>java-embedding</artifactId>
     <description>Embedding, vector search and RAG built on Spring AI (no auto-configuration)</description>
-    <properties>
-        <spring-ai.version>2.0.1</spring-ai.version>
-        <jackson.version>3.1.5</jackson.version>
-        <jackson2.version>2.21.5</jackson2.version>
-    </properties>
     <dependencyManagement>
         <dependencies>
             <dependency>
