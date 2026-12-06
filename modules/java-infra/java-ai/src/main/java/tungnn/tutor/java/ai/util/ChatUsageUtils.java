@@ -1,12 +1,14 @@
 package tungnn.tutor.java.ai.util;
 
-import java.util.EnumSet;
-import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.part.ReasoningPart;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
 import tungnn.tutor.java.ai.chat.ChatReply;
-import tungnn.tutor.java.ai.config.LlmProvider;
 
 public final class ChatUsageUtils {
 
@@ -14,15 +16,11 @@ public final class ChatUsageUtils {
     public static final String META_THINKING_TOKENS = "thinkingTokens";
     public static final String META_CACHE_READ_TOKENS = "cacheReadTokens";
 
-    // These providers report cached tokens separately from the prompt tokens
-    private static final Set<LlmProvider> CACHE_EXCLUDED_FROM_PROMPT =
-            EnumSet.of(LlmProvider.ANTHROPIC, LlmProvider.BEDROCK_CONVERSE);
-
     private ChatUsageUtils() {
         throw new UnsupportedOperationException("cannot instantiate utility class");
     }
 
-    public static ChatReply replyOf(ChatResponse response, LlmProvider provider) {
+    public static ChatReply replyOf(ChatResponse response) {
         if (response == null) {
             return ChatReply.withoutUsage(null);
         }
@@ -32,10 +30,29 @@ public final class ChatUsageUtils {
                 : generation.getOutput().getText();
         var metadata = response.getMetadata();
         var usage = metadata == null ? null : metadata.getUsage();
-        return withUsage(text, usage, provider, metadata);
+        return withUsage(text, usage, metadata).withDetails(finishReasonOf(generation), reasoningOf(generation));
     }
 
-    private static ChatReply withUsage(String text, Usage usage, LlmProvider provider, ChatResponseMetadata metadata) {
+    private static FinishReasonCategory finishReasonOf(Generation generation) {
+        if (generation == null || generation.getMetadata() == null) {
+            return null;
+        }
+        var category = generation.getMetadata().getFinishReasonCategory();
+        return category == FinishReasonCategory.UNSPECIFIED ? null : category;
+    }
+
+    private static String reasoningOf(Generation generation) {
+        if (generation == null || !(generation.getOutput() instanceof AssistantMessage message)) {
+            return null;
+        }
+        var reasoning = message.getReasoning().stream()
+                .map(ReasoningPart::text)
+                .filter(text -> text != null && !text.isBlank())
+                .collect(Collectors.joining("\n"));
+        return reasoning.isEmpty() ? null : reasoning;
+    }
+
+    private static ChatReply withUsage(String text, Usage usage, ChatResponseMetadata metadata) {
         if (usage == null) {
             return ChatReply.withoutUsage(text);
         }
@@ -47,11 +64,8 @@ public final class ChatUsageUtils {
         var cacheRead = usage.getCacheReadInputTokens() != null
                 ? orZero(usage.getCacheReadInputTokens())
                 : (meta(metadata, META_CACHE_READ_TOKENS) instanceof Number n ? n.longValue() : 0L);
-        var cacheWrite = orZero(usage.getCacheWriteInputTokens());
+        // Spring AI already includes cache read/write tokens in the prompt tokens of every provider
         var input = orZero(prompt);
-        if (CACHE_EXCLUDED_FROM_PROMPT.contains(provider)) {
-            input += cacheRead + cacheWrite;
-        }
         return new ChatReply(
                 text,
                 Math.max(input, cacheRead),

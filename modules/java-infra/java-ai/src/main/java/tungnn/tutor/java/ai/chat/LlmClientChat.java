@@ -34,6 +34,6 @@ public final class LlmClientChat implements TextChat, MeteredChat {
             messages.add(new SystemMessage(system));
         }
         messages.add(new UserMessage(user));
-        return ChatUsageUtils.replyOf(client.chat(new Prompt(messages)), client.provider());
+        return ChatUsageUtils.replyOf(client.chat(new Prompt(messages)));
     }
 }

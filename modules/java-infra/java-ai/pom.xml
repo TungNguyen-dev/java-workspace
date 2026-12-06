@@ -11,13 +11,6 @@
     </parent>
     <artifactId>java-ai</artifactId>
     <description>LLM chat clients built on Spring AI (no auto-configuration)</description>
-    <properties>
-        <spring-ai.version>2.0.1</spring-ai.version>
-        <!-- Align Jackson with Spring Boot 4.1.x; without a Boot BOM, Maven mediation mixes
-        jackson-core 3.0.x / jackson-annotations 2.18 and Spring AI fails at runtime. -->
-        <jackson.version>3.1.5</jackson.version>
-        <jackson2.version>2.21.5</jackson2.version>
-    </properties>
     <dependencyManagement>
         <dependencies>
             <dependency>

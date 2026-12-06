@@ -47,11 +47,11 @@ class LlmClientChatTest {
     }
 
     @Test
-    void shouldAddCacheTokensToTheInputWhenTheProviderExcludesThem() {
+    void shouldKeepThePromptTokensAsReportedBySpringAiForEveryProvider() {
         Function<Prompt, ChatResponse> answer = prompt -> new ChatResponse(
                 List.of(new Generation(new AssistantMessage("ok"))),
                 ChatResponseMetadata.builder()
-                        .usage(new DefaultUsage(100, 20, 120, null, 5000L, 200L))
+                        .usage(new DefaultUsage(5300, 20, 5320, null, 5000L, 200L))
                         .build());
 
         var anthropic = new LlmClientChat(client(LlmProvider.ANTHROPIC, answer)).chatWithUsage(null, "u");
@@ -59,7 +59,7 @@ class LlmClientChatTest {
 
         assertThat(anthropic.inputTokens()).isEqualTo(5300);
         assertThat(anthropic.cacheReadTokens()).isEqualTo(5000);
-        assertThat(openAi.inputTokens()).isEqualTo(5000);
+        assertThat(openAi.inputTokens()).isEqualTo(5300);
     }
 
     @Test

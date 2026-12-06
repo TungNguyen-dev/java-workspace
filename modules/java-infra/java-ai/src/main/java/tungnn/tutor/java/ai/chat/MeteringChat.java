@@ -1,8 +1,11 @@
 package tungnn.tutor.java.ai.chat;
 
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class MeteringChat implements TextChat {
+    private static final Logger LOGGER = LoggerFactory.getLogger(MeteringChat.class);
 
     private final TextChat delegate;
     private final ChatUsage usage;
@@ -22,6 +25,9 @@ public final class MeteringChat implements TextChat {
             if (delegate instanceof MeteredChat metered) {
                 var reply = metered.chatWithUsage(system, user);
                 usage.record(reply);
+                if (reply.truncated()) {
+                    LOGGER.warn("LLM reply was truncated (finish reason TRUNCATED)");
+                }
                 return reply.text();
             }
             var text = delegate.chat(system, user);

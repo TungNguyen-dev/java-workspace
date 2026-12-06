@@ -15,7 +15,6 @@ public final class AnthropicChatModelFactory implements ChatModelFactory {
                 .baseUrl(properties.baseUrl().orElse(null))
                 .apiKey(properties.apiKey().orElse(null))
                 .model(properties.model())
-                .temperature(properties.temperature())
                 .maxTokens(maxTokens)
                 .timeout(properties.timeout())
                 .maxRetries(properties.maxRetries())
