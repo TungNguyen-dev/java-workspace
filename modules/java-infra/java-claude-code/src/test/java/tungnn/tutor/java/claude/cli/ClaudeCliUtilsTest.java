@@ -197,6 +197,26 @@ class ClaudeCliUtilsTest {
     }
 
     @Test
+    void shouldUseANewSessionIdWhenTheFirstTurnFails() throws IOException {
+        var options = stub("""
+            cat >/dev/null
+            printf '%%s\\n' "$@" > "%s/args-$(ls %s | grep -c '^args-').txt"
+            exit 1
+            """.formatted(dir, dir), Duration.ofSeconds(20));
+        try (var session = new ClaudeCliSession(options, "SYSTEM")) {
+            var firstId = session.sessionId();
+
+            assertThatThrownBy(() -> session.send("one")).isInstanceOf(RuntimeException.class);
+
+            assertThat(session.sessionId()).isNotEqualTo(firstId);
+            assertThatThrownBy(() -> session.send("again")).isInstanceOf(RuntimeException.class);
+            assertThat(Files.readAllLines(dir.resolve("args-1.txt")))
+                    .containsSubsequence("--session-id")
+                    .doesNotContain(firstId);
+        }
+    }
+
+    @Test
     void shouldReadTheStructuredOutputAndPassTheSchema() throws IOException {
         var options = stub("""
             echo "$@" > "%s/args.txt"

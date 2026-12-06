@@ -26,9 +26,17 @@ public final class ClaudeCliSession implements AutoCloseable {
     }
 
     public synchronized ClaudeCliResult send(String user) {
-        var result = ClaudeCliUtils.converse(system, user, sessionId, started, options);
-        started = true;
-        return result;
+        try {
+            var result = ClaudeCliUtils.converse(system, user, sessionId, started, options);
+            started = true;
+            return result;
+        } catch (RuntimeException e) {
+            // the CLI may have created the session before failing, so a retry must not reuse the same id
+            if (!started) {
+                restart();
+            }
+            throw e;
+        }
     }
 
     public synchronized void restart() {

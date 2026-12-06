@@ -2,13 +2,13 @@ package tungnn.tutor.java.ai.client;
 
 import java.util.List;
 import java.util.Objects;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
-import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
@@ -55,7 +55,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         var tools = toolsOf(prompt);
         var resolved = resolve(prompt);
         try {
-            return toResponse(ClaudeCliUtils.ask(request(prompt, tools), resolved), !tools.isEmpty());
+            return toResponse(ClaudeCliUtils.ask(request(prompt, tools), resolved), !tools.isEmpty(), true);
         } catch (ClaudeCliFailure e) {
             throw new MeteredChatException(e, replyOf(e.partialResult()));
         }
@@ -73,7 +73,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                         try {
                             var result = ClaudeCliUtils.stream(
                                     request(prompt, tools), resolve(prompt), text -> sink.next(chunk(text)));
-                            sink.next(toResponse(result, false));
+                            sink.next(toResponse(result, false, false));
                             sink.complete();
                         } catch (ClaudeCliFailure e) {
                             sink.error(new MeteredChatException(e, replyOf(e.partialResult())));
@@ -153,7 +153,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                 .build();
     }
 
-    private static ChatResponse toResponse(ClaudeCliResult result, boolean withTools) {
+    private static ChatResponse toResponse(ClaudeCliResult result, boolean withTools, boolean withText) {
         var usage = new DefaultUsage(
                 (int) (result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens()),
                 (int) result.outputTokens());
@@ -164,7 +164,8 @@ public final class ClaudeCliChatModel implements ChatModel {
         if (result.costUsd() != null) {
             metadata.keyValue(ChatUsageUtils.META_COST_USD, result.costUsd());
         }
-        var output = ClaudeCliPromptUtils.toAssistantMessage(result, withTools);
+        // the streamed deltas already carried the text, so the closing response only reports usage and finish reason
+        var output = withText ? ClaudeCliPromptUtils.toAssistantMessage(result, withTools) : new AssistantMessage("");
         var finish = ChatGenerationMetadata.builder()
                 .finishReason(finishReasonOf(result, output.hasToolCalls()))
                 .build();
@@ -174,11 +175,11 @@ public final class ClaudeCliChatModel implements ChatModel {
                 .build();
     }
 
-    // the CLI reports "tool_use" for every structured-output reply, including the final answer
     private static String finishReasonOf(ClaudeCliResult result, boolean hasToolCalls) {
         if (hasToolCalls) {
             return "tool_calls";
         }
+        // the CLI reports "tool_use" for every structured-output reply, including the final answer
         return "tool_use".equals(result.stopReason()) ? "end_turn" : result.stopReason();
     }
 }

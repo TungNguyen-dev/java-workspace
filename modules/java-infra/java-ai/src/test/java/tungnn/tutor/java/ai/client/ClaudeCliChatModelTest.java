@@ -148,8 +148,11 @@ class ClaudeCliChatModelTest {
         assertThat(responses).hasSize(3);
         assertThat(responses.get(0).getResult().getOutput().getText()).isEqualTo("1 2 ");
         assertThat(responses.get(1).getResult().getOutput().getText()).isEqualTo("3");
+        assertThat(responses.get(2).getResult().getOutput().getText()).isEmpty();
         assertThat(responses.get(2).getMetadata().getUsage().getCompletionTokens())
                 .isEqualTo(4);
+        assertThat(responses.stream().map(r -> r.getResult().getOutput().getText()).collect(java.util.stream.Collectors.joining()))
+                .isEqualTo("1 2 3");
         assertThat(file("args-1.txt")).contains("stream-json").contains("--include-partial-messages");
     }
 
