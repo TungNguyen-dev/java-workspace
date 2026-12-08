@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
@@ -78,11 +77,7 @@ public final class ClaudeSkillTranslateStepRunner implements StepRunner {
 
     @Override
     public Optional<String> cacheFingerprint(PipelineState state) {
-        var source = state.chineseSource();
-        return Optional.of(CacheKeyUtils.sha256(
-                translator.fingerprint(),
-                state.target().name(),
-                source == null ? null : source.toMarkdown()));
+        return Optional.of(translator.cacheKey(state.target(), state.chineseSource()));
     }
 
     @Override

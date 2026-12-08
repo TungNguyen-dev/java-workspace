@@ -9,13 +9,13 @@ import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
-import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
+import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownPolisher;
 
 public final class PolishTargetStepRunner implements StepRunner {
 
-    private final LlmMarkdownTranslator polisher;
+    private final LlmMarkdownPolisher polisher;
 
-    public PolishTargetStepRunner(LlmMarkdownTranslator polisher) {
+    public PolishTargetStepRunner(LlmMarkdownPolisher polisher) {
         this.polisher = polisher;
     }
 

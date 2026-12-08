@@ -38,6 +38,7 @@ import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.MedDocRunException;
+import tungnn.tutor.java.tool.meddoc.service.ClaudeEngineSettings;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationRequest;
 import tungnn.tutor.java.tool.meddoc.service.MedDocTranslationService;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocBatchReport;
@@ -473,8 +474,7 @@ public class MedDocTranslateTool implements ToolExtension {
             var service = new MedDocTranslationService(
                     StepChats.of(specs, lookup),
                     GatePolicy.defaults(),
-                    () -> ClaudeSkillTranslator.fromEnv(lookup, skillModel, skillEffort),
-                    () -> ChatSpecUtils.claudeSessionOptions(lookup, skillModel, skillEffort));
+                    ClaudeEngineSettings.fromEnv(lookup, skillModel, skillEffort));
             var request = new MedDocTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withCache(cache, data.resolve("cache"))
                     .withTranslateEngine(engine);
