@@ -47,7 +47,7 @@ flowchart TD
         med[tool-med-doc-trans-core]
         cit[tool-citation-check-core]
         cr[tool-crawler-core]
-        fin[tool-personal-finance-core]
+        fin[tool-finance-sync-core]
         todo[tool-todo-task-core]
         usage[tool-ai-usage-core]
     end
@@ -102,7 +102,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core cũng chạy độc lập như CLI: `tool-med-doc-trans-core`, `tool-citation-check-core`, `tool-todo-task-core`, `tool-personal-finance-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core cũng chạy độc lập như CLI: `tool-med-doc-trans-core`, `tool-citation-check-core`, `tool-todo-task-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 

@@ -35,7 +35,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/java-tool/tool-citation-check-core/README.md) |
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/java-tool/tool-ai-usage-core/README.md) |
 | `tool-todo-task-core` | CLI for Obsidian Tasks style todos | [README](modules/java-tool/tool-todo-task-core/README.md) |
-| `tool-personal-finance-core` | CLI that syncs personal finance transactions | [README](modules/java-tool/tool-personal-finance-core/README.md) |
+| `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/java-tool/tool-finance-sync-core/README.md) |
 
 ## Run
 
