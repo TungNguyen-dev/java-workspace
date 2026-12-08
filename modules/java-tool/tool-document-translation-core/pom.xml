@@ -36,6 +36,10 @@
             <artifactId>java-ai</artifactId>
         </dependency>
         <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-claude-code</artifactId>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java</groupId>
             <artifactId>java-lib</artifactId>
         </dependency>
