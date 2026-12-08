@@ -377,6 +377,7 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 | `MEDDOC_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `MEDDOC_TRANSLATE_ENGINE` | `llm` | Default engine: `llm` or `claude-skill`; `--translate-engine` and the dev-desk **Translate engine** field win |
 | `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
+| `MEDDOC_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
 | `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT` | unset | Model and effort of the skill; unset = `CLAUDE_CLI_MODEL` / `CLAUDE_CLI_EFFORT`. The dev-desk **Claude skill model** field (`model[@effort]`, e.g. `opus@high`) wins |
 | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run and fallback model/effort; `--llm translate=...` does not apply |
 
@@ -408,6 +409,7 @@ Claude CLI calls run in an empty working directory with no tools, MCP servers, s
 | `CLAUDE_CLI_MODEL` | `sonnet` | Model when the spec has none |
 | `CLAUDE_CLI_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `CLAUDE_CLI_TIMEOUT_SECONDS` | `600` | Timeout of one call, the process is killed after it |
+| `CLAUDE_CLI_MAX_TURNS` | none | `--max-turns` of one call |
 | `DOCTRANS_CLAUDE_CLI_CONCURRENCY` | `2` | Parallel Claude CLI calls; keep it low for subscription rate limits |
 
 Each run lists the calls and tokens (input, cache, output, thinking) of every step that uses an LLM, with any backend, in its entry of the `## Steps` section and in the `## LLM usage` section of `report.md` (with a total), and in the log. The cost is only known for `claude-cli`; other backends show `$n/a`, and a provider that returns no usage data shows `tokens not reported by provider`. `in` always includes the cached tokens, `cache` is the part of it that was read from the cache. A call that fails after the model ran (for example a `claude-cli` answer cut at `max_tokens`) is counted as failed with its tokens and cost; a call that throws before any answer, or a backend API error, has no usage data. A step that fails still shows the usage of its calls. A real section measured on `sonnet` with `medium` effort costs about a third of `opus` with `high` effort and uses no thinking tokens.

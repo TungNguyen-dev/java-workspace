@@ -22,6 +22,7 @@ public final class ClaudeSkillTranslator {
     public static final String SKILL_ENV = "MEDDOC_CLAUDE_SKILL";
     public static final String SKILL_FILE_ENV = "MEDDOC_CLAUDE_SKILL_FILE";
     public static final String TIMEOUT_SECONDS_ENV = "MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS";
+    public static final String MAX_TURNS_ENV = "MEDDOC_CLAUDE_SKILL_MAX_TURNS";
     public static final String MODEL_ENV = "MEDDOC_CLAUDE_SKILL_MODEL";
     public static final String EFFORT_ENV = "MEDDOC_CLAUDE_SKILL_EFFORT";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
@@ -72,7 +73,8 @@ public final class ClaudeSkillTranslator {
                 .withEffort(env.apply(EFFORT_ENV))
                 .withModel(model)
                 .withEffort(effort)
-                .withTimeout(timeout(env));
+                .withTimeout(timeout(env))
+                .withMaxTurns(ClaudeCliOptions.parseMaxTurns(MAX_TURNS_ENV, env.apply(MAX_TURNS_ENV)));
         var skill = env.apply(SKILL_ENV);
         var skillFile = env.apply(SKILL_FILE_ENV);
         return new ClaudeSkillTranslator(

@@ -13,7 +13,9 @@ public final class ClaudeCliChatModelFactory implements ChatModelFactory {
         var defaults = ClaudeCliOptions.defaults();
         var executable = orDefault(properties.extra(LlmClientProperties.EXTRA_EXECUTABLE), defaults.executable());
         var effort = orDefault(properties.extra(LlmClientProperties.EXTRA_EFFORT), defaults.effort());
-        var options = new ClaudeCliOptions(executable, properties.model(), effort, timeout(properties, defaults), null);
+        var options = new ClaudeCliOptions(executable, properties.model(), effort, timeout(properties, defaults), null)
+                .withMaxTurns(ClaudeCliOptions.parseMaxTurns(
+                        ClaudeCliOptions.MAX_TURNS_ENV, properties.extra(LlmClientProperties.EXTRA_MAX_TURNS)));
         return new ClaudeCliChatModel(options);
     }
 

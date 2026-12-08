@@ -79,6 +79,36 @@ class ClaudeCliUtilsTest {
     }
 
     @Test
+    void shouldPassTheTurnLimitOnlyWhenSet() throws IOException {
+        var options = stub("""
+            cat >/dev/null
+            printf '%%s\\n' "$@" > "%s/args.txt"
+            echo '{"subtype":"success","is_error":false,"result":"ok"}'
+            """.formatted(dir), Duration.ofSeconds(20));
+
+        ClaudeCliUtils.ask("s", "u", options);
+        assertThat(Files.readAllLines(dir.resolve("args.txt"))).doesNotContain("--max-turns");
+
+        ClaudeCliUtils.ask("s", "u", options.withMaxTurns(3));
+        assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "3");
+
+        ClaudeCliUtils.runSkill("/skill", null, dir, options.withMaxTurns(40));
+        assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "40");
+    }
+
+    @Test
+    void shouldKeepTheCostWhenTheTurnLimitStopsTheRun() throws IOException {
+        var options = stub(
+                "cat >/dev/null; echo '{\"type\":\"result\",\"subtype\":\"error_max_turns\",\"is_error\":true,"
+                        + "\"total_cost_usd\":0.25,\"errors\":[\"Reached maximum number of turns (1)\"]}'; exit 1",
+                Duration.ofSeconds(20));
+
+        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+                .isInstanceOfSatisfying(ClaudeCliFailure.class, e -> assertThat(e.getMessage())
+                        .contains("error_max_turns", "Reached maximum number of turns (1)"));
+    }
+
+    @Test
     void shouldFailOnAnErrorResult() throws IOException {
         var options = stub(
                 "cat >/dev/null; echo '{\"subtype\":\"success\",\"is_error\":true,\"result\":\"usage"
