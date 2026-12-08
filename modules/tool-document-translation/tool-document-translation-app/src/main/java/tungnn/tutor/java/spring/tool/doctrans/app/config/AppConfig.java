@@ -8,13 +8,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
+import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
-import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.LlmTextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 
 @Configuration
 public class AppConfig {
@@ -35,7 +35,8 @@ public class AppConfig {
         LOGGER.info("Using LLM text translator: {}", properties);
         var llmClient = LlmClientUtils.create(properties);
         var settings = translatorConfig.llmSettings();
-        return LlmTextTranslator.create(llmClient, settings.maxConcurrency());
+        var prompts = LlmTextTranslator.Prompts.load(translatorConfig.promptPath(), translatorConfig.prompt());
+        return LlmTextTranslator.create(llmClient, settings.maxConcurrency(), prompts);
     }
 
     private BatchOverride batchOverride() {
@@ -52,8 +53,7 @@ public class AppConfig {
     }
 
     @Bean
-    public TranslationService translationService(
-            TextTranslator textTranslator, TranslationCache textTranslationCache) {
+    public TranslationService translationService(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         return TranslationService.create(textTranslator, textTranslationCache, batchOverride());
     }
 

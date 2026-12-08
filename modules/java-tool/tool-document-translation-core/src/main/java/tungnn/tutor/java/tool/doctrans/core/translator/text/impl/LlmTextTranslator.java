@@ -1,8 +1,14 @@
 package tungnn.tutor.java.tool.doctrans.core.translator.text.impl;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,8 +26,8 @@ public class LlmTextTranslator extends AbstractTextTranslator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LlmTextTranslator.class);
     private static final JsonMapper OBJECT_MAPPER = JsonMapperUtils.createJsonMapper();
-    private static final String SYSTEM_PROMPT_RESOURCE = "prompt-trans-dongy-v5.md";
-    private static final String BATCH_SYSTEM_PROMPT_RESOURCE = "prompt-trans-dongy-batch-v1.md";
+    private static final String SYSTEM_PROMPT_RESOURCE = "prompts/translate-text.md";
+    private static final String BATCH_SYSTEM_PROMPT_RESOURCE = "prompts/translate-text-batch.md";
 
     public record Prompts(String single, String batch) {
 
@@ -34,6 +40,61 @@ public class LlmTextTranslator extends AbstractTextTranslator {
             return new Prompts(
                     ResourceUtils.getResourceAsString(SYSTEM_PROMPT_RESOURCE),
                     ResourceUtils.getResourceAsString(BATCH_SYSTEM_PROMPT_RESOURCE));
+        }
+
+        public static Prompts load(Path instructionsDir, String inlineInstructions) {
+            var parts = new ArrayList<String>();
+            if (instructionsDir != null) {
+                parts.addAll(readInstructionFiles(instructionsDir));
+            }
+            if (inlineInstructions != null && !inlineInstructions.isBlank()) {
+                parts.add(inlineInstructions.strip());
+            }
+            return defaults().withInstructions(String.join("\n\n", parts));
+        }
+
+        public Prompts withInstructions(String instructions) {
+            if (instructions == null || instructions.isBlank()) {
+                return this;
+            }
+            var text = instructions.strip();
+            LOGGER.info("Adding {} characters of instructions to the system prompts", text.length());
+            var section = "\n\n# Additional instructions\n\n" + text;
+            return new Prompts(single + section, batch + section);
+        }
+
+        private static List<String> readInstructionFiles(Path dir) {
+            if (!Files.isDirectory(dir)) {
+                throw new IllegalArgumentException("Prompt directory not found: " + dir.toAbsolutePath());
+            }
+            try (var entries = Files.list(dir)) {
+                var contents = entries.filter(Prompts::isInstructionFile)
+                        .sorted(Comparator.comparing(file -> file.getFileName().toString()))
+                        .map(Prompts::read)
+                        .filter(content -> !content.isBlank())
+                        .toList();
+                if (contents.isEmpty()) {
+                    LOGGER.warn("No .md or .txt instructions found in prompt directory {}", dir.toAbsolutePath());
+                }
+                return contents;
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot read prompt directory " + dir.toAbsolutePath(), e);
+            }
+        }
+
+        private static boolean isInstructionFile(Path file) {
+            var name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+            return Files.isRegularFile(file)
+                    && !name.startsWith(".")
+                    && (name.endsWith(".md") || name.endsWith(".txt"));
+        }
+
+        private static String read(Path file) {
+            try {
+                return Files.readString(file).strip();
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot read prompt file " + file.toAbsolutePath(), e);
+            }
         }
     }
 
@@ -57,14 +118,16 @@ public class LlmTextTranslator extends AbstractTextTranslator {
         }
         this.maxConcurrency = maxConcurrency;
         LOGGER.info(
-                "LlmTextTranslator initialized [provider={}, maxConcurrency={}]",
-                llmClient.provider(),
-                maxConcurrency);
+                "LlmTextTranslator initialized [provider={}, maxConcurrency={}]", llmClient.provider(), maxConcurrency);
     }
 
     public static LlmTextTranslator create(LlmClient llmClient, Integer maxConcurrency) {
+        return create(llmClient, maxConcurrency, Prompts.defaults());
+    }
+
+    public static LlmTextTranslator create(LlmClient llmClient, Integer maxConcurrency, Prompts prompts) {
         return new LlmTextTranslator(
-                llmClient, maxConcurrency != null ? maxConcurrency : defaultConcurrency(llmClient.provider()));
+                llmClient, maxConcurrency != null ? maxConcurrency : defaultConcurrency(llmClient.provider()), prompts);
     }
 
     static int defaultConcurrency(LlmProvider provider) {

@@ -1,5 +1,6 @@
 package tungnn.tutor.java.spring.tool.doctrans.app.config;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
@@ -9,13 +10,18 @@ import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmProvider;
 
 @ConfigurationProperties(prefix = "doctrans.translator")
-public record TranslatorConfig(@DefaultValue("google-genai") String provider, Map<String, LlmSettings> llm) {
+public record TranslatorConfig(
+        @DefaultValue("google-genai") String provider, Map<String, LlmSettings> llm, String prompt, String promptDir) {
 
     public static final String DUMMY = "dummy";
 
     public TranslatorConfig {
         provider = (provider == null || provider.isBlank()) ? "google-genai" : provider.trim();
         llm = llm == null ? Map.of() : Map.copyOf(llm);
+    }
+
+    public Path promptPath() {
+        return promptDir == null || promptDir.isBlank() ? null : Path.of(promptDir.trim());
     }
 
     public boolean isDummy() {
