@@ -21,6 +21,9 @@ class UsageProviderLiveIT {
         var snapshot = new AnthropicUsageProvider().fetch(UsageQuery.lastDays(7, Clock.systemUTC()), CONTEXT);
 
         assertThat(snapshot.providerId()).isEqualTo("anthropic");
+        assertThat(snapshot.tokens().size() + snapshot.costs().size())
+                .as("usage or cost lines in the last 7 days, warnings: %s", snapshot.warnings())
+                .isPositive();
     }
 
     @Test
@@ -37,5 +40,18 @@ class UsageProviderLiveIT {
         var snapshot = new GeminiUsageProvider().fetch(UsageQuery.lastDays(7, Clock.systemUTC()), CONTEXT);
 
         assertThat(snapshot.providerId()).isEqualTo("gemini");
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "GOOGLE_CLOUD_PROJECT", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "GEMINI_BILLING_TABLE", matches = ".+")
+    void geminiReturnsBillingCost() throws Exception {
+        var snapshot = new GeminiUsageProvider().fetch(UsageQuery.lastDays(7, Clock.systemUTC()), CONTEXT);
+
+        // An empty export is reported as a warning, a wrong table fails the query instead
+        assertThat(!snapshot.costs().isEmpty()
+                        || snapshot.warnings().stream().anyMatch(w -> w.startsWith("No billing rows")))
+                .as("cost lines or an empty-export warning, warnings: %s", snapshot.warnings())
+                .isTrue();
     }
 }
