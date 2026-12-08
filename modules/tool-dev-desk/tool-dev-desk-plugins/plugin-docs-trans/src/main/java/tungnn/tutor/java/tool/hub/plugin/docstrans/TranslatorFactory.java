@@ -1,9 +1,8 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
-import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
-import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import java.io.IOException;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +13,8 @@ import java.util.Properties;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.LlmTextTranslator;
@@ -49,10 +50,14 @@ final class TranslatorFactory {
     private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
     private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
 
+    private static final String ENV_PROMPT_DIR = "DOCTRANS_PROMPT_DIR";
+    private static final String ENV_PROMPT = "DOCTRANS_PROMPT";
+
+    private final Path dataDir;
     private final Path configFile;
 
     TranslatorFactory(Path dataDir) {
-        Objects.requireNonNull(dataDir, "dataDir must not be null");
+        this.dataDir = Objects.requireNonNull(dataDir, "dataDir must not be null");
         this.configFile = dataDir.resolve(CONFIG_FILE);
     }
 
@@ -102,8 +107,9 @@ final class TranslatorFactory {
             LlmProvider provider = LlmProvider.from(providerName);
             var client = LlmClientUtils.create(provider, blankToNull(modelOverride), lookup);
             Integer concurrency = parseInt(lookup.apply(ENV_MAX_CONCURRENCY));
+            var prompts = prompts(lookup);
             try {
-                return LlmTextTranslator.create(client, concurrency);
+                return LlmTextTranslator.create(client, concurrency, prompts);
             } catch (IllegalArgumentException e) {
                 throw new ToolException("Invalid translator settings: " + e.getMessage());
             }
@@ -112,6 +118,15 @@ final class TranslatorFactory {
                     + e.getMessage()
                     + ". Set the environment variable or add it to the file "
                     + configFile.toAbsolutePath());
+        }
+    }
+
+    private LlmTextTranslator.Prompts prompts(UnaryOperator<String> lookup) throws ToolException {
+        String dir = blankToNull(lookup.apply(ENV_PROMPT_DIR));
+        try {
+            return LlmTextTranslator.Prompts.load(dir == null ? null : dataDir.resolve(dir), lookup.apply(ENV_PROMPT));
+        } catch (IllegalArgumentException | UncheckedIOException e) {
+            throw new ToolException("Invalid prompt settings: " + e.getMessage());
         }
     }
 

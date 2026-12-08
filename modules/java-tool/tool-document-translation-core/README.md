@@ -15,6 +15,6 @@ Design and internals (Vietnamese): [docs/subsystems/document-translation.md](../
 | `core.glossary` | `Glossary`, `GlossaryEntry` |
 | `core.cache` | `TranslationCache`, `CsvFileTranslationCache` (translation memory), `NoOpTranslationCache` |
 
-Prompt templates (`prompt-trans-dongy-*.md`) live in the module resources.
+The domain-neutral system prompts (`prompts/translate-text.md`, `prompts/translate-text-batch.md`) live in the module resources; `LlmTextTranslator.Prompts.load(dir, text)` appends extra instructions. The translation memory is keyed by target language and source text only, so changing the instructions does not retranslate cached segments.
 
 Used by [tool-document-translation-app](../../tool-document-translation/tool-document-translation-app/README.md), [plugin-docs-trans](../../tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans/README.md) and `tool-med-doc-trans-core` (its engines implement `DocumentTranslator` and run through `translateDocument(translator, request)`).

@@ -22,6 +22,8 @@ doctrans:
   worker-threads: 2
   translator:
     provider: ${DOCTRANS_TRANSLATOR_PROVIDER:gemini}   # dummy | gemini | huggingface | ollama | ollama-openai | deepseek
+    prompt-dir: ${DOCTRANS_PROMPT_DIR:}                 # directory of .md/.txt instructions added to the system prompt
+    prompt: ${DOCTRANS_PROMPT:}                         # extra inline instructions
     llm:
       gemini:
         # base-url left blank -> Google GenAI SDK default endpoint

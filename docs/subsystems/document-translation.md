@@ -39,7 +39,7 @@ flowchart TD
     llm --> client
 ```
 
-- **Tầng văn bản**: `TextTranslator` có `translate(Single)`, `translateBatch(Batch)` (mặc định gọi `translate` từng đơn vị) và `maxConcurrency()` (mặc định 5). `LlmTextTranslator` dùng `LlmClient`, nạp prompt hệ thống từ resource (`prompt-trans-dongy-v5.md` cho đơn lẻ, `prompt-trans-dongy-batch-v1.md` cho batch). `DummyTextTranslator` không gọi LLM, để thử công cụ.
+- **Tầng văn bản**: `TextTranslator` có `translate(Single)`, `translateBatch(Batch)` (mặc định gọi `translate` từng đơn vị) và `maxConcurrency()` (mặc định 5). `LlmTextTranslator` dùng `LlmClient`, nạp prompt hệ thống chung từ resource (`prompts/translate-text.md` cho đơn lẻ, `prompts/translate-text-batch.md` cho batch) và nối thêm chỉ dẫn riêng từ `DOCTRANS_PROMPT_DIR` / `DOCTRANS_PROMPT` nếu có. `DummyTextTranslator` không gọi LLM, để thử công cụ.
 - **Tầng tài liệu**: `AbstractDocumentTranslator<D>` là template method. Lớp con chỉ cài `openDocument`, `collectSegments`, `saveDocument`, `defaultBatchPolicy`; phần còn lại dùng chung.
 
 ## Luồng dịch một tài liệu
@@ -68,6 +68,6 @@ Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`H
 
 ## Bẫy thường gặp
 
-- Prompt dịch hiện mang tên `dongy` (y học cổ truyền). Dùng `LlmTextTranslator` cho văn bản ngoài lĩnh vực này cần xem lại prompt.
+- Prompt hệ thống không gắn lĩnh vực nào. Muốn dịch tài liệu Đông y như trước, đặt `DOCTRANS_PROMPT_DIR` trỏ tới [../prompts/doctrans-dongy](../prompts/doctrans-dongy/dongy.md). Translation memory chỉ khoá theo ngôn ngữ đích và câu nguồn, nên đổi prompt không dịch lại các câu đã cache.
 - `TranslatorFactory.PROVIDERS` là danh sách viết tay, có thể lệch với `LlmEnvConfig.PROVIDERS`. Khi thêm provider, xem [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
 - Cache dịch phân vùng theo ngôn ngữ đích; đổi ngôn ngữ không dùng lại bản dịch của ngôn ngữ khác.

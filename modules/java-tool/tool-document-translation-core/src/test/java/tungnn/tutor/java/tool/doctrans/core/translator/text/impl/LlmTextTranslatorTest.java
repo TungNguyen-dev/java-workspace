@@ -9,7 +9,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -67,7 +71,43 @@ class LlmTextTranslatorTest {
 
         new LlmTextTranslator(llmClient).translate(request("Hello"));
 
-        verify(llmClient).chat(contains("Phương tễ học"), anyString());
+        verify(llmClient).chat(contains("You are a professional translator"), anyString());
+    }
+
+    @Test
+    void shouldShipDomainNeutralDefaultPrompts() {
+        var prompts = LlmTextTranslator.Prompts.defaults();
+
+        assertThat(prompts.single()).contains("textUnit", "targetLanguage", "translationGlossary");
+        assertThat(prompts.batch()).contains("textUnits", "\"translation\"");
+        assertThat(prompts.single() + prompts.batch()).doesNotContain("Đông y");
+    }
+
+    @Test
+    void shouldAppendInstructionFilesInNameOrderThenInlineText(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("b.md"), "second rule");
+        Files.writeString(dir.resolve("a.txt"), "first rule");
+        Files.writeString(dir.resolve(".hidden.md"), "hidden rule");
+        Files.writeString(dir.resolve("c.json"), "json rule");
+
+        var prompts = LlmTextTranslator.Prompts.load(dir, "inline rule");
+
+        var expected = "# Additional instructions\n\nfirst rule\n\nsecond rule\n\ninline rule";
+        assertThat(prompts.single()).endsWith(expected);
+        assertThat(prompts.batch()).endsWith(expected);
+    }
+
+    @Test
+    void shouldKeepDefaultPromptsWithoutInstructions(@TempDir Path emptyDir) {
+        assertThat(LlmTextTranslator.Prompts.load(null, " ")).isEqualTo(LlmTextTranslator.Prompts.defaults());
+        assertThat(LlmTextTranslator.Prompts.load(emptyDir, null)).isEqualTo(LlmTextTranslator.Prompts.defaults());
+    }
+
+    @Test
+    void shouldRejectMissingPromptDirectory(@TempDir Path dir) {
+        assertThatThrownBy(() -> LlmTextTranslator.Prompts.load(dir.resolve("missing"), null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Prompt directory not found");
     }
 
     @Test
@@ -104,7 +144,7 @@ class LlmTextTranslatorTest {
     @Test
     void shouldTranslateBatchWithSingleLlmCall() {
         var llmClient = llmClient();
-        when(llmClient.chat(contains("MỘT mảng JSON"), anyString()))
+        when(llmClient.chat(contains("ONE valid JSON array"), anyString()))
                 .thenReturn("```json\n"
                         + "[{\"id\":\"1\",\"translation\":\"Một\"},{\"id\":\"2\",\"translation\":\"Hai\"}]\n"
                         + "```");
@@ -119,8 +159,9 @@ class LlmTextTranslatorTest {
     @Test
     void shouldFallBackToSingleCallsWhenBatchJsonIsInvalid() {
         var llmClient = llmClient();
-        when(llmClient.chat(contains("MỘT mảng JSON"), anyString())).thenReturn("not json");
-        when(llmClient.chat(contains("Phương tễ học"), anyString())).thenReturn("Dịch đơn");
+        when(llmClient.chat(contains("ONE valid JSON array"), anyString())).thenReturn("not json");
+        when(llmClient.chat(contains("Return only the translation of"), anyString()))
+                .thenReturn("Dịch đơn");
 
         var results = new LlmTextTranslator(llmClient).translateBatch(batchRequest("一", "二"));
 
