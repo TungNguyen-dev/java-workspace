@@ -20,8 +20,8 @@ import tungnn.tutor.java.spring.tool.doctrans.app.repository.InMemoryJobReposito
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOutputNameUtils;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentFormat;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 
 @Service

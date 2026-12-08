@@ -9,11 +9,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.impl.DummyTextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.impl.LlmTextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.LlmTextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 
 @Configuration

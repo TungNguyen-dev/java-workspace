@@ -7,12 +7,12 @@ import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 
 public interface TranslationService {
 

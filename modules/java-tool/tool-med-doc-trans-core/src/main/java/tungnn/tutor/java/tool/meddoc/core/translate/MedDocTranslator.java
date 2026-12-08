@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 public interface MedDocTranslator extends DocumentTranslator {
