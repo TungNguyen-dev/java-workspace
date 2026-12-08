@@ -57,6 +57,7 @@ Hai đường riêng cho Claude:
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `MEDDOC_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI: vòng tool của Spring AI qua `ClaudeCliChatModel` và `ClaudeToolUtils.runTools` nằm ở phía gọi nên không bị chặn.
+  - Trong vòng tool, response cuối (hoặc `MeteredChatException` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
   - Phiên nhiều lượt: `ClaudeCliSessionChat` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
 - Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java-infra/java-claude-code/README.md).
 

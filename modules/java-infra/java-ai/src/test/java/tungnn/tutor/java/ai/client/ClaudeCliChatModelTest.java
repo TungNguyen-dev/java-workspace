@@ -1,6 +1,7 @@
 package tungnn.tutor.java.ai.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
@@ -10,15 +11,18 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.tool.annotation.Tool;
+import tungnn.tutor.java.ai.chat.MeteredChatException;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.ChatModelUtils;
+import tungnn.tutor.java.ai.util.ChatUsageUtils;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.ai.util.SessionUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
@@ -132,6 +136,80 @@ class ClaudeCliChatModelTest {
                 .contains("<tool_call")
                 .contains("<tool_result")
                 .contains("5");
+    }
+
+    private static final String TWO_TOOL_ROUNDS = """
+        call='{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"","tool_calls":[{"name":"add","arguments":{"a":2,"b":3}}]},"total_cost_usd":0.25,"usage":{"input_tokens":10,"output_tokens":2,"cache_read_input_tokens":4}}'
+        """;
+
+    @Test
+    void shouldReportTheCostOfEveryToolRound() throws IOException {
+        var client = LlmClientUtils.of(model(TWO_TOOL_ROUNDS + """
+            if [ "$n" -lt "3" ]; then
+              echo "$call"
+            else
+              echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2,"cache_read_input_tokens":4}}'
+            fi
+            """), LlmProvider.CLAUDE_CLI);
+
+        var response = client.chatClient()
+                .prompt()
+                .user("2+3?")
+                .tools(new Calculator())
+                .call()
+                .chatResponse();
+        var reply = ChatUsageUtils.replyOf(response);
+
+        assertThat(reply.costUsd()).isEqualTo(1.0);
+        assertThat(reply.inputTokens()).isEqualTo(42);
+        assertThat(reply.cacheReadTokens()).isEqualTo(12);
+        assertThat(reply.outputTokens()).isEqualTo(6);
+        var ids = Pattern.compile("<tool_call id=\"([^\"]+)\"")
+                .matcher(file("stdin-3.txt"))
+                .results()
+                .map(match -> match.group(1))
+                .toList();
+        assertThat(ids).hasSize(2).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void shouldReportTheCostOfEveryToolRoundWhenStreaming() throws IOException {
+        var client = LlmClientUtils.of(model(TWO_TOOL_ROUNDS + """
+            if [ "$n" = "1" ]; then
+              echo "$call"
+            else
+              echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
+            fi
+            """), LlmProvider.CLAUDE_CLI);
+
+        var responses = client.chatClient()
+                .prompt()
+                .user("2+3?")
+                .tools(new Calculator())
+                .stream()
+                .chatResponse()
+                .collectList()
+                .block();
+
+        assertThat(ChatUsageUtils.replyOf(responses.getLast()).costUsd()).isEqualTo(0.75);
+    }
+
+    @Test
+    void shouldKeepTheCostOfEarlierRoundsWhenALaterRoundFails() throws IOException {
+        var client = LlmClientUtils.of(model(TWO_TOOL_ROUNDS + """
+            if [ "$n" = "1" ]; then
+              echo "$call"
+            else
+              echo '{"type":"result","subtype":"error_max_turns","is_error":true,"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
+            fi
+            """), LlmProvider.CLAUDE_CLI);
+        var request = client.chatClient().prompt().user("2+3?").tools(new Calculator());
+
+        assertThatThrownBy(() -> request.call().chatResponse())
+                .isInstanceOfSatisfying(MeteredChatException.class, e -> {
+                    assertThat(e.reply().costUsd()).isEqualTo(0.75);
+                    assertThat(e.reply().inputTokens()).isEqualTo(24);
+                });
     }
 
     @Test

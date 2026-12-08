@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
@@ -106,7 +107,7 @@ public final class ClaudeCliPromptUtils {
             var call = requested.get(i);
             var arguments = call.has("arguments") ? call.get("arguments") : MAPPER.createObjectNode();
             calls.add(new AssistantMessage.ToolCall(
-                    "call_" + (i + 1), "function", call.path("name").asText(), arguments.toString()));
+                    "call_" + UUID.randomUUID(), "function", call.path("name").asText(), arguments.toString()));
         }
         return AssistantMessage.builder()
                 .content(node.path("answer").asText(""))
