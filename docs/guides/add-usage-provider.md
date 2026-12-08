@@ -22,6 +22,8 @@
 4. Thêm tên đầy đủ của class vào `src/main/resources/META-INF/services/tungnn.tutor.java.ai.usage.spi.UsageProvider` (mỗi dòng một class).
 5. Ghi provider, dữ liệu trả về và biến môi trường vào bảng Providers trong [README java-ai-usage](../../modules/java-infra/java-ai-usage/README.md#providers), và tên biến vào `.env.example`.
 
+Chỉ khai báo capability mà API của provider thực sự trả. Ví dụ DeepSeek chỉ có `BALANCE` (không có API token/chi phí theo ngày), nên provider thêm warning chỉ sang trang Usage của nền tảng.
+
 ## Hành vi `UsageService` cần biết
 
 - Các provider được gọi song song (virtual thread). Một provider lỗi không làm hỏng báo cáo: kết quả của nó là `ERROR` kèm thông báo.

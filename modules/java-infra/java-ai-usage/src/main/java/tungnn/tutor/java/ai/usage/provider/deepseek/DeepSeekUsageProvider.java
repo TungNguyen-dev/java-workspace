@@ -75,6 +75,7 @@ public final class DeepSeekUsageProvider implements UsageProvider {
                     money(info, "topped_up_balance", currency),
                     available));
         }
+        snapshot.warning("DeepSeek API exposes the balance only; see the platform Usage page for daily tokens and cost");
         return snapshot.build();
     }
 

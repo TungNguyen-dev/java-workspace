@@ -24,6 +24,7 @@ Providers are discovered with `ServiceLoader` (`META-INF/services/tungnn.tutor.j
 Notes:
 - The two Anthropic report endpoints are marked legacy by Anthropic; paths are constants in `AnthropicUsageProvider`.
 - Gemini has no usage API for a plain API key. Request counts come from `serviceruntime.googleapis.com/api/request_count`, tokens from a BETA metric that may be absent; both degrade to a warning. Cost needs the Cloud Billing export to BigQuery, which lags by hours.
+- DeepSeek only documents [`GET /user/balance`](https://api-docs.deepseek.com/api/get-user-balance): there is no API for daily tokens or cost, so the provider reports `BALANCE` and a warning. Daily figures are on the platform Usage page.
 - Values are read from the environment first, then from `llm.properties` through `LlmEnvConfig.lookup()`.
 
 ## Tests
