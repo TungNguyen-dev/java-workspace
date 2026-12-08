@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -114,12 +115,12 @@ final class TranslatorFactory {
         }
     }
 
-    TextTranslationRequest.BatchOverride batchOverride() throws ToolException {
+    BatchOverride batchOverride() throws ToolException {
         UnaryOperator<String> lookup = lookup();
-        var override = new TextTranslationRequest.BatchOverride(
+        var override = new BatchOverride(
                 parseInt(lookup.apply(ENV_MAX_BATCH_UNITS)), parseInt(lookup.apply(ENV_MAX_BATCH_CHARS)));
         try {
-            override.applyTo(new TextTranslationRequest.BatchPolicy(1, 1));
+            override.applyTo(new BatchPolicy(1, 1));
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid batch settings: " + e.getMessage());
         }

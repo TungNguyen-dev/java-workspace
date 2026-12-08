@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;

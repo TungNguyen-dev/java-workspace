@@ -1,0 +1,145 @@
+package tungnn.tutor.java.tool.doctrans.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.text.impl.DummyTextTranslator;
+
+class DefaultTranslationServiceTest {
+
+    @TempDir
+    Path dir;
+
+    private static TextTranslator counting(AtomicInteger calls) {
+        var delegate = new DummyTextTranslator();
+        return request -> {
+            calls.incrementAndGet();
+            return delegate.translate(request);
+        };
+    }
+
+    private static TranslationService dummy() {
+        return TranslationService.create(new DummyTextTranslator(), NoOpTranslationCache.INSTANCE, BatchOverride.NONE);
+    }
+
+    private static String translatedText(TextTranslationResult.Single result) {
+        return ((TextTranslationResult.Success) result).translatedText().translatedContent();
+    }
+
+    @Test
+    void shouldNotCallTheTranslatorOnAMemoryHit() {
+        var calls = new AtomicInteger();
+        var service = TranslationService.create(counting(calls), new CsvFileTranslationCache(dir), BatchOverride.NONE);
+
+        var first = service.translateText("hello", LanguageCode.VI, null);
+        var second = service.translateText("hello", LanguageCode.VI, null);
+
+        assertThat(calls).hasValue(1);
+        assertThat(((TextTranslationResult.Success) first).translatedText().fromMemory())
+                .isFalse();
+        assertThat(((TextTranslationResult.Success) second).translatedText().fromMemory())
+                .isTrue();
+        assertThat(translatedText(second)).isEqualTo(translatedText(first));
+    }
+
+    @Test
+    void shouldRouteMarkdownExtensionAndCountUniqueAndMemorizedUnits() throws IOException {
+        var cache = new CsvFileTranslationCache(dir.resolve("memory"));
+        cache.save(LanguageCode.VI, "known", "da biet");
+        var file = Files.writeString(dir.resolve("book.markdown"), "# known\n\nsame\n\nsame\n");
+        var service = TranslationService.create(new DummyTextTranslator(), cache, BatchOverride.NONE);
+
+        var result = service.translateDocument(file, LanguageCode.VI);
+
+        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Success.class, success -> {
+            assertThat(success.stats().translated()).isEqualTo(1);
+            assertThat(success.stats().fromMemory()).isEqualTo(1);
+            assertThat(success.stats().failed()).isZero();
+        });
+    }
+
+    @Test
+    void shouldReportFailedUnitsWithTheFirstError() throws IOException {
+        TextTranslator failing = new TextTranslator() {
+            @Override
+            public TextTranslationResult.Single translate(TextTranslationRequest.Single request) {
+                throw new IllegalStateException("boom");
+            }
+        };
+        var file = Files.writeString(dir.resolve("book.md"), "one\n");
+        var service = TranslationService.create(failing, NoOpTranslationCache.INSTANCE, BatchOverride.NONE);
+
+        var result = service.translateDocument(file, LanguageCode.VI);
+
+        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Success.class, success -> {
+            assertThat(success.stats().failed()).isEqualTo(1);
+            assertThat(success.stats().firstError()).isNotBlank();
+        });
+    }
+
+    @Test
+    void shouldFailWithACodeForAnUnsupportedFormat() throws IOException {
+        var file = Files.write(dir.resolve("data.bin"), new byte[] {0, 1, 2, 3});
+
+        var result = dummy().translateDocument(file, LanguageCode.VI);
+
+        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Failure.class, failure -> assertThat(
+                        failure.error().code())
+                .isEqualTo(TranslationErrorCode.UNSUPPORTED_FORMAT.code()));
+    }
+
+    @Test
+    void shouldFailWithAnIoCodeForABrokenDocument() throws IOException {
+        var file = Files.writeString(dir.resolve("broken.docx"), "not a zip");
+
+        var result = dummy().translateDocument(file, LanguageCode.VI);
+
+        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Failure.class, failure -> assertThat(
+                        failure.error().code())
+                .isEqualTo(TranslationErrorCode.IO_ERROR.code()));
+    }
+
+    @Test
+    void shouldKeepConcurrentMarkdownDocumentsApart() throws Exception {
+        var service = dummy();
+        var files = IntStream.range(0, 16)
+                .mapToObj(i -> {
+                    try {
+                        var folder = Files.createDirectories(dir.resolve("doc" + i));
+                        return Files.writeString(
+                                folder.resolve("book.md"), "# title " + i + "\n\nbody " + i + "\n");
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                })
+                .toList();
+
+        try (var executor = Executors.newFixedThreadPool(8)) {
+            var futures = files.stream()
+                    .map(file -> executor.submit(() -> service.translateDocument(file, LanguageCode.VI)))
+                    .toList();
+            for (int i = 0; i < futures.size(); i++) {
+                var success = (DocumentTranslationResult.Success) futures.get(i).get();
+                assertThat(success.translatedDocument().path())
+                        .content()
+                        .contains("[DUMMY - VI] title " + i, "[DUMMY - VI] body " + i);
+            }
+        }
+    }
+}

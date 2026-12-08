@@ -6,14 +6,15 @@ import java.util.concurrent.atomic.AtomicReference;
 import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
-import tungnn.tutor.java.tool.meddoc.core.step.ClaudeSkillTranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.GlossaryStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.StepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
-import tungnn.tutor.java.tool.meddoc.core.translate.SectionStats;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
 
@@ -26,7 +27,8 @@ final class MedDocTranslators implements AutoCloseable {
     private final ClaudeCliSessionChat sessionChat;
     private final ChatUsage sessionUsage = new ChatUsage();
     private final AtomicReference<String> skillUsage = new AtomicReference<>();
-    private SectionStats stats = SectionStats.NONE;
+    private final AtomicReference<TranslationStats> stats = new AtomicReference<>(TranslationStats.NONE);
+    private final TranslationService translationService = TranslationService.forMarkdown();
 
     private MedDocTranslators(
             MedDocTranslationRequest request, ClaudeEngineSettings settings, ClaudeCliSessionChat sessionChat) {
@@ -82,16 +84,11 @@ final class MedDocTranslators implements AutoCloseable {
     }
 
     StepRunner translateRunner(StepChats chats) {
-        if (request.usesClaudeSkill()) {
-            return new ClaudeSkillTranslateStepRunner(settings.skillTranslator().get(), skillUsage);
-        }
-        var translator = sessionChat == null ? llmTranslator(chats) : sessionTranslator();
-        stats = translator;
-        return new TranslateStepRunner(translator);
+        return new TranslateStepRunner(translationService, engine(chats), stats, skillUsage);
     }
 
-    SectionStats stats() {
-        return stats;
+    TranslationStats stats() {
+        return stats.get();
     }
 
     String usageLine() {
@@ -106,6 +103,13 @@ final class MedDocTranslators implements AutoCloseable {
         if (sessionChat != null) {
             sessionChat.close();
         }
+    }
+
+    private MarkdownTranslationEngine engine(StepChats chats) {
+        if (request.usesClaudeSkill()) {
+            return settings.skillTranslator().get();
+        }
+        return sessionChat == null ? llmTranslator(chats) : sessionTranslator();
     }
 
     private static LlmMarkdownTranslator llmTranslator(StepChats chats) {

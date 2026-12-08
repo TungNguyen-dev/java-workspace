@@ -9,10 +9,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
-import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
 import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 

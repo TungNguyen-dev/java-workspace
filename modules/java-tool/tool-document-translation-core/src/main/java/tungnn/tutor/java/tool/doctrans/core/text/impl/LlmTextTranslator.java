@@ -21,31 +21,44 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     private static final Logger LOGGER = LoggerFactory.getLogger(LlmTextTranslator.class);
     private static final JsonMapper OBJECT_MAPPER = JsonMapperUtils.createJsonMapper();
     private static final String SYSTEM_PROMPT_RESOURCE = "prompt-trans-dongy-v5.md";
-    private static final String SYSTEM_PROMPT;
     private static final String BATCH_SYSTEM_PROMPT_RESOURCE = "prompt-trans-dongy-batch-v1.md";
-    private static final String BATCH_SYSTEM_PROMPT = ResourceUtils.getResourceAsString(BATCH_SYSTEM_PROMPT_RESOURCE);
 
-    static {
-        SYSTEM_PROMPT = ResourceUtils.getResourceAsString(SYSTEM_PROMPT_RESOURCE);
+    public record Prompts(String single, String batch) {
+
+        public Prompts {
+            Objects.requireNonNull(single, "single must not be null");
+            Objects.requireNonNull(batch, "batch must not be null");
+        }
+
+        public static Prompts defaults() {
+            return new Prompts(
+                    ResourceUtils.getResourceAsString(SYSTEM_PROMPT_RESOURCE),
+                    ResourceUtils.getResourceAsString(BATCH_SYSTEM_PROMPT_RESOURCE));
+        }
     }
 
     private final LlmClient llmClient;
     private final int maxConcurrency;
+    private final Prompts prompts;
 
     public LlmTextTranslator(LlmClient llmClient) {
         this(llmClient, defaultConcurrency(llmClient.provider()));
     }
 
     public LlmTextTranslator(LlmClient llmClient, int maxConcurrency) {
+        this(llmClient, maxConcurrency, Prompts.defaults());
+    }
+
+    public LlmTextTranslator(LlmClient llmClient, int maxConcurrency, Prompts prompts) {
+        this.prompts = Objects.requireNonNull(prompts, "prompts must not be null");
         this.llmClient = Objects.requireNonNull(llmClient, "llmClient must not be null");
         if (maxConcurrency < 1) {
             throw new IllegalArgumentException("maxConcurrency must be >= 1");
         }
         this.maxConcurrency = maxConcurrency;
         LOGGER.info(
-                "LlmTextTranslator initialized [provider={}, prompt={}, maxConcurrency={}]",
+                "LlmTextTranslator initialized [provider={}, maxConcurrency={}]",
                 llmClient.provider(),
-                SYSTEM_PROMPT_RESOURCE,
                 maxConcurrency);
     }
 
@@ -75,7 +88,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
                 numberedUnits, request.targetLanguage(), request.translationContext(), request.translationGlossary());
         var userPrompt = OBJECT_MAPPER.writeValueAsString(numberedRequest);
         LOGGER.trace("Batch User Prompt (JSON payload): {}", userPrompt);
-        var raw = LlmOutputUtils.clean(llmClient.chat(BATCH_SYSTEM_PROMPT, userPrompt));
+        var raw = LlmOutputUtils.clean(llmClient.chat(prompts.batch(), userPrompt));
         BatchItem[] items;
         try {
             items = OBJECT_MAPPER.readValue(raw, BatchItem[].class);
@@ -113,7 +126,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     protected TextTranslationResult.TranslatedText doTranslate(TextTranslationRequest.Single request) {
         var userPrompt = OBJECT_MAPPER.writeValueAsString(request);
         LOGGER.trace("User Prompt (JSON payload): {}", userPrompt);
-        var translated = LlmOutputUtils.clean(llmClient.chat(SYSTEM_PROMPT, userPrompt));
+        var translated = LlmOutputUtils.clean(llmClient.chat(prompts.single(), userPrompt));
         var textUnit = request.textUnit();
         var source = textUnit.content();
         if (translated.isEmpty() && source != null && !source.isBlank()) {

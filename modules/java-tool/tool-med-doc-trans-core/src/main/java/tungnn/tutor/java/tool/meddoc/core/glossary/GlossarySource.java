@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.meddoc.core.glossary;
 
 import java.io.IOException;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 public interface GlossarySource {
 

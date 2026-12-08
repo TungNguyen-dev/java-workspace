@@ -11,9 +11,9 @@ import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
-import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
-import tungnn.tutor.java.tool.meddoc.core.glossary.GlossaryEntry;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 
 class StepCacheKeyCompatibilityTest {
 

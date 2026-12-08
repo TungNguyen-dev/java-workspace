@@ -18,6 +18,17 @@ public sealed interface DocumentText permits DocumentText.Segment, DocumentText.
             blocks = List.copyOf(blocks);
         }
 
+        public static void addTo(List<Segment> segments, List<Block> blocks) {
+            if (!blocks.isEmpty()) {
+                segments.add(new Segment(blocks));
+            }
+        }
+
+        public static void flush(List<Segment> segments, List<Block> blocks) {
+            addTo(segments, blocks);
+            blocks.clear();
+        }
+
         public boolean isEmpty() {
             return blocks.isEmpty();
         }

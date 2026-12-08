@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.csv.CsvFormatUtils;
 import tungnn.tutor.java.csv.CsvUtils;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 
 public class CsvFileTranslationCache implements TranslationCache {
 

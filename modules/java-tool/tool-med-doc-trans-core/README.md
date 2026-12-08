@@ -211,10 +211,10 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `core` | The domain: `Step`, and the packages below |
 | `core.step` | One `StepRunner` per step (`load`, `text-correct`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
-| `core.glossary` | `Glossary`, `GlossaryEntry`, `GlossarySource`, `FileGlossarySource`: the prepared term table used by `translate` |
+| `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-document-translation-core`): the prepared term table used by `translate` |
 | `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
-| `core.translate` | `LlmMarkdownTranslator`: translation through `TextChat` (java-ai), section by section |
+| `core.translate` | The `MarkdownTranslationEngine`s: `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
 | `core.markdown` | `MedMarkdownActions`, `MedMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
 | `core.quality` | `GatePolicy`, `GateResult`, `QualityGateUtils`, `QualityGateException`: the quality gate of each stage |
 | `core.format` | `MedFormatPipelines`: the structure recipe for the Chinese text and the refine recipe for Vietnamese |

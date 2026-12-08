@@ -12,7 +12,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
 

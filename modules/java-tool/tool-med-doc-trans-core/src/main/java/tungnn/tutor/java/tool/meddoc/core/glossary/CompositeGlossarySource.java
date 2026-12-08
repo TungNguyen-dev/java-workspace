@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.meddoc.core.glossary;
 import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 public final class CompositeGlossarySource implements GlossarySource {
 

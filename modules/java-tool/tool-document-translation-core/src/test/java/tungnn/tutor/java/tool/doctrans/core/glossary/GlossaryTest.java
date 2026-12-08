@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.meddoc.core.glossary;
+package tungnn.tutor.java.tool.doctrans.core.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

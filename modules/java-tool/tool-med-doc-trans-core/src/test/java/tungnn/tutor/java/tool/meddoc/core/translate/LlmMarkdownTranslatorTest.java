@@ -14,7 +14,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Hea
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.ai.chat.TextChat;
 
 class LlmMarkdownTranslatorTest {
@@ -41,7 +41,7 @@ class LlmMarkdownTranslatorTest {
         var result = translator.translate(source, LanguageCode.VI);
 
         verify(llm, times(3)).chat(anyString(), anyString());
-        assertThat(result.blocks())
+        assertThat(result.document().blocks())
                 .containsExactly(
                         new Heading(1, "章"),
                         new Paragraph("导言"),
@@ -50,8 +50,8 @@ class LlmMarkdownTranslatorTest {
                         new Paragraph("A药"),
                         new Heading(3, "B方"),
                         new Paragraph("B药"));
-        assertThat(translator.successCount()).isEqualTo(3);
-        assertThat(translator.failureCount()).isZero();
+        assertThat(result.stats().translated()).isEqualTo(3);
+        assertThat(result.stats().failed()).isZero();
     }
 
     @Test
@@ -64,7 +64,7 @@ class LlmMarkdownTranslatorTest {
         var result = translator.translate(source, LanguageCode.VI);
 
         verify(llm, times(2)).chat(anyString(), anyString());
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
     }
 
     @Test
@@ -84,7 +84,7 @@ class LlmMarkdownTranslatorTest {
         var sent = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(llm, times(1)).chat(anyString(), sent.capture());
         assertThat(sent.getValue()).contains("白虎汤", "组成", "用法");
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
     }
 
     @Test
@@ -106,7 +106,7 @@ class LlmMarkdownTranslatorTest {
         var sent = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(llm, times(3)).chat(anyString(), sent.capture());
         assertThat(sent.getAllValues()).allSatisfy(text -> assertThat(text).matches("(?s)^#{3,4} .*"));
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
     }
 
     @Test
@@ -123,7 +123,7 @@ class LlmMarkdownTranslatorTest {
         var result = translator.translate(source, LanguageCode.VI);
 
         verify(llm, times(1)).chat(anyString(), anyString());
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
     }
 
     @Test
@@ -141,10 +141,10 @@ class LlmMarkdownTranslatorTest {
 
         var result = translator.translate(source, LanguageCode.VI);
 
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
-        assertThat(translator.failureCount()).isEqualTo(2);
-        assertThat(translator.successCount()).isZero();
-        assertThat(translator.firstError()).isNotBlank();
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.stats().failed()).isEqualTo(2);
+        assertThat(result.stats().translated()).isZero();
+        assertThat(result.stats().firstError()).isNotBlank();
     }
 
     @Test
@@ -155,8 +155,8 @@ class LlmMarkdownTranslatorTest {
 
         var result = translator.translate(doc(new Heading(3, "甲方"), new Paragraph("甲药")), LanguageCode.VI);
 
-        assertThat(result.blocks()).containsExactly(new Heading(2, "A方"), new Paragraph("A药"));
-        assertThat(translator.warnings()).singleElement().asString().contains("heading levels changed");
+        assertThat(result.document().blocks()).containsExactly(new Heading(2, "A方"), new Paragraph("A药"));
+        assertThat(result.stats().warnings()).singleElement().asString().contains("heading levels changed");
     }
 
     @Test
@@ -167,7 +167,7 @@ class LlmMarkdownTranslatorTest {
 
         var result = translator.translate(doc(new Paragraph("1、伤寒少阳证"), new Paragraph("2、往来寒热")), LanguageCode.VI);
 
-        assertThat(result.blocks())
+        assertThat(result.document().blocks())
                 .containsExactly(new Paragraph("1. Chứng thiếu dương"), new Paragraph("2. Hàn nhiệt"));
     }
 
@@ -181,9 +181,9 @@ class LlmMarkdownTranslatorTest {
 
         var result = polisher.polish(source);
 
-        assertThat(result.blocks())
+        assertThat(result.document().blocks())
                 .containsExactly(new Heading(3, "Bạch hổ thang"), new Paragraph("Nhiệt thịnh vì vậy khát nước."));
-        assertThat(polisher.successCount()).isEqualTo(1);
+        assertThat(result.stats().translated()).isEqualTo(1);
         verify(llm)
                 .chat(
                         org.mockito.ArgumentMatchers.argThat(
@@ -200,8 +200,8 @@ class LlmMarkdownTranslatorTest {
 
         var result = polisher.polish(source);
 
-        assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
-        assertThat(polisher.failureCount()).isEqualTo(1);
+        assertThat(result.document().blocks()).containsExactlyElementsOf(source.blocks());
+        assertThat(result.stats().failed()).isEqualTo(1);
     }
 
     @Test
@@ -239,8 +239,8 @@ class LlmMarkdownTranslatorTest {
 
         var result = translator.translate(doc(new Heading(1, "章"), new Paragraph("甲药")), LanguageCode.VI);
 
-        assertThat(result.blocks()).containsExactly(new Heading(1, "章"), new Paragraph("A药"));
-        assertThat(translator.successCount()).isEqualTo(1);
+        assertThat(result.document().blocks()).containsExactly(new Heading(1, "章"), new Paragraph("A药"));
+        assertThat(result.stats().translated()).isEqualTo(1);
     }
 
     @Test
@@ -261,7 +261,7 @@ class LlmMarkdownTranslatorTest {
         assertThat(users.get(0)).contains("甲方").doesNotContain("乙方");
         assertThat(users.get(1)).contains("乙方");
         assertThat(users).allSatisfy(user -> assertThat(user).contains("Translate only the section below"));
-        assertThat(result.blocks()).hasSize(2);
-        assertThat(translator.successCount()).isEqualTo(2);
+        assertThat(result.document().blocks()).hasSize(2);
+        assertThat(result.stats().translated()).isEqualTo(2);
     }
 }

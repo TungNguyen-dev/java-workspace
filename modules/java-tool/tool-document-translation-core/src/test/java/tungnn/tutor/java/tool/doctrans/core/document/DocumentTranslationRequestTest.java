@@ -7,7 +7,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 class DocumentTranslationRequestTest {
 
@@ -17,8 +19,8 @@ class DocumentTranslationRequestTest {
 
     @Test
     void singleShouldKeepSharedFieldsOfBatch() {
-        var context = new DocumentTranslationRequest.TranslationContext();
-        var glossary = new DocumentTranslationRequest.TranslationGlossary();
+        var context = new TranslationContext("tcm", null);
+        var glossary = Glossary.EMPTY;
         var source = source("a.docx");
         var batch = new DocumentTranslationRequest.Batch(List.of(source), LanguageCode.VI, context, glossary);
 
@@ -52,8 +54,9 @@ class DocumentTranslationRequestTest {
         var translated = new ArrayList<Path>();
         DocumentTranslator translator = request -> {
             translated.add(request.documentSource().path());
-            return new DocumentTranslationResult.Success(new DocumentTranslationResult.TranslatedDocument(
-                    request.documentSource().path()));
+            return new DocumentTranslationResult.Success(
+                    new DocumentTranslationResult.TranslatedDocument(request.documentSource().path()),
+                    tungnn.tutor.java.tool.doctrans.core.TranslationStats.NONE);
         };
         var batch = new DocumentTranslationRequest.Batch(
                 List.of(source("a.docx"), source("b.docx")), LanguageCode.VI, null, null);

@@ -3,7 +3,7 @@ package tungnn.tutor.java.tool.doctrans.core.text.impl;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
 

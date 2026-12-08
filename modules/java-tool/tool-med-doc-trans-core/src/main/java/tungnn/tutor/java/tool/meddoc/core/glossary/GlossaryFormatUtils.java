@@ -9,6 +9,8 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 import org.apache.commons.csv.CSVRecord;
 import tungnn.tutor.java.csv.CsvFormatUtils;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 
 public final class GlossaryFormatUtils {
 

@@ -14,12 +14,13 @@ import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
 
 public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocument> {
-    private static final TextTranslationRequest.BatchPolicy DEFAULT_BATCH_POLICY =
-            new TextTranslationRequest.BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULT_BATCH_POLICY =
+            new BatchPolicy(20, 3000);
 
     public WordDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
@@ -28,7 +29,7 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
     public WordDocumentTranslator(
             TextTranslator textTranslator,
             TranslationCache textTranslationCache,
-            TextTranslationRequest.BatchOverride batchOverride) {
+            BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 
@@ -42,15 +43,8 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
         return styleId != null && styleId.regionMatches(true, 0, "Heading", 0, "Heading".length());
     }
 
-    private static void flush(List<DocumentText.Segment> segments, List<DocumentText.Block> current) {
-        if (!current.isEmpty()) {
-            segments.add(new DocumentText.Segment(current));
-            current.clear();
-        }
-    }
-
     @Override
-    protected TextTranslationRequest.BatchPolicy defaultBatchPolicy() {
+    protected BatchPolicy defaultBatchPolicy() {
         return DEFAULT_BATCH_POLICY;
     }
 
@@ -73,22 +67,22 @@ public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocum
         for (var paragraph : OfficeContentCollectorUtils.collectParagraphs(document)) {
             var container = containerOf(paragraph);
             if (!current.isEmpty() && (container != currentContainer || isHeading(paragraph))) {
-                flush(segments, current);
+                DocumentText.Segment.flush(segments, current);
             }
             current.add(new ParagraphBlock(paragraph));
             currentContainer = container;
         }
-        flush(segments, current);
+        DocumentText.Segment.flush(segments, current);
         // Text boxes that XMLBeans cannot type (DrawingML, mc:AlternateContent): one segment per text box
         var currentTextBox = -1;
         for (var paragraph : OfficeContentCollectorUtils.collectTextBoxParagraphs(document)) {
             if (!current.isEmpty() && paragraph.textBoxIndex() != currentTextBox) {
-                flush(segments, current);
+                DocumentText.Segment.flush(segments, current);
             }
             current.add(new TextBoxParagraphBlock(paragraph));
             currentTextBox = paragraph.textBoxIndex();
         }
-        flush(segments, current);
+        DocumentText.Segment.flush(segments, current);
         return segments;
     }
 

@@ -1,5 +1,8 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentFormat;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -9,15 +12,9 @@ import java.util.Objects;
 import java.util.UUID;
 import org.pf4j.Extension;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.document.impl.ExcelDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.document.impl.MarkdownDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.document.impl.SlideShowDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.document.impl.WordDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
-import tungnn.tutor.java.tool.doctrans.service.DocumentTranslationService;
-import tungnn.tutor.java.tool.doctrans.service.DefaultDocumentTranslationService;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -30,30 +27,21 @@ import tungnn.tutor.java.tool.hub.api.ToolResult;
 @Extension
 public class DocumentTranslateTool implements ToolExtension {
 
-    private static final Map<String, String> CONTENT_TYPES = Map.of(
-            ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-            ".md", "text/markdown; charset=UTF-8",
-            ".markdown", "text/markdown; charset=UTF-8",
-            ".txt", "text/plain; charset=UTF-8");
-
     private volatile TranslatorFactory factory;
 
     private static ToolResult toResult(
             ToolContext ctx,
             Path output,
-            String ext,
-            TrackingTextTranslator translator,
+            TranslationStats stats,
             String provider,
             LanguageCode target,
             long start)
             throws Exception {
-        int ok = translator.successCount();
-        int failed = translator.failureCount();
+        int ok = stats.translated();
+        int failed = stats.failed();
         if (failed > 0 && ok == 0) {
             throw new ToolException(
-                    "No segment could be translated (" + failed + " errors). First error: " + translator.firstError());
+                    "No segment could be translated (" + failed + " errors). First error: " + stats.firstError());
         }
 
         byte[] bytes = Files.readAllBytes(output);
@@ -72,7 +60,7 @@ public class DocumentTranslateTool implements ToolExtension {
             msg.append(", ")
                     .append(failed)
                     .append(" failed segments kept as the original (")
-                    .append(translator.firstError())
+                    .append(stats.firstError())
                     .append(')');
         }
         msg.append(". Duplicate segments and ones found in translation memory are not counted.");
@@ -81,15 +69,11 @@ public class DocumentTranslateTool implements ToolExtension {
             ctx.logger().info("docs-trans {} → {} ({} ok, {} failed)", output.getFileName(), target, ok, failed);
         }
 
+        String name = output.getFileName().toString();
         return new ToolResult(
-                true, new ToolFile(output.getFileName().toString(), CONTENT_TYPES.get(ext), bytes), msg.toString());
-    }
-
-    private static String extensionOf(String filename) {
-        if (filename == null) return "";
-        String name = filename.toLowerCase(Locale.ROOT);
-        int dot = name.lastIndexOf('.');
-        return dot < 0 ? "" : name.substring(dot);
+                true,
+                new ToolFile(name, DocumentFormat.contentTypeOf(name).orElseThrow(), bytes),
+                msg.toString());
     }
 
     private static String safeFileName(String filename) {
@@ -145,8 +129,7 @@ public class DocumentTranslateTool implements ToolExtension {
             throw new ToolException("Please provide the file to translate.");
         }
 
-        String ext = extensionOf(file.filename());
-        if (!CONTENT_TYPES.containsKey(ext)) {
+        if (DocumentFormat.fromFileName(file.filename()).isEmpty()) {
             throw new ToolException(
                     "Unsupported file '" + file.filename() + "'. Supported: .docx, .xlsx, .pptx, .md, .txt");
         }
@@ -164,27 +147,22 @@ public class DocumentTranslateTool implements ToolExtension {
 
         try {
             return TransSupport.withPluginClassLoader(() -> {
-                var translator = new TrackingTextTranslator(factory().create(provider, model));
                 TranslationCache memory =
                         useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE;
-                var batchOverride = factory().batchOverride();
-                DocumentTranslationService service = new DefaultDocumentTranslationService(
-                        new WordDocumentTranslator(translator, memory, batchOverride),
-                        new ExcelDocumentTranslator(translator, memory, batchOverride),
-                        new SlideShowDocumentTranslator(translator, memory, batchOverride),
-                        new MarkdownDocumentTranslator(translator, memory, batchOverride));
+                TranslationService service = TranslationService.create(
+                        factory().create(provider, model), memory, factory().batchOverride());
 
                 Files.createDirectories(jobDir);
                 Path input = jobDir.resolve(safeFileName(file.filename()));
                 Files.write(input, Objects.requireNonNull(file.content(), "File content cannot be null"));
 
-                DocumentTranslationResult result = service.translate(input, target.name());
+                DocumentTranslationResult result = service.translateDocument(input, target);
                 return switch (result) {
                     case DocumentTranslationResult.Failure f ->
                         throw new ToolException(
                                 "Translation failed: " + f.error().message());
                     case DocumentTranslationResult.Success s ->
-                        toResult(ctx, s.translatedDocument().path(), ext, translator, provider, target, start);
+                        toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
                 };
             });
         } finally {

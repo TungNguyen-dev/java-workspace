@@ -29,7 +29,7 @@ import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;

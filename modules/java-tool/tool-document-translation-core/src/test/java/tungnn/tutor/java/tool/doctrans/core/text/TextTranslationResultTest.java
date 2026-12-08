@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 
 class TextTranslationResultTest {
 
@@ -23,7 +25,7 @@ class TextTranslationResultTest {
     }
 
     private static TextTranslationResult.Failure failure(String message) {
-        return new TextTranslationResult.Failure(new TextTranslationResult.Error("", message));
+        return new TextTranslationResult.Failure(new TranslationError("", message));
     }
 
     private static String translationOf(TextTranslationResult.Single result) {

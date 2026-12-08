@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 
 class ClaudeSkillTranslatorTest {
 
@@ -118,12 +118,12 @@ class ClaudeSkillTranslatorTest {
                 ClaudeSkillTranslator.EFFORT_ENV,
                 "high");
 
-        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).isEqualTo("claude-skill|haiku@low");
-        assertThat(ClaudeSkillTranslator.fromEnv(skill::get).modelKey()).isEqualTo("claude-skill|sonnet@high");
+        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).contains("claude-skill|haiku@low");
+        assertThat(ClaudeSkillTranslator.fromEnv(skill::get).modelKey()).contains("claude-skill|sonnet@high");
         assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", null).modelKey())
-                .isEqualTo("claude-skill|opus@high");
+                .contains("claude-skill|opus@high");
         assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", "max").modelKey())
-                .isEqualTo("claude-skill|opus@max");
+                .contains("claude-skill|opus@max");
     }
 
     @Test

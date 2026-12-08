@@ -6,8 +6,11 @@ import static org.mockito.Mockito.mock;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
@@ -124,7 +127,7 @@ class AbstractDocumentTranslatorTest {
         };
         var blocks = List.of(block("a"), block("b"), block("c"));
         var documentTranslator = new BlockDocumentTranslator(
-                translator, singleSegment(blocks), new TextTranslationRequest.BatchOverride(1, null));
+                translator, singleSegment(blocks), new BatchOverride(1, null));
         var request = new DocumentTranslationRequest.Single(
                 new DocumentTranslationRequest.DocumentSource(Path.of("documents/sample.docx")),
                 LanguageCode.VI,
@@ -183,7 +186,7 @@ class AbstractDocumentTranslatorTest {
         TextTranslator translator = new TextTranslator() {
             @Override
             public TextTranslationResult.Single translate(TextTranslationRequest.Single request) {
-                return new TextTranslationResult.Failure(new TextTranslationResult.Error("", "boom"));
+                return new TextTranslationResult.Failure(new TranslationError("", "boom"));
             }
         };
         var blocks = List.of(block("a"), block("b"));
@@ -203,20 +206,20 @@ class AbstractDocumentTranslatorTest {
         private final List<DocumentText.Segment> segments;
 
         BlockDocumentTranslator(TextTranslator textTranslator, List<DocumentText.Segment> segments) {
-            this(textTranslator, segments, TextTranslationRequest.BatchOverride.NONE);
+            this(textTranslator, segments, BatchOverride.NONE);
         }
 
         BlockDocumentTranslator(
                 TextTranslator textTranslator,
                 List<DocumentText.Segment> segments,
-                TextTranslationRequest.BatchOverride override) {
+                BatchOverride override) {
             super(textTranslator, NoOpTranslationCache.INSTANCE, override);
             this.segments = segments;
         }
 
         @Override
-        protected TextTranslationRequest.BatchPolicy defaultBatchPolicy() {
-            return new TextTranslationRequest.BatchPolicy(2, Integer.MAX_VALUE);
+        protected BatchPolicy defaultBatchPolicy() {
+            return new BatchPolicy(2, Integer.MAX_VALUE);
         }
 
         @Override
@@ -240,8 +243,8 @@ class AbstractDocumentTranslatorTest {
         }
 
         @Override
-        protected TextTranslationRequest.BatchPolicy defaultBatchPolicy() {
-            return TextTranslationRequest.BatchPolicy.SINGLE;
+        protected BatchPolicy defaultBatchPolicy() {
+            return BatchPolicy.SINGLE;
         }
 
         @Override

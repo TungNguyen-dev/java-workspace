@@ -3,7 +3,9 @@ package tungnn.tutor.java.tool.doctrans.core.document;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 public sealed interface DocumentTranslationRequest
         permits DocumentTranslationRequest.Single, DocumentTranslationRequest.Batch {
@@ -12,26 +14,22 @@ public sealed interface DocumentTranslationRequest
 
     TranslationContext translationContext();
 
-    TranslationGlossary translationGlossary();
+    Glossary translationGlossary();
 
     record DocumentSource(Path path) {}
-
-    record TranslationContext() {}
-
-    record TranslationGlossary() {}
 
     record Single(
             DocumentSource documentSource,
             LanguageCode targetLanguage,
             TranslationContext translationContext,
-            TranslationGlossary translationGlossary)
+            Glossary translationGlossary)
             implements DocumentTranslationRequest {}
 
     record Batch(
             List<DocumentSource> documentSources,
             LanguageCode targetLanguage,
             TranslationContext translationContext,
-            TranslationGlossary translationGlossary)
+            Glossary translationGlossary)
             implements DocumentTranslationRequest {
 
         public Batch {
