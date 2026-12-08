@@ -22,7 +22,7 @@
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
-            <artifactId>tool-document-translation-core</artifactId>
+            <artifactId>tool-doc-trans-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

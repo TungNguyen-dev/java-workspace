@@ -17,15 +17,15 @@ class PluginServiceTest {
         PluginService s = service(Set.of());
 
         assertTrue(s.isAllowed("base64"));
-        assertTrue(s.isAllowed("docs-trans"));
+        assertTrue(s.isAllowed("doc-trans"));
     }
 
     @Test
     void allowListRestrictsToListedIds() {
-        PluginService s = service(Set.of("base64", "docs-trans"));
+        PluginService s = service(Set.of("base64", "doc-trans"));
 
         assertTrue(s.isAllowed("base64"));
-        assertTrue(s.isAllowed("docs-trans"));
+        assertTrue(s.isAllowed("doc-trans"));
         assertFalse(s.isAllowed("med-doc-trans"));
     }
 }

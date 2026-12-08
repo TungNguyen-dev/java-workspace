@@ -99,7 +99,7 @@
 
     <modules>
         <module>tool-crawler-core</module>
-        <module>tool-document-translation-core</module>
+        <module>tool-doc-trans-core</module>
         <module>tool-text-correction-core</module>
         <module>tool-citation-check-core</module>
         <module>tool-med-doc-trans-core</module>

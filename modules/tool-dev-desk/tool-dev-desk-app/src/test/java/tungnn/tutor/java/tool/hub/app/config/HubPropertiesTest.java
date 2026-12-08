@@ -36,8 +36,8 @@ class HubPropertiesTest {
     @Test
     void commaSeparatedValueIsTrimmed() {
         assertEquals(
-                Set.of("base64", "docs-trans"),
-                bind(Map.of("hub.allowed-plugins", "base64, docs-trans")).allowedPlugins());
+                Set.of("base64", "doc-trans"),
+                bind(Map.of("hub.allowed-plugins", "base64, doc-trans")).allowedPlugins());
     }
 
     @Test

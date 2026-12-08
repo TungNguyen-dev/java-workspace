@@ -19,7 +19,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `<PROVIDER>_API_KEY`, `<PROVIDER>_MODEL`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java-infra/java-ai/README.md#configuration) |
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MODEL` |
-| `DOCTRANS_TRANSLATOR_PROVIDER`, `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-docs-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
+| `DOCTRANS_TRANSLATOR_PROVIDER`, `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
 | `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định provider) | `plugin-med-doc-trans`, `plugin-text-correction` | `MedLlmClientFactory`, `TextCorrectionTool` | Nếu thiếu: provider đầu tiên có API key |
 | `DOCTRANS_LLM_DEFAULT`, `DOCTRANS_LLM_<STEP>` | `tool-med-doc-trans-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_CLI_CONCURRENCY` | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |

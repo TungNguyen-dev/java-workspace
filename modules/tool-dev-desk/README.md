@@ -23,7 +23,7 @@ Each plugin builds a zip into `dist/plugins/` and declares itself in `src/main/r
 | `crawler` | [plugin-crawler](tool-dev-desk-plugins/plugin-crawler/README.md) | Web crawler to Markdown |
 | `browser-setup` | [plugin-browser-setup](tool-dev-desk-plugins/plugin-browser-setup/README.md) | Start/stop ChromeDriver windows |
 | `document-converter` | [plugin-document-converter](tool-dev-desk-plugins/plugin-document-converter/README.md) | DOCX ↔ Markdown, text extraction |
-| `docs-trans` | [plugin-docs-trans](tool-dev-desk-plugins/plugin-docs-trans/README.md) | Document and text translation |
+| `doc-trans` | [plugin-doc-trans](tool-dev-desk-plugins/plugin-doc-trans/README.md) | Document and text translation |
 | `med-doc-trans` | [plugin-med-doc-trans](tool-dev-desk-plugins/plugin-med-doc-trans/README.md) | Medical document translation |
 | `text-correction` | [plugin-text-correction](tool-dev-desk-plugins/plugin-text-correction/README.md) | Spelling and OCR correction |
 

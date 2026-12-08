@@ -42,7 +42,7 @@ flowchart TD
     aws --> ini
 
     subgraph core[java-tool]
-        dt[tool-document-translation-core]
+        dt[tool-doc-trans-core]
         tc[tool-text-correction-core]
         med[tool-med-doc-trans-core]
         cit[tool-citation-check-core]
