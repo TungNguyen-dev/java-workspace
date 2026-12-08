@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 
 class FileGlossarySourceTest {
 

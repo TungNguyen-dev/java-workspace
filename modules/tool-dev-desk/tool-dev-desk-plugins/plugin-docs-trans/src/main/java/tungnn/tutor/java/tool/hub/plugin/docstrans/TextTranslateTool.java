@@ -2,11 +2,14 @@ package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.concurrent.CompletionException;
 import org.pf4j.Extension;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -66,26 +69,32 @@ public class TextTranslateTool implements ToolExtension {
                 Boolean.TRUE.equals(in.get("useMemory")) && !TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(ctx));
         return TransSupport.withPluginClassLoader(() -> {
-            var memory = useMemory ? TransSupport.memory(ctx) : null;
-            if (memory != null) {
-                var hit = memory.find(target, text);
-                if (hit.isPresent()) {
-                    return new ToolResult(true, hit.get(), "Taken from translation memory (no LLM call)");
+            var memory = useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE;
+            // Created on first use, so a memory hit works even when the provider is not configured.
+            TextTranslator translator = request -> {
+                try {
+                    return f.create(provider, TransSupport.str(in.get("model"))).translate(request);
+                } catch (ToolException e) {
+                    throw new CompletionException(e);
                 }
+            };
+            var service = TranslationService.create(translator, memory, BatchOverride.NONE);
+            TextTranslationResult.Single result;
+            try {
+                result = service.translateText(text, target, null);
+            } catch (CompletionException e) {
+                throw e.getCause() instanceof ToolException cause ? cause : e;
             }
-            var translator = f.create(provider, TransSupport.str(in.get("model")));
-            var request = new TextTranslationRequest.Single(
-                    new TextTranslationRequest.TextUnit(UUID.randomUUID().toString(), text), target, null, null);
-            return switch (translator.translate(request)) {
+            return switch (result) {
                 case TextTranslationResult.Failure fail ->
                     throw new ToolException(
                             "Translation failed: " + fail.error().message());
                 case TextTranslationResult.Success ok -> {
-                    String translated = ok.translatedText().translatedContent();
-                    if (memory != null && translated != null && !translated.isBlank()) {
-                        memory.save(target, text, translated);
-                    }
-                    yield ToolResult.ok(translated);
+                    var translated = ok.translatedText();
+                    yield translated.fromMemory()
+                            ? new ToolResult(
+                                    true, translated.translatedContent(), "Taken from translation memory (no LLM call)")
+                            : ToolResult.ok(translated.translatedContent());
                 }
             };
         });

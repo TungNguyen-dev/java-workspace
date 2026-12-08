@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
@@ -322,8 +322,8 @@ public class MedDocTranslationService {
                 request.steps(),
                 failure,
                 state.fixes(),
-                stats.successCount(),
-                stats.failureCount(),
+                stats.translated(),
+                stats.failed(),
                 stats.firstError(),
                 List.copyOf(state.skipped()),
                 stats.warnings(),

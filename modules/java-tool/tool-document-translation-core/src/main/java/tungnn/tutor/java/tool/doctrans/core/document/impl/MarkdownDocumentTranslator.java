@@ -13,13 +13,13 @@ import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
 
-public class MarkdownDocumentTranslator extends AbstractDocumentTranslator<MarkdownElement.MarkdownDocument> {
-    private static final TextTranslationRequest.BatchPolicy DEFAULT_BATCH_POLICY =
-            new TextTranslationRequest.BatchPolicy(20, 3000);
-    private final Map<MarkdownBlock, DocumentText.Block> blockMapping = new IdentityHashMap<>();
+public class MarkdownDocumentTranslator extends AbstractDocumentTranslator<MarkdownDocumentTranslator.MarkdownWorkingCopy> {
+    private static final BatchPolicy DEFAULT_BATCH_POLICY =
+            new BatchPolicy(20, 3000);
 
     public MarkdownDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
@@ -28,41 +28,36 @@ public class MarkdownDocumentTranslator extends AbstractDocumentTranslator<Markd
     public MarkdownDocumentTranslator(
             TextTranslator textTranslator,
             TranslationCache textTranslationCache,
-            TextTranslationRequest.BatchOverride batchOverride) {
+            BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 
-    private static void flush(List<DocumentText.Segment> segments, List<DocumentText.Block> current) {
-        if (!current.isEmpty()) {
-            segments.add(new DocumentText.Segment(current));
-            current.clear();
-        }
-    }
-
     @Override
-    protected TextTranslationRequest.BatchPolicy defaultBatchPolicy() {
+    protected BatchPolicy defaultBatchPolicy() {
         return DEFAULT_BATCH_POLICY;
     }
 
     @Override
-    protected MarkdownElement.MarkdownDocument openDocument(DocumentTranslationRequest.Single request) {
+    protected MarkdownWorkingCopy openDocument(DocumentTranslationRequest.Single request) {
         try {
-            blockMapping.clear();
-            return MarkdownDocumentUtils.readDocument(request.documentSource().path());
+            return new MarkdownWorkingCopy(
+                    MarkdownDocumentUtils.readDocument(request.documentSource().path()), new IdentityHashMap<>());
         } catch (IOException e) {
             throw new RuntimeException("Failed to open Markdown document: " + e.getMessage(), e);
         }
     }
 
     @Override
-    protected List<DocumentText.Segment> collectSegments(MarkdownElement.MarkdownDocument document) {
+    protected List<DocumentText.Segment> collectSegments(MarkdownWorkingCopy workingCopy) {
+        var document = workingCopy.document();
+        var blockMapping = workingCopy.mapping();
         var segments = new ArrayList<DocumentText.Segment>();
         var current = new ArrayList<DocumentText.Block>();
         for (var block : document.blocks()) {
             DocumentText.Block textBlock;
             if (block instanceof MarkdownBlock.Heading heading) {
                 // A heading opens a new segment: it stays together with the paragraphs under it.
-                flush(segments, current);
+                DocumentText.Segment.flush(segments, current);
                 textBlock = new HeadingBlock(heading);
                 current.add(textBlock);
                 blockMapping.put(heading, textBlock);
@@ -73,12 +68,14 @@ public class MarkdownDocumentTranslator extends AbstractDocumentTranslator<Markd
             }
             // CodeBlock and other elements are preserved intact (source code is not translated)
         }
-        flush(segments, current);
+        DocumentText.Segment.flush(segments, current);
         return segments;
     }
 
     @Override
-    protected void saveDocument(Path translationPath, MarkdownElement.MarkdownDocument document) {
+    protected void saveDocument(Path translationPath, MarkdownWorkingCopy workingCopy) {
+        var document = workingCopy.document();
+        var blockMapping = workingCopy.mapping();
         List<MarkdownBlock> translatedBlocks = new ArrayList<>();
         for (var block : document.blocks()) {
             var textBlock = blockMapping.get(block);
@@ -99,10 +96,11 @@ public class MarkdownDocumentTranslator extends AbstractDocumentTranslator<Markd
             MarkdownDocumentUtils.writeDocument(translatedDoc, translationPath);
         } catch (IOException e) {
             throw new RuntimeException("Failed to save Markdown document: " + e.getMessage(), e);
-        } finally {
-            blockMapping.clear();
         }
     }
+
+    protected record MarkdownWorkingCopy(
+            MarkdownElement.MarkdownDocument document, Map<MarkdownBlock, DocumentText.Block> mapping) {}
 
     // --- Implementations of DocumentText.Block ---
     private static class HeadingBlock implements DocumentText.Block {

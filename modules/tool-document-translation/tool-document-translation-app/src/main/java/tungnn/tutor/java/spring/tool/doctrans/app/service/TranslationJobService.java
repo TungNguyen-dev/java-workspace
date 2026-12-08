@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import org.slf4j.Logger;
@@ -18,23 +17,24 @@ import tungnn.tutor.java.spring.tool.doctrans.app.exception.ApiException;
 import tungnn.tutor.java.spring.tool.doctrans.app.model.JobStatus;
 import tungnn.tutor.java.spring.tool.doctrans.app.model.TranslationJob;
 import tungnn.tutor.java.spring.tool.doctrans.app.repository.InMemoryJobRepository;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOutputNameUtils;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.service.DocumentTranslationService;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 
 @Service
 public class TranslationJobService {
     private static final Logger LOGGER = LoggerFactory.getLogger(TranslationJobService.class);
-    private static final Set<String> SUPPORTED_EXTENSIONS = Set.of("docx", "xlsx", "pptx", "md", "txt");
     private final DocTransConfig config;
-    private final DocumentTranslationService translationService;
+    private final TranslationService translationService;
     private final InMemoryJobRepository repository;
     private final ExecutorService executor;
 
     public TranslationJobService(
             DocTransConfig config,
-            DocumentTranslationService translationService,
+            TranslationService translationService,
             InMemoryJobRepository repository,
             @Qualifier("translationJobExecutor") ExecutorService executor) {
         this.config = config;
@@ -59,9 +59,9 @@ public class TranslationJobService {
         }
         var originalName = file.getOriginalFilename() == null ? "document" : file.getOriginalFilename();
         var extension = extensionOf(originalName);
-        if (!SUPPORTED_EXTENSIONS.contains(extension)) {
+        if (DocumentFormat.fromExtension(extension).isEmpty()) {
             throw badRequest(
-                    "UNSUPPORTED_FORMAT", "Supported formats: " + SUPPORTED_EXTENSIONS + ", got: ." + extension);
+                    "UNSUPPORTED_FORMAT", "Supported formats: " + DocumentFormat.supportedExtensions() + ", got: ." + extension);
         }
         var jobId = UUID.randomUUID().toString();
         var source = config.jobDir().resolve(jobId).resolve("source." + extension);
@@ -96,21 +96,16 @@ public class TranslationJobService {
     }
 
     public String downloadFilename(TranslationJob job) {
-        var name = job.originalFilename();
-        int dot = name.lastIndexOf('.');
-        var base = dot > 0 ? name.substring(0, dot) : name;
-        var ext = dot > 0 ? name.substring(dot) : "";
-        var countryName =
-                LanguageCode.valueOf(job.targetLanguage()).countryCode().replaceAll(" +", "-");
-        var timestamp = job.finishedAt().getEpochSecond();
-        return base + "_" + countryName + "_" + timestamp + ext;
+        return TranslationOutputNameUtils.translatedFileName(
+                job.originalFilename(), LanguageCode.valueOf(job.targetLanguage()), job.finishedAt());
     }
 
     private void run(String jobId) {
         repository.update(jobId, TranslationJob::markProcessing);
         var job = repository.find(jobId).orElseThrow();
         try {
-            var result = translationService.translate(job.sourcePath(), job.targetLanguage());
+            var result = translationService.translateDocument(
+                    job.sourcePath(), LanguageCode.valueOf(job.targetLanguage()));
             switch (result) {
                 case DocumentTranslationResult.Success success -> {
                     repository.update(
@@ -119,17 +114,14 @@ public class TranslationJobService {
                 }
                 case DocumentTranslationResult.Failure failure -> {
                     var err = failure.error();
-                    var code = (err.code() == null || err.code().isBlank())
-                            ? DocumentTranslationErrorCode.TRANSLATION_FAILED.code()
-                            : err.code();
-                    repository.update(jobId, j -> j.markFailed(code, err.message()));
+                    repository.update(jobId, j -> j.markFailed(err.code(), err.message()));
                     LOGGER.error("Job [{}] failed: {}", jobId, err.message());
                 }
             }
         } catch (Exception e) {
             LOGGER.error("Job [{}] crashed", jobId, e);
             repository.update(
-                    jobId, j -> j.markFailed(DocumentTranslationErrorCode.UNKNOWN_ERROR.code(), e.getMessage()));
+                    jobId, j -> j.markFailed(TranslationErrorCode.UNKNOWN_ERROR.code(), e.getMessage()));
         }
     }
 

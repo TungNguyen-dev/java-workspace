@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 
 class GlossarySourcesTest {
 

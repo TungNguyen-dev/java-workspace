@@ -8,6 +8,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -23,13 +24,17 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Hea
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslation;
+import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
+import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationRequest;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
-import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
-public final class LlmMarkdownTranslator implements SectionStats {
+public final class LlmMarkdownTranslator implements MarkdownTranslationEngine {
 
     public static final int DEFAULT_CONCURRENCY = 5;
     public static final int DEFAULT_MAX_CHUNK_CHARS = 4000;
@@ -57,10 +62,6 @@ public final class LlmMarkdownTranslator implements SectionStats {
     private final int maxPrescriptionChars;
     private final boolean session;
     private final String engineKey;
-    private final AtomicInteger success = new AtomicInteger();
-    private final AtomicInteger failure = new AtomicInteger();
-    private final AtomicReference<String> firstError = new AtomicReference<>();
-    private final List<String> warnings = new CopyOnWriteArrayList<>();
 
     public LlmMarkdownTranslator(TextChat chat) {
         this(chat, DEFAULT_CONCURRENCY, DEFAULT_MAX_CHUNK_CHARS);
@@ -115,11 +116,21 @@ public final class LlmMarkdownTranslator implements SectionStats {
                 null);
     }
 
-    public MarkdownDocument translate(MarkdownDocument source, LanguageCode target) {
+    @Override
+    public MarkdownTranslation translate(MarkdownTranslationRequest request) {
+        return translate(request.source(), request.target(), request.glossary());
+    }
+
+    @Override
+    public String cacheKey(MarkdownTranslationRequest request) {
+        return cacheKey(request.target(), request.glossary(), request.chineseSource());
+    }
+
+    public MarkdownTranslation translate(MarkdownDocument source, LanguageCode target) {
         return translate(source, target, null);
     }
 
-    public MarkdownDocument translate(MarkdownDocument source, LanguageCode target, Glossary glossary) {
+    public MarkdownTranslation translate(MarkdownDocument source, LanguageCode target, Glossary glossary) {
         return process(source, translationPrompt(target), "Translating", glossary);
     }
 
@@ -132,11 +143,12 @@ public final class LlmMarkdownTranslator implements SectionStats {
         }
     }
 
-    MarkdownDocument polish(MarkdownDocument source) {
+    MarkdownTranslation polish(MarkdownDocument source) {
         return process(source, promptTemplate, "Polishing", null);
     }
 
-    private MarkdownDocument process(MarkdownDocument source, String prompt, String action, Glossary glossary) {
+    private MarkdownTranslation process(MarkdownDocument source, String prompt, String action, Glossary glossary) {
+        var tally = new Tally();
         var chunks = chunk(source.blocks());
         LOGGER.info("{} {} blocks in {} sections", action, source.blocks().size(), chunks.size());
 
@@ -145,10 +157,10 @@ public final class LlmMarkdownTranslator implements SectionStats {
             // every section is a turn of one conversation, so they must be sent one by one and in order
             translated = new ArrayList<>();
             for (var c : chunks) {
-                translated.add(translateChunk(c, prompt, glossary));
+                translated.add(translateChunk(c, prompt, glossary, tally));
             }
         } else {
-            translated = ConcurrentUtils.executeConcurrently(chunks, c -> translateChunk(c, prompt, glossary), maxConcurrency);
+            translated = ConcurrentUtils.executeConcurrently(chunks, c -> translateChunk(c, prompt, glossary, tally), maxConcurrency);
         }
 
         var blocks = new ArrayList<MarkdownBlock>();
@@ -156,31 +168,14 @@ public final class LlmMarkdownTranslator implements SectionStats {
         var document = new MarkdownDocument(blocks);
         // The LLM may answer "1. text" as a list; keep every list number as a plain "N. text" paragraph.
         document = MarkdownTransformUtils.orderedListToParagraphs(true).apply(document);
-        return MedMarkdownActions.enumerationMarkToListNumber().apply(document);
-    }
-
-    @Override
-    public int successCount() {
-        return success.get();
-    }
-
-    @Override
-    public int failureCount() {
-        return failure.get();
-    }
-
-    @Override
-    public String firstError() {
-        return firstError.get();
-    }
-
-    @Override
-    public List<String> warnings() {
-        return List.copyOf(warnings);
-    }
-
-    public void restoreSuccessCount(int count) {
-        success.set(count);
+        var stats = tally.stats();
+        return new MarkdownTranslation(
+                MedMarkdownActions.enumerationMarkToListNumber().apply(document),
+                stats,
+                SectionDetailsUtils.describe(stats),
+                List.of(),
+                Map.of(),
+                null);
     }
 
     public String promptTemplate() {
@@ -204,7 +199,7 @@ public final class LlmMarkdownTranslator implements SectionStats {
         return CacheKeyUtils.sha256(inputs.toArray(String[]::new));
     }
 
-    private List<MarkdownBlock> translateChunk(Chunk chunk, String prompt, Glossary glossary) {
+    private List<MarkdownBlock> translateChunk(Chunk chunk, String prompt, Glossary glossary, Tally tally) {
         var text = chunk.blocks().stream().map(MarkdownBlock::toMarkdown).collect(Collectors.joining("\n"));
         if (text.isBlank()) {
             return chunk.blocks();
@@ -228,17 +223,17 @@ public final class LlmMarkdownTranslator implements SectionStats {
                     : MarkdownDocumentUtils.parse(answer).blocks();
             if (blocks.isEmpty()) {
                 evict(systemPrompt, text);
-                recordFailure(chunk, "the LLM returned an empty translation");
+                recordFailure(chunk, "the LLM returned an empty translation", tally);
                 return chunk.blocks();
             }
-            if (!checkHeadings(chunk, blocks)) {
+            if (!checkHeadings(chunk, blocks, tally)) {
                 evict(systemPrompt, text);
             }
-            success.incrementAndGet();
+            tally.success.incrementAndGet();
             return blocks;
         } catch (RuntimeException e) {
             evict(systemPrompt, text);
-            recordFailure(chunk, ErrorUtils.describe(e));
+            recordFailure(chunk, ErrorUtils.describe(e), tally);
             return chunk.blocks();
         }
     }
@@ -250,13 +245,13 @@ public final class LlmMarkdownTranslator implements SectionStats {
         }
     }
 
-    private boolean checkHeadings(Chunk chunk, List<MarkdownBlock> translated) {
+    private boolean checkHeadings(Chunk chunk, List<MarkdownBlock> translated, Tally tally) {
         var before = headingLevels(chunk.blocks());
         var after = headingLevels(translated);
         if (before.equals(after)) {
             return true;
         }
-        warnings.add("section %d (%s): heading levels changed from %s to %s"
+        tally.warnings.add("section %d (%s): heading levels changed from %s to %s"
                 .formatted(chunk.index(), chunk.title(), before, after));
         return false;
     }
@@ -268,14 +263,14 @@ public final class LlmMarkdownTranslator implements SectionStats {
                 .toList();
     }
 
-    private void recordFailure(Chunk chunk, String message) {
+    private void recordFailure(Chunk chunk, String message, Tally tally) {
         LOGGER.warn(
                 "Translation of section {} ({}) failed, keeping the original: {}",
                 chunk.index(),
                 chunk.title(),
                 message);
-        failure.incrementAndGet();
-        firstError.compareAndSet(
+        tally.failure.incrementAndGet();
+        tally.firstError.compareAndSet(
                 null,
                 "section %d (%s): %s"
                         .formatted(chunk.index(), chunk.title(), message == null ? "unknown error" : message));
@@ -389,4 +384,15 @@ public final class LlmMarkdownTranslator implements SectionStats {
     }
 
     private record Chunk(int index, String title, List<MarkdownBlock> blocks) {}
+
+    private static final class Tally {
+        private final AtomicInteger success = new AtomicInteger();
+        private final AtomicInteger failure = new AtomicInteger();
+        private final AtomicReference<String> firstError = new AtomicReference<>();
+        private final List<String> warnings = new CopyOnWriteArrayList<>();
+
+        private TranslationStats stats() {
+            return new TranslationStats(success.get(), failure.get(), 0, firstError.get(), warnings);
+        }
+    }
 }

@@ -3,7 +3,7 @@ package tungnn.tutor.java.tool.meddoc.core.step;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;

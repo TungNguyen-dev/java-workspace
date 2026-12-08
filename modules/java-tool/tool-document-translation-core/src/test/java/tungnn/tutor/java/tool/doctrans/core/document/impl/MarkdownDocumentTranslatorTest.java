@@ -9,10 +9,10 @@ import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.text.impl.DummyTextTranslator;
 
 class MarkdownDocumentTranslatorTest {

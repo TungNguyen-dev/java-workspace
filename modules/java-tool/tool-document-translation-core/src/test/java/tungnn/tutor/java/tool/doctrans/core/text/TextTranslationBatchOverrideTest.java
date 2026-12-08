@@ -4,19 +4,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 
 class TextTranslationBatchOverrideTest {
 
-    private static final TextTranslationRequest.BatchPolicy DEFAULTS = new TextTranslationRequest.BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULTS = new BatchPolicy(20, 3000);
 
     @Test
     void noneShouldKeepDefaults() {
-        assertThat(TextTranslationRequest.BatchOverride.NONE.applyTo(DEFAULTS)).isEqualTo(DEFAULTS);
+        assertThat(BatchOverride.NONE.applyTo(DEFAULTS)).isEqualTo(DEFAULTS);
     }
 
     @Test
     void partialOverrideShouldReplaceOnlyGivenField() {
-        var policy = new TextTranslationRequest.BatchOverride(5, null).applyTo(DEFAULTS);
+        var policy = new BatchOverride(5, null).applyTo(DEFAULTS);
 
         assertThat(policy.maxUnits()).isEqualTo(5);
         assertThat(policy.maxChars()).isEqualTo(3000);
@@ -24,7 +26,7 @@ class TextTranslationBatchOverrideTest {
 
     @Test
     void invalidOverrideShouldBeRejected() {
-        assertThatThrownBy(() -> new TextTranslationRequest.BatchOverride(0, null).applyTo(DEFAULTS))
+        assertThatThrownBy(() -> new BatchOverride(0, null).applyTo(DEFAULTS))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

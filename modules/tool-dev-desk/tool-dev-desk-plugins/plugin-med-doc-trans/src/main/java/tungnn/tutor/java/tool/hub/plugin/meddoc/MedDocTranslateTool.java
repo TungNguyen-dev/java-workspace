@@ -18,7 +18,7 @@ import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;

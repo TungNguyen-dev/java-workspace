@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.core.cache;
 
 import java.util.Optional;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 
 public interface TranslationCache {
 

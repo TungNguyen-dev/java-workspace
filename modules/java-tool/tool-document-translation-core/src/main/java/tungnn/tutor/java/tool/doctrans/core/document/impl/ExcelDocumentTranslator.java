@@ -12,12 +12,13 @@ import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentText;
 import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
 
 public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook> {
-    private static final TextTranslationRequest.BatchPolicy DEFAULT_BATCH_POLICY =
-            new TextTranslationRequest.BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULT_BATCH_POLICY =
+            new BatchPolicy(20, 3000);
 
     public ExcelDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
@@ -26,18 +27,12 @@ public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook
     public ExcelDocumentTranslator(
             TextTranslator textTranslator,
             TranslationCache textTranslationCache,
-            TextTranslationRequest.BatchOverride batchOverride) {
+            BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 
-    private static void addSegment(List<DocumentText.Segment> segments, List<DocumentText.Block> textBlocks) {
-        if (!textBlocks.isEmpty()) {
-            segments.add(new DocumentText.Segment(textBlocks));
-        }
-    }
-
     @Override
-    protected TextTranslationRequest.BatchPolicy defaultBatchPolicy() {
+    protected BatchPolicy defaultBatchPolicy() {
         return DEFAULT_BATCH_POLICY;
     }
 
@@ -58,15 +53,15 @@ public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook
         Row currentRow = null;
         for (var cell : OfficeContentCollectorUtils.collectCells(document)) {
             if (currentRow != null && cell.getRow() != currentRow) {
-                addSegment(segments, rowBlocks);
+                DocumentText.Segment.addTo(segments, rowBlocks);
                 rowBlocks = new ArrayList<>();
             }
             currentRow = cell.getRow();
             rowBlocks.add(new CellBlock(cell));
         }
-        addSegment(segments, rowBlocks);
+        DocumentText.Segment.addTo(segments, rowBlocks);
         // 2. Comment
-        addSegment(
+        DocumentText.Segment.addTo(
                 segments,
                 OfficeContentCollectorUtils.collectComments(document).stream()
                         .<DocumentText.Block>map(CommentBlock::new)
@@ -79,9 +74,9 @@ public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook
         OfficeContentCollectorUtils.collectFooters(document).stream()
                 .map(FooterBlock::new)
                 .forEach(furniture::add);
-        addSegment(segments, furniture);
+        DocumentText.Segment.addTo(segments, furniture);
         // 5. Shape
-        addSegment(
+        DocumentText.Segment.addTo(
                 segments,
                 OfficeContentCollectorUtils.collectTextShapes(document).stream()
                         .<DocumentText.Block>map(ShapeBlock::new)

@@ -7,7 +7,7 @@ import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;

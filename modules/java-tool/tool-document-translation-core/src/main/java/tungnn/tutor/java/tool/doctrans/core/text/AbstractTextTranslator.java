@@ -7,6 +7,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 
 public abstract class AbstractTextTranslator implements TextTranslator {
     private static final Logger LOGGER = LoggerFactory.getLogger(AbstractTextTranslator.class);
@@ -37,7 +39,8 @@ public abstract class AbstractTextTranslator implements TextTranslator {
             return new TextTranslationResult.Success(normalizedText);
         } catch (Exception e) {
             LOGGER.error("Failed translation. Request: [{}]. Error: {}", request, e.getMessage(), e);
-            return new TextTranslationResult.Failure(new TextTranslationResult.Error("", e.getMessage()));
+            return new TextTranslationResult.Failure(
+                    TranslationError.of(TranslationErrorCode.TRANSLATION_FAILED, e.getMessage()));
         }
     }
 

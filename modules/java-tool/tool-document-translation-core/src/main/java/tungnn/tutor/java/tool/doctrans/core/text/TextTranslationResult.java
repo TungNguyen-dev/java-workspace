@@ -4,18 +4,29 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 
 public sealed interface TextTranslationResult permits TextTranslationResult.Single, TextTranslationResult.Batch {
 
     sealed interface Single extends TextTranslationResult permits Success, Failure {}
 
-    record TranslatedText(String id, String sourceContent, String translatedContent, LanguageCode targetLanguage) {}
+    record TranslatedText(
+            String id,
+            String sourceContent,
+            String translatedContent,
+            LanguageCode targetLanguage,
+            boolean fromMemory) {
+
+        public TranslatedText(String id, String sourceContent, String translatedContent, LanguageCode targetLanguage) {
+            this(id, sourceContent, translatedContent, targetLanguage, false);
+        }
+    }
 
     record Success(TranslatedText translatedText) implements Single {}
 
-    record Failure(Error error) implements Single {}
-
-    record Error(String code, String message) {}
+    record Failure(TranslationError error) implements Single {}
 
     record Batch(List<Single> results) implements TextTranslationResult {
 
@@ -58,7 +69,9 @@ public sealed interface TextTranslationResult permits TextTranslationResult.Sing
         }
 
         private static Failure missing(TextTranslationRequest.TextUnit unit) {
-            return new Failure(new Error("", "No translation returned for text unit [id=%s]".formatted(unit.id())));
+            return new Failure(TranslationError.of(
+                    TranslationErrorCode.EMPTY_TRANSLATION,
+                    "No translation returned for text unit [id=%s]".formatted(unit.id())));
         }
 
         public int successCount() {

@@ -6,13 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 class TextTranslationRequestTest {
 
     @Test
     void singleShouldKeepSharedFieldsOfBatch() {
-        var context = new TextTranslationRequest.TranslationContext();
-        var glossary = new TextTranslationRequest.TranslationGlossary();
+        var context = new TranslationContext("tcm", null);
+        var glossary = Glossary.EMPTY;
         var unit = new TextTranslationRequest.TextUnit("1", "a");
         var batch = new TextTranslationRequest.Batch(List.of(unit), LanguageCode.VI, context, glossary);
 

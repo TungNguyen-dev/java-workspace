@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.doctrans.core.text;
+package tungnn.tutor.java.tool.doctrans.core;
 
 public enum LanguageCode {
     VI("Vietnamese", "VN", "Vietnam"),

@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 public final class FileGlossarySource implements GlossarySource {
 

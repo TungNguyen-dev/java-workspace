@@ -6,7 +6,8 @@ import java.util.Optional;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
 import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownPolisher;
@@ -14,6 +15,8 @@ import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownPolisher;
 public final class PolishTargetStepRunner implements StepRunner {
 
     private final LlmMarkdownPolisher polisher;
+
+    private TranslationStats stats = TranslationStats.NONE;
 
     public PolishTargetStepRunner(LlmMarkdownPolisher polisher) {
         this.polisher = polisher;
@@ -37,14 +40,16 @@ public final class PolishTargetStepRunner implements StepRunner {
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var before = state.document();
-        var polished = polisher.polish(before);
+        var polishing = polisher.polish(before);
+        var polished = polishing.document();
+        stats = polishing.stats();
         var file = state.write(step().outputName("md"), polished);
         return new StepOutcome(
                 QualityGateUtils.polishTarget(
-                        before, polished, state.target(), polisher.failureCount(), polisher.warnings(), state.gatePolicy()),
+                        before, polished, state.target(), stats.failed(), stats.warnings(), state.gatePolicy()),
                 polished,
                 file,
-                StepDetailsUtils.sections(polisher));
+                polishing.details());
     }
 
     @Override
@@ -54,14 +59,14 @@ public final class PolishTargetStepRunner implements StepRunner {
 
     @Override
     public Optional<StepSnapshot> snapshot() {
-        return polisher.failureCount() > 0 || !polisher.warnings().isEmpty()
+        return stats.failed() > 0 || !stats.warnings().isEmpty()
                 ? Optional.empty()
-                : Optional.of(new StepSnapshot(polisher.successCount(), List.of()));
+                : Optional.of(new StepSnapshot(stats.translated(), List.of()));
     }
 
     @Override
     public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
-        polisher.restoreSuccessCount(cached.successfulSections());
+        stats = new TranslationStats(cached.successfulSections(), 0, 0, null, List.of());
         return StepRunner.super.replay(state, cached);
     }
 }
