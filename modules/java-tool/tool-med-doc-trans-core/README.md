@@ -193,7 +193,7 @@ The numbers are fixed per step, so a step that did not run leaves a gap.
 
 ## Packages
 
-Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, and a layer only imports the layers below it (checked by `LayerDependencyTest`):
+Root package: `tungnn.tutor.java.tool.meddoctrans`. The code is split into layers, and a layer only imports the layers below it (checked by `LayerDependencyTest`):
 
 | Layer | May import |
 | --- | --- |
@@ -201,11 +201,11 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `core` | `source` |
 | `llm` | `core`, `source` |
 | `service` | `llm`, `core`, `source` |
-| root (`MedDocTranslationApp`) | everything |
+| root (`MedDocTransApp`) | everything |
 
 | Package | Purpose |
 | --- | --- |
-| `meddoc` | `MedDocTranslationApp`, the command-line entry point |
+| `meddoc` | `MedDocTransApp`, the command-line entry point |
 | `service` | The public API: `MedDocTranslationService` (the workflow), `MedDocTranslationRequest` |
 | `service.report` | `MedDocReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
@@ -258,7 +258,7 @@ set -a; source dev.env; set +a
 
 mvn -q -pl modules/java-tool/tool-med-doc-trans-core compile exec:exec \
   -Dexec.executable=java -Dexec.workingdir="$PWD" \
-  -Dexec.args="-cp %classpath tungnn.tutor.java.tool.meddoc.MedDocTranslationApp \"storage/book/Chương 3.docx\" --lang VI --out storage/book/out"
+  -Dexec.args="-cp %classpath tungnn.tutor.java.tool.meddoctrans.MedDocTransApp \"storage/book/Chương 3.docx\" --lang VI --out storage/book/out"
 ```
 
 **Or run the jar.** Build the self-contained jar, from the repo root:
@@ -280,19 +280,19 @@ The arguments are the same as in "Command line" below, written as normal shell a
 
 Notes:
 
-- Everything after `MedDocTranslationApp` inside `-Dexec.args` is the application's own arguments (see the table below). Put a path with spaces in `\"...\"` as above.
+- Everything after `MedDocTransApp` inside `-Dexec.args` is the application's own arguments (see the table below). Put a path with spaces in `\"...\"` as above.
 - `-Dexec.workingdir="$PWD"` makes relative paths (the input and `--out`) resolve from the repo root; without it they resolve from the module folder.
 - The result is in `<out>/<yyyyMMdd_HHmmss>/`; the report is also printed to the console. Without `--out`, the run folder goes next to the input file.
 - A real run makes billed LLM calls. To check the setup without any call, run only the `export` step: `--steps export`.
-- Alternatively, run `MedDocTranslationApp` from the IDE with the same program arguments, and set the env variables of `dev.env` in the run configuration.
+- Alternatively, run `MedDocTransApp` from the IDE with the same program arguments, and set the env variables of `dev.env` in the run configuration.
 - The same workflow is available in the dev-desk app as the "Medical Document Translator" tool (plugin `plugin-med-doc-trans`); see "Run dev-desk" in the root `README.md`.
 
 ### Command line
 
-Arguments of `MedDocTranslationApp`:
+Arguments of `MedDocTransApp`:
 
 ```
-MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
+MedDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
 ```
 
 | Option | Default | Meaning |
@@ -304,7 +304,7 @@ MedDocTranslationApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps tex
 
 Several inputs can be given before the first option. They run one after another into `<out>/batch_<timestamp>/NN-<name>/<timestamp>/`, with a `batch-report.md` in the batch folder. A failed file does not stop the others, and the exit code is 1 when any file failed. A step selection that cannot run is rejected before the batch starts. Running out of memory stops the batch, and `batch-report.md` then lists the files that did not run.
 
-Argument examples (put them after `MedDocTranslationApp` in `-Dexec.args`, or after the jar path):
+Argument examples (put them after `MedDocTransApp` in `-Dexec.args`, or after the jar path):
 
 ```
 # everything

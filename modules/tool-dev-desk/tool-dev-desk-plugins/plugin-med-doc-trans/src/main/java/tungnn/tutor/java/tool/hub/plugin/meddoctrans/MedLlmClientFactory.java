@@ -1,0 +1,37 @@
+package tungnn.tutor.java.tool.hub.plugin.meddoctrans;
+
+import java.nio.file.Path;
+import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.config.LlmEnvConfig;
+import tungnn.tutor.java.tool.meddoctrans.core.TranslateEngine;
+
+final class MedLlmClientFactory {
+
+    private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+
+    private final LlmEnvConfig config;
+
+    MedLlmClientFactory(Path... configDirs) {
+        this.config = LlmEnvConfig.of(configDirs);
+    }
+
+    static String providerParamType() {
+        return "enum:" + String.join("|", LlmEnvConfig.PROVIDERS);
+    }
+
+    String defaultProvider() {
+        return config.defaultProvider(ENV_DEFAULT_PROVIDER);
+    }
+
+    TranslateEngine defaultEngine() {
+        return TranslateEngine.fromEnv(lookup());
+    }
+
+    String configHint() {
+        return config.configHint();
+    }
+
+    UnaryOperator<String> lookup() {
+        return config.lookup();
+    }
+}
