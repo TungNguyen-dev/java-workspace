@@ -102,7 +102,7 @@
         <module>tool-doc-trans-core</module>
         <module>tool-text-correction-core</module>
         <module>tool-citation-check-core</module>
-        <module>tool-med-doc-trans-core</module>
+        <module>tool-tcm-book-trans-workflow</module>
         <module>tool-finance-sync-core</module>
         <module>tool-todo-core</module>
         <module>tool-ai-usage-core</module>

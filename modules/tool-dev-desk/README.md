@@ -24,7 +24,7 @@ Each plugin builds a zip into `dist/plugins/` and declares itself in `src/main/r
 | `browser-setup` | [plugin-browser-setup](tool-dev-desk-plugins/plugin-browser-setup/README.md) | Start/stop ChromeDriver windows |
 | `document-converter` | [plugin-document-converter](tool-dev-desk-plugins/plugin-document-converter/README.md) | DOCX ↔ Markdown, text extraction |
 | `doc-trans` | [plugin-doc-trans](tool-dev-desk-plugins/plugin-doc-trans/README.md) | Document and text translation |
-| `med-doc-trans` | [plugin-med-doc-trans](tool-dev-desk-plugins/plugin-med-doc-trans/README.md) | Medical document translation |
+| `tcm-book-trans` | [plugin-tcm-book-trans](tool-dev-desk-plugins/plugin-tcm-book-trans/README.md) | TCM textbook translation |
 | `text-correction` | [plugin-text-correction](tool-dev-desk-plugins/plugin-text-correction/README.md) | Spelling and OCR correction |
 
 Build all plugins with `mvn -f modules/tool-dev-desk/pom.xml clean package -DskipTests`. To run the app with the plugins, see [tools/README.md](../../tools/README.md).
@@ -46,4 +46,4 @@ cp modules/tool-dev-desk/pipelines/*.json modules/tool-dev-desk/dist/data/pipeli
 | `steps[].params` | Default parameter values, as strings. An option must match exactly, a boolean is `true` or `false` |
 | `steps[].inputParam` | Parameter that receives the previous file, default `file` |
 
-The sample `med-doc-zh-vi` needs the `document-converter` and `med-doc-trans` plugins. The translator corrects OCR errors in its own `text-correct` step and reads `.docx` itself, so the first step is only there to show how steps are chained. A copy of the earlier sample in the data directory still sets `step-fix-ocr` and is rejected: copy the file again.
+The sample `tcm-book-zh-vi` needs the `document-converter` and `tcm-book-trans` plugins. The translator corrects OCR errors in its own `text-correct` step and reads `.docx` itself, so the first step is only there to show how steps are chained. A copy of the earlier sample in the data directory still sets `step-fix-ocr` and is rejected: copy the file again.

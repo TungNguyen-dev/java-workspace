@@ -22,7 +22,8 @@
 | Loại | Quy ước | Ví dụ |
 | --- | --- | --- |
 | Package root | `tungnn.tutor.java.<khu vực>` | `tungnn.tutor.java.ai`, `tungnn.tutor.java.tool.hub` |
-| Core của tool | module `tool-<tên>-core` trong `java-tool` | `tool-text-correction-core` |
+| Core của tool | module `tool-<tên>-core` trong `java-tool`: một việc, tái sử dụng được | `tool-text-correction-core` |
+| Workflow | module `tool-<tên>-workflow` trong `java-tool`: ghép nhiều core thành quy trình nhiều bước có tri thức miền | `tool-tcm-book-trans-workflow` |
 | Ứng dụng | module `tool-<tên>` chứa `tool-<tên>-app` | `tool-dev-desk/tool-dev-desk-app` |
 | Plugin Dev Desk | module `plugin-<tên>`, `plugin.id` là `<tên>` | `plugin-base64` có id `base64` |
 | Thư viện bao quanh bên thứ ba | `java-<tên>` trong `java-infra` | `java-selenium` |

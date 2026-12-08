@@ -33,7 +33,7 @@ Mỗi loại thông tin chỉ được mô tả đầy đủ ở một file. Nơ
 | Biến môi trường của provider LLM | README [java-ai](../modules/java-infra/java-ai/README.md) và `LlmProvider` trong code |
 | Danh sách tên biến có thể đặt | `.env.example` ở root (chỉ tên, không có giá trị thật) |
 | Bảng class/package của module | README của module đó |
-| Workflow chi tiết của med-doc-trans | [tool-med-doc-trans-core/README.md](../modules/java-tool/tool-med-doc-trans-core/README.md) |
+| Workflow chi tiết của tcm-book-trans | [tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
 | Kiến trúc, luồng xử lý, how-to mở rộng | `docs/` |
 | Lý do thiết kế | [decisions/](decisions/README.md) |
 

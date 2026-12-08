@@ -20,10 +20,10 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MODEL` |
 | `DOCTRANS_TRANSLATOR_PROVIDER`, `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
-| `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định provider) | `plugin-med-doc-trans`, `plugin-text-correction` | `MedLlmClientFactory`, `TextCorrectionTool` | Nếu thiếu: provider đầu tiên có API key |
-| `DOCTRANS_LLM_DEFAULT`, `DOCTRANS_LLM_<STEP>` | `tool-med-doc-trans-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#choosing-the-llm-per-step) |
+| `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định provider) | `plugin-tcm-book-trans`, `plugin-text-correction` | `TcmLlmClientFactory`, `TextCorrectionTool` | Nếu thiếu: provider đầu tiên có API key |
+| `DOCTRANS_LLM_DEFAULT`, `DOCTRANS_LLM_<STEP>` | `tool-tcm-book-trans-workflow` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_CLI_CONCURRENCY` | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |
-| `MEDDOC_*` | `tool-med-doc-trans-core` | `TranslateEngine`, `ClaudeSkillTranslator` | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#claude-skill-engine) |
+| `MEDDOC_*` | `tool-tcm-book-trans-workflow` | `TranslateEngine`, `ClaudeSkillTranslator` | [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#claude-skill-engine) |
 | `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage) |
 | `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java-infra/java-selenium/README.md) |
 | `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |

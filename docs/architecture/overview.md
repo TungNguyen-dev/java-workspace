@@ -11,7 +11,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 | Nền | `java-logging` | Resource dùng chung (`log4j2.xml`). Backend Log4j2 ở root pom, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
 | Nền | `java-testing` | Test dependencies, test config và helper dùng chung (`StubServer`, `FixtureUtils`), xem [ADR 0005](../decisions/0005-shared-testing-module.md) |
 | Thư viện | `java-core/*`, `java-infra/*` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba. Mỗi submodule của `java-infra` là một thư viện độc lập |
-| Core của tool | `java-tool/*` | Logic của từng tool, một số chạy được như jar (`-all` shaded jar) |
+| Core và workflow của tool | `java-tool/*` | Logic của từng tool: `-core` làm một việc, `-workflow` ghép nhiều core. Một số chạy được như jar (`-all` shaded jar) |
 | Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
 
@@ -44,7 +44,7 @@ flowchart TD
     subgraph core[java-tool]
         dt[tool-doc-trans-core]
         tc[tool-text-correction-core]
-        med[tool-med-doc-trans-core]
+        med[tool-tcm-book-trans-workflow]
         cit[tool-citation-check-core]
         cr[tool-crawler-core]
         fin[tool-finance-sync-core]
@@ -102,7 +102,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core cũng chạy độc lập như CLI: `tool-med-doc-trans-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core và workflow cũng chạy độc lập như CLI: `tool-tcm-book-trans-workflow`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 

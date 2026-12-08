@@ -7,7 +7,7 @@
 DOCTRANS_TRANSLATOR_PROVIDER=deepseek
 DEEPSEEK_API_KEY=
 
-# --- Medical document translation ---
+# --- TCM textbook translation ---
 # Default of the "Translate engine" field: llm | claude-skill. The form wins.
 MEDDOC_TRANSLATE_ENGINE=llm
 

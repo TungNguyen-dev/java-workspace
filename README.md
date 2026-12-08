@@ -20,7 +20,7 @@ mvn clean install -DskipTests
 | `modules/java-core` | Language samples, utilities, design patterns, algorithms, architecture | [README](modules/java-core/README.md) |
 | `modules/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java-infra/README.md) |
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
-| `modules/java-tool` | Core libraries of the tools: citation check, crawler, translation, medical document translation, finance, todo, AI usage | [README](modules/java-tool/README.md) |
+| `modules/java-tool` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage | [README](modules/java-tool/README.md) |
 | `modules/spring-core` | Spring Boot samples | [README](modules/spring-core/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
 
@@ -30,8 +30,8 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 | Application | What it does | Details |
 | --- | --- | --- |
-| Dev Desk (`tool-dev-desk-app`) | Web UI at http://127.0.0.1:8080 hosting the plugins: Base64, Citation Checker, Web Crawler, Browser Setup, document converter, document translation, medical document translation, text correction | [tool-dev-desk](modules/tool-dev-desk/README.md) |
-| `tool-med-doc-trans-core` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/java-tool/tool-med-doc-trans-core/README.md) |
+| Dev Desk (`tool-dev-desk-app`) | Web UI at http://127.0.0.1:8080 hosting the plugins: Base64, Citation Checker, Web Crawler, Browser Setup, document converter, document translation, TCM textbook translation, text correction | [tool-dev-desk](modules/tool-dev-desk/README.md) |
+| `tool-tcm-book-trans-workflow` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
 | `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/java-tool/tool-citation-check-core/README.md) |
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/java-tool/tool-ai-usage-core/README.md) |
 | `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/java-tool/tool-todo-core/README.md) |
@@ -39,4 +39,4 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## Run
 
-Building and running jars (`tools/run-jar.sh`, `dev.env`, Dev Desk startup, `Run tool-med-doc-trans-core`) and building portable apps without a JDK are described in [tools/README.md](tools/README.md).
+Building and running jars (`tools/run-jar.sh`, `dev.env`, Dev Desk startup, `Run tool-tcm-book-trans-workflow`) and building portable apps without a JDK are described in [tools/README.md](tools/README.md).

@@ -26,6 +26,6 @@ class PluginServiceTest {
 
         assertTrue(s.isAllowed("base64"));
         assertTrue(s.isAllowed("doc-trans"));
-        assertFalse(s.isAllowed("med-doc-trans"));
+        assertFalse(s.isAllowed("tcm-book-trans"));
     }
 }

@@ -1,6 +1,6 @@
 # java-tool
 
-Core libraries shared by the tool applications. Several are also runnable jars (`-all` shaded jar) and are hosted as plugins by [tool-dev-desk](../tool-dev-desk/README.md).
+Libraries shared by the tool applications. A `-core` module does one reusable job; a `-workflow` module chains several cores into a multi-step process with domain knowledge. Several are also runnable jars (`-all` shaded jar) and are hosted as plugins by [tool-dev-desk](../tool-dev-desk/README.md).
 
 | Module | Content | Runnable |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Core libraries shared by the tool applications. Several are also runnable jars (
 | [`tool-crawler-core`](tool-crawler-core/README.md) | Selenium web crawlers that write Markdown | `CrawlerApp` |
 | [`tool-doc-trans-core`](tool-doc-trans-core/README.md) | Text and document (Word/Excel/PowerPoint/Markdown) translation | no |
 | [`tool-text-correction-core`](tool-text-correction-core/README.md) | LLM spelling and OCR correction of Markdown | no |
-| [`tool-med-doc-trans-core`](tool-med-doc-trans-core/README.md) | Medical (Dong y) document translation pipeline | yes |
+| [`tool-tcm-book-trans-workflow`](tool-tcm-book-trans-workflow/README.md) | Traditional Chinese Medicine textbook translation workflow | yes |
 | [`tool-finance-sync-core`](tool-finance-sync-core/README.md) | Personal finance transactions sync | yes |
 | [`tool-todo-core`](tool-todo-core/README.md) | Todo tasks in an Obsidian vault | yes |
 

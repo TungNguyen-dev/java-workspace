@@ -20,7 +20,7 @@ tools/run-jar.sh [-l] <jar-name[.jar]|path/to/file.jar> [args...]
 ## Run dev-desk
 
 ```bash
-mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-ai-usage,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-med-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
+mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-ai-usage,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-tcm-book-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/
@@ -34,14 +34,14 @@ The `DEV_DESK_*` variables and their defaults are listed in [tool-dev-desk-app](
 
 Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings: [modules/tool-dev-desk/README.md](../modules/tool-dev-desk/README.md).
 
-## Run tool-med-doc-trans-core
+## Run tool-tcm-book-trans-workflow
 
 ```bash
-mvn -pl modules/java-tool/tool-med-doc-trans-core -am clean package -DskipTests
+mvn -pl modules/java-tool/tool-tcm-book-trans-workflow -am clean package -DskipTests
 
-cp modules/java-tool/tool-med-doc-trans-core/target/tool-med-doc-trans-core-0.0.1-SNAPSHOT-all.jar tools/bin/
+cp modules/java-tool/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar tools/bin/
 
-tools/run-jar.sh tool-med-doc-trans-core-0.0.1-SNAPSHOT-all "<path/file.docx>"
+tools/run-jar.sh tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all "<path/file.docx>"
 ```
 
 Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake during a long run. The result goes to `<out>/<yyyyMMdd_HHmmss>/` (next to the input file without `--out`).
@@ -58,7 +58,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 | `DOCTRANS_TRANSLATOR_PROVIDER` | `deepseek` | LLM provider |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
-Details of each step: [modules/java-tool/tool-med-doc-trans-core/README.md](../modules/java-tool/tool-med-doc-trans-core/README.md).
+Details of each step: [modules/java-tool/tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md).
 
 ## Other executable jars
 
@@ -77,7 +77,7 @@ Copy the built jar from the module's `target/` to `tools/bin/` first, as in the 
 ```bash
 # Preset (build modules first with --build)
 tools/package/package-app.sh --profile dev-desk --build
-tools/package/package-app.sh --profile med-doc-trans
+tools/package/package-app.sh --profile tcm-book-trans
 
 # Any executable jar (Spring Boot fat jar or shaded -all jar)
 tools/package/package-app.sh --jar crawler-tool-app-0.0.1-SNAPSHOT.jar

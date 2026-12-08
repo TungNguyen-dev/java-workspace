@@ -64,7 +64,7 @@ Pipeline nối nhiều tool: file mà một bước trả về là file đầu v
 - Bước nào trả `incomplete` thì pipeline dừng, giữ lại file đã có cho người dùng nhưng không đưa sang bước sau. Bước lỗi ném `ToolException` có dạng `Step N (<toolId>): <lý do>`.
 - Bước không phải bước cuối phải trả đúng một file (`ToolFile`, hoặc `Map` có đúng một giá trị là `ToolFile`).
 
-Định dạng JSON của pipeline và ví dụ `med-doc-zh-vi`: [README Dev Desk](../../modules/tool-dev-desk/README.md#tool-pipelines).
+Định dạng JSON của pipeline và ví dụ `tcm-book-zh-vi`: [README Dev Desk](../../modules/tool-dev-desk/README.md#tool-pipelines).
 
 ## Thêm plugin
 
