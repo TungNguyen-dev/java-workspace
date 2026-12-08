@@ -11,6 +11,9 @@
     </parent>
     <artifactId>java-ai</artifactId>
     <description>LLM chat clients built on Spring AI (no auto-configuration)</description>
+    <properties>
+        <google-auth.version>1.33.0</google-auth.version>
+    </properties>
     <dependencyManagement>
         <dependencies>
             <dependency>
@@ -41,6 +44,15 @@
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-claude-code</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.auth</groupId>
+            <artifactId>google-auth-library-oauth2-http</artifactId>
+            <version>${google-auth.version}</version>
         </dependency>
         <!-- Spring AI core: ChatClient / ChatModel abstractions -->
         <dependency>

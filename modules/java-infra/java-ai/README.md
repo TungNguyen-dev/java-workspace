@@ -10,6 +10,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | `factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) |
 | `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSpec`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
 | `chat` | `TextChat`, `ConfiguredChat`, metering (`MeteredChat`, `ChatUsage`) |
+| `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
 
 ## Configuration
@@ -54,3 +55,30 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 - Tool calling: Java `@Tool` methods work through `ChatClient.tools(...)`. The tool definitions go into the system prompt and the reply is forced into a JSON schema, so Spring AI runs the tools and the CLI built-in tools stay off. Each round is a separate CLI call: the final response (or the `MeteredChatException` of a failed round) reports the cost of the whole loop, so do not add up per-round costs yourself.
 
 Limits: the CLI has no temperature, topP or maxTokens flags (they are ignored), and a request with tools is not streamed incrementally.
+
+## Provider usage
+
+Package `tungnn.tutor.java.ai.usage` reads usage, balance and cost of AI APIs from the provider side and merges them into one report. The table rows and the command line app are in [tool-ai-usage-core](../../java-tool/tool-ai-usage-core/README.md). Adding a provider (Vietnamese): [docs/guides/add-usage-provider.md](../../../docs/guides/add-usage-provider.md).
+
+| Package | Content |
+| --- | --- |
+| `usage.spi` | `UsageProvider` (the SPI), `UsageCapability`, `UsageContext`, `UsageException` |
+| `usage.model` | Immutable records: `UsageQuery`, `Money`, `Balance`, `TokenUsage`, `RequestCount`, `CostLine`, `UsageSnapshot` |
+| `usage.provider.*` | `AnthropicUsageProvider`, `DeepSeekUsageProvider`, `GeminiUsageProvider` |
+| `usage` | `UsageService` (parallel fetch, one failure never fails the report), `UsageReport`, `ProviderResult` |
+
+Providers are discovered with `ServiceLoader` (`META-INF/services/tungnn.tutor.java.ai.usage.spi.UsageProvider`). To add one, implement `UsageProvider` and add its class name to that file.
+
+| Id | Data | Environment |
+| --- | --- | --- |
+| `anthropic` | Tokens and cost per day and model | `ANTHROPIC_ADMIN_KEY` (Admin API key `sk-ant-admin...`, not `ANTHROPIC_API_KEY`), optional `ANTHROPIC_ADMIN_BASE_URL` |
+| `deepseek` | Account balance | `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL` |
+| `gemini` | Request counts and output tokens (Cloud Monitoring), cost (BigQuery billing export) | `GOOGLE_CLOUD_PROJECT`, Application Default Credentials, optional `GEMINI_BILLING_TABLE` (`project.dataset.table`), `GEMINI_BILLING_SERVICE` (default `Gemini API`) |
+
+Notes:
+- The two Anthropic report endpoints are marked legacy by Anthropic; paths are constants in `AnthropicUsageProvider`.
+- Gemini has no usage API for a plain API key. Request counts come from `serviceruntime.googleapis.com/api/request_count`, tokens from a BETA metric that may be absent; both degrade to a warning. Cost needs the Cloud Billing export to BigQuery, which lags by hours. The billing query gets what is left of the provider timeout minus a 10% margin; if BigQuery is slower, cost is skipped with a warning and requests and tokens are kept.
+- DeepSeek only documents [`GET /user/balance`](https://api-docs.deepseek.com/api/get-user-balance): there is no API for daily tokens or cost, so the provider reports `BALANCE` and a warning. Daily figures are on the platform Usage page.
+- Values are read from the environment first, then from `llm.properties` through `LlmEnvConfig.lookup()`.
+
+Tests: unit tests run against a local HTTP stub with JSON fixtures. `UsageProviderLiveIT` calls the real APIs and is enabled per provider by its environment variable; run it with `mvn -pl modules/java-infra/java-ai verify -Dtest=UsageProviderLiveIT -Dsurefire.failIfNoSpecifiedTests=false` once the keys are set.

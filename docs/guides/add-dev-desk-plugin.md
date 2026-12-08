@@ -23,7 +23,7 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
    - Resource bật `filtering` để `${project.version}` trong `plugin.properties` được thay.
    - `pf4j` nằm trong `annotationProcessorPaths` của `maven-compiler-plugin`, để sinh file `extensions.idx` cho `@Extension`.
    - `maven-assembly-plugin` chạy ở phase `package` với descriptor `src/main/assembly/plugin.xml`, `appendAssemblyId=false`.
-   - Thêm core tool mà plugin dùng làm phụ thuộc bình thường (ví dụ `java-ai-usage`); chúng được đóng vào `lib/` của zip.
+   - Thêm core tool mà plugin dùng làm phụ thuộc bình thường (ví dụ `tool-ai-usage-core`); chúng được đóng vào `lib/` của zip.
 2. **plugin.properties**:
 
    ```properties

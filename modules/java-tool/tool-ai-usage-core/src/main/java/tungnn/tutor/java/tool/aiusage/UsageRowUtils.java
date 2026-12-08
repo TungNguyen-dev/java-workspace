@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.usage;
+package tungnn.tutor.java.tool.aiusage;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.StringJoiner;
 import java.util.TreeMap;
 import tungnn.tutor.java.ai.usage.ProviderResult.Status;
+import tungnn.tutor.java.ai.usage.UsageReport;
 import tungnn.tutor.java.ai.usage.model.Money;
 import tungnn.tutor.java.ai.usage.model.UsageSnapshot;
 

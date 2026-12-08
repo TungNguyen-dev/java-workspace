@@ -105,6 +105,7 @@
         <module>tool-med-doc-trans-core</module>
         <module>tool-personal-finance-core</module>
         <module>tool-todo-task-core</module>
+        <module>tool-ai-usage-core</module>
     </modules>
 
 </project>

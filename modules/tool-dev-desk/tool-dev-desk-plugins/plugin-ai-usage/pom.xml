@@ -10,9 +10,9 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>plugin-ai-usage</artifactId>
-    <description>Plugin that shows usage, balance and cost of AI provider accounts, using java-ai-usage</description>
+    <description>Plugin that shows usage, balance and cost of AI provider accounts, using tool-ai-usage-core</description>
     <properties>
-        <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
+        <ai-usage-core.version>0.0.1-SNAPSHOT</ai-usage-core.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -58,9 +58,9 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-ai-usage</artifactId>
-            <version>${java-infra.version}</version>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-ai-usage-core</artifactId>
+            <version>${ai-usage-core.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>com.oracle.database.jdbc</groupId>
