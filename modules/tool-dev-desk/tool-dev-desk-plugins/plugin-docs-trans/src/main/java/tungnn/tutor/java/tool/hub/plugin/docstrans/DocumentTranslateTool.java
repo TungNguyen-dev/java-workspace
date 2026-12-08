@@ -1,8 +1,5 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
-import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
-import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,12 +10,15 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
+import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -36,12 +36,7 @@ public class DocumentTranslateTool implements ToolExtension {
     private volatile TranslatorFactory factory;
 
     private static ToolResult toResult(
-            ToolContext ctx,
-            Path output,
-            TranslationStats stats,
-            String provider,
-            LanguageCode target,
-            long start)
+            ToolContext ctx, Path output, TranslationStats stats, String provider, LanguageCode target, long start)
             throws Exception {
         int ok = stats.translated();
         int failed = stats.failed();
@@ -162,7 +157,8 @@ public class DocumentTranslateTool implements ToolExtension {
                         false,
                         "Use translation memory",
                         "true",
-                        "Reuse earlier translations from the local memory, skipping the LLM call on an exact match."));
+                        "Reuse earlier translations from the local memory, skipping the LLM call on an exact match."),
+                TransSupport.instructionsParam());
     }
 
     @Override
@@ -181,8 +177,9 @@ public class DocumentTranslateTool implements ToolExtension {
         LanguageCode target = TransSupport.language(in.get("targetLang"));
         String provider = TransSupport.str(in.get("provider"));
         String model = TransSupport.str(in.get("model"));
-        boolean useMemory =
-                Boolean.TRUE.equals(in.get("useMemory")) && !TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        var context = dummy ? null : TransSupport.instructionsContext(in.get("instructions"));
+        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy && context == null;
 
         Path jobDir = TransSupport.dataDir(ctx)
                 .resolve("jobs")
@@ -207,9 +204,9 @@ public class DocumentTranslateTool implements ToolExtension {
                         ? service.translateDocument(
                                 skillTranslator.get(),
                                 new DocumentTranslationRequest.Single(
-                                        new DocumentTranslationRequest.DocumentSource(input), target, null, null))
-                        : service.translateDocument(input, target);
-                return switch (result) {
+                                        new DocumentTranslationRequest.DocumentSource(input), target, context, null))
+                        : service.translateDocument(input, target, context);
+                var toolResult = switch (result) {
                     case DocumentTranslationResult.Failure f ->
                         throw new ToolException(
                                 "Translation failed: " + f.error().message());
@@ -218,6 +215,12 @@ public class DocumentTranslateTool implements ToolExtension {
                                 ? toSkillResult(ctx, s, provider, target, start)
                                 : toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
                 };
+                return context == null
+                        ? toolResult
+                        : new ToolResult(
+                                toolResult.success(),
+                                toolResult.data(),
+                                TransSupport.INSTRUCTIONS_NOTE + ". " + toolResult.message());
             });
         } finally {
             TransSupport.deleteRecursively(jobDir);

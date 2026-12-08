@@ -57,7 +57,8 @@ public class TextTranslateTool implements ToolExtension {
                         "Translation memory",
                         "true",
                         "Reuse earlier translations from the local memory, skipping the LLM call on an exact match."),
-                new ParamSpec("text", "text", true, "Source text"));
+                new ParamSpec("text", "text", true, "Source text"),
+                TransSupport.instructionsParam());
     }
 
     @Override
@@ -65,8 +66,9 @@ public class TextTranslateTool implements ToolExtension {
         String text = in.get("text").toString();
         LanguageCode target = TransSupport.language(in.get("targetLang"));
         String provider = TransSupport.str(in.get("provider"));
-        boolean useMemory =
-                Boolean.TRUE.equals(in.get("useMemory")) && !TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        var context = dummy ? null : TransSupport.instructionsContext(in.get("instructions"));
+        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy && context == null;
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(ctx));
         return TransSupport.withPluginClassLoader(() -> {
             var memory = useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE;
@@ -81,7 +83,7 @@ public class TextTranslateTool implements ToolExtension {
             var service = TranslationService.create(translator, memory, BatchOverride.NONE);
             TextTranslationResult.Single result;
             try {
-                result = service.translateText(text, target, null);
+                result = service.translateText(text, target, context);
             } catch (CompletionException e) {
                 throw e.getCause() instanceof ToolException cause ? cause : e;
             }
@@ -91,6 +93,9 @@ public class TextTranslateTool implements ToolExtension {
                             "Translation failed: " + fail.error().message());
                 case TextTranslationResult.Success ok -> {
                     var translated = ok.translatedText();
+                    if (context != null) {
+                        yield new ToolResult(true, translated.translatedContent(), TransSupport.INSTRUCTIONS_NOTE);
+                    }
                     yield translated.fromMemory()
                             ? new ToolResult(
                                     true, translated.translatedContent(), "Taken from translation memory (no LLM call)")

@@ -4,17 +4,22 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
+import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 
 final class TransSupport {
     static final String LANGUAGE_TYPE;
+    static final String INSTRUCTIONS_NOTE = "Extra instructions applied (translation memory skipped)";
     private static final Map<Path, TranslationCache> MEMORIES = new ConcurrentHashMap<>();
 
     static {
@@ -54,6 +59,24 @@ final class TransSupport {
     static TranslationCache memory(ToolContext ctx) {
         Path dir = dataDir(ctx).resolve("memory").toAbsolutePath().normalize();
         return MEMORIES.computeIfAbsent(dir, CsvFileTranslationCache::new);
+    }
+
+    static ParamSpec instructionsParam() {
+        return new ParamSpec(
+                "instructions",
+                "text",
+                false,
+                "Extra instructions",
+                null,
+                "Added to the system prompt for this run only. The translation memory is not used.",
+                ParamSpec.ADVANCED);
+    }
+
+    static TranslationContext instructionsContext(Object value) {
+        var text = str(value);
+        return text == null || text.isBlank()
+                ? null
+                : TranslationContext.of(new TranslationProfile("adhoc", List.of(text)));
     }
 
     static LanguageCode language(Object value) throws ToolException {
