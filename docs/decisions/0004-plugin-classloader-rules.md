@@ -1,6 +1,6 @@
 # 0004. Quy tắc classloader cho plugin Dev Desk
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/tool-dev-desk/tool-dev-desk-core`, `modules/java-infra/java-ai-usage`
+> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/tool-dev-desk/tool-dev-desk-core`, `modules/java-infra/java-ai`
 
 ADR này gom hai quy tắc có lý do được ghi ngay trong comment của code. Lý do chọn cơ chế nạp plugin bằng zip (pf4j) chưa được ghi lại ở đâu, nên không nằm trong ADR này.
 
@@ -27,4 +27,4 @@ Mỗi plugin là một zip, nạp lúc runtime bởi pf4j vào classloader riên
 ## Nguồn
 
 - `modules/tool-dev-desk/tool-dev-desk-core/src/main/java/tungnn/tutor/java/tool/hub/core/IsolatedPluginClassLoader.java`
-- `modules/java-infra/java-ai-usage/src/main/java/tungnn/tutor/java/ai/usage/UsageService.java`
+- `modules/java-infra/java-ai/src/main/java/tungnn/tutor/java/ai/usage/UsageService.java`

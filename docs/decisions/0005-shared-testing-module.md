@@ -4,7 +4,7 @@
 
 ## Bối cảnh
 
-Test dependencies (JUnit, AssertJ, Mockito) chỉ khai báo ở root `pom.xml`. Các module Spring Boot (`spring-core`, `tool-crawler`, `tool-document-translation`) không kế thừa root nên không dùng chung được. Helper test như `StubServer` nằm kẹt trong `java-ai-usage`.
+Test dependencies (JUnit, AssertJ, Mockito) chỉ khai báo ở root `pom.xml`. Các module Spring Boot (`spring-core`, `tool-crawler`, `tool-document-translation`) không kế thừa root nên không dùng chung được. Helper test như `StubServer` nằm kẹt trong `java-ai-usage` (nay đã gộp vào `java-ai`).
 
 ## Quyết định
 

@@ -22,4 +22,4 @@ Phiên bản trong bảng lấy từ các `pom.xml` (cột Ghi chú nêu file) t
 
 - Từ Spring AI 2.1, provider Anthropic xác thực bằng `Authorization: Bearer` thay vì `X-Api-Key`; proxy đặt qua `ANTHROPIC_BASE_URL` phải chấp nhận Bearer. Token cache đã nằm trong prompt tokens Spring AI báo, cho mọi provider. Nguồn: README `java-ai`.
 - `ChatMemory` bị deprecated từ Spring AI 2.1, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md).
-- Hai endpoint báo cáo usage của Anthropic được Anthropic đánh dấu legacy; path là hằng số trong `AnthropicUsageProvider`. Nguồn: README `java-ai-usage`.
+- Hai endpoint báo cáo usage của Anthropic được Anthropic đánh dấu legacy; path là hằng số trong `AnthropicUsageProvider`. Nguồn: README `java-ai`.

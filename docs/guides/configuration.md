@@ -26,7 +26,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `MEDDOC_*` | `tool-med-doc-trans-core` | `TranslateEngine`, `ClaudeSkillTranslator` | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#claude-skill-engine) |
 | `doctrans.translator.*` (không phải env) | `tool-document-translation-app` | `TranslatorConfig` (`@ConfigurationProperties("doctrans.translator")`) | `provider` mặc định `google-genai`; cấu hình theo từng provider ở `llm.<provider>` |
 | `LOG_LEVEL_DOCTRANS` | `tool-document-translation-app` | cấu hình log của app | Mức log |
-| `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai-usage` | từng `UsageProvider` | [README java-ai-usage](../../modules/java-infra/java-ai-usage/README.md#providers) |
+| `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage) |
 | `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java-infra/java-selenium/README.md) |
 | `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |
 | `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java-infra/java-obsidian/README.md) |

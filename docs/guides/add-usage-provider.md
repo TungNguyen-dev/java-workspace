@@ -1,8 +1,8 @@
 # Thêm một provider đọc usage/cost
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai-usage`, `plugin-ai-usage`
+> Trạng thái: Active · Cập nhật: 2026-12-08 · Module: `modules/java-infra/java-ai`, `tool-ai-usage-core`, `plugin-ai-usage`
 
-`java-ai-usage` đọc usage, số dư và chi phí từ phía provider rồi gộp thành một báo cáo. Provider được nạp bằng `ServiceLoader`, nên thêm provider không phải sửa `UsageService` hay plugin.
+Package `tungnn.tutor.java.ai.usage` của `java-ai` đọc usage, số dư và chi phí từ phía provider rồi gộp thành một báo cáo. Provider được nạp bằng `ServiceLoader`, nên thêm provider không phải sửa `UsageService`, `tool-ai-usage-core` hay plugin.
 
 ## Các bước
 
@@ -20,7 +20,7 @@
 2. Đọc cấu hình qua `UsageContext.value(key)` hoặc `value(key, fallback)`, không đọc `System.getenv` trực tiếp. Hàm tra này đi qua `LlmEnvConfig.lookup()` nên hỗ trợ cả `llm.properties`, xem [configuration.md](configuration.md).
 3. Dùng các record trong `model` (`Money`, `Balance`, `TokenUsage`, `RequestCount`, `CostLine`, `UsageSnapshot`) và `UsageHttpUtils` cho HTTP.
 4. Thêm tên đầy đủ của class vào `src/main/resources/META-INF/services/tungnn.tutor.java.ai.usage.spi.UsageProvider` (mỗi dòng một class).
-5. Ghi provider, dữ liệu trả về và biến môi trường vào bảng Providers trong [README java-ai-usage](../../modules/java-infra/java-ai-usage/README.md#providers), và tên biến vào `.env.example`.
+5. Ghi provider, dữ liệu trả về và biến môi trường vào bảng Providers trong [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage), và tên biến vào `.env.example`.
 
 Chỉ khai báo capability mà API của provider thực sự trả. Ví dụ DeepSeek chỉ có `BALANCE` (không có API token/chi phí theo ngày), nên provider thêm warning chỉ sang trang Usage của nền tảng.
 

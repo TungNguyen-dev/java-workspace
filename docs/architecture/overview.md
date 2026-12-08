@@ -24,7 +24,6 @@ flowchart TD
     subgraph infra[java-infra]
         claude[java-claude-code]
         ai[java-ai]
-        usage[java-ai-usage]
         embed[java-embedding]
         doc[java-document]
         sel[java-selenium]
@@ -37,7 +36,6 @@ flowchart TD
     end
 
     ai --> claude
-    usage --> ai
     embed --> ai
     embed --> doc
     obs --> jackson
@@ -51,8 +49,10 @@ flowchart TD
         cr[tool-crawler-core]
         fin[tool-personal-finance-core]
         todo[tool-todo-task-core]
+        usage[tool-ai-usage-core]
     end
 
+    usage --> ai
     dt --> ai
     dt --> doc
     tc --> ai

@@ -4,6 +4,7 @@ Core libraries shared by the tool applications. Several are also runnable jars (
 
 | Module | Content | Runnable |
 | --- | --- | --- |
+| [`tool-ai-usage-core`](tool-ai-usage-core/README.md) | Usage, balance and cost report of AI provider accounts | `AiUsageApp` |
 | [`tool-citation-check-core`](tool-citation-check-core/README.md) | Checks the citations of a document against its reference list and online sources | yes |
 | [`tool-crawler-core`](tool-crawler-core/README.md) | Selenium web crawlers that write Markdown | `WebCrawlApp` |
 | [`tool-document-translation-core`](tool-document-translation-core/README.md) | Text and document (Word/Excel/PowerPoint/Markdown) translation | no |

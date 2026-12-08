@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.usage;
+package tungnn.tutor.java.tool.aiusage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -10,7 +10,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.usage.ProviderResult;
 import tungnn.tutor.java.ai.usage.ProviderResult.Status;
+import tungnn.tutor.java.ai.usage.UsageReport;
 import tungnn.tutor.java.ai.usage.model.Balance;
 import tungnn.tutor.java.ai.usage.model.CostLine;
 import tungnn.tutor.java.ai.usage.model.Money;

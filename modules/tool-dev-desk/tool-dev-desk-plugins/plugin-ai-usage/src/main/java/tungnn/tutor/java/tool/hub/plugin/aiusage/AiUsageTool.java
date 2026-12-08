@@ -5,17 +5,16 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
-import tungnn.tutor.java.ai.usage.UsageRowUtils;
 import tungnn.tutor.java.ai.usage.UsageService;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
-import tungnn.tutor.java.ai.usage.spi.UsageProvider;
+import tungnn.tutor.java.tool.aiusage.AiUsageArgsUtils;
+import tungnn.tutor.java.tool.aiusage.UsageRowUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -27,9 +26,6 @@ import tungnn.tutor.java.tool.hub.api.ToolResult;
 
 @Extension
 public class AiUsageTool implements ToolExtension {
-
-    static final String ALL = "all";
-    private static final int DEFAULT_DAYS = 7;
 
     private final Clock clock;
     private volatile UsageService service;
@@ -67,20 +63,19 @@ public class AiUsageTool implements ToolExtension {
     @Override
     public List<ParamSpec> params() {
         var ids = new ArrayList<String>();
-        ids.add(ALL);
+        ids.add(AiUsageArgsUtils.ALL);
         ids.addAll(service().providerIds());
-        var hint = new StringBuilder("Providers without credentials are reported as NOT_CONFIGURED.");
-        for (UsageProvider provider : service().providers()) {
-            hint.append('\n').append(provider.id()).append(": ").append(provider.configHint());
-        }
         return List.of(
-                new ParamSpec("provider", "enum:" + String.join("|", ids), true, "Provider", ALL, hint.toString()),
+                new ParamSpec("provider", "enum:" + String.join("|", ids), true,
+                        "Provider",
+                        AiUsageArgsUtils.ALL,
+                        AiUsageArgsUtils.configHint(service())),
                 new ParamSpec(
                         "days",
                         "number",
                         false,
                         "Days",
-                        Integer.toString(DEFAULT_DAYS),
+                        Integer.toString(AiUsageArgsUtils.DEFAULT_DAYS),
                         "Look back this many days (1-" + UsageQuery.MAX_DAYS + "). Balance is always current."));
     }
 
@@ -98,27 +93,16 @@ public class AiUsageTool implements ToolExtension {
     }
 
     private Set<String> providers(Object value) throws ToolException {
-        var text = value == null ? ALL : value.toString().strip().toLowerCase(Locale.ROOT);
-        if (text.isEmpty() || text.equals(ALL)) {
-            return Set.of();
+        try {
+            return AiUsageArgsUtils.providers(value, service());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
         }
-        if (!service().providerIds().contains(text)) {
-            throw new ToolException("Unknown provider '" + text + "'. Available: " + service().providerIds());
-        }
-        return Set.of(text);
     }
 
     private UsageQuery query(Object value) throws ToolException {
-        var days = DEFAULT_DAYS;
-        if (value != null && !value.toString().isBlank()) {
-            try {
-                days = (int) Math.round(Double.parseDouble(value.toString().strip()));
-            } catch (NumberFormatException e) {
-                throw new ToolException("Days must be a number: " + value, e);
-            }
-        }
         try {
-            return UsageQuery.lastDays(days, clock);
+            return AiUsageArgsUtils.query(value, clock);
         } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage(), e);
         }
