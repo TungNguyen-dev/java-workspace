@@ -64,7 +64,7 @@ Details of each step: [modules/java-tool/tool-med-doc-trans-core/README.md](../m
 
 | Module | Build | Run | Details |
 | --- | --- | --- | --- |
-| `tool-todo-task-core` | `mvn -pl modules/java-tool/tool-todo-task-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-task-core-<version>-all list` | [README](../modules/java-tool/tool-todo-task-core/README.md) |
+| `tool-todo-core` | `mvn -pl modules/java-tool/tool-todo-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/java-tool/tool-todo-core/README.md) |
 | `tool-ai-usage-core` | `mvn -pl modules/java-tool/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/java-tool/tool-ai-usage-core/README.md) |
 | `tool-finance-sync-core` | `mvn -pl modules/java-tool/tool-finance-sync-core -am clean package -DskipTests` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/java-tool/tool-finance-sync-core/README.md) |
 

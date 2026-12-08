@@ -11,13 +11,13 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>tool-todo-task-core</artifactId>
+    <artifactId>tool-todo-core</artifactId>
 
     <properties>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
     </properties>
 
-    <name>tool-todo-task-core</name>
+    <name>tool-todo-core</name>
     <description>Manages todo tasks stored as Obsidian Tasks style checkboxes in markdown notes</description>
 
     <build>
@@ -39,7 +39,7 @@
                             <transformers>
                                 <transformer
                                         implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>tungnn.tutor.java.tool.todo.TodoTaskApp</mainClass>
+                                    <mainClass>tungnn.tutor.java.tool.todo.TodoApp</mainClass>
                                     <manifestEntries>
                                         <Multi-Release>true</Multi-Release>
                                     </manifestEntries>

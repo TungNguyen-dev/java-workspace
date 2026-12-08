@@ -18,7 +18,7 @@ import tungnn.tutor.java.tool.todo.service.StaleTaskException;
 import tungnn.tutor.java.tool.todo.service.TaskPatch;
 import tungnn.tutor.java.tool.todo.service.TaskService;
 
-public final class TodoTaskApp {
+public final class TodoApp {
 
     private static final String USAGE = """
         Usage:
@@ -33,7 +33,7 @@ public final class TodoTaskApp {
     private static final Set<String> COMMANDS = Set.of("list", "add", "done", "undone", "edit", "delete");
     private static final Set<String> BOOLEAN_FLAGS = Set.of("overdue", "with-children");
 
-    private TodoTaskApp() {}
+    private TodoApp() {}
 
     public static void main(String[] args) {
         var code = run(args, System.getenv(), Clock.systemDefaultZone(), System.out, System.err);

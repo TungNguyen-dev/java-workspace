@@ -1,4 +1,4 @@
-# tool-todo-task-core
+# tool-todo-core
 
 Todo tasks whose source of truth is the markdown notes of an Obsidian vault. Tasks are inline checkboxes in the format of the Obsidian Tasks plugin, found in any note of the vault:
 
@@ -12,12 +12,12 @@ The vault is read and written directly on the filesystem, so Obsidian does not h
 ## Run
 
 ```
-java -jar target/tool-todo-task-core-*-all.jar list   [--vault dir] [--status todo|done|all] [--due-before d] [--overdue] [--tag t] [--path p] [--text s]
-java -jar target/tool-todo-task-core-*-all.jar add    "<description>" [--note Inbox.md] [--heading h] [--due d] [--priority high] [--tag t]...
-java -jar target/tool-todo-task-core-*-all.jar done   <id>
-java -jar target/tool-todo-task-core-*-all.jar undone <id>
-java -jar target/tool-todo-task-core-*-all.jar edit   <id> [--text s] [--due d|none] [--priority p|none] [--add-tag t] [--remove-tag t]
-java -jar target/tool-todo-task-core-*-all.jar delete <id> [--with-children]
+java -jar target/tool-todo-core-*-all.jar list   [--vault dir] [--status todo|done|all] [--due-before d] [--overdue] [--tag t] [--path p] [--text s]
+java -jar target/tool-todo-core-*-all.jar add    "<description>" [--note Inbox.md] [--heading h] [--due d] [--priority high] [--tag t]...
+java -jar target/tool-todo-core-*-all.jar done   <id>
+java -jar target/tool-todo-core-*-all.jar undone <id>
+java -jar target/tool-todo-core-*-all.jar edit   <id> [--text s] [--due d|none] [--priority p|none] [--add-tag t] [--remove-tag t]
+java -jar target/tool-todo-core-*-all.jar delete <id> [--with-children]
 ```
 
 Environment variables: `TODO_VAULT_DIR` (required unless `--vault` is given), `TODO_INBOX_NOTE` (default `Inbox.md`; may contain a date pattern such as `Daily/{yyyy-MM-dd}.md`, expanded with today's date, also for `--note`), `TODO_INBOX_HEADING`, `TODO_EXCLUDES` (comma separated vault-relative paths), `TODO_GLOBAL_FILTER` (e.g. `#task`: only lines containing it count as tasks).
