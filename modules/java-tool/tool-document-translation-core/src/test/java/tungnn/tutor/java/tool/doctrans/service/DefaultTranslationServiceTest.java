@@ -1,21 +1,24 @@
 package tungnn.tutor.java.tool.doctrans.service;
 
-import tungnn.tutor.java.tool.doctrans.core.TranslationError;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
@@ -61,6 +64,30 @@ class DefaultTranslationServiceTest {
     }
 
     @Test
+    void shouldKeepTheMemoryOfEachProfileApart() throws IOException {
+        var calls = new AtomicInteger();
+        var service = TranslationService.create(counting(calls), new CsvFileTranslationCache(dir), BatchOverride.NONE);
+        var legal = TranslationContext.of(new TranslationProfile("legal", List.of("legal rules")));
+        var medical = TranslationContext.of(new TranslationProfile("medical", List.of()));
+        var file = Files.writeString(dir.resolve("book.md"), "hello\n");
+
+        service.translateText("hello", LanguageCode.VI, null);
+        service.translateText("hello", LanguageCode.VI, legal);
+        service.translateText("hello", LanguageCode.VI, medical);
+        service.translateText("hello", LanguageCode.VI, legal);
+        var document = service.translateDocument(file, LanguageCode.VI, medical);
+
+        assertThat(calls).hasValue(3);
+        assertThat(document)
+                .isInstanceOfSatisfying(
+                        DocumentTranslationResult.Success.class,
+                        success -> assertThat(success.stats().fromMemory()).isEqualTo(1));
+        assertThat(dir.resolve("text-translation-memory_VI.csv")).exists();
+        assertThat(dir.resolve("text-translation-memory_legal_VI.csv")).exists();
+        assertThat(dir.resolve("text-translation-memory_medical_VI.csv")).exists();
+    }
+
+    @Test
     void shouldRouteMarkdownExtensionAndCountUniqueAndMemorizedUnits() throws IOException {
         var cache = new CsvFileTranslationCache(dir.resolve("memory"));
         cache.save(LanguageCode.VI, "known", "da biet");
@@ -101,9 +128,11 @@ class DefaultTranslationServiceTest {
 
         var result = dummy().translateDocument(file, LanguageCode.VI);
 
-        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Failure.class, failure -> assertThat(
-                        failure.error().code())
-                .isEqualTo(TranslationErrorCode.UNSUPPORTED_FORMAT.code()));
+        assertThat(result)
+                .isInstanceOfSatisfying(
+                        DocumentTranslationResult.Failure.class,
+                        failure -> assertThat(failure.error().code())
+                                .isEqualTo(TranslationErrorCode.UNSUPPORTED_FORMAT.code()));
     }
 
     @Test
@@ -112,9 +141,10 @@ class DefaultTranslationServiceTest {
 
         var result = dummy().translateDocument(file, LanguageCode.VI);
 
-        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Failure.class, failure -> assertThat(
-                        failure.error().code())
-                .isEqualTo(TranslationErrorCode.IO_ERROR.code()));
+        assertThat(result)
+                .isInstanceOfSatisfying(
+                        DocumentTranslationResult.Failure.class,
+                        failure -> assertThat(failure.error().code()).isEqualTo(TranslationErrorCode.IO_ERROR.code()));
     }
 
     @Test
@@ -124,8 +154,7 @@ class DefaultTranslationServiceTest {
                 .mapToObj(i -> {
                     try {
                         var folder = Files.createDirectories(dir.resolve("doc" + i));
-                        return Files.writeString(
-                                folder.resolve("book.md"), "# title " + i + "\n\nbody " + i + "\n");
+                        return Files.writeString(folder.resolve("book.md"), "# title " + i + "\n\nbody " + i + "\n");
                     } catch (IOException e) {
                         throw new java.io.UncheckedIOException(e);
                     }
@@ -150,8 +179,7 @@ class DefaultTranslationServiceTest {
         var request = new DocumentTranslationRequest.Single(
                 new DocumentTranslationRequest.DocumentSource(Path.of("book.md")), LanguageCode.VI, null, null);
         var failure = new DocumentTranslationResult.Failure(
-                new TranslationError("code", "boom"),
-                new IllegalStateException("boom"));
+                new TranslationError("code", "boom"), new IllegalStateException("boom"));
 
         var result = TranslationService.withoutTextTranslator().translateDocument(given -> failure, request);
 

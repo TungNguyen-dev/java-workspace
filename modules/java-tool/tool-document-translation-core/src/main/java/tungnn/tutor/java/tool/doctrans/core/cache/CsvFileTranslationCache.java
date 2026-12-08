@@ -31,15 +31,33 @@ public class CsvFileTranslationCache implements TranslationCache {
     private static final CSVFormat CSV_FORMAT = CsvFormatUtils.createFormat(b -> b.setTrim(false));
 
     private final Path cacheDir;
+    private final String fileNamePrefix;
+    private final CsvFileTranslationCache root;
+    private final Map<String, CsvFileTranslationCache> profiles = new ConcurrentHashMap<>();
     private final Map<LanguageCode, LanguagePartition> partitions = new ConcurrentHashMap<>();
 
     public CsvFileTranslationCache(Path cacheDir) {
         this.cacheDir = Objects.requireNonNull(cacheDir, "cacheDir must not be null");
+        this.fileNamePrefix = FILE_NAME_PREFIX;
+        this.root = this;
         try {
             Files.createDirectories(cacheDir);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to create cache directory: " + cacheDir, e);
         }
+    }
+
+    private CsvFileTranslationCache(CsvFileTranslationCache root, String profile) {
+        this.cacheDir = root.cacheDir;
+        this.fileNamePrefix = FILE_NAME_PREFIX + profile + "_";
+        this.root = root;
+    }
+
+    @Override
+    public TranslationCache forProfile(String profile) {
+        return profile == null
+                ? root
+                : root.profiles.computeIfAbsent(profile, name -> new CsvFileTranslationCache(root, name));
     }
 
     @Override
@@ -66,7 +84,7 @@ public class CsvFileTranslationCache implements TranslationCache {
     }
 
     public Path cacheFileOf(LanguageCode targetLanguage) {
-        return cacheDir.resolve(FILE_NAME_PREFIX + targetLanguage.name() + FILE_EXTENSION);
+        return cacheDir.resolve(fileNamePrefix + targetLanguage.name() + FILE_EXTENSION);
     }
 
     private LanguagePartition partitionOf(LanguageCode targetLanguage) {

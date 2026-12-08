@@ -54,7 +54,8 @@ public class DefaultTranslationService implements TranslationService {
                     TranslationErrorCode.INVALID_REQUEST, "Text and target language must not be null"));
         }
         var id = UUID.randomUUID().toString();
-        var memorized = translationCache.find(target, text);
+        var memory = translationCache.forProfile(TranslationContext.profileName(context));
+        var memorized = memory.find(target, text);
         if (memorized.isPresent()) {
             return new TextTranslationResult.Success(
                     new TextTranslationResult.TranslatedText(id, text, memorized.get(), target, true));
@@ -64,13 +65,18 @@ public class DefaultTranslationService implements TranslationService {
         if (result instanceof TextTranslationResult.Success(var translated)
                 && translated.translatedContent() != null
                 && !translated.translatedContent().isBlank()) {
-            translationCache.save(target, text, translated.translatedContent());
+            memory.save(target, text, translated.translatedContent());
         }
         return result;
     }
 
     @Override
     public DocumentTranslationResult translateDocument(Path document, LanguageCode target) {
+        return translateDocument(document, target, (TranslationContext) null);
+    }
+
+    @Override
+    public DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationContext context) {
         if (document == null || target == null) {
             return failure(TranslationErrorCode.INVALID_REQUEST, "Document and target language must not be null");
         }
@@ -79,7 +85,7 @@ public class DefaultTranslationService implements TranslationService {
             return failure(TranslationErrorCode.UNSUPPORTED_FORMAT, "Unsupported or unknown file format: " + document);
         }
         var request = new DocumentTranslationRequest.Single(
-                new DocumentTranslationRequest.DocumentSource(document), target, null, null);
+                new DocumentTranslationRequest.DocumentSource(document), target, context, null);
         return documentTranslators.get(format.get()).translate(request);
     }
 

@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 
@@ -89,6 +91,52 @@ class ClaudeSkillDocumentTranslatorTest {
                         failure -> assertThat(failure.error().message())
                                 .contains("wrote no translation", "set X")
                                 .endsWith("x..."));
+    }
+
+    @Test
+    void shouldAddProfileInstructionsWithoutLeavingTheSlashSkill() throws IOException {
+        var calls = new ArrayList<String>();
+        var slash = recording(calls, null);
+        var fromFile = recording(calls, "skill file");
+        var fingerprint = slash.fingerprint();
+        var context = TranslationContext.of(new TranslationProfile("legal", List.of("legal rules")));
+        var source = Files.writeString(dir.resolve("book.md"), "source");
+        var request = new DocumentTranslationRequest.Single(
+                new DocumentTranslationRequest.DocumentSource(source),
+                LanguageCode.VI,
+                context,
+                null,
+                dir.resolve("out.md"));
+
+        slash.translate(request);
+        fromFile.translate(request);
+
+        assertThat(calls.get(0)).startsWith("/my-skill ").endsWith("|legal rules");
+        assertThat(calls.get(1)).startsWith("Translate the file").endsWith("|skill file\n\nlegal rules");
+        assertThat(slash.fingerprint()).isEqualTo(fingerprint);
+
+        var empty = new DocumentTranslationRequest.Single(
+                request.documentSource(),
+                LanguageCode.VI,
+                TranslationContext.of(new TranslationProfile("legal", List.of())),
+                null,
+                request.outputPath());
+        slash.translate(empty);
+        fromFile.translate(empty);
+
+        assertThat(calls.get(2)).endsWith("|null");
+        assertThat(calls.get(3)).endsWith("|skill file");
+    }
+
+    private static ClaudeSkillDocumentTranslator recording(List<String> calls, String instructions) {
+        return new ClaudeSkillDocumentTranslator(
+                (prompt, system, workDir) -> {
+                    calls.add(prompt + "|" + system);
+                    return answer("done", 0);
+                },
+                "my-skill",
+                instructions,
+                "set X");
     }
 
     @Test

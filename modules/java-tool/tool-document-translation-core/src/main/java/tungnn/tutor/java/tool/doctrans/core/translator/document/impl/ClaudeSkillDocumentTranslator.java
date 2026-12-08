@@ -20,8 +20,10 @@ import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
@@ -115,7 +117,8 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     public DocumentTranslationResult translate(DocumentTranslationRequest.Single request) {
         try {
             var input = request.documentSource().path().toAbsolutePath();
-            var run = run(input, request.targetLanguage(), input.getParent());
+            var profile = TranslationContext.profileOf(request.translationContext());
+            var run = run(input, request.targetLanguage(), input.getParent(), profile);
             var output = request.resolveOutputPath(Instant.now()).toAbsolutePath();
             // copied as is: parsing and writing it again could change what the skill produced
             if (!output.equals(run.output())) {
@@ -134,6 +137,11 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     }
 
     public SkillRun run(Path input, LanguageCode target, Path directory) throws IOException {
+        return run(input, target, directory, null);
+    }
+
+    public SkillRun run(Path input, LanguageCode target, Path directory, TranslationProfile profile)
+            throws IOException {
         var extension = extensionOf(input);
         var markdown = DocumentFormat.fromExtension(extension)
                 .filter(DocumentFormat.MARKDOWN::equals)
@@ -141,7 +149,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         var expected = directory.resolve(OUTPUT_NAME + extension);
         var command = instructions == null ? SLASH_COMMAND.formatted(skill, input) : FILE_COMMAND.formatted(input);
         var task = (markdown ? TASK : DOCUMENT_TASK).formatted(target.languageName(), expected);
-        var cli = runner.run(command + "\n" + task, instructions, directory);
+        var cli = runner.run(command + "\n" + task, systemPrompt(profile), directory);
         var output = findOutput(input, expected, markdown ? MARKDOWN_EXTENSIONS : extension, cli);
         var usage = usageOf(cli);
         var details = new ArrayList<String>();
@@ -153,6 +161,14 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
             details.add(USAGE_PREFIX + denials + " tool calls were denied, check the translation for gaps");
         }
         return new SkillRun(output, details, Map.of(SKILL_REPORT, cli.text()), usage);
+    }
+
+    private String systemPrompt(TranslationProfile profile) {
+        var extra = profile == null ? "" : profile.text();
+        if (extra.isEmpty()) {
+            return instructions;
+        }
+        return instructions == null ? extra : instructions + "\n\n" + extra;
     }
 
     private Path findOutput(Path input, Path expected, String extensions, ClaudeCliResult cli) throws IOException {

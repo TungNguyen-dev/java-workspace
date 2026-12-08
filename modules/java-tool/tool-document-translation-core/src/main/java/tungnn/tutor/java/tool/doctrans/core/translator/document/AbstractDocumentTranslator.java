@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
@@ -39,9 +40,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
     }
 
     protected AbstractDocumentTranslator(
-            TextTranslator textTranslator,
-            TranslationCache translationCache,
-            BatchOverride batchOverride) {
+            TextTranslator textTranslator, TranslationCache translationCache, BatchOverride batchOverride) {
         this.batchOverride = Objects.requireNonNull(batchOverride, "batchOverride must not be null");
         this.textTranslator = Objects.requireNonNull(textTranslator, "textTranslator must not be null");
         this.translationCache = Objects.requireNonNull(translationCache, "translationCache must not be null");
@@ -86,7 +85,9 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
             LOGGER.info("Starting translation for {} text blocks...", textBlockCount);
             errorCode = TranslationErrorCode.TRANSLATION_FAILED;
             var translation = translateSegments(request, segments);
-            LOGGER.info("Completed translation for {} text blocks.", translation.blocks().size());
+            LOGGER.info(
+                    "Completed translation for {} text blocks.",
+                    translation.blocks().size());
             errorCode = TranslationErrorCode.UNKNOWN_ERROR;
             LOGGER.info("Applying translations to document blocks...");
             applyTranslation(translation.blocks());
@@ -131,6 +132,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
             return new Translation(List.of(), TranslationStats.NONE);
         }
         var targetLanguage = request.targetLanguage();
+        var memory = translationCache.forProfile(TranslationContext.profileName(request.translationContext()));
         Map<String, TextTranslationResult.TranslatedText> translatedTextByContent = new HashMap<>();
         // The first occurrence of a content decides which segment keeps its text unit.
         var seenContents = new HashSet<String>();
@@ -145,7 +147,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
                     continue;
                 }
                 var textUnitId = UUID.randomUUID().toString();
-                var memorized = translationCache.find(targetLanguage, content);
+                var memorized = memory.find(targetLanguage, content);
                 if (memorized.isPresent()) {
                     LOGGER.debug("Translation memory hit for text unit [id={}]", textUnitId);
                     memoryHits++;
@@ -176,7 +178,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
         var chunkTranslations = chunks.isEmpty()
                 ? List.<List<TranslatedContent>>of()
                 : ConcurrentUtils.executeConcurrently(
-                        chunks, chunk -> translateChunk(request, chunk), maxConcurrency);
+                        chunks, chunk -> translateChunk(request, memory, chunk), maxConcurrency);
         int translated = 0;
         int failed = 0;
         String firstError = null;
@@ -204,7 +206,9 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
     }
 
     private List<TranslatedContent> translateChunk(
-            DocumentTranslationRequest.Single request, List<TextTranslationRequest.TextUnit> chunk) {
+            DocumentTranslationRequest.Single request,
+            TranslationCache memory,
+            List<TextTranslationRequest.TextUnit> chunk) {
         var targetLanguage = request.targetLanguage();
         LOGGER.debug("Translating chunk of {} text units.", chunk.size());
         var batchRequest = new TextTranslationRequest.Batch(
@@ -219,7 +223,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
         var aligned = TextTranslationResult.Batch.alignedTo(batchRequest, raw).results();
         var translatedContents = new ArrayList<TranslatedContent>(chunk.size());
         for (int i = 0; i < chunk.size(); i++) {
-            translatedContents.add(toTranslatedContent(targetLanguage, chunk.get(i), aligned.get(i)));
+            translatedContents.add(toTranslatedContent(memory, targetLanguage, chunk.get(i), aligned.get(i)));
         }
         return translatedContents;
     }
@@ -239,6 +243,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
     }
 
     private TranslatedContent toTranslatedContent(
+            TranslationCache memory,
             LanguageCode targetLanguage,
             TextTranslationRequest.TextUnit textUnit,
             TextTranslationResult.Single result) {
@@ -253,7 +258,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
         var translatedText = ((TextTranslationResult.Success) result).translatedText();
         LOGGER.debug("Successfully translated text unit [id={}]", textUnit.id());
         if (isMemorizable(translatedText)) {
-            translationCache.save(targetLanguage, content, translatedText.translatedContent());
+            memory.save(targetLanguage, content, translatedText.translatedContent());
         } else {
             LOGGER.debug("Skip saving blank translation to memory for text unit [id={}]", textUnit.id());
         }

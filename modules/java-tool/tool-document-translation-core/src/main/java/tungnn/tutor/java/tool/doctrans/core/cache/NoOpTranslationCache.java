@@ -16,4 +16,9 @@ public final class NoOpTranslationCache implements TranslationCache {
 
     @Override
     public void save(LanguageCode targetLanguage, String sourceText, String translation) {}
+
+    @Override
+    public TranslationCache forProfile(String profile) {
+        return this;
+    }
 }

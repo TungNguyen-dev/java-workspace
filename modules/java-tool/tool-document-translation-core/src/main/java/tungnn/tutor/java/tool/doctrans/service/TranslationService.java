@@ -30,6 +30,8 @@ public interface TranslationService {
 
     DocumentTranslationResult translateDocument(Path document, LanguageCode target);
 
+    DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationContext context);
+
     DocumentTranslationResult translateDocument(
             DocumentTranslator translator, DocumentTranslationRequest.Single request);
 }

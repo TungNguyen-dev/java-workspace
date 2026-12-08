@@ -1,15 +1,12 @@
 package tungnn.tutor.java.tool.doctrans.core.translator.text.impl;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,6 +15,8 @@ import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.jackson.JsonMapperUtils;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.AbstractTextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
@@ -43,14 +42,8 @@ public class LlmTextTranslator extends AbstractTextTranslator {
         }
 
         public static Prompts load(Path instructionsDir, String inlineInstructions) {
-            var parts = new ArrayList<String>();
-            if (instructionsDir != null) {
-                parts.addAll(readInstructionFiles(instructionsDir));
-            }
-            if (inlineInstructions != null && !inlineInstructions.isBlank()) {
-                parts.add(inlineInstructions.strip());
-            }
-            return defaults().withInstructions(String.join("\n\n", parts));
+            return defaults()
+                    .withInstructions(TranslationProfile.readInstructions(instructionsDir, inlineInstructions));
         }
 
         public Prompts withInstructions(String instructions) {
@@ -62,45 +55,12 @@ public class LlmTextTranslator extends AbstractTextTranslator {
             var section = "\n\n# Additional instructions\n\n" + text;
             return new Prompts(single + section, batch + section);
         }
-
-        private static List<String> readInstructionFiles(Path dir) {
-            if (!Files.isDirectory(dir)) {
-                throw new IllegalArgumentException("Prompt directory not found: " + dir.toAbsolutePath());
-            }
-            try (var entries = Files.list(dir)) {
-                var contents = entries.filter(Prompts::isInstructionFile)
-                        .sorted(Comparator.comparing(file -> file.getFileName().toString()))
-                        .map(Prompts::read)
-                        .filter(content -> !content.isBlank())
-                        .toList();
-                if (contents.isEmpty()) {
-                    LOGGER.warn("No .md or .txt instructions found in prompt directory {}", dir.toAbsolutePath());
-                }
-                return contents;
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot read prompt directory " + dir.toAbsolutePath(), e);
-            }
-        }
-
-        private static boolean isInstructionFile(Path file) {
-            var name = file.getFileName().toString().toLowerCase(Locale.ROOT);
-            return Files.isRegularFile(file)
-                    && !name.startsWith(".")
-                    && (name.endsWith(".md") || name.endsWith(".txt"));
-        }
-
-        private static String read(Path file) {
-            try {
-                return Files.readString(file).strip();
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot read prompt file " + file.toAbsolutePath(), e);
-            }
-        }
     }
 
     private final LlmClient llmClient;
     private final int maxConcurrency;
     private final Prompts prompts;
+    private final Map<TranslationProfile, Prompts> profilePrompts = new ConcurrentHashMap<>();
 
     public LlmTextTranslator(LlmClient llmClient) {
         this(llmClient, defaultConcurrency(llmClient.provider()));
@@ -151,7 +111,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
                 numberedUnits, request.targetLanguage(), request.translationContext(), request.translationGlossary());
         var userPrompt = OBJECT_MAPPER.writeValueAsString(numberedRequest);
         LOGGER.trace("Batch User Prompt (JSON payload): {}", userPrompt);
-        var raw = LlmOutputUtils.clean(llmClient.chat(prompts.batch(), userPrompt));
+        var raw = LlmOutputUtils.clean(llmClient.chat(promptsFor(request).batch(), userPrompt));
         BatchItem[] items;
         try {
             items = OBJECT_MAPPER.readValue(raw, BatchItem[].class);
@@ -180,6 +140,14 @@ public class LlmTextTranslator extends AbstractTextTranslator {
         return translations;
     }
 
+    private Prompts promptsFor(TextTranslationRequest request) {
+        var profile = TranslationContext.profileOf(request.translationContext());
+        // keyed on the whole profile: callers may reuse a name with different instructions
+        return profile == null
+                ? prompts
+                : profilePrompts.computeIfAbsent(profile, key -> prompts.withInstructions(key.text()));
+    }
+
     @Override
     public int maxConcurrency() {
         return maxConcurrency;
@@ -189,7 +157,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     protected TextTranslationResult.TranslatedText doTranslate(TextTranslationRequest.Single request) {
         var userPrompt = OBJECT_MAPPER.writeValueAsString(request);
         LOGGER.trace("User Prompt (JSON payload): {}", userPrompt);
-        var translated = LlmOutputUtils.clean(llmClient.chat(prompts.single(), userPrompt));
+        var translated = LlmOutputUtils.clean(llmClient.chat(promptsFor(request).single(), userPrompt));
         var textUnit = request.textUnit();
         var source = textUnit.content();
         if (translated.isEmpty() && source != null && !source.isBlank()) {

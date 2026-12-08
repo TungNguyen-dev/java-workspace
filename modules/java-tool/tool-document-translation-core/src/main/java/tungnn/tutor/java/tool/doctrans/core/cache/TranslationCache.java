@@ -8,4 +8,6 @@ public interface TranslationCache {
     Optional<String> find(LanguageCode targetLanguage, String sourceText);
 
     void save(LanguageCode targetLanguage, String sourceText, String translation);
+
+    TranslationCache forProfile(String profile);
 }

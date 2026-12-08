@@ -12,11 +12,15 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
 
@@ -167,6 +171,34 @@ class LlmTextTranslatorTest {
 
         assertThat(results.results().stream().map(LlmTextTranslatorTest::translationOf))
                 .containsExactly("Dịch đơn", "Dịch đơn");
+    }
+
+    @Test
+    void shouldPutProfileInstructionsInTheSystemPromptOnly() {
+        var llmClient =
+                llmClientReturning("[{\"id\":\"1\",\"translation\":\"a\"},{\"id\":\"2\",\"translation\":\"b\"}]");
+        var translator = new LlmTextTranslator(llmClient);
+        var legal = TranslationContext.of(new TranslationProfile("adhoc", List.of("style-rule", "legal-rule")));
+        var medical = TranslationContext.of(new TranslationProfile("adhoc", List.of("medical-rule")));
+        var empty = TranslationContext.of(new TranslationProfile("adhoc", List.of()));
+        var unit = new TextTranslationRequest.TextUnit("u", "Hello");
+
+        translator.translate(new TextTranslationRequest.Single(unit, LanguageCode.VI, legal, null));
+        translator.translate(new TextTranslationRequest.Single(unit, LanguageCode.VI, medical, null));
+        translator.translateBatch(new TextTranslationRequest.Batch(List.of(unit, unit), LanguageCode.VI, legal, null));
+        translator.translate(request("Hello"));
+        translator.translate(new TextTranslationRequest.Single(unit, LanguageCode.VI, empty, null));
+
+        var system = ArgumentCaptor.forClass(String.class);
+        var user = ArgumentCaptor.forClass(String.class);
+        verify(llmClient, times(5)).chat(system.capture(), user.capture());
+        var prompts = LlmTextTranslator.Prompts.defaults();
+        assertThat(system.getAllValues().get(0)).endsWith("style-rule\n\nlegal-rule");
+        assertThat(system.getAllValues().get(4)).isEqualTo(prompts.single());
+        assertThat(system.getAllValues().get(1)).endsWith("medical-rule").doesNotContain("legal-rule");
+        assertThat(system.getAllValues().get(2)).startsWith(prompts.batch()).endsWith("legal-rule");
+        assertThat(system.getAllValues().get(3)).isEqualTo(prompts.single());
+        assertThat(user.getAllValues()).noneMatch(payload -> payload.contains("-rule") || payload.contains("adhoc"));
     }
 
     @Test
