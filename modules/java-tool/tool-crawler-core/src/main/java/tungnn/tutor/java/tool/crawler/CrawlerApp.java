@@ -19,10 +19,10 @@ import tungnn.tutor.java.tool.crawler.refine.ContentRefiner;
 import tungnn.tutor.java.tool.crawler.refine.LlmTranscriptRefiner;
 import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
 
-public class WebCrawlApp {
+public class CrawlerApp {
 
     private static final String USAGE =
-            "Usage: WebCrawlApp [<url>...] [--course file]... [--spec dir]... [--out dir] [--drivers n] [--vault"
+            "Usage: CrawlerApp [<url>...] [--course file]... [--spec dir]... [--out dir] [--drivers n] [--vault"
                     + " [--folder path] [--template name]] [--llm provider[:model][@effort]]";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-crawler-core");
     private static final int DEFAULT_DRIVERS = 2;

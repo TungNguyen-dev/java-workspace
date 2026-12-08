@@ -6,11 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-class WebCrawlAppTest {
+class CrawlerAppTest {
 
     @Test
     void parseUsesDefaults() {
-        var args = WebCrawlApp.parse(new String[] {"https://a.com"});
+        var args = CrawlerApp.parse(new String[] {"https://a.com"});
 
         assertThat(args.urls()).containsExactly("https://a.com");
         assertThat(args.out()).isEqualTo(Path.of("storage", "tool-crawler-core"));
@@ -19,7 +19,7 @@ class WebCrawlAppTest {
 
     @Test
     void parseUsesVaultDefaults() {
-        var args = WebCrawlApp.parse(new String[] {"https://a.com"});
+        var args = CrawlerApp.parse(new String[] {"https://a.com"});
 
         assertThat(args.vault()).isFalse();
         assertThat(args.folder()).isEmpty();
@@ -28,7 +28,7 @@ class WebCrawlAppTest {
 
     @Test
     void parseReadsVaultOptions() {
-        var args = WebCrawlApp.parse(
+        var args = CrawlerApp.parse(
                 new String[] {"https://a.com", "--vault", "--folder", "Clips/Web", "--template", "Default"});
 
         assertThat(args.vault()).isTrue();
@@ -38,31 +38,31 @@ class WebCrawlAppTest {
 
     @Test
     void parseReadsLlmSpecAndDefaultsToNull() {
-        assertThat(WebCrawlApp.parse(new String[] {"https://a.com"}).llm()).isNull();
-        assertThat(WebCrawlApp.parse(new String[] {"https://a.com", "--llm", "claude-cli:sonnet"})
+        assertThat(CrawlerApp.parse(new String[] {"https://a.com"}).llm()).isNull();
+        assertThat(CrawlerApp.parse(new String[] {"https://a.com", "--llm", "claude-cli:sonnet"})
                         .llm())
                 .isEqualTo("claude-cli:sonnet");
     }
 
     @Test
     void parseRejectsUnknownLlmProviderAndMissingValue() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--llm", "nope"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--llm", "nope"}))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--llm"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--llm"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --llm");
     }
 
     @Test
     void parseRejectsMissingFolderValue() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--folder"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--folder"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --folder");
     }
 
     @Test
     void parseReadsOptionsAndMultipleUrls() {
-        var args = WebCrawlApp.parse(new String[] {"https://a.com", "--out", "out", "https://b.com", "--drivers", "4"});
+        var args = CrawlerApp.parse(new String[] {"https://a.com", "--out", "out", "https://b.com", "--drivers", "4"});
 
         assertThat(args.urls()).containsExactly("https://a.com", "https://b.com");
         assertThat(args.out()).isEqualTo(Path.of("out"));
@@ -71,36 +71,36 @@ class WebCrawlAppTest {
 
     @Test
     void parseRejectsMissingUrl() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"--out", "x"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"--out", "x"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing url, --course or --spec");
     }
 
     @Test
     void parseRejectsUnknownOption() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--nope"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--nope"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Unknown option: --nope");
     }
 
     @Test
     void parseRejectsMissingOptionValue() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--out"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--out"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --out");
     }
 
     @Test
     void parseRejectsNonPositiveDrivers() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--drivers", "0"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--drivers", "0"}))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"https://a.com", "--drivers", "x"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--drivers", "x"}))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void parseReadsRepeatedCourseWithoutUrls() {
-        var args = WebCrawlApp.parse(new String[] {"--course", "a.txt", "--course", "b.txt"});
+        var args = CrawlerApp.parse(new String[] {"--course", "a.txt", "--course", "b.txt"});
 
         assertThat(args.urls()).isEmpty();
         assertThat(args.courses()).containsExactly(Path.of("a.txt"), Path.of("b.txt"));
@@ -108,7 +108,7 @@ class WebCrawlAppTest {
 
     @Test
     void parseReadsRepeatedSpecWithoutUrls() {
-        var args = WebCrawlApp.parse(new String[] {"--spec", "a", "--spec", "b"});
+        var args = CrawlerApp.parse(new String[] {"--spec", "a", "--spec", "b"});
 
         assertThat(args.urls()).isEmpty();
         assertThat(args.specs()).containsExactly(Path.of("a"), Path.of("b"));
@@ -116,14 +116,14 @@ class WebCrawlAppTest {
 
     @Test
     void parseRejectsMissingSpecValue() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"--spec"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"--spec"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --spec");
     }
 
     @Test
     void parseRejectsMissingCourseValue() {
-        assertThatThrownBy(() -> WebCrawlApp.parse(new String[] {"--course"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"--course"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --course");
     }

@@ -1,6 +1,6 @@
 # tool-crawler-core
 
-Selenium based web crawlers that turn pages into Markdown. Root package: `tungnn.tutor.java.tool.crawler`; command line entry `WebCrawlApp`.
+Selenium based web crawlers that turn pages into Markdown. Root package: `tungnn.tutor.java.tool.crawler`; command line entry `CrawlerApp`.
 
 | Package | Content |
 | --- | --- |
