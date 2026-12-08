@@ -12,7 +12,7 @@ import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.util.ChatUsageUtils;
-import tungnn.tutor.java.ai.util.StringUtils;
+import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public final class SessionChat implements TextChat, MeteredChat {
 

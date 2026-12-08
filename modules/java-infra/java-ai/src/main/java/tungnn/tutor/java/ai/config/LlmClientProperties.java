@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.util.StringUtils;
+import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public record LlmClientProperties(
         LlmProvider provider,
