@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.service;
 
+import tungnn.tutor.java.tool.meddoc.core.translate.MedDocTranslator;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
@@ -7,7 +8,6 @@ import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.glossary.GlossarySource;
@@ -28,7 +28,7 @@ final class MedDocTranslators implements AutoCloseable {
     private final ChatUsage sessionUsage = new ChatUsage();
     private final AtomicReference<String> skillUsage = new AtomicReference<>();
     private final AtomicReference<TranslationStats> stats = new AtomicReference<>(TranslationStats.NONE);
-    private final TranslationService translationService = TranslationService.forMarkdown();
+    private final TranslationService translationService = TranslationService.withoutTextTranslator();
 
     private MedDocTranslators(
             MedDocTranslationRequest request, ClaudeEngineSettings settings, ClaudeCliSessionChat sessionChat) {
@@ -105,7 +105,7 @@ final class MedDocTranslators implements AutoCloseable {
         }
     }
 
-    private MarkdownTranslationEngine engine(StepChats chats) {
+    private MedDocTranslator engine(StepChats chats) {
         if (request.usesClaudeSkill()) {
             return settings.skillTranslator().get();
         }

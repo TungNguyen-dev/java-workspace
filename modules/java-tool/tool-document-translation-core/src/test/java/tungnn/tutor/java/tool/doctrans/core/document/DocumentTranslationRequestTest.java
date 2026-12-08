@@ -70,4 +70,16 @@ class DocumentTranslationRequestTest {
                         .path())
                 .isEqualTo(Path.of("documents", "b.docx"));
     }
+
+    @Test
+    void shouldResolveTheOutputPath() {
+        var at = java.time.Instant.ofEpochSecond(5);
+        var source = new DocumentTranslationRequest.DocumentSource(Path.of("documents", "a.md"));
+
+        assertThat(new DocumentTranslationRequest.Single(source, LanguageCode.VI, null, null).resolveOutputPath(at))
+                .isEqualTo(Path.of("documents", "a_VN_5.md"));
+        assertThat(new DocumentTranslationRequest.Single(source, LanguageCode.VI, null, null, Path.of("out.md"))
+                        .resolveOutputPath(at))
+                .isEqualTo(Path.of("out.md"));
+    }
 }

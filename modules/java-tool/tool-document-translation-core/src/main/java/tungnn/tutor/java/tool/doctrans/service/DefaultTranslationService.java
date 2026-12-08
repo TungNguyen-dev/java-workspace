@@ -1,6 +1,5 @@
 package tungnn.tutor.java.tool.doctrans.service;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -23,9 +22,6 @@ import tungnn.tutor.java.tool.doctrans.core.document.impl.ExcelDocumentTranslato
 import tungnn.tutor.java.tool.doctrans.core.document.impl.MarkdownDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.impl.SlideShowDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.document.impl.WordDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslation;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
@@ -88,19 +84,17 @@ public class DefaultTranslationService implements TranslationService {
     }
 
     @Override
-    public MarkdownTranslation translateMarkdown(
-            MarkdownTranslationEngine engine, MarkdownTranslationRequest request) throws IOException {
-        Objects.requireNonNull(engine, "engine must not be null");
+    public DocumentTranslationResult translateDocument(
+            DocumentTranslator translator, DocumentTranslationRequest.Single request) {
+        Objects.requireNonNull(translator, "translator must not be null");
         Objects.requireNonNull(request, "request must not be null");
-        Objects.requireNonNull(request.source(), "source must not be null");
         var start = System.currentTimeMillis();
-        // Engine failures propagate unchanged: callers read engine specific data from them, such as the spent cost.
-        var translation = engine.translate(request);
+        var result = translator.translate(request);
         LOGGER.debug(
-                "Markdown translation to {} finished in {} ms",
-                request.target(),
+                "Document translation to {} finished in {} ms",
+                request.targetLanguage(),
                 System.currentTimeMillis() - start);
-        return translation;
+        return result;
     }
 
     private static DocumentTranslationResult failure(TranslationErrorCode code, String message) {

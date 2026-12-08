@@ -8,7 +8,7 @@
 | --- | --- |
 | `translateText` (tra translation memory trước, chỉ gọi `TextTranslator` khi miss) | `TextTranslateTool` của `docs-trans` |
 | `translateDocument` (chọn translator theo `DocumentFormat`, Tika chỉ là fallback) | `DocumentTranslateTool` của `docs-trans`, `tool-document-translation-app` |
-| `translateMarkdown` (chạy một `MarkdownTranslationEngine`) | `TranslateStepRunner` của `tool-med-doc-trans-core` |
+| `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateStepRunner` của `tool-med-doc-trans-core` |
 
 `tool-med-doc-trans-core` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `polish-target` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md).
 

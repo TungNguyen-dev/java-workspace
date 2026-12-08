@@ -15,7 +15,6 @@ import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationOutputNameUtils;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
@@ -102,7 +101,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
         } catch (Exception e) {
             LOGGER.info(
                     "Failed to translate document: {}", request.documentSource().path(), e);
-            return new DocumentTranslationResult.Failure(TranslationError.of(errorCode, e.getMessage()));
+            return new DocumentTranslationResult.Failure(TranslationError.of(errorCode, e.getMessage()), e);
         } finally {
             if (document != null) {
                 LOGGER.info("Closing document...");
@@ -295,11 +294,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
     }
 
     protected Path buildTranslationPath(DocumentTranslationRequest.Single request) {
-        var documentPath = request.documentSource().path();
-        var fileNameNew = TranslationOutputNameUtils.translatedFileName(
-                documentPath.getFileName().toString(), request.targetLanguage(), Instant.now());
-        var parentDir = documentPath.getParent();
-        var path = parentDir != null ? parentDir.resolve(fileNameNew) : Path.of(fileNameNew);
+        var path = request.resolveOutputPath(Instant.now());
         LOGGER.debug("Built translation file path: {}", path);
         return path;
     }

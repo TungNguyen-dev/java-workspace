@@ -33,11 +33,19 @@ public final class MarkdownDocumentUtils {
         return parse(content);
     }
 
+    public static MarkdownElement.MarkdownDocument readDocumentWithoutLists(Path path) throws IOException {
+        // Parsing lists would renumber "N. text" paragraphs on the next write.
+        return parse(Files.readString(path), new MutableDataSet().set(Parser.LIST_BLOCK_PARSER, false));
+    }
+
     public static MarkdownElement.MarkdownDocument parse(String markdownContent) {
+        return parse(markdownContent, new MutableDataSet());
+    }
+
+    private static MarkdownElement.MarkdownDocument parse(String markdownContent, MutableDataSet options) {
         if (markdownContent == null) {
             return new MarkdownElement.MarkdownDocument(List.of());
         }
-        MutableDataSet options = new MutableDataSet();
         Parser parser = Parser.builder(options).build();
         Node documentNode = parser.parse(markdownContent);
         List<MarkdownBlock> blocks = new ArrayList<>();
