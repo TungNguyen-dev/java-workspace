@@ -34,6 +34,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | `tool-tcm-book-trans-workflow` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
 | `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/java-tool/tool-citation-check-core/README.md) |
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/java-tool/tool-ai-usage-core/README.md) |
+| `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/java-tool/tool-ai-history-core/README.md) |
 | `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/java-tool/tool-todo-core/README.md) |
 | `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/java-tool/tool-finance-sync-core/README.md) |
 

@@ -106,6 +106,7 @@
         <module>tool-finance-sync-core</module>
         <module>tool-todo-core</module>
         <module>tool-ai-usage-core</module>
+        <module>tool-ai-history-core</module>
     </modules>
 
 </project>
