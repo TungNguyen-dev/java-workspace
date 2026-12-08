@@ -25,10 +25,11 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.tool.meddoc.core.glossary.Glossary;
 
-public final class LlmMarkdownTranslator {
+public final class LlmMarkdownTranslator implements SectionStats {
 
     public static final int DEFAULT_CONCURRENCY = 5;
     public static final int DEFAULT_MAX_CHUNK_CHARS = 4000;
@@ -55,6 +56,7 @@ public final class LlmMarkdownTranslator {
     private final int maxChunkChars;
     private final int maxPrescriptionChars;
     private final boolean session;
+    private final String engineKey;
     private final AtomicInteger success = new AtomicInteger();
     private final AtomicInteger failure = new AtomicInteger();
     private final AtomicReference<String> firstError = new AtomicReference<>();
@@ -69,7 +71,7 @@ public final class LlmMarkdownTranslator {
     }
 
     public LlmMarkdownTranslator(TextChat chat, int maxConcurrency, int maxChunkChars, int maxPrescriptionChars) {
-        this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars, false);
+        this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars, false, null);
     }
 
     public static LlmMarkdownTranslator of(TextChat chat, int maxConcurrency) {
@@ -77,8 +79,12 @@ public final class LlmMarkdownTranslator {
     }
 
     public static LlmMarkdownTranslator session(TextChat chat) {
+        return session(chat, null);
+    }
+
+    public static LlmMarkdownTranslator session(TextChat chat, String engineKey) {
         return new LlmMarkdownTranslator(
-                chat, PROMPT_RESOURCE, 1, DEFAULT_MAX_CHUNK_CHARS, DEFAULT_MAX_PRESCRIPTION_CHARS, true);
+                chat, PROMPT_RESOURCE, 1, DEFAULT_MAX_CHUNK_CHARS, DEFAULT_MAX_PRESCRIPTION_CHARS, true, engineKey);
     }
 
     private LlmMarkdownTranslator(
@@ -87,8 +93,10 @@ public final class LlmMarkdownTranslator {
             int maxConcurrency,
             int maxChunkChars,
             int maxPrescriptionChars,
-            boolean session) {
+            boolean session,
+            String engineKey) {
         this.session = session;
+        this.engineKey = engineKey;
         this.chat = Objects.requireNonNull(chat, "chat must not be null");
         this.promptTemplate = ResourceUtils.getResourceAsString(promptResource);
         this.maxConcurrency = Math.max(1, maxConcurrency);
@@ -96,18 +104,15 @@ public final class LlmMarkdownTranslator {
         this.maxPrescriptionChars = Math.max(1, maxPrescriptionChars);
     }
 
-    public static LlmMarkdownTranslator polisher(TextChat chat) {
-        return polisher(chat, DEFAULT_CONCURRENCY);
-    }
-
-    public static LlmMarkdownTranslator polisher(TextChat chat, int maxConcurrency) {
+    static LlmMarkdownTranslator polishing(TextChat chat, int maxConcurrency) {
         return new LlmMarkdownTranslator(
                 chat,
                 POLISH_PROMPT_RESOURCE,
                 maxConcurrency,
                 DEFAULT_MAX_CHUNK_CHARS,
                 DEFAULT_MAX_PRESCRIPTION_CHARS,
-                false);
+                false,
+                null);
     }
 
     public MarkdownDocument translate(MarkdownDocument source, LanguageCode target) {
@@ -127,7 +132,7 @@ public final class LlmMarkdownTranslator {
         }
     }
 
-    public MarkdownDocument polish(MarkdownDocument source) {
+    MarkdownDocument polish(MarkdownDocument source) {
         return process(source, promptTemplate, "Polishing", null);
     }
 
@@ -154,18 +159,22 @@ public final class LlmMarkdownTranslator {
         return MedMarkdownActions.enumerationMarkToListNumber().apply(document);
     }
 
+    @Override
     public int successCount() {
         return success.get();
     }
 
+    @Override
     public int failureCount() {
         return failure.get();
     }
 
+    @Override
     public String firstError() {
         return firstError.get();
     }
 
+    @Override
     public List<String> warnings() {
         return List.copyOf(warnings);
     }
@@ -182,6 +191,17 @@ public final class LlmMarkdownTranslator {
         return promptTemplate
                 .replace(LANGUAGE_RULES_PLACEHOLDER, languageRules(target))
                 .replace(LANGUAGE_PLACEHOLDER, target.languageName());
+    }
+
+    public String cacheKey(LanguageCode target, Glossary glossary, MarkdownDocument chineseSource) {
+        // The finishing pass reads the Chinese source and the prompt carries the glossary, so both are inputs
+        var inputs = new ArrayList<String>(List.of(translationPrompt(target), target.name(), String.valueOf(glossary)));
+        inputs.add(chineseSource == null ? null : chineseSource.toMarkdown());
+        // another engine or model gives another translation, the LLM engine keeps its existing keys
+        if (engineKey != null) {
+            inputs.add(engineKey);
+        }
+        return CacheKeyUtils.sha256(inputs.toArray(String[]::new));
     }
 
     private List<MarkdownBlock> translateChunk(Chunk chunk, String prompt, Glossary glossary) {

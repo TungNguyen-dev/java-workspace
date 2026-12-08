@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
 import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
@@ -16,15 +15,9 @@ import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
 public final class TranslateStepRunner implements StepRunner {
 
     private final LlmMarkdownTranslator translator;
-    private final String engineKey;
 
     public TranslateStepRunner(LlmMarkdownTranslator translator) {
-        this(translator, null);
-    }
-
-    public TranslateStepRunner(LlmMarkdownTranslator translator, String engineKey) {
         this.translator = translator;
-        this.engineKey = engineKey;
     }
 
     @Override
@@ -66,18 +59,7 @@ public final class TranslateStepRunner implements StepRunner {
 
     @Override
     public Optional<String> cacheFingerprint(PipelineState state) {
-        var source = state.chineseSource();
-        // The finishing pass reads the Chinese source and the prompt carries the glossary, so both are inputs
-        var inputs = new ArrayList<String>(List.of(
-                translator.translationPrompt(state.target()),
-                state.target().name(),
-                String.valueOf(state.glossary())));
-        inputs.add(source == null ? null : source.toMarkdown());
-        // another engine or model gives another translation, the LLM engine keeps its existing keys
-        if (engineKey != null) {
-            inputs.add(engineKey);
-        }
-        return Optional.of(CacheKeyUtils.sha256(inputs.toArray(String[]::new)));
+        return Optional.of(translator.cacheKey(state.target(), state.glossary(), state.chineseSource()));
     }
 
     @Override

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
@@ -175,7 +176,7 @@ class LlmMarkdownTranslatorTest {
         var llm = mock(TextChat.class);
         when(llm.chat(anyString(), anyString()))
                 .thenAnswer(i -> ((String) i.getArgument(1)).replace("cho nên", "vì vậy"));
-        var polisher = LlmMarkdownTranslator.polisher(llm);
+        var polisher = new LlmMarkdownPolisher(llm);
         var source = doc(new Heading(3, "Bạch hổ thang"), new Paragraph("Nhiệt thịnh cho nên khát nước."));
 
         var result = polisher.polish(source);
@@ -194,13 +195,27 @@ class LlmMarkdownTranslatorTest {
     void shouldKeepTheTranslatedSectionWhenTheEditFails() {
         var llm = mock(TextChat.class);
         when(llm.chat(anyString(), anyString())).thenThrow(new IllegalStateException("boom"));
-        var polisher = LlmMarkdownTranslator.polisher(llm);
+        var polisher = new LlmMarkdownPolisher(llm);
         var source = doc(new Heading(3, "Bạch hổ thang"), new Paragraph("Nhiệt thịnh."));
 
         var result = polisher.polish(source);
 
         assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
         assertThat(polisher.failureCount()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldKeepTheStepCacheKeysOfEarlierRuns() {
+        var llm = mock(TextChat.class);
+        var source = doc(new Paragraph("甲药"));
+        var translator = new LlmMarkdownTranslator(llm);
+        var prompt = translator.translationPrompt(LanguageCode.VI);
+
+        assertThat(translator.cacheKey(LanguageCode.VI, null, source))
+                .isEqualTo(CacheKeyUtils.sha256(prompt, "VI", "null", source.toMarkdown()));
+        assertThat(LlmMarkdownTranslator.session(llm, "claude-session|opus|high")
+                        .cacheKey(LanguageCode.VI, null, null))
+                .isEqualTo(CacheKeyUtils.sha256(prompt, "VI", "null", null, "claude-session|opus|high"));
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
@@ -90,6 +91,11 @@ public final class ClaudeSkillTranslator {
 
     public String fingerprint() {
         return String.join("\n", SLASH_COMMAND, FILE_COMMAND, TASK, skill, String.valueOf(instructions));
+    }
+
+    public String cacheKey(LanguageCode target, MarkdownDocument chineseSource) {
+        return CacheKeyUtils.sha256(
+                fingerprint(), target.name(), chineseSource == null ? null : chineseSource.toMarkdown());
     }
 
     public Translation translate(MarkdownDocument source, LanguageCode target, Path workDir) throws IOException {

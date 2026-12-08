@@ -16,7 +16,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -26,9 +25,6 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.tool.doctrans.core.text.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.ai.chat.ChatUsage;
-import tungnn.tutor.java.ai.chat.MeteringChat;
-import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
-import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.meddoc.core.Step;
@@ -41,11 +37,9 @@ import tungnn.tutor.java.tool.meddoc.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.meddoc.core.step.CheckDosesStepRunner;
-import tungnn.tutor.java.tool.meddoc.core.step.ClaudeSkillTranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.ExportStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.TextCorrectStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.FormatTargetStepRunner;
-import tungnn.tutor.java.tool.meddoc.core.step.GlossaryStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.LoadStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.PipelineState;
 import tungnn.tutor.java.tool.meddoc.core.step.PolishTargetStepRunner;
@@ -54,10 +48,8 @@ import tungnn.tutor.java.tool.meddoc.core.step.ScanTargetStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.StepOutcome;
 import tungnn.tutor.java.tool.meddoc.core.step.StepRunner;
 import tungnn.tutor.java.tool.meddoc.core.step.StructureSourceStepRunner;
-import tungnn.tutor.java.tool.meddoc.core.step.TranslateStepRunner;
 import tungnn.tutor.java.tool.meddoc.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
-import tungnn.tutor.java.tool.meddoc.llm.ChatSpecUtils;
+import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownPolisher;
 import tungnn.tutor.java.tool.meddoc.llm.StepChats;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocBatchReport;
 import tungnn.tutor.java.tool.meddoc.service.report.MedDocReport;
@@ -69,8 +61,7 @@ public class MedDocTranslationService {
 
     private final StepChats chats;
     private final GatePolicy gatePolicy;
-    private final Supplier<ClaudeSkillTranslator> skillTranslator;
-    private final Supplier<ClaudeCliOptions> sessionOptions;
+    private final ClaudeEngineSettings engines;
 
     public MedDocTranslationService(StepChats chats) {
         this(chats, GatePolicy.defaults());
@@ -86,43 +77,23 @@ public class MedDocTranslationService {
 
     public MedDocTranslationService(
             StepChats chats, GatePolicy gatePolicy, Supplier<ClaudeSkillTranslator> skillTranslator) {
-        this(chats, gatePolicy, skillTranslator, () -> ChatSpecUtils.claudeSessionOptions(System::getenv, null, null));
+        this(chats, gatePolicy, ClaudeEngineSettings.withSkill(skillTranslator));
     }
 
-    public MedDocTranslationService(
-            StepChats chats,
-            GatePolicy gatePolicy,
-            Supplier<ClaudeSkillTranslator> skillTranslator,
-            Supplier<ClaudeCliOptions> sessionOptions) {
-        this.sessionOptions = Objects.requireNonNull(sessionOptions, "sessionOptions must not be null");
+    public MedDocTranslationService(StepChats chats, GatePolicy gatePolicy, ClaudeEngineSettings engines) {
         this.chats = Objects.requireNonNull(chats, "chats must not be null");
         this.gatePolicy = Objects.requireNonNull(gatePolicy, "gatePolicy must not be null");
-        this.skillTranslator = Objects.requireNonNull(skillTranslator, "skillTranslator must not be null");
+        this.engines = Objects.requireNonNull(engines, "engines must not be null");
     }
 
-    private static LlmMarkdownTranslator translatorFor(MedDocTranslationRequest request, StepChats chats) {
-        if (!request.runs(Step.TRANSLATE) || request.usesClaudeSkill()) {
-            // Only its counters are read when the LLM does not translate
-            return LlmMarkdownTranslator.of(
-                    (system, user) -> {
-                        throw new IllegalStateException("The LLM translation is not selected");
-                    },
-                    1);
-        }
-        var chat = chats.forStep(Step.TRANSLATE);
-        return chat.maxConcurrency() == null
-                ? new LlmMarkdownTranslator(chat.chat())
-                : LlmMarkdownTranslator.of(chat.chat(), chat.maxConcurrency());
-    }
-
-    private static LlmMarkdownTranslator polisherFor(MedDocTranslationRequest request, StepChats chats) {
+    private static LlmMarkdownPolisher polisherFor(MedDocTranslationRequest request, StepChats chats) {
         if (!request.runs(Step.POLISH_TARGET)) {
             return null;
         }
         var chat = chats.forStep(Step.POLISH_TARGET);
-        return LlmMarkdownTranslator.polisher(
-                chat.chat(),
-                chat.maxConcurrency() == null ? LlmMarkdownTranslator.DEFAULT_CONCURRENCY : chat.maxConcurrency());
+        return chat.maxConcurrency() == null
+                ? new LlmMarkdownPolisher(chat.chat())
+                : new LlmMarkdownPolisher(chat.chat(), chat.maxConcurrency());
     }
 
     private static OcrCleanup ocrFor(StepChats chats) {
@@ -133,38 +104,22 @@ public class MedDocTranslationService {
     }
 
     private MedDocTranslationRequest applyEngineRules(MedDocTranslationRequest request, List<String> skipped) {
-        var dropped = EnumSet.noneOf(Step.class);
-        if (request.usesClaudeSkill()) {
-            // the skill repairs the OCR errors and its translation needs no polishing
-            dropped.add(Step.TEXT_CORRECT);
-            dropped.add(Step.POLISH_TARGET);
-        } else if (request.runs(Step.POLISH_TARGET)
-                && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE))) {
-            dropped.add(Step.POLISH_TARGET);
-        }
-        dropped.retainAll(request.steps());
+        var rules = MedDocTranslators.rules(request, chats);
+        var dropped = rules.dropped();
         if (dropped.isEmpty()) {
             return request;
         }
         var remaining = EnumSet.copyOf(request.steps());
         remaining.removeAll(dropped);
         if (remaining.isEmpty()) {
-            throw new IllegalArgumentException("The " + names(dropped) + " step is " + skipReason(request)
-                    + ", nothing is left to run");
+            throw new IllegalArgumentException(
+                    "The " + names(dropped) + " step is " + rules.skipReason() + ", nothing is left to run");
         }
         for (var step : dropped) {
-            LOGGER.warn("[{}] Skipped: {}", step.cliName(), skipReason(request));
-            skipped.add(request.usesClaudeSkill()
-                    ? step.cliName() + ": " + MedDocReport.CLAUDE_SKILL_SKIP
-                    : MedDocReport.CLAUDE_POLISH_SKIP);
+            LOGGER.warn("[{}] Skipped: {}", step.cliName(), rules.skipReason());
+            skipped.add(MedDocTranslators.skipLine(request, step));
         }
         return request.withSteps(remaining);
-    }
-
-    private static String skipReason(MedDocTranslationRequest request) {
-        return request.usesClaudeSkill()
-                ? MedDocReport.CLAUDE_SKILL_SKIP
-                : "skipped because the translation uses Claude";
     }
 
     private static String names(Set<Step> steps) {
@@ -174,12 +129,8 @@ public class MedDocTranslationService {
     public MedDocReport run(MedDocTranslationRequest requested) throws IOException {
         var skipped = new CopyOnWriteArrayList<String>();
         var request = applyEngineRules(requested, skipped);
-        if (!request.usesClaudeSession()) {
-            return run(requested, request, skipped, null);
-        }
-        // one session per document, closed when the document is done
-        try (var sessionChat = new ClaudeCliSessionChat(sessionOptions.get())) {
-            return run(requested, request, skipped, sessionChat);
+        try (var translators = MedDocTranslators.open(request, engines)) {
+            return run(requested, request, skipped, translators);
         }
     }
 
@@ -187,9 +138,8 @@ public class MedDocTranslationService {
             MedDocTranslationRequest requested,
             MedDocTranslationRequest request,
             List<String> skipped,
-            ClaudeCliSessionChat sessionChat)
+            MedDocTranslators translators)
             throws IOException {
-        var sessionUsage = new ChatUsage();
         Files.createDirectories(request.outputDir());
         var runDir = createRunDir(request.outputDir(), "");
         var steps = request.steps();
@@ -199,30 +149,17 @@ public class MedDocTranslationService {
         var stepCaching = new StepCaching(
                 new FileStepCache(request.cacheDir().resolve("steps")), request.cacheMode(), runChats, gatePolicy);
         var recorder = new StepRecorder(runChats);
-        var skillUsage = new AtomicReference<String>();
-        LlmMarkdownTranslator translator;
         Map<Step, StepRunner> runners;
         PipelineState state;
         try {
             var base = SourceMarkdownUtils.baseName(request.source());
             for (var step : requested.steps()) {
                 if (!request.runs(step)) {
-                    var reason = skipReason(requested);
+                    var reason = MedDocTranslators.skipReason(requested);
                     recorder.skip(step, Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
                 }
             }
-            translator = sessionChat == null
-                    ? translatorFor(request, runChats)
-                    : LlmMarkdownTranslator.session(new MeteringChat(sessionChat, sessionUsage));
-            var engineKey = sessionChat == null
-                    ? null
-                    : "claude-session|" + sessionChat.options().model() + "|"
-                            + sessionChat.options().effort();
-            runners = runnersFor(request, runChats, translator, polisherFor(request, runChats), engineKey);
-            if (request.usesClaudeSkill()) {
-                runners.put(
-                        Step.TRANSLATE, new ClaudeSkillTranslateStepRunner(skillTranslator.get(), skillUsage));
-            }
+            runners = runnersFor(request, runChats, translators, polisherFor(request, runChats));
             state = new PipelineState(runDir, base, request.targetLanguage(), steps, gatePolicy, skipped);
         } catch (RuntimeException | LinkageError e) {
             throw setupFailure(request, runDir, e);
@@ -242,7 +179,7 @@ public class MedDocTranslationService {
                 var failure = ErrorUtils.describe(e) + cacheHint(request, e);
                 failureReport =
                         writeFailureReport(buildReport(
-                                request, state, translator, gates, recorder, usageLine(skillUsage, sessionUsage), failure), e);
+                                request, state, translators, gates, recorder, failure), e);
             } catch (RuntimeException secondary) {
                 e.addSuppressed(secondary);
             }
@@ -255,20 +192,13 @@ public class MedDocTranslationService {
             throw new MedDocRunException(e, runDir, failureReport);
         }
 
-        var report = buildReport(request, state, translator, gates, recorder, usageLine(skillUsage, sessionUsage), null);
+        var report = buildReport(request, state, translators, gates, recorder, null);
         try {
             Files.writeString(runDir.resolve("report.md"), report.render(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOGGER.warn("Could not write report.md in {}: {}", runDir, e.getMessage());
         }
         return report;
-    }
-
-    private static String usageLine(AtomicReference<String> skillUsage, ChatUsage sessionUsage) {
-        if (skillUsage.get() != null) {
-            return skillUsage.get();
-        }
-        return sessionUsage.calls() == 0 ? null : sessionUsage.render("translate (Claude session)");
     }
 
     public MedDocBatchReport runAll(List<Path> sources, MedDocTranslationRequest template) throws IOException {
@@ -317,7 +247,7 @@ public class MedDocTranslationService {
         String failureReport = null;
         Throwable failure;
         try {
-            var report = new MedDocTranslationService(fileChats, gatePolicy, skillTranslator, sessionOptions).run(request);
+            var report = new MedDocTranslationService(fileChats, gatePolicy, engines).run(request);
             return new MedDocBatchReport.Succeeded(source, report);
         } catch (QualityGateException e) {
             failure = e;
@@ -351,8 +281,7 @@ public class MedDocTranslationService {
     private static String cacheHint(MedDocTranslationRequest request, Throwable error) {
         var cachedAnswers = request.cacheMode() == CacheMode.ON
                 && request.steps().stream()
-                        .anyMatch(step -> step.usesLlm()
-                        && !(step == Step.TRANSLATE && (request.usesClaudeSkill() || request.usesClaudeSession())));
+                        .anyMatch(step -> MedDocTranslators.cachesLlmAnswers(request, step));
         return cachedAnswers && error instanceof QualityGateException
                 ? ". A rerun reuses the cached LLM answers; choose cache mode refresh (--cache refresh) to ask the"
                         + " LLM again"
@@ -374,15 +303,16 @@ public class MedDocTranslationService {
     private MedDocReport buildReport(
             MedDocTranslationRequest request,
             PipelineState state,
-            LlmMarkdownTranslator translator,
+            MedDocTranslators translators,
             List<GateResult> gates,
             StepRecorder recorder,
-            String skillUsage,
             String failure) {
         var usageLines = new ArrayList<>(chats.usageLines());
-        if (skillUsage != null) {
-            usageLines.add(skillUsage);
+        var engineUsage = translators.usageLine();
+        if (engineUsage != null) {
+            usageLines.add(engineUsage);
         }
+        var stats = translators.stats();
         return new MedDocReport(
                 state.baseName(),
                 request.targetLanguage(),
@@ -392,11 +322,11 @@ public class MedDocTranslationService {
                 request.steps(),
                 failure,
                 state.fixes(),
-                translator.successCount(),
-                translator.failureCount(),
-                translator.firstError(),
+                stats.successCount(),
+                stats.failureCount(),
+                stats.firstError(),
                 List.copyOf(state.skipped()),
-                translator.warnings(),
+                stats.warnings(),
                 List.copyOf(state.suspects()),
                 List.copyOf(gates),
                 usageLines,
@@ -418,9 +348,8 @@ public class MedDocTranslationService {
     private static Map<Step, StepRunner> runnersFor(
             MedDocTranslationRequest request,
             StepChats chats,
-            LlmMarkdownTranslator translator,
-            LlmMarkdownTranslator polisher,
-            String engineKey) {
+            MedDocTranslators translators,
+            LlmMarkdownPolisher polisher) {
         var runners = new EnumMap<Step, StepRunner>(Step.class);
         runners.put(Step.LOAD, new LoadStepRunner(request.source()));
         runners.put(Step.SCAN_SOURCE, new ScanSourceStepRunner());
@@ -434,14 +363,11 @@ public class MedDocTranslationService {
         if (request.runs(Step.STRUCTURE_SOURCE)) {
             runners.put(Step.STRUCTURE_SOURCE, new StructureSourceStepRunner());
         }
-        if (request.usesClaudeSkill()) {
-            // the skill gets no glossary, so loading one would only mislead the report
-            runners.put(Step.GLOSSARY, new GlossaryStepRunner(null, "the translation uses the Claude skill"));
-        } else {
-            runners.put(Step.GLOSSARY, new GlossaryStepRunner(glossarySourceFor(request)));
-        }
+        runners.put(
+                Step.GLOSSARY,
+                translators.glossaryRunner(request.usesClaudeSkill() ? null : glossarySourceFor(request)));
         if (request.runs(Step.TRANSLATE)) {
-            runners.put(Step.TRANSLATE, new TranslateStepRunner(translator, engineKey));
+            runners.put(Step.TRANSLATE, translators.translateRunner(chats));
         }
         if (request.runs(Step.POLISH_TARGET)) {
             runners.put(Step.POLISH_TARGET, new PolishTargetStepRunner(polisher));

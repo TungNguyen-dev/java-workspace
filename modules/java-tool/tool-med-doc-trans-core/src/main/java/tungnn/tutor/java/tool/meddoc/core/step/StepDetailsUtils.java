@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.meddoc.core.step;
 
 import java.util.ArrayList;
 import java.util.List;
-import tungnn.tutor.java.tool.meddoc.core.translate.LlmMarkdownTranslator;
+import tungnn.tutor.java.tool.meddoc.core.translate.SectionStats;
 
 final class StepDetailsUtils {
 
@@ -10,7 +10,7 @@ final class StepDetailsUtils {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
     }
 
-    static List<String> sections(LlmMarkdownTranslator translator) {
+    static List<String> sections(SectionStats translator) {
         var details = new ArrayList<String>();
         details.add("Sections processed by the LLM: " + translator.successCount()
                 + ", failed (kept as before): " + translator.failureCount());

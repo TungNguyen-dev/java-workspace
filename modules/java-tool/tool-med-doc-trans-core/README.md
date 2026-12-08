@@ -139,7 +139,7 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 ### polish-target
 
-`core.translate.LlmMarkdownTranslator.editor(...)` runs on the translated document (target `VI` only). It reuses the section chunking, the concurrency and the "keep the section on failure" rule of `translate`, with the system prompt `prompts/polish-vietnamese.md`: rewrite stiff, word-by-word sentences into natural modern Vietnamese for students and practitioners, keeping the facts, the Hán-Việt terms, the doses and the Markdown structure. The step must not change the headings, because `format-target` sets the section labels from the Chinese headings by position; a changed heading level fails the gate. Sections whose call fails are kept as translated and listed in the report.
+`core.translate.LlmMarkdownPolisher` runs on the translated document (target `VI` only). It reuses the section chunking, the concurrency and the "keep the section on failure" rule of `translate`, with the system prompt `prompts/polish-vietnamese.md`: rewrite stiff, word-by-word sentences into natural modern Vietnamese for students and practitioners, keeping the facts, the Hán-Việt terms, the doses and the Markdown structure. The step must not change the headings, because `format-target` sets the section labels from the Chinese headings by position; a changed heading level fails the gate. Sections whose call fails are kept as translated and listed in the report.
 
 ### format-target
 
@@ -433,7 +433,7 @@ Known gaps and shortcuts, to be handled later. They are grouped by area, with th
 
 ### Claude session engine (`claude-session`)
 
-The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `ClaudeCliSessionChat` (java-ai), `LlmMarkdownTranslator.session`).
+The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `ClaudeCliSessionChat` (java-ai), `LlmMarkdownTranslator.session`). `MedDocTranslators` (package `service`) owns the choice of engine: the steps an engine drops, the translate step runner, the session lifecycle, the section counters and the usage line. Each translator builds its own step cache key (`cacheKey`); polishing is `LlmMarkdownPolisher`.
 
 - **Context limit is unverified.** It is not known whether `claude -p` compacts the context itself when a long document fills it, or fails. Only a 4-section file was tried. Today a failed turn restarts the session, so the remaining sections lose the earlier context, and the failed section is kept as the original. Try a large document, then decide between compacting, splitting the document or rotating the session at a size limit.
 - **A restart drops all context.** After a failure the new session starts empty, so terms chosen earlier can drift. Consider re-sending a short summary or the terms already used.
