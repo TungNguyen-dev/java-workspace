@@ -48,34 +48,26 @@
 
     </modules>
 
-    <!-- Repositories for dependencies -->
-    <repositories>
-        <!-- Oracle Maven Repository -->
-        <repository>
-            <id>oracle-repo</id>
-            <url>https://repo.oracle.com/maven</url>
-        </repository>
-    </repositories>
+    <dependencyManagement>
+        <dependencies>
+            <!-- Oracle JDBC Driver -->
+            <dependency>
+                <groupId>com.oracle.database.jdbc</groupId>
+                <artifactId>ojdbc11</artifactId>
+                <version>23.3.0.23.09</version>
+            </dependency>
+
+            <!-- PostgreSQL JDBC Driver -->
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>42.7.3</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <!-- Directly Inherited Dependencies -->
     <dependencies>
-
-        <!-- ===== Database Drivers ===== -->
-
-        <!-- Oracle JDBC Driver -->
-        <dependency>
-            <groupId>com.oracle.database.jdbc</groupId>
-            <artifactId>ojdbc11</artifactId>
-            <version>23.3.0.23.09</version>
-        </dependency>
-
-        <!-- PostgreSQL JDBC Driver -->
-        <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <version>42.7.3</version>
-        </dependency>
-
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
             <artifactId>java-lib</artifactId>
