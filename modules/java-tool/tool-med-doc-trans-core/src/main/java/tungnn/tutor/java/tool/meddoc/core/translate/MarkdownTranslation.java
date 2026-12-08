@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.doctrans.core.markdown;
+package tungnn.tutor.java.tool.meddoc.core.translate;
 
 import java.util.List;
 import java.util.Map;

@@ -1,5 +1,11 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -263,5 +269,19 @@ class LlmMarkdownTranslatorTest {
         assertThat(users).allSatisfy(user -> assertThat(user).contains("Translate only the section below"));
         assertThat(result.document().blocks()).hasSize(2);
         assertThat(result.stats().translated()).isEqualTo(2);
+    }
+
+    @Test
+    void shouldTranslateTheSourceFileIntoTheRequestedPath(@TempDir Path dir)
+            throws IOException {
+        var source = Files.writeString(dir.resolve("source.md"), "1. 甲\n\n# 丙\n\n1. 乙\n");
+        var output = dir.resolve("translated.md");
+        var translator = new LlmMarkdownTranslator((system, user) -> user);
+
+        var result = translator.translate(new DocumentTranslationRequest.Single(
+                new DocumentTranslationRequest.DocumentSource(source), LanguageCode.VI, null, null, output));
+
+        assertThat(result).isInstanceOf(DocumentTranslationResult.Success.class);
+        assertThat(output).content().contains("1. 甲", "# 丙", "1. 乙");
     }
 }

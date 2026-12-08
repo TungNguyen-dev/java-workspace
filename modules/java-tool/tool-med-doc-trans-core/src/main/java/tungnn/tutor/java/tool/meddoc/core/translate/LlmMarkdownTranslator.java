@@ -1,5 +1,10 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
+import java.time.Instant;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.tool.meddoc.core.ErrorUtils;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownActions;
@@ -26,15 +31,12 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslation;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationRequest;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
-public final class LlmMarkdownTranslator implements MarkdownTranslationEngine {
+public final class LlmMarkdownTranslator implements MedDocTranslator {
 
     public static final int DEFAULT_CONCURRENCY = 5;
     public static final int DEFAULT_MAX_CHUNK_CHARS = 4000;
@@ -117,13 +119,25 @@ public final class LlmMarkdownTranslator implements MarkdownTranslationEngine {
     }
 
     @Override
-    public MarkdownTranslation translate(MarkdownTranslationRequest request) {
-        return translate(request.source(), request.target(), request.glossary());
-    }
-
-    @Override
-    public String cacheKey(MarkdownTranslationRequest request) {
-        return cacheKey(request.target(), request.glossary(), request.chineseSource());
+    public DocumentTranslationResult translate(DocumentTranslationRequest.Single request) {
+        try {
+            var source = MarkdownDocumentUtils.readDocumentWithoutLists(
+                    request.documentSource().path());
+            var translation = translate(source, request.targetLanguage(), request.translationGlossary());
+            var output = request.resolveOutputPath(Instant.now());
+            MarkdownDocumentUtils.writeDocument(translation.document(), output);
+            var details = new ArrayList<>(translation.details());
+            details.addAll(translation.runDetails());
+            return new DocumentTranslationResult.Success(
+                    new DocumentTranslationResult.TranslatedDocument(output),
+                    translation.stats(),
+                    details,
+                    translation.artifacts(),
+                    translation.usage());
+        } catch (Exception e) {
+            return new DocumentTranslationResult.Failure(
+                    TranslationError.of(TranslationErrorCode.TRANSLATION_FAILED, e.getMessage()), e);
+        }
     }
 
     public MarkdownTranslation translate(MarkdownDocument source, LanguageCode target) {
@@ -188,6 +202,7 @@ public final class LlmMarkdownTranslator implements MarkdownTranslationEngine {
                 .replace(LANGUAGE_PLACEHOLDER, target.languageName());
     }
 
+    @Override
     public String cacheKey(LanguageCode target, Glossary glossary, MarkdownDocument chineseSource) {
         // The finishing pass reads the Chinese source and the prompt carries the glossary, so both are inputs
         var inputs = new ArrayList<String>(List.of(translationPrompt(target), target.name(), String.valueOf(glossary)));

@@ -1,5 +1,7 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -141,5 +143,23 @@ class ClaudeSkillTranslatorTest {
         var env = Map.of("CLAUDE_CLI_MAX_TURNS", "0");
 
         assertThatCode(() -> ClaudeSkillTranslator.fromEnv(env::get)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldTranslateTheSourceFileIntoTheRequestedPath() throws IOException {
+        var workDir = Files.createDirectories(dir.resolve("work"));
+        var source = Files.writeString(workDir.resolve("source.md"), "# 清热剂\n");
+        var output = workDir.resolve("translated.md");
+        var translator = writing("source_ban_dich_tieng_Viet.md", null, new ArrayList<>());
+
+        var result = translator.translate(new DocumentTranslationRequest.Single(
+                new DocumentTranslationRequest.DocumentSource(source), LanguageCode.VI, null, null, output));
+
+        assertThat(result).isInstanceOfSatisfying(DocumentTranslationResult.Success.class, success -> {
+            assertThat(success.translatedDocument().path()).isEqualTo(output);
+            assertThat(success.artifacts()).containsEntry("claude_skill_report.md", "done");
+            assertThat(success.usage()).startsWith("cost $0.1000");
+        });
+        assertThat(output).content().isEqualTo("# Bài thuốc thanh nhiệt\n");
     }
 }

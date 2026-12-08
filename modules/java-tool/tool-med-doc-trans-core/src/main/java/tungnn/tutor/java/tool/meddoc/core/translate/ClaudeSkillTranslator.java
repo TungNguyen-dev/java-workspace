@@ -1,5 +1,12 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -24,11 +31,8 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslation;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationEngine;
-import tungnn.tutor.java.tool.doctrans.core.markdown.MarkdownTranslationRequest;
 
-public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
+public final class ClaudeSkillTranslator implements MedDocTranslator {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeSkillTranslator.class);
     public static final String SKILL_ENV = "MEDDOC_CLAUDE_SKILL";
@@ -56,6 +60,8 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
         This run is unattended: do not use SendUserFile and do not ask questions.
         Run every python3 command on its own: no other command before it, no ';', '&&' or pipes.\
         """;
+
+    private record SkillRun(Path output, List<String> details, Map<String, String> artifacts, String usage) {}
 
     @FunctionalInterface
     public interface SkillRunner {
@@ -99,6 +105,16 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
     }
 
     @Override
+    public MarkdownDocument readTranslation(Path translated) throws IOException {
+        return SourceMarkdownUtils.toMarkdown(translated);
+    }
+
+    @Override
+    public boolean keepsWorkFiles() {
+        return true;
+    }
+
+    @Override
     public Optional<String> modelKey() {
         return Optional.of(modelKey);
     }
@@ -114,8 +130,8 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
     }
 
     @Override
-    public String cacheKey(MarkdownTranslationRequest request) {
-        return cacheKey(request.target(), request.chineseSource());
+    public String cacheKey(LanguageCode target, Glossary glossary, MarkdownDocument chineseSource) {
+        return cacheKey(target, chineseSource);
     }
 
     public static String usageOf(ClaudeCliResult cli) {
@@ -137,8 +153,25 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
     }
 
     @Override
-    public MarkdownTranslation translate(MarkdownTranslationRequest request) throws IOException {
-        return translate(request.source(), request.target(), request.workDir());
+    public DocumentTranslationResult translate(DocumentTranslationRequest.Single request) {
+        try {
+            var input = request.documentSource().path().toAbsolutePath();
+            var run = runSkill(input, request.targetLanguage(), input.getParent());
+            var output = request.resolveOutputPath(Instant.now()).toAbsolutePath();
+            // copied as is: parsing and writing it again could change what the skill produced
+            if (!output.equals(run.output())) {
+                Files.copy(run.output(), output, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return new DocumentTranslationResult.Success(
+                    new DocumentTranslationResult.TranslatedDocument(output),
+                    TranslationStats.NONE,
+                    run.details(),
+                    run.artifacts(),
+                    run.usage());
+        } catch (Exception e) {
+            return new DocumentTranslationResult.Failure(
+                    TranslationError.of(TranslationErrorCode.TRANSLATION_FAILED, e.getMessage()), e);
+        }
     }
 
     public MarkdownTranslation translate(MarkdownDocument source, LanguageCode target, Path workDir)
@@ -146,6 +179,17 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
         var directory = Files.createDirectories(workDir.toAbsolutePath());
         var input = directory.resolve(SOURCE_FILE);
         MarkdownDocumentUtils.writeDocument(source, input);
+        var run = runSkill(input, target, directory);
+        return new MarkdownTranslation(
+                SourceMarkdownUtils.toMarkdown(run.output()),
+                TranslationStats.NONE,
+                List.of(),
+                run.details(),
+                run.artifacts(),
+                run.usage());
+    }
+
+    private SkillRun runSkill(Path input, LanguageCode target, Path directory) throws IOException {
         var command = instructions == null ? SLASH_COMMAND.formatted(skill, input) : FILE_COMMAND.formatted(input);
         var prompt = command + "\n" + TASK.formatted(target.languageName(), directory.resolve(OUTPUT_FILE));
         var cli = runner.run(prompt, instructions, directory);
@@ -159,13 +203,7 @@ public final class ClaudeSkillTranslator implements MarkdownTranslationEngine {
             LOGGER.warn("The Claude CLI denied {} tool calls", denials);
             details.add(USAGE_PREFIX + denials + " tool calls were denied, check the translation for gaps");
         }
-        return new MarkdownTranslation(
-                SourceMarkdownUtils.toMarkdown(output),
-                TranslationStats.NONE,
-                List.of(),
-                details,
-                Map.of(SKILL_REPORT, cli.text()),
-                usage);
+        return new SkillRun(output, details, Map.of(SKILL_REPORT, cli.text()), usage);
     }
 
     private static Path findOutput(Path directory, ClaudeCliResult cli) throws IOException {

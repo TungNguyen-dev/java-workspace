@@ -1,5 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.service;
 
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -141,5 +143,18 @@ class DefaultTranslationServiceTest {
                         .contains("[DUMMY - VI] title " + i, "[DUMMY - VI] body " + i);
             }
         }
+    }
+
+    @Test
+    void shouldPassThroughTheResultOfAGivenTranslator() {
+        var request = new DocumentTranslationRequest.Single(
+                new DocumentTranslationRequest.DocumentSource(Path.of("book.md")), LanguageCode.VI, null, null);
+        var failure = new DocumentTranslationResult.Failure(
+                new TranslationError("code", "boom"),
+                new IllegalStateException("boom"));
+
+        var result = TranslationService.withoutTextTranslator().translateDocument(given -> failure, request);
+
+        assertThat(result).isSameAs(failure);
     }
 }

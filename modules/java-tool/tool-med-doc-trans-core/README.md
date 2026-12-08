@@ -214,7 +214,7 @@ Root package: `tungnn.tutor.java.tool.meddoc`. The code is split into layers, an
 | `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-document-translation-core`): the prepared term table used by `translate` |
 | `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
-| `core.translate` | The `MarkdownTranslationEngine`s: `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
+| `core.translate` | The `MedDocTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
 | `core.markdown` | `MedMarkdownActions`, `MedMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
 | `core.quality` | `GatePolicy`, `GateResult`, `QualityGateUtils`, `QualityGateException`: the quality gate of each stage |
 | `core.format` | `MedFormatPipelines`: the structure recipe for the Chinese text and the refine recipe for Vietnamese |
