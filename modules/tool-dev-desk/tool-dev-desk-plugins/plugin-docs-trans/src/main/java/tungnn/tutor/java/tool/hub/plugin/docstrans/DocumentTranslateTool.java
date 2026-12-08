@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentFormat;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.pf4j.Extension;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;

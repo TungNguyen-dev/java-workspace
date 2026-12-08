@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

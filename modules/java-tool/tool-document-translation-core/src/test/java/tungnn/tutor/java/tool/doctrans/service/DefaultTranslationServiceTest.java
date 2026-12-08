@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.service;
 
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
@@ -16,12 +16,12 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.impl.DummyTextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTranslator;
 
 class DefaultTranslationServiceTest {
 

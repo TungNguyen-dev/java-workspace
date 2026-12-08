@@ -8,10 +8,10 @@ Design and internals (Vietnamese): [docs/subsystems/document-translation.md](../
 | --- | --- |
 | `service` | `TranslationService`, the single entry point for text, document and Markdown translation |
 | `core` | `LanguageCode`, `TranslationContext`, `TranslationError`, `TranslationErrorCode`, `TranslationStats`, `TranslationOutputNameUtils` |
-| `core.text` | `TextTranslator`, requests, results, `BatchPolicy`, `BatchOverride` |
-| `core.text.impl` | `LlmTextTranslator`, `DummyTextTranslator` |
-| `core.document` | `DocumentFormat`, `DocumentTranslator` and its request/result types |
-| `core.document.impl` | Word, Excel, SlideShow (PowerPoint) and Markdown translators |
+| `core.translator.text` | `TextTranslator`, requests, results, `BatchPolicy`, `BatchOverride` |
+| `core.translator.text.impl` | `LlmTextTranslator`, `DummyTextTranslator` |
+| `core.translator.document` | `DocumentFormat`, `DocumentTranslator` and its request/result types |
+| `core.translator.document.impl` | Word, Excel, SlideShow (PowerPoint) and Markdown translators |
 | `core.glossary` | `Glossary`, `GlossaryEntry` |
 | `core.cache` | `TranslationCache`, `CsvFileTranslationCache` (translation memory), `NoOpTranslationCache` |
 

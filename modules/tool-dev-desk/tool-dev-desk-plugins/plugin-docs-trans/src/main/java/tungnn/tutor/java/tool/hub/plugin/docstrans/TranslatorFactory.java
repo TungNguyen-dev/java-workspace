@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.hub.plugin.docstrans;
 
-import tungnn.tutor.java.tool.doctrans.core.text.BatchOverride;
-import tungnn.tutor.java.tool.doctrans.core.text.BatchPolicy;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -14,9 +14,9 @@ import java.util.Properties;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
-import tungnn.tutor.java.tool.doctrans.core.text.TextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.impl.DummyTextTranslator;
-import tungnn.tutor.java.tool.doctrans.core.text.impl.LlmTextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.LlmTextTranslator;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 
 final class TranslatorFactory {
