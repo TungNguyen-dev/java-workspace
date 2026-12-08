@@ -10,8 +10,11 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.pf4j.Extension;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
@@ -44,15 +47,8 @@ public class DocumentTranslateTool implements ToolExtension {
                     "No segment could be translated (" + failed + " errors). First error: " + stats.firstError());
         }
 
-        byte[] bytes = Files.readAllBytes(output);
-        String seconds = String.format(Locale.ROOT, "%.1f", (System.currentTimeMillis() - start) / 1000.0);
-        StringBuilder msg = new StringBuilder("Translated to ")
-                .append(target.languageName())
-                .append(" using ")
-                .append(provider)
-                .append(" in ")
-                .append(seconds)
-                .append("s — ")
+        StringBuilder msg = new StringBuilder(summary(provider, target, start))
+                .append(" — ")
                 .append(ok)
                 .append(" segments sent to the LLM");
 
@@ -69,11 +65,39 @@ public class DocumentTranslateTool implements ToolExtension {
             ctx.logger().info("docs-trans {} → {} ({} ok, {} failed)", output.getFileName(), target, ok, failed);
         }
 
+        return fileResult(output, msg.toString());
+    }
+
+    private static ToolResult toSkillResult(
+            ToolContext ctx,
+            DocumentTranslationResult.Success success,
+            String provider,
+            LanguageCode target,
+            long start)
+            throws Exception {
+        var output = success.translatedDocument().path();
+        var notes = success.details().stream()
+                .filter(detail -> detail.startsWith(ClaudeSkillDocumentTranslator.USAGE_PREFIX))
+                .collect(Collectors.joining(". "));
+
+        if (ctx != null && ctx.logger() != null) {
+            ctx.logger().info("docs-trans {} → {} ({})", output.getFileName(), target, success.usage());
+        }
+
+        return fileResult(output, summary(provider, target, start) + ". " + notes + ".");
+    }
+
+    private static String summary(String provider, LanguageCode target, long start) {
+        String seconds = String.format(Locale.ROOT, "%.1f", (System.currentTimeMillis() - start) / 1000.0);
+        return "Translated to " + target.languageName() + " using " + provider + " in " + seconds + "s";
+    }
+
+    private static ToolResult fileResult(Path output, String message) throws Exception {
         String name = output.getFileName().toString();
         return new ToolResult(
                 true,
-                new ToolFile(name, DocumentFormat.contentTypeOf(name).orElseThrow(), bytes),
-                msg.toString());
+                new ToolFile(name, DocumentFormat.contentTypeOf(name).orElseThrow(), Files.readAllBytes(output)),
+                message);
     }
 
     private static String safeFileName(String filename) {
@@ -107,11 +131,11 @@ public class DocumentTranslateTool implements ToolExtension {
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
                         "provider",
-                        TranslatorFactory.providerParamType(),
+                        TranslatorFactory.documentProviderParamType(),
                         true,
                         "LLM provider",
-                        factory().defaultProvider(),
-                        TranslatorFactory.PROVIDER_HINT),
+                        factory().defaultDocumentProvider(),
+                        TranslatorFactory.DOCUMENT_PROVIDER_HINT),
                 new ParamSpec("model", "string", false, "Model", null, TranslatorFactory.MODEL_HINT),
                 new ParamSpec(
                         "useMemory",
@@ -129,7 +153,8 @@ public class DocumentTranslateTool implements ToolExtension {
             throw new ToolException("Please provide the file to translate.");
         }
 
-        if (DocumentFormat.fromFileName(file.filename()).isEmpty()) {
+        var format = DocumentFormat.fromFileName(file.filename());
+        if (format.isEmpty()) {
             throw new ToolException(
                     "Unsupported file '" + file.filename() + "'. Supported: .docx, .xlsx, .pptx, .md, .txt");
         }
@@ -147,22 +172,32 @@ public class DocumentTranslateTool implements ToolExtension {
 
         try {
             return TransSupport.withPluginClassLoader(() -> {
-                TranslationCache memory =
-                        useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE;
-                TranslationService service = TranslationService.create(
-                        factory().create(provider, model), memory, factory().batchOverride());
+                var skillTranslator = factory().documentTranslator(provider, model, format.get());
+                TranslationService service = skillTranslator.isPresent()
+                        ? TranslationService.withoutTextTranslator()
+                        : TranslationService.create(
+                                factory().create(provider, model),
+                                useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE,
+                                factory().batchOverride());
 
                 Files.createDirectories(jobDir);
                 Path input = jobDir.resolve(safeFileName(file.filename()));
                 Files.write(input, Objects.requireNonNull(file.content(), "File content cannot be null"));
 
-                DocumentTranslationResult result = service.translateDocument(input, target);
+                DocumentTranslationResult result = skillTranslator.isPresent()
+                        ? service.translateDocument(
+                                skillTranslator.get(),
+                                new DocumentTranslationRequest.Single(
+                                        new DocumentTranslationRequest.DocumentSource(input), target, null, null))
+                        : service.translateDocument(input, target);
                 return switch (result) {
                     case DocumentTranslationResult.Failure f ->
                         throw new ToolException(
                                 "Translation failed: " + f.error().message());
                     case DocumentTranslationResult.Success s ->
-                        toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
+                        skillTranslator.isPresent()
+                                ? toSkillResult(ctx, s, provider, target, start)
+                                : toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
                 };
             });
         } finally {

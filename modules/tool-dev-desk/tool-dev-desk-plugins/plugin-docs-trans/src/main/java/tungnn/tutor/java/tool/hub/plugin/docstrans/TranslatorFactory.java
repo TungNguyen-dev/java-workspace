@@ -9,10 +9,15 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
+import java.util.stream.Stream;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
@@ -37,6 +42,9 @@ final class TranslatorFactory {
             "ollama",
             "lm-studio",
             "claude-cli");
+    static final String CLAUDE_CLI_SKILL = "claude-cli-skill";
+    static final List<String> DOCUMENT_PROVIDERS =
+            Stream.concat(PROVIDERS.stream(), Stream.of(CLAUDE_CLI_SKILL)).toList();
     static final String CONFIG_FILE = "llm.properties";
     static final String MODEL_HINT = "Empty = provider default.\n"
             + "Examples: deepseek -> deepseek-flash, deepseek-v4-pro | anthropic -> claude-sonnet-5-5"
@@ -44,6 +52,16 @@ final class TranslatorFactory {
     static final String PROVIDER_HINT = "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key"
             + " is set (e.g. DEEPSEEK_API_KEY).\n"
             + "dummy = no LLM call, for trying the tool. claude-cli needs no key.";
+
+    static final String DOCUMENT_PROVIDER_HINT = PROVIDER_HINT
+            + "\nclaude-cli-skill = a Claude Code skill translates the whole file (.md, .txt, .docx only),"
+            + " without translation memory.";
+
+    private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
+    private static final String ENV_MARKDOWN_SKILL = "DOCTRANS_CLAUDE_SKILL_MARKDOWN";
+    private static final String ENV_DOCX_SKILL = "DOCTRANS_CLAUDE_SKILL_DOCX";
+    private static final String DEFAULT_MARKDOWN_SKILL = "dich-giao-trinh-markdown";
+    private static final String DEFAULT_DOCX_SKILL = "dich-giao-trinh-docx";
 
     private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
     private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
@@ -63,6 +81,10 @@ final class TranslatorFactory {
 
     static String providerParamType() {
         return "enum:" + String.join("|", PROVIDERS);
+    }
+
+    static String documentProviderParamType() {
+        return "enum:" + String.join("|", DOCUMENT_PROVIDERS);
     }
 
     private static String blankToNull(String s) {
@@ -96,6 +118,37 @@ final class TranslatorFactory {
             }
         }
         return DUMMY;
+    }
+
+    String defaultDocumentProvider() {
+        String configured = blankToNull(lookup().apply(ENV_DEFAULT_PROVIDER));
+        return CLAUDE_CLI_SKILL.equalsIgnoreCase(configured) ? CLAUDE_CLI_SKILL : defaultProvider();
+    }
+
+    Optional<DocumentTranslator> documentTranslator(String providerName, String modelOverride, DocumentFormat format)
+            throws ToolException {
+        if (!CLAUDE_CLI_SKILL.equalsIgnoreCase(providerName)) {
+            return Optional.empty();
+        }
+        return Optional.of(
+                switch (format) {
+                    case MARKDOWN -> skillTranslator(modelOverride, ENV_MARKDOWN_SKILL, DEFAULT_MARKDOWN_SKILL);
+                    case DOCX -> skillTranslator(modelOverride, ENV_DOCX_SKILL, DEFAULT_DOCX_SKILL);
+                    case XLSX, PPTX ->
+                        throw new ToolException(CLAUDE_CLI_SKILL + " supports only .md, .txt and .docx files");
+                });
+    }
+
+    private DocumentTranslator skillTranslator(String modelOverride, String skillEnv, String defaultSkill)
+            throws ToolException {
+        UnaryOperator<String> lookup = lookup();
+        try {
+            var options = ClaudeSkillDocumentTranslator.options(
+                    lookup, SKILL_ENV_PREFIX, blankToNull(modelOverride), null);
+            return ClaudeSkillDocumentTranslator.create(lookup, SKILL_ENV_PREFIX, skillEnv, defaultSkill, options);
+        } catch (IllegalArgumentException e) {
+            throw new ToolException("Invalid Claude skill settings: " + e.getMessage());
+        }
     }
 
     TextTranslator create(String providerName, String modelOverride) throws ToolException {
