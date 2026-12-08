@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.hub.plugin.docstrans;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -29,6 +30,8 @@ import tungnn.tutor.java.tool.hub.api.ToolResult;
 
 @Extension
 public class DocumentTranslateTool implements ToolExtension {
+
+    static final int MAX_REPORT_CHARS = 8000;
 
     private volatile TranslatorFactory factory;
 
@@ -76,15 +79,31 @@ public class DocumentTranslateTool implements ToolExtension {
             long start)
             throws Exception {
         var output = success.translatedDocument().path();
-        var notes = success.details().stream()
-                .filter(detail -> detail.startsWith(ClaudeSkillDocumentTranslator.USAGE_PREFIX))
-                .collect(Collectors.joining(". "));
 
         if (ctx != null && ctx.logger() != null) {
             ctx.logger().info("docs-trans {} → {} ({})", output.getFileName(), target, success.usage());
         }
 
-        return fileResult(output, summary(provider, target, start) + ". " + notes + ".");
+        return fileResult(output, skillMessage(summary(provider, target, start), success));
+    }
+
+    static String skillMessage(String summary, DocumentTranslationResult.Success success) {
+        var notes = success.details().stream()
+                .filter(detail -> detail.startsWith(ClaudeSkillDocumentTranslator.USAGE_PREFIX))
+                .collect(Collectors.joining(". "));
+        var message = summary + ". " + notes + ".";
+        var report = success.artifacts()
+                .getOrDefault(ClaudeSkillDocumentTranslator.SKILL_REPORT, "")
+                // the skill quotes files in the job directory, which is deleted before the user reads this
+                .replace(success.translatedDocument().path().getParent() + File.separator, "")
+                .strip();
+        if (report.isEmpty()) {
+            return message;
+        }
+        if (report.length() > MAX_REPORT_CHARS) {
+            report = report.substring(0, MAX_REPORT_CHARS) + "\n... (report truncated)";
+        }
+        return message + "\n\nSkill report:\n" + report;
     }
 
     private static String summary(String provider, LanguageCode target, long start) {

@@ -16,7 +16,7 @@ th:if="${result.kind.name() == 'TEXT' or result.kind.name() == 'JSON'}">Copy</bu
 th:if="${result.kind.name() == 'TABLE'}">Copy TSV</button>
 </span>
 </div>
-<div class="alert alert-info" th:if="${result.message}" th:text="${result.message}">msg</div>
+<div class="alert alert-info result-message" th:if="${result.message}" th:text="${result.message}">msg</div>
 <th:block th:switch="${result.kind.name()}">
 <p th:case="'EMPTY'" class="muted">The tool finished and returned no data.</p>
 <pre th:case="'TEXT'" id="result-output" class="output" th:text="${result.text}">text</pre>
