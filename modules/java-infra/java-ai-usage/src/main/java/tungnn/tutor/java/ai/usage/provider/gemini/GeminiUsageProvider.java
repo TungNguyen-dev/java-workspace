@@ -2,6 +2,7 @@ package tungnn.tutor.java.ai.usage.provider.gemini;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -85,6 +86,7 @@ public final class GeminiUsageProvider implements UsageProvider {
 
     @Override
     public UsageSnapshot fetch(UsageQuery query, UsageContext ctx) throws UsageException {
+        var started = System.nanoTime();
         var project = ctx.value(projectEnv());
         if (project == null) {
             throw new UsageException(configHint());
@@ -107,7 +109,15 @@ public final class GeminiUsageProvider implements UsageProvider {
         if (table == null) {
             snapshot.warning("Cost skipped: " + ENV_BILLING_TABLE + " is not set (Cloud Billing BigQuery export)");
         } else {
-            readCost(client, ctx.value(ENV_BIGQUERY_URL, DEFAULT_BIGQUERY_URL), project, table, query, headers, ctx, snapshot);
+            // UsageService gives the whole provider ctx.timeout(), so cost must give up first to keep the rest
+            var budget = ctx.timeout()
+                    .minus(ctx.timeout().dividedBy(10))
+                    .minusNanos(System.nanoTime() - started);
+            if (budget.isPositive()) {
+                readCost(client, ctx.value(ENV_BIGQUERY_URL, DEFAULT_BIGQUERY_URL), project, table, query, headers, budget, ctx, snapshot);
+            } else {
+                snapshot.warning("Cost skipped: no time left after the monitoring queries");
+            }
         }
         return snapshot.build();
     }
@@ -231,6 +241,7 @@ public final class GeminiUsageProvider implements UsageProvider {
             String table,
             UsageQuery query,
             Map<String, String> headers,
+            Duration budget,
             UsageContext ctx,
             UsageSnapshot.Builder snapshot)
             throws UsageException {
@@ -246,14 +257,23 @@ public final class GeminiUsageProvider implements UsageProvider {
         body.put("query", sql);
         body.put("useLegacySql", false);
         body.put("parameterMode", "NAMED");
-        body.put("timeoutMs", ctx.timeout().toMillis());
+        body.put("timeoutMs", budget.toMillis() * 8 / 10);
         ArrayNode params = body.putArray("queryParameters");
         params.add(parameter("service", "STRING", ctx.value(ENV_BILLING_SERVICE, DEFAULT_BILLING_SERVICE)));
         params.add(parameter("from", "TIMESTAMP", query.from().toString()));
         params.add(parameter("to", "TIMESTAMP", query.to().toString()));
 
         var url = UsageHttpUtils.joinUrl(base, "/bigquery/v2/projects/" + project + "/queries");
-        var result = UsageHttpUtils.postJson(client, url, headers, body.toString(), ctx.timeout());
+        JsonNode result;
+        try {
+            result = UsageHttpUtils.postJson(client, url, headers, body.toString(), budget);
+        } catch (UsageException e) {
+            if (!(e.getCause() instanceof HttpTimeoutException)) {
+                throw e;
+            }
+            snapshot.warning("Billing query did not finish in time, try again");
+            return;
+        }
         if (!result.path("jobComplete").asBoolean(true)) {
             snapshot.warning("Billing query did not finish in time, try again");
             return;

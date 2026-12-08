@@ -4,13 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.usage.ProviderResult;
+import tungnn.tutor.java.ai.usage.UsageService;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.gemini.GeminiUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
@@ -100,6 +106,28 @@ class GeminiUsageProviderTest {
             assertThat(snapshot.tokens()).isEmpty();
             assertThat(snapshot.costs()).isEmpty();
             assertThat(snapshot.warnings()).hasSize(2);
+        }
+    }
+
+    @Test
+    void shouldKeepRequestsAndTokensWhenTheBillingQueryIsTooSlow() throws Exception {
+        try (var server = StubServer.start(request -> {
+            if (request.path().endsWith("/queries")) {
+                LockSupport.parkNanos(Duration.ofSeconds(6).toNanos());
+            }
+            return route(request);
+        })) {
+            var base = context(server.baseUrl(), "demo-project.billing.export");
+            var context = new UsageContext(base.lookup(), Duration.ofSeconds(4), CLOCK);
+
+            var report = new UsageService(List.of(new GeminiUsageProvider(() -> "token-1")))
+                    .fetch(UsageQuery.lastDays(7, CLOCK), context, Set.of());
+
+            assertThat(report.results()).singleElement().satisfies(result -> {
+                assertThat(result.status()).isEqualTo(ProviderResult.Status.OK);
+                assertThat(result.snapshot().requests()).isNotEmpty();
+                assertThat(result.snapshot().warnings()).singleElement().asString().contains("did not finish");
+            });
         }
     }
 
