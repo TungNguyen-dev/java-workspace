@@ -69,7 +69,8 @@ public final class ClaudeSkillTranslator {
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
         LlmSpec.checkEffort(EFFORT_ENV, env.apply(EFFORT_ENV));
         LlmSpec.checkEffort("effort", effort);
-        var options = ClaudeCliOptions.fromEnv(env)
+        var options = ClaudeCliOptions.fromEnv(
+                        name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name))
                 .withModel(env.apply(MODEL_ENV))
                 .withEffort(env.apply(EFFORT_ENV))
                 .withModel(model)
