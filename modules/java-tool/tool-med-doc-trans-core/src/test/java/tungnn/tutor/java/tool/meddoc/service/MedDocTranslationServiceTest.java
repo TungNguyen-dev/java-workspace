@@ -1,11 +1,15 @@
 package tungnn.tutor.java.tool.meddoc.service;
 
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
+import java.time.Duration;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -902,5 +906,46 @@ class MedDocTranslationServiceTest {
 
         assertThat(calls).hasValue(2 * firstCalls);
         assertThat(report.render()).doesNotContain("step output reused");
+    }
+
+    @Test
+    void shouldTranslateThroughOneClaudeSessionAndReuseItsCachedStep() throws Exception {
+        assumeTrue(!System.getProperty("os.name").toLowerCase().contains("win"));
+        var script = dir.resolve("claude-stub.sh");
+        Files.writeString(script, """
+            #!/bin/sh
+            cat >/dev/null
+            echo call >> "%s/calls.txt"
+            echo '{"subtype":"success","is_error":false,"result":"Thang thuoc","total_cost_usd":0.5}'
+            """.formatted(dir));
+        Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
+        var options = new ClaudeCliOptions(script.toString(), "opus", "high", Duration.ofSeconds(20), dir);
+        var service = new MedDocTranslationService(
+                // the step cache key reads the label of the configured chat, which the session never calls
+                StepChats.of(step -> new ConfiguredChat(
+                        (system, user) -> {
+                            throw new AssertionError("No LLM call is expected for " + step);
+                        },
+                        null,
+                        false,
+                        "unused-model")),
+                GatePolicy.defaults(),
+                new ClaudeEngineSettings(
+                        () -> {
+                            throw new AssertionError("No skill is expected");
+                        },
+                        () -> options));
+        var source = Files.writeString(dir.resolve("session.md"), "白虎汤清热生津。\n");
+        var request = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE, Step.POLISH_TARGET))
+                .withCache(CacheMode.ON, dir.resolve("cache"))
+                .withTranslateEngine(TranslateEngine.CLAUDE_SESSION);
+
+        var first = service.run(request);
+        var second = service.run(request);
+
+        assertThat(first.steps()).containsExactly(Step.TRANSLATE);
+        assertThat(first.render()).contains("translate (Claude session)", MedDocReport.CLAUDE_POLISH_SKIP);
+        assertThat(second.render()).doesNotContain("translate (Claude session)");
+        assertThat(Files.readAllLines(dir.resolve("calls.txt"))).hasSize(1);
     }
 }
