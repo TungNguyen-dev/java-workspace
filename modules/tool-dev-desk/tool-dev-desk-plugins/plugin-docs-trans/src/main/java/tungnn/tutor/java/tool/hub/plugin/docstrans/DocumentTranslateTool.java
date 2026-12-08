@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
@@ -178,8 +179,8 @@ public class DocumentTranslateTool implements ToolExtension {
         String provider = TransSupport.str(in.get("provider"));
         String model = TransSupport.str(in.get("model"));
         boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
-        var context = dummy ? null : TransSupport.instructionsContext(in.get("instructions"));
-        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy && context == null;
+        var options = dummy ? TranslationOptions.NONE : TransSupport.options(in.get("instructions"));
+        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy;
 
         Path jobDir = TransSupport.dataDir(ctx)
                 .resolve("jobs")
@@ -204,8 +205,8 @@ public class DocumentTranslateTool implements ToolExtension {
                         ? service.translateDocument(
                                 skillTranslator.get(),
                                 new DocumentTranslationRequest.Single(
-                                        new DocumentTranslationRequest.DocumentSource(input), target, context, null))
-                        : service.translateDocument(input, target, context);
+                                        new DocumentTranslationRequest.DocumentSource(input), target, options, null))
+                        : service.translateDocument(input, target, options);
                 var toolResult = switch (result) {
                     case DocumentTranslationResult.Failure f ->
                         throw new ToolException(
@@ -215,7 +216,7 @@ public class DocumentTranslateTool implements ToolExtension {
                                 ? toSkillResult(ctx, s, provider, target, start)
                                 : toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
                 };
-                return context == null
+                return options.instructions().isEmpty()
                         ? toolResult
                         : new ToolResult(
                                 toolResult.success(),

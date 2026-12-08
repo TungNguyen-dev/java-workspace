@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Test;
 class TransSupportTest {
 
     @Test
-    void shouldTurnTypedInstructionsIntoAProfile() {
-        assertThat(TransSupport.instructionsContext(null)).isNull();
-        assertThat(TransSupport.instructionsContext("  ")).isNull();
-        assertThat(TransSupport.instructionsContext(" keep numbers ").profile().instructions())
-                .containsExactly("keep numbers");
+    void shouldTurnTypedInstructionsIntoUnnamedOptions() {
+        assertThat(TransSupport.options(null).instructions()).isEmpty();
+        assertThat(TransSupport.options("  ").instructions()).isEmpty();
+        assertThat(TransSupport.options(" keep numbers ").instructions()).containsExactly("keep numbers");
+        assertThat(TransSupport.options(" keep numbers ").profile()).isNull();
     }
 }

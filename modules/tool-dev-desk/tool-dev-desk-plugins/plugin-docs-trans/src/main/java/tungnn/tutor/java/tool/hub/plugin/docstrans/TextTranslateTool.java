@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.concurrent.CompletionException;
 import org.pf4j.Extension;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
@@ -67,8 +68,8 @@ public class TextTranslateTool implements ToolExtension {
         LanguageCode target = TransSupport.language(in.get("targetLang"));
         String provider = TransSupport.str(in.get("provider"));
         boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
-        var context = dummy ? null : TransSupport.instructionsContext(in.get("instructions"));
-        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy && context == null;
+        var options = dummy ? TranslationOptions.NONE : TransSupport.options(in.get("instructions"));
+        boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy;
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(ctx));
         return TransSupport.withPluginClassLoader(() -> {
             var memory = useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE;
@@ -83,7 +84,7 @@ public class TextTranslateTool implements ToolExtension {
             var service = TranslationService.create(translator, memory, BatchOverride.NONE);
             TextTranslationResult.Single result;
             try {
-                result = service.translateText(text, target, context);
+                result = service.translateText(text, target, options);
             } catch (CompletionException e) {
                 throw e.getCause() instanceof ToolException cause ? cause : e;
             }
@@ -93,7 +94,7 @@ public class TextTranslateTool implements ToolExtension {
                             "Translation failed: " + fail.error().message());
                 case TextTranslationResult.Success ok -> {
                     var translated = ok.translatedText();
-                    if (context != null) {
+                    if (!options.instructions().isEmpty()) {
                         yield new ToolResult(true, translated.translatedContent(), TransSupport.INSTRUCTIONS_NOTE);
                     }
                     yield translated.fromMemory()

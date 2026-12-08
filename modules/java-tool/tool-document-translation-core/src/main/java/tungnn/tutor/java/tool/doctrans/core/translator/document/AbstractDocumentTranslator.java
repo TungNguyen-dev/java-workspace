@@ -13,7 +13,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
@@ -132,7 +131,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
             return new Translation(List.of(), TranslationStats.NONE);
         }
         var targetLanguage = request.targetLanguage();
-        var memory = translationCache.forProfile(TranslationContext.profileName(request.translationContext()));
+        var memory = translationCache.scopedTo(request.translationOptions());
         Map<String, TextTranslationResult.TranslatedText> translatedTextByContent = new HashMap<>();
         // The first occurrence of a content decides which segment keeps its text unit.
         var seenContents = new HashSet<String>();
@@ -212,7 +211,7 @@ public abstract class AbstractDocumentTranslator<D> implements DocumentTranslato
         var targetLanguage = request.targetLanguage();
         LOGGER.debug("Translating chunk of {} text units.", chunk.size());
         var batchRequest = new TextTranslationRequest.Batch(
-                chunk, targetLanguage, request.translationContext(), request.translationGlossary());
+                chunk, targetLanguage, request.translationOptions(), request.translationGlossary());
         List<TextTranslationResult.Single> raw;
         try {
             raw = textTranslator.translateBatch(batchRequest).results();

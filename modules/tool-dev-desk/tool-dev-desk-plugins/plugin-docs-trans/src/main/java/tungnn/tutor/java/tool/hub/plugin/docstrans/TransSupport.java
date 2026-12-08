@@ -9,8 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
-import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -72,11 +71,9 @@ final class TransSupport {
                 ParamSpec.ADVANCED);
     }
 
-    static TranslationContext instructionsContext(Object value) {
-        var text = str(value);
-        return text == null || text.isBlank()
-                ? null
-                : TranslationContext.of(new TranslationProfile("adhoc", List.of(text)));
+    static TranslationOptions options(Object instructions) {
+        var text = str(instructions);
+        return text == null ? TranslationOptions.NONE : TranslationOptions.of(List.of(text));
     }
 
     static LanguageCode language(Object value) throws ToolException {

@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOutputNameUtils;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
@@ -14,7 +14,7 @@ public sealed interface DocumentTranslationRequest
 
     LanguageCode targetLanguage();
 
-    TranslationContext translationContext();
+    TranslationOptions translationOptions();
 
     Glossary translationGlossary();
 
@@ -23,17 +23,21 @@ public sealed interface DocumentTranslationRequest
     record Single(
             DocumentSource documentSource,
             LanguageCode targetLanguage,
-            TranslationContext translationContext,
+            TranslationOptions translationOptions,
             Glossary translationGlossary,
             Path outputPath)
             implements DocumentTranslationRequest {
 
+        public Single {
+            translationOptions = Objects.requireNonNullElse(translationOptions, TranslationOptions.NONE);
+        }
+
         public Single(
                 DocumentSource documentSource,
                 LanguageCode targetLanguage,
-                TranslationContext translationContext,
+                TranslationOptions translationOptions,
                 Glossary translationGlossary) {
-            this(documentSource, targetLanguage, translationContext, translationGlossary, null);
+            this(documentSource, targetLanguage, translationOptions, translationGlossary, null);
         }
 
         public Path resolveOutputPath(Instant at) {
@@ -51,17 +55,18 @@ public sealed interface DocumentTranslationRequest
     record Batch(
             List<DocumentSource> documentSources,
             LanguageCode targetLanguage,
-            TranslationContext translationContext,
+            TranslationOptions translationOptions,
             Glossary translationGlossary)
             implements DocumentTranslationRequest {
 
         public Batch {
             Objects.requireNonNull(documentSources, "documentSources must not be null");
             documentSources = List.copyOf(documentSources);
+            translationOptions = Objects.requireNonNullElse(translationOptions, TranslationOptions.NONE);
         }
 
         public Single single(DocumentSource documentSource) {
-            return new Single(documentSource, targetLanguage, translationContext, translationGlossary);
+            return new Single(documentSource, targetLanguage, translationOptions, translationGlossary);
         }
     }
 }

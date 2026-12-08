@@ -12,10 +12,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
@@ -67,8 +66,8 @@ class DefaultTranslationServiceTest {
     void shouldKeepTheMemoryOfEachProfileApart() throws IOException {
         var calls = new AtomicInteger();
         var service = TranslationService.create(counting(calls), new CsvFileTranslationCache(dir), BatchOverride.NONE);
-        var legal = TranslationContext.of(new TranslationProfile("legal", List.of("legal rules")));
-        var medical = TranslationContext.of(new TranslationProfile("medical", List.of()));
+        var legal = new TranslationOptions("legal", List.of("legal rules"));
+        var medical = new TranslationOptions("medical", List.of());
         var file = Files.writeString(dir.resolve("book.md"), "hello\n");
 
         service.translateText("hello", LanguageCode.VI, null);
@@ -85,6 +84,25 @@ class DefaultTranslationServiceTest {
         assertThat(dir.resolve("text-translation-memory_VI.csv")).exists();
         assertThat(dir.resolve("text-translation-memory_legal_VI.csv")).exists();
         assertThat(dir.resolve("text-translation-memory_medical_VI.csv")).exists();
+    }
+
+    @Test
+    void shouldSkipTheMemoryForInstructionsWithoutAProfile() throws IOException {
+        var calls = new AtomicInteger();
+        var cache = new CsvFileTranslationCache(dir.resolve("memory"));
+        cache.save(LanguageCode.VI, "hello", "remembered");
+        var service = TranslationService.create(counting(calls), cache, BatchOverride.NONE);
+        var options = TranslationOptions.of(List.of("one-off rule"));
+        var file = Files.writeString(dir.resolve("book.md"), "hello\n");
+
+        service.translateText("hello", LanguageCode.VI, options);
+        service.translateText("hello", LanguageCode.VI, options);
+        service.translateText("other", LanguageCode.VI, options);
+        service.translateDocument(file, LanguageCode.VI, options);
+
+        assertThat(calls).hasValue(4);
+        assertThat(cache.find(LanguageCode.VI, "other")).isEmpty();
+        assertThat(cache.find(LanguageCode.VI, "hello")).contains("remembered");
     }
 
     @Test

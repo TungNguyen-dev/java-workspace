@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 class DocumentTranslationRequestTest {
@@ -19,16 +19,16 @@ class DocumentTranslationRequestTest {
 
     @Test
     void singleShouldKeepSharedFieldsOfBatch() {
-        var context = new TranslationContext("tcm", null);
+        var options = new TranslationOptions("tcm", List.of());
         var glossary = Glossary.EMPTY;
         var source = source("a.docx");
-        var batch = new DocumentTranslationRequest.Batch(List.of(source), LanguageCode.VI, context, glossary);
+        var batch = new DocumentTranslationRequest.Batch(List.of(source), LanguageCode.VI, options, glossary);
 
         var single = batch.single(source);
 
         assertThat(single.documentSource()).isEqualTo(source);
         assertThat(single.targetLanguage()).isEqualTo(LanguageCode.VI);
-        assertThat(single.translationContext()).isSameAs(context);
+        assertThat(single.translationOptions()).isSameAs(options);
         assertThat(single.translationGlossary()).isSameAs(glossary);
     }
 
@@ -55,7 +55,8 @@ class DocumentTranslationRequestTest {
         DocumentTranslator translator = request -> {
             translated.add(request.documentSource().path());
             return new DocumentTranslationResult.Success(
-                    new DocumentTranslationResult.TranslatedDocument(request.documentSource().path()),
+                    new DocumentTranslationResult.TranslatedDocument(
+                            request.documentSource().path()),
                     tungnn.tutor.java.tool.doctrans.core.TranslationStats.NONE);
         };
         var batch = new DocumentTranslationRequest.Batch(

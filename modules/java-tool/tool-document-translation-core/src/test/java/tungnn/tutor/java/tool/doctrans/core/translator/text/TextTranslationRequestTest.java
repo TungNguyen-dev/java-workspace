@@ -7,23 +7,23 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 
 class TextTranslationRequestTest {
 
     @Test
     void singleShouldKeepSharedFieldsOfBatch() {
-        var context = new TranslationContext("tcm", null);
+        var options = new TranslationOptions("tcm", List.of());
         var glossary = Glossary.EMPTY;
         var unit = new TextTranslationRequest.TextUnit("1", "a");
-        var batch = new TextTranslationRequest.Batch(List.of(unit), LanguageCode.VI, context, glossary);
+        var batch = new TextTranslationRequest.Batch(List.of(unit), LanguageCode.VI, options, glossary);
 
         var single = batch.single(unit);
 
         assertThat(single.textUnit()).isEqualTo(unit);
         assertThat(single.targetLanguage()).isEqualTo(LanguageCode.VI);
-        assertThat(single.translationContext()).isSameAs(context);
+        assertThat(single.translationOptions()).isSameAs(options);
         assertThat(single.translationGlossary()).isSameAs(glossary);
     }
 

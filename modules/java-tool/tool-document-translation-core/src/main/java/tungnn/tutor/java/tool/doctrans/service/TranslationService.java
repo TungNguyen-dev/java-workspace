@@ -2,9 +2,9 @@ package tungnn.tutor.java.tool.doctrans.service;
 
 import java.nio.file.Path;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
@@ -26,11 +26,11 @@ public interface TranslationService {
         return create(unavailable, NoOpTranslationCache.INSTANCE, BatchOverride.NONE);
     }
 
-    TextTranslationResult.Single translateText(String text, LanguageCode target, TranslationContext context);
+    TextTranslationResult.Single translateText(String text, LanguageCode target, TranslationOptions options);
 
     DocumentTranslationResult translateDocument(Path document, LanguageCode target);
 
-    DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationContext context);
+    DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationOptions options);
 
     DocumentTranslationResult translateDocument(
             DocumentTranslator translator, DocumentTranslationRequest.Single request);

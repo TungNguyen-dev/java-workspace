@@ -10,9 +10,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.ingestion.TikaUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
@@ -48,20 +48,20 @@ public class DefaultTranslationService implements TranslationService {
     }
 
     @Override
-    public TextTranslationResult.Single translateText(String text, LanguageCode target, TranslationContext context) {
+    public TextTranslationResult.Single translateText(String text, LanguageCode target, TranslationOptions options) {
         if (text == null || target == null) {
             return new TextTranslationResult.Failure(TranslationError.of(
                     TranslationErrorCode.INVALID_REQUEST, "Text and target language must not be null"));
         }
         var id = UUID.randomUUID().toString();
-        var memory = translationCache.forProfile(TranslationContext.profileName(context));
+        var memory = translationCache.scopedTo(options);
         var memorized = memory.find(target, text);
         if (memorized.isPresent()) {
             return new TextTranslationResult.Success(
                     new TextTranslationResult.TranslatedText(id, text, memorized.get(), target, true));
         }
         var result = textTranslator.translate(new TextTranslationRequest.Single(
-                new TextTranslationRequest.TextUnit(id, text), target, context, null));
+                new TextTranslationRequest.TextUnit(id, text), target, options, null));
         if (result instanceof TextTranslationResult.Success(var translated)
                 && translated.translatedContent() != null
                 && !translated.translatedContent().isBlank()) {
@@ -72,11 +72,11 @@ public class DefaultTranslationService implements TranslationService {
 
     @Override
     public DocumentTranslationResult translateDocument(Path document, LanguageCode target) {
-        return translateDocument(document, target, (TranslationContext) null);
+        return translateDocument(document, target, TranslationOptions.NONE);
     }
 
     @Override
-    public DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationContext context) {
+    public DocumentTranslationResult translateDocument(Path document, LanguageCode target, TranslationOptions options) {
         if (document == null || target == null) {
             return failure(TranslationErrorCode.INVALID_REQUEST, "Document and target language must not be null");
         }
@@ -85,7 +85,7 @@ public class DefaultTranslationService implements TranslationService {
             return failure(TranslationErrorCode.UNSUPPORTED_FORMAT, "Unsupported or unknown file format: " + document);
         }
         var request = new DocumentTranslationRequest.Single(
-                new DocumentTranslationRequest.DocumentSource(document), target, context, null);
+                new DocumentTranslationRequest.DocumentSource(document), target, options, null);
         return documentTranslators.get(format.get()).translate(request);
     }
 

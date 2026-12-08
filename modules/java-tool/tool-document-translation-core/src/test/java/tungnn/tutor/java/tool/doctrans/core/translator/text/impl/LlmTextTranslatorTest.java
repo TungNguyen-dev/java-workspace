@@ -19,8 +19,7 @@ import org.mockito.ArgumentCaptor;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
-import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
 
@@ -178,9 +177,9 @@ class LlmTextTranslatorTest {
         var llmClient =
                 llmClientReturning("[{\"id\":\"1\",\"translation\":\"a\"},{\"id\":\"2\",\"translation\":\"b\"}]");
         var translator = new LlmTextTranslator(llmClient);
-        var legal = TranslationContext.of(new TranslationProfile("adhoc", List.of("style-rule", "legal-rule")));
-        var medical = TranslationContext.of(new TranslationProfile("adhoc", List.of("medical-rule")));
-        var empty = TranslationContext.of(new TranslationProfile("adhoc", List.of()));
+        var legal = new TranslationOptions("adhoc", List.of("style-rule", "legal-rule"));
+        var medical = new TranslationOptions("adhoc", List.of("medical-rule"));
+        var empty = new TranslationOptions("adhoc", List.of());
         var unit = new TextTranslationRequest.TextUnit("u", "Hello");
 
         translator.translate(new TextTranslationRequest.Single(unit, LanguageCode.VI, legal, null));
@@ -198,7 +197,10 @@ class LlmTextTranslatorTest {
         assertThat(system.getAllValues().get(1)).endsWith("medical-rule").doesNotContain("legal-rule");
         assertThat(system.getAllValues().get(2)).startsWith(prompts.batch()).endsWith("legal-rule");
         assertThat(system.getAllValues().get(3)).isEqualTo(prompts.single());
-        assertThat(user.getAllValues()).noneMatch(payload -> payload.contains("-rule") || payload.contains("adhoc"));
+        assertThat(user.getAllValues())
+                .noneMatch(payload -> payload.contains("-rule")
+                        || payload.contains("adhoc")
+                        || payload.contains("translationOptions"));
     }
 
     @Test

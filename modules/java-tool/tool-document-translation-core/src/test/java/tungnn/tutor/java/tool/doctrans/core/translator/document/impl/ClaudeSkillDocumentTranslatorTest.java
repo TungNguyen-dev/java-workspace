@@ -12,8 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
-import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 
@@ -99,12 +98,12 @@ class ClaudeSkillDocumentTranslatorTest {
         var slash = recording(calls, null);
         var fromFile = recording(calls, "skill file");
         var fingerprint = slash.fingerprint();
-        var context = TranslationContext.of(new TranslationProfile("legal", List.of("legal rules")));
+        var options = new TranslationOptions("legal", List.of("legal rules"));
         var source = Files.writeString(dir.resolve("book.md"), "source");
         var request = new DocumentTranslationRequest.Single(
                 new DocumentTranslationRequest.DocumentSource(source),
                 LanguageCode.VI,
-                context,
+                options,
                 null,
                 dir.resolve("out.md"));
 
@@ -118,7 +117,7 @@ class ClaudeSkillDocumentTranslatorTest {
         var empty = new DocumentTranslationRequest.Single(
                 request.documentSource(),
                 LanguageCode.VI,
-                TranslationContext.of(new TranslationProfile("legal", List.of())),
+                new TranslationOptions("legal", List.of()),
                 null,
                 request.outputPath());
         slash.translate(empty);

@@ -13,15 +13,17 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public record TranslationProfile(String name, List<String> instructions) {
+public record TranslationOptions(String profile, List<String> instructions) {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(TranslationProfile.class);
-    private static final Pattern NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
+    private static final Logger LOGGER = LoggerFactory.getLogger(TranslationOptions.class);
+    private static final Pattern PROFILE_NAME = Pattern.compile("[a-z0-9][a-z0-9-]*");
 
-    public TranslationProfile {
-        Objects.requireNonNull(name, "name must not be null");
-        if (!NAME.matcher(name).matches()) {
-            throw new IllegalArgumentException("Invalid profile name '" + name + "', expected " + NAME.pattern());
+    public static final TranslationOptions NONE = new TranslationOptions(null, List.of());
+
+    public TranslationOptions {
+        if (profile != null && !PROFILE_NAME.matcher(profile).matches()) {
+            throw new IllegalArgumentException(
+                    "Invalid profile name '" + profile + "', expected " + PROFILE_NAME.pattern());
         }
         instructions = instructions == null
                 ? List.of()
@@ -32,16 +34,20 @@ public record TranslationProfile(String name, List<String> instructions) {
                         .toList();
     }
 
-    public String text() {
-        return String.join("\n\n", instructions);
+    public static TranslationOptions of(List<String> instructions) {
+        return new TranslationOptions(null, instructions);
     }
 
-    public static TranslationProfile load(String name, Path instructionsDir, String inlineInstructions) {
-        return new TranslationProfile(name, readParts(instructionsDir, inlineInstructions));
+    public static TranslationOptions load(String profile, Path instructionsDir, String inlineInstructions) {
+        return new TranslationOptions(profile, readParts(instructionsDir, inlineInstructions));
     }
 
     public static String readInstructions(Path instructionsDir, String inlineInstructions) {
         return String.join("\n\n", readParts(instructionsDir, inlineInstructions));
+    }
+
+    public String text() {
+        return String.join("\n\n", instructions);
     }
 
     private static List<String> readParts(Path instructionsDir, String inlineInstructions) {
@@ -60,9 +66,9 @@ public record TranslationProfile(String name, List<String> instructions) {
             throw new IllegalArgumentException("Prompt directory not found: " + dir.toAbsolutePath());
         }
         try (var entries = Files.list(dir)) {
-            var contents = entries.filter(TranslationProfile::isInstructionFile)
+            var contents = entries.filter(TranslationOptions::isInstructionFile)
                     .sorted(Comparator.comparing(file -> file.getFileName().toString()))
-                    .map(TranslationProfile::read)
+                    .map(TranslationOptions::read)
                     .filter(content -> !content.isBlank())
                     .toList();
             if (contents.isEmpty()) {

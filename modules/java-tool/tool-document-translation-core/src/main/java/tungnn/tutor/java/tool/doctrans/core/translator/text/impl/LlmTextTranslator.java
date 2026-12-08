@@ -15,8 +15,7 @@ import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.jackson.JsonMapperUtils;
-import tungnn.tutor.java.tool.doctrans.core.TranslationContext;
-import tungnn.tutor.java.tool.doctrans.core.TranslationProfile;
+import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.AbstractTextTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslationResult;
@@ -43,7 +42,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
 
         public static Prompts load(Path instructionsDir, String inlineInstructions) {
             return defaults()
-                    .withInstructions(TranslationProfile.readInstructions(instructionsDir, inlineInstructions));
+                    .withInstructions(TranslationOptions.readInstructions(instructionsDir, inlineInstructions));
         }
 
         public Prompts withInstructions(String instructions) {
@@ -60,7 +59,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     private final LlmClient llmClient;
     private final int maxConcurrency;
     private final Prompts prompts;
-    private final Map<TranslationProfile, Prompts> profilePrompts = new ConcurrentHashMap<>();
+    private final Map<String, Prompts> instructedPrompts = new ConcurrentHashMap<>();
 
     public LlmTextTranslator(LlmClient llmClient) {
         this(llmClient, defaultConcurrency(llmClient.provider()));
@@ -108,7 +107,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
                     String.valueOf(i + 1), sourceUnits.get(i).content()));
         }
         var numberedRequest = new TextTranslationRequest.Batch(
-                numberedUnits, request.targetLanguage(), request.translationContext(), request.translationGlossary());
+                numberedUnits, request.targetLanguage(), request.translationOptions(), request.translationGlossary());
         var userPrompt = OBJECT_MAPPER.writeValueAsString(numberedRequest);
         LOGGER.trace("Batch User Prompt (JSON payload): {}", userPrompt);
         var raw = LlmOutputUtils.clean(llmClient.chat(promptsFor(request).batch(), userPrompt));
@@ -141,11 +140,8 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     }
 
     private Prompts promptsFor(TextTranslationRequest request) {
-        var profile = TranslationContext.profileOf(request.translationContext());
-        // keyed on the whole profile: callers may reuse a name with different instructions
-        return profile == null
-                ? prompts
-                : profilePrompts.computeIfAbsent(profile, key -> prompts.withInstructions(key.text()));
+        var extra = request.translationOptions().text();
+        return extra.isEmpty() ? prompts : instructedPrompts.computeIfAbsent(extra, prompts::withInstructions);
     }
 
     @Override
