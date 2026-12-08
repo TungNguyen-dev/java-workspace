@@ -9,9 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.tool.citation.CitationCheckService;
-import tungnn.tutor.java.tool.citation.verify.HttpFetcher;
-import tungnn.tutor.java.tool.citation.verify.SourceVerifier;
+import tungnn.tutor.java.tool.citationcheck.CitationCheckService;
+import tungnn.tutor.java.tool.citationcheck.verify.HttpFetcher;
+import tungnn.tutor.java.tool.citationcheck.verify.SourceVerifier;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 
