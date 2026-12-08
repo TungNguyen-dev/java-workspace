@@ -79,19 +79,9 @@
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-api</artifactId>
         </dependency>
-        <!-- Backend + log4j2.xml for tests, IDE runs and shaded jars; optional so libraries never leak it to consumers -->
-        <dependency>
-            <groupId>org.apache.logging.log4j</groupId>
-            <artifactId>log4j-core</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.logging.log4j</groupId>
-            <artifactId>log4j-slf4j2-impl</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
-        </dependency>
+        <!-- Backend + log4j2.xml for tests, IDE runs and shaded jars; optional so libraries never leak it to consumers.
+             Do not declare log4j-core or log4j-slf4j2-impl here: a direct optional entry hides the one from java-logging
+             and Spring Boot then leaves the backend out of the executable jar. -->
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
             <artifactId>java-logging</artifactId>

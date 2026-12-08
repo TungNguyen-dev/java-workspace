@@ -11,9 +11,26 @@
     <packaging>jar</packaging>
 
     <name>java-logging</name>
-    <description>Shared log4j2.xml for every workspace project</description>
+    <description>Logging stack of the workspace: Log4j2 backend and the shared log4j2.xml</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Keep in step with the root pom, which cannot be inherited here -->
+        <log4j2.version>2.26.1</log4j2.version>
     </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <version>${log4j2.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-slf4j2-impl</artifactId>
+            <version>${log4j2.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
 </project>

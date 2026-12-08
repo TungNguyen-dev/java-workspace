@@ -1,3 +1,5 @@
 # java-logging
 
-Resource-only jar holding the shared `log4j2.xml` used by every workspace project. It contains no Java code and no dependencies: add it as a runtime dependency to get the common logging configuration. The Log4j2 backend itself comes from the root pom (`log4j-core`, `log4j-slf4j2-impl`) or from `spring-boot-starter-log4j2` in Spring Boot projects.
+The logging stack of the workspace: the Log4j2 backend (`log4j-core`, `log4j-slf4j2-impl`) and the shared `log4j2.xml`. It contains no Java code. Adding it as a runtime dependency is enough to get working logging.
+
+The root pom adds it as `optional`, so libraries do not pass it on. An executable Spring Boot module that inherits the root pom must redeclare it with `<optional>false</optional>`, otherwise the repackaged jar leaves it out.

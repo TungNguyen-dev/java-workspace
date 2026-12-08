@@ -8,7 +8,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 
 | Tầng | Module | Vai trò |
 | --- | --- | --- |
-| Nền | `java-logging` | Resource dùng chung (`log4j2.xml`). Backend Log4j2 ở root pom, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
+| Nền | `java-logging` | Backend Log4j2 và `log4j2.xml` dùng chung, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
 | Nền | `java-testing` | Test dependencies, test config và helper dùng chung (`StubServer`, `FixtureUtils`), xem [ADR 0005](../decisions/0005-shared-testing-module.md) |
 | Thư viện | `java-core/*`, `java-infra/*` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba. Mỗi submodule của `java-infra` là một thư viện độc lập |
 | Core và workflow của tool | `java-tool/*` | Logic của từng tool: `-core` làm một việc, `-workflow` ghép nhiều core. Một số chạy được như jar (`-all` shaded jar) |
