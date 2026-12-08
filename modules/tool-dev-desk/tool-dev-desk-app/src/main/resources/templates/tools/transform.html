@@ -5,8 +5,9 @@
 th:with="primary=${tool.primaryText()}">
 <div th:replace="~{fragments/fields :: header}"></div>
 <div th:replace="~{fragments/result :: error}"></div>
+<div th:replace="~{fragments/result :: running}"></div>
 <form method="post" enctype="multipart/form-data" th:action="@{/tools/{id}(id=${tool.id})}"
-th:attr="data-tool-id=${tool.id},data-fresh=${result == null and error == null}">
+th:attr="data-tool-id=${tool.id},data-fresh=${result == null and error == null and job == null}">
 <div class="toolbar panel">
 <th:block th:replace="~{fragments/fields :: fieldset(${tool.secondaryFields()})}"></th:block>
 <div th:replace="~{fragments/fields :: actions}"></div>

@@ -2,8 +2,15 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="error" class="alert alert-error" th:if="${error}" th:text="${error}">error</div>
-<div th:fragment="placeholder" class="result-placeholder" th:if="${result == null}">
+<div th:fragment="placeholder" class="result-placeholder" th:if="${result == null and running != true}">
 <p>Run the tool to see the result here.</p>
+</div>
+<div th:fragment="running" class="alert alert-info job-running" th:if="${running == true}"
+th:attr="data-job-status-url=@{/tools/{id}/jobs/{jobId}/status(id=${tool.id},jobId=${job.id()})},data-elapsed-ms=${job.elapsedMs()}">
+<span role="status">Running… <span data-job-elapsed>0s</span></span>
+<form method="post" th:action="@{/tools/{id}/jobs/{jobId}/cancel(id=${tool.id},jobId=${job.id()})}">
+<button type="submit" class="btn btn-ghost btn-sm">Cancel</button>
+</form>
 </div>
 <section th:fragment="result" id="result" class="result" th:if="${result != null}">
 <div class="result-head">
@@ -22,7 +29,7 @@ th:if="${result.kind.name() == 'TABLE'}">Copy TSV</button>
 <pre th:case="'TEXT'" id="result-output" class="output" th:text="${result.text}">text</pre>
 <pre th:case="'JSON'" id="result-output" class="output output-json" th:text="${result.text}">{}</pre>
 <div th:case="'FILE'" class="download">
-<a class="btn" th:href="@{/tools/{id}/download/{token}(id=${tool.id},token=${result.downloadToken})}">
+<a class="btn" th:href="${runId != null} ? @{/runs/{runId}/file(runId=${runId})} : @{/tools/{id}/download/{token}(id=${tool.id},token=${result.downloadToken})}">
 ⬇ Download <span th:text="${result.filename}">file</span>
 </a>
 <span class="muted" th:text="${result.sizeLabel()}">0 bytes</span>

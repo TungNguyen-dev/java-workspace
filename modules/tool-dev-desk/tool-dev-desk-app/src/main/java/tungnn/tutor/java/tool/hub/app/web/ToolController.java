@@ -19,12 +19,18 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartHttpServletRequest;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import tungnn.tutor.java.tool.hub.api.ToolException;
+import org.springframework.web.util.UriComponentsBuilder;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
-import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.hub.app.job.Job;
+import tungnn.tutor.java.tool.hub.app.job.JobService;
+import tungnn.tutor.java.tool.hub.app.job.JobStatus;
+import tungnn.tutor.java.tool.hub.app.run.Run;
+import tungnn.tutor.java.tool.hub.app.run.RunStore;
+import tungnn.tutor.java.tool.hub.app.run.RunSummary;
 import tungnn.tutor.java.tool.hub.app.ui.BindResult;
 import tungnn.tutor.java.tool.hub.app.ui.FieldView;
 import tungnn.tutor.java.tool.hub.app.ui.ParamBinder;
@@ -42,9 +48,19 @@ public class ToolController {
     private final ToolRegistry registry;
     private final ResultViewFactory resultViews;
     private final DownloadStore downloads;
+    private final JobService jobs;
+    private final RunStore runs;
+    private static final int RUNS_PER_PAGE = 50;
 
     public ToolController(
-            ToolCatalog catalog, ToolRegistry registry, ResultViewFactory resultViews, DownloadStore downloads) {
+            ToolCatalog catalog,
+            ToolRegistry registry,
+            ResultViewFactory resultViews,
+            DownloadStore downloads,
+            JobService jobs,
+            RunStore runs) {
+        this.runs = runs;
+        this.jobs = jobs;
         this.catalog = catalog;
         this.registry = registry;
         this.resultViews = resultViews;
@@ -61,7 +77,9 @@ public class ToolController {
 
     // The login user owns a download, not the HTTP session: a long run or a session change must not break the link
     private static String ownerOf(HttpServletRequest request) {
-        return request.getUserPrincipal() == null ? "anonymous" : request.getUserPrincipal().getName();
+        return request.getUserPrincipal() == null
+                ? "anonymous"
+                : request.getUserPrincipal().getName();
     }
 
     private static MediaType safeMediaType(String type) {
@@ -76,7 +94,8 @@ public class ToolController {
     void common(Model model) {
         Map<String, List<ToolView>> grouped = catalog.grouped();
         model.addAttribute("catalog", grouped);
-        model.addAttribute("toolCount", grouped.values().stream().mapToInt(List::size).sum());
+        model.addAttribute(
+                "toolCount", grouped.values().stream().mapToInt(List::size).sum());
     }
 
     @GetMapping("/")
@@ -112,28 +131,103 @@ public class ToolController {
         if (bound.hasErrors()) {
             return render(model, tool, params, bound.errors(), null, "Invalid input");
         }
-        long start = System.nanoTime();
-        try {
-            ToolResult result = entry.get().extension().execute(entry.get().context(), bound.input());
-            long ms = (System.nanoTime() - start) / 1_000_000;
-            if (result == null) return render(model, tool, params, Map.of(), null, "The tool returned no result");
-            if (!result.success()) {
-                String msg = result.message() == null ? "Tool reported an error" : result.message();
-                return render(model, tool, params, Map.of(), null, msg);
-            }
-            ResultView view = resultViews.create(result, ms, file -> downloads.put(ownerOf(request), file));
-            return render(model, tool, params, Map.of(), view, null);
-        } catch (ToolException e) {
-            log.warn("Tool {} reported an error", id, e);
-            return render(model, tool, params, Map.of(), null, e.getMessage());
-        } catch (RuntimeException e) {
-            log.error("Tool {} failed while running", id, e);
-            return render(model, tool, params, Map.of(), null, "Unexpected error: " + e);
-        } catch (LinkageError e) {
-            log.error("Tool {} has a library compatibility error", id, e);
-            return render(model, tool, params, Map.of(), null, "Plugin library compatibility error: " + e);
-        }
+        // resolved here because the request is recycled before the job finishes
+        String owner = ownerOf(request);
+        ToolEntry target = entry.get();
+        Map<String, Object> input = bound.input();
+        Map<String, String> values = new LinkedHashMap<>(params);
+        values.remove("_csrf");
+        Job job = jobs.submit(
+                owner,
+                id,
+                values,
+                () -> target.extension().execute(target.context(), input),
+                (result, ms) -> resultViews.create(result, ms, file -> downloads.put(owner, file)));
+        return redirectToJob(id, job.id());
     }
+
+    @GetMapping("/tools/{id}/jobs/{jobId}")
+    public String job(
+            @PathVariable String id,
+            @PathVariable String jobId,
+            HttpServletRequest request,
+            Model model,
+            RedirectAttributes ra) {
+        Optional<ToolView> tool = catalog.find(id);
+        if (tool.isEmpty()) return notFound(id, ra);
+        Optional<Job> found = findJob(id, jobId, request);
+        if (found.isEmpty()) return pastRun(tool.get(), jobId, request, model, ra);
+        Job job = found.get();
+        // read once so a job finishing mid-render cannot show a half-updated page
+        boolean running = job.isRunning();
+        model.addAttribute("job", job);
+        // the stored copy outlives the download token; the token is the fallback if saving the history failed
+        if (!running && runs.hasFile(ownerOf(request), jobId)) model.addAttribute("runId", jobId);
+        model.addAttribute("running", running);
+        return render(
+                model, tool.get(), job.values(), Map.of(), running ? null : job.result(), running ? null : job.error());
+    }
+
+    private String pastRun(
+            ToolView tool, String runId, HttpServletRequest request, Model model, RedirectAttributes ra) {
+        String owner = ownerOf(request);
+        Optional<Run> found = runs.find(owner, runId).filter(run -> run.toolId().equals(tool.id()));
+        if (found.isEmpty()) {
+            ra.addFlashAttribute("flash", "Run not found or expired.");
+            ra.addAttribute("id", tool.id());
+            return "redirect:/tools/{id}";
+        }
+        Run run = found.get();
+        model.addAttribute("runId", run.id());
+        return render(model, tool, run.values(), Map.of(), run.result(), run.error());
+    }
+
+    @GetMapping("/runs")
+    public String history(@RequestParam(defaultValue = "1") int page, HttpServletRequest request, Model model) {
+        int current = Math.max(page, 1);
+        // one extra row tells whether there is an older page
+        List<RunSummary> rows = runs.list(ownerOf(request), (current - 1) * RUNS_PER_PAGE, RUNS_PER_PAGE + 1);
+        model.addAttribute("runs", rows.stream().limit(RUNS_PER_PAGE).toList());
+        model.addAttribute("page", current);
+        model.addAttribute("hasOlder", rows.size() > RUNS_PER_PAGE);
+        return "runs";
+    }
+
+    @GetMapping("/runs/{runId}/file")
+    public ResponseEntity<byte[]> runFile(@PathVariable String runId, HttpServletRequest request) {
+        return runs.file(ownerOf(request), runId)
+                .map(ToolController::attachment)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/tools/{id}/jobs/{jobId}/status")
+    @ResponseBody
+    public ResponseEntity<JobStatusView> status(
+            @PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
+        return findJob(id, jobId, request)
+                .map(job -> ResponseEntity.ok(new JobStatusView(job.status(), job.elapsedMs())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/tools/{id}/jobs/{jobId}/cancel")
+    public String cancel(@PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
+        findJob(id, jobId, request).ifPresent(job -> jobs.cancel(job.owner(), job.id()));
+        return redirectToJob(id, jobId);
+    }
+
+    private Optional<Job> findJob(String toolId, String jobId, HttpServletRequest request) {
+        return jobs.find(ownerOf(request), jobId).filter(job -> job.toolId().equals(toolId));
+    }
+
+    private static String redirectToJob(String id, String jobId) {
+        return "redirect:"
+                + UriComponentsBuilder.fromPath("/tools/{id}/jobs/{jobId}")
+                        .buildAndExpand(id, jobId)
+                        .encode()
+                        .toUriString();
+    }
+
+    public record JobStatusView(JobStatus status, long elapsedMs) {}
 
     @GetMapping("/tools/{id}/download/{token}")
     public ResponseEntity<byte[]> download(
@@ -143,6 +237,10 @@ public class ToolController {
             log.warn("Download {} of tool {} not found: it expired, was evicted or the app restarted", token, id);
             return ResponseEntity.notFound().build();
         }
+        return attachment(file);
+    }
+
+    private static ResponseEntity<byte[]> attachment(ToolFile file) {
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,

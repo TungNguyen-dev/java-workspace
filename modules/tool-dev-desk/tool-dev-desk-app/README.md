@@ -6,6 +6,8 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 | --- | --- |
 | `ui` | Builds the form and result views from `ParamSpec` and `ToolLayout` |
 | `web` | `ToolController`, `DownloadStore` |
+| `job` | Runs tools in the background: `JobService`, `Job` |
+| `run` | Run history in SQLite (`<DEV_DESK_DATA_DIR>/runs.db`, kept 30 days): `RunStore` |
 | `config` | `HubProperties`, `SecurityConfig`, plugin and pipeline watchers |
 
 ## Configuration

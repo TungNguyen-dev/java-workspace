@@ -381,8 +381,48 @@
     syncExpanded();
   }
 
+  function initJobPolling() {
+    var panel = document.querySelector('[data-job-status-url]');
+    if (!panel) return;
+    var url = panel.dataset.jobStatusUrl;
+    var elapsed = panel.querySelector('[data-job-elapsed]');
+    var started = Date.now() - Number(panel.dataset.elapsedMs || 0);
+
+    document.querySelectorAll('form[data-tool-id]').forEach(function (form) {
+      form.dataset.running = 'true';
+      var button = form.querySelector('[data-run]');
+      if (button) button.disabled = true;
+    });
+
+    function tick() {
+      if (elapsed) elapsed.textContent = Math.floor((Date.now() - started) / 1000) + 's';
+    }
+
+    function poll() {
+      window.fetch(url, { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (response) {
+          // 404 means the job expired or the app restarted; reloading shows that message
+          if (response.status === 404) return null;
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (job) {
+          if (!job || job.status !== 'RUNNING') window.location.reload();
+          else window.setTimeout(poll, 2000);
+        })
+        .catch(function () {
+          window.setTimeout(poll, 2000);
+        });
+    }
+
+    tick();
+    window.setInterval(tick, 1000);
+    window.setTimeout(poll, 500);
+  }
+
   function init() {
     initRunState();
+    initJobPolling();
     initShortcuts();
     initCopy();
     initFilter();

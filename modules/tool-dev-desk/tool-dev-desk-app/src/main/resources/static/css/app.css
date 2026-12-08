@@ -223,3 +223,6 @@ position: sticky; bottom: 0; z-index: 1; padding: 10px 0; background: var(--surf
 .content { padding: 16px; }
 }
 .result-message { white-space: pre-wrap; }
+
+.job-running { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topbar-link { margin-left: auto; margin-right: 12px; text-decoration: none; }

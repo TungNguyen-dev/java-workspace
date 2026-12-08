@@ -50,9 +50,27 @@ sequenceDiagram
 2. Tool gắn `@Experimental` bị ẩn trừ khi `DEV_DESK_SHOW_EXPERIMENTAL=true`; truy cập trực tiếp tool bị ẩn trả về thông báo riêng (`isHiddenAsExperimental`).
 3. Tool lỗi khi dựng view bị ghi log và ẩn khỏi UI thay vì làm hỏng cả danh sách.
 4. View được cache theo `id` và chỉ dùng lại khi cùng instance extension; pipeline không được cache vì tham số của nó phụ thuộc plugin khác.
-5. `ToolController` nhận form, gọi `execute`, rồi `ResultViewFactory` chọn cách hiển thị theo kiểu của `ToolResult.data()`; file trả về đi qua `DownloadStore`.
+5. `ToolController` nhận form và tạo job nền (xem dưới); `ResultViewFactory` chọn cách hiển thị theo kiểu của `ToolResult.data()`; file trả về đi qua `DownloadStore`.
 
 Thứ tự tool và nhóm ở sidebar cấu hình bằng `hub.sidebar.categories` và `hub.sidebar.tools` (`HubProperties.Sidebar`).
+
+## Chạy tool bất đồng bộ
+
+1. `POST /tools/{id}` kiểm tra input (lỗi thì render lại form ngay), gọi `JobService.submit` rồi redirect sang `/tools/{id}/jobs/{jobId}`.
+2. Mỗi job chạy `execute` trên một virtual thread, không giới hạn số job đồng thời. Trạng thái: `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELLED`.
+3. Trang job poll `/tools/{id}/jobs/{jobId}/status` mỗi 2 giây và tự tải lại khi job kết thúc. Đóng tab không dừng job; mở lại URL của job để xem kết quả.
+4. Cancel gửi interrupt tới thread của job. Tool bỏ qua interrupt vẫn chạy tiếp (LLM call đang chạy vẫn tốn phí), chỉ kết quả bị bỏ.
+5. Trong bộ nhớ, job đã xong được giữ 30 phút, tối đa 20 job mỗi người dùng. Sau đó trang job đọc lại từ lịch sử.
+
+## Lịch sử Runs
+
+`RunStore` ghi mỗi job vào SQLite `<DEV_DESK_DATA_DIR>/runs.db`; trang `/runs` liệt kê run của người dùng hiện tại, mới nhất trước.
+
+- Lưu: tool, trạng thái, thời gian, tham số form, lỗi, kết quả và file kết quả (`ToolFile`). File upload đầu vào không được lưu.
+- Dữ liệu lưu không mã hóa, gồm cả nội dung text người dùng nhập.
+- Run cũ hơn 30 ngày bị xóa khi app khởi động hoặc khi có run mới.
+- Run còn `RUNNING` lúc app khởi động được đánh dấu `FAILED` ("Interrupted by an application restart"). Chỉ một instance app được dùng chung một thư mục data.
+- Lỗi ghi lịch sử chỉ được log, không làm hỏng kết quả của run.
 
 ## Pipeline
 

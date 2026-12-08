@@ -6,10 +6,11 @@
 <div th:replace="~{fragments/result :: error}"></div>
 <form class="panel inline-form" method="post" enctype="multipart/form-data"
 th:action="@{/tools/{id}(id=${tool.id})}"
-th:attr="data-tool-id=${tool.id},data-fresh=${result == null and error == null}">
+th:attr="data-tool-id=${tool.id},data-fresh=${result == null and error == null and job == null}">
 <th:block th:replace="~{fragments/fields :: fieldset(${tool.fields})}"></th:block>
 <div th:replace="~{fragments/fields :: actions}"></div>
 </form>
+<div th:replace="~{fragments/result :: running}"></div>
 <section th:replace="~{fragments/result :: result}"></section>
 </section>
 </body>

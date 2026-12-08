@@ -1,0 +1,185 @@
+package tungnn.tutor.java.tool.hub.app.job;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
+import tungnn.tutor.java.tool.hub.api.ToolException;
+import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.hub.app.run.RunStore;
+import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+
+class JobServiceTest {
+    private final MutableClock clock = new MutableClock();
+    @TempDir
+    private Path dir;
+
+    private RunStore runs;
+    private JobService jobs;
+
+    @BeforeEach
+    void open() {
+        runs = new RunStore(dir.resolve("runs.db"), JsonMapper.builder().build(), clock);
+        jobs = new JobService(runs, clock);
+    }
+
+    @AfterEach
+    void shutdown() {
+        jobs.shutdown();
+        runs.close();
+    }
+
+    @Test
+    void keepsTheResultViewOfASuccessfulRun() throws Exception {
+        Job job = submit("ann", () -> ToolResult.ok("done"));
+
+        awaitFinished(job);
+
+        assertEquals(JobStatus.SUCCEEDED, job.status());
+        assertEquals("done", job.result().text());
+        assertEquals("done", runs.find("ann", job.id()).orElseThrow().result().text());
+        assertNull(job.error());
+    }
+
+    @Test
+    void reportsToolErrorsAndUnsuccessfulResults() throws Exception {
+        Job thrown = submit("ann", () -> {
+            throw new ToolException("bad input");
+        });
+        Job unsuccessful = submit("ann", () -> ToolResult.fail("nope"));
+        Job crashed = submit("ann", () -> {
+            throw new IllegalStateException("boom");
+        });
+        Job empty = submit("ann", () -> null);
+
+        for (Job job : List.of(thrown, unsuccessful, crashed, empty)) {
+            awaitFinished(job);
+            assertEquals(JobStatus.FAILED, job.status());
+        }
+        assertEquals("bad input", thrown.error());
+        assertEquals("nope", unsuccessful.error());
+        assertEquals("Unexpected error: java.lang.IllegalStateException: boom", crashed.error());
+        assertEquals("The tool returned no result", empty.error());
+    }
+
+    @Test
+    void cancelInterruptsTheRunAndDiscardsItsLateResult() throws Exception {
+        var started = new CountDownLatch(1);
+        var interrupted = new CountDownLatch(1);
+        Job job = submit("ann", () -> {
+            started.countDown();
+            try {
+                Thread.sleep(60_000);
+            } catch (InterruptedException e) {
+                interrupted.countDown();
+            }
+            return ToolResult.ok("late");
+        });
+        assertTrue(started.await(5, TimeUnit.SECONDS));
+
+        assertTrue(jobs.cancel("ann", job.id()));
+
+        assertTrue(interrupted.await(5, TimeUnit.SECONDS));
+        assertEquals(JobStatus.CANCELLED, job.status());
+        assertEquals("Cancelled by user", job.error());
+        assertNull(job.result());
+        assertEquals(JobStatus.CANCELLED, runs.find("ann", job.id()).orElseThrow().status());
+    }
+
+    @Test
+    void hidesJobsFromOtherOwners() {
+        Job job = submit("ann", () -> ToolResult.ok("done"));
+
+        assertTrue(jobs.find("bob", job.id()).isEmpty());
+        assertTrue(!jobs.cancel("bob", job.id()));
+        assertTrue(jobs.find("ann", job.id()).isPresent());
+    }
+
+    @Test
+    void expiresFinishedJobsButKeepsRunningOnes() throws Exception {
+        var release = new CountDownLatch(1);
+        Job running = submit("ann", () -> {
+            release.await();
+            return ToolResult.ok("slow");
+        });
+        Job finished = submit("ann", () -> ToolResult.ok("done"));
+        awaitFinished(finished);
+
+        clock.advance(JobService.TTL.toMillis() + 1);
+
+        assertTrue(jobs.find("ann", finished.id()).isEmpty());
+        assertTrue(jobs.find("ann", running.id()).isPresent());
+        release.countDown();
+    }
+
+    @Test
+    void dropsTheOldestFinishedJobsOfAnOwnerOverTheLimit() throws Exception {
+        Job first = submit("ann", () -> ToolResult.ok("0"));
+        awaitFinished(first);
+        Job other = submit("bob", () -> ToolResult.ok("other"));
+        awaitFinished(other);
+        Job last = first;
+        for (int i = 1; i <= JobService.MAX_FINISHED_PER_OWNER; i++) {
+            last = submit("ann", () -> ToolResult.ok("n"));
+            awaitFinished(last);
+        }
+
+        assertTrue(jobs.find("ann", first.id()).isEmpty());
+        assertTrue(jobs.find("ann", last.id()).isPresent());
+        assertTrue(jobs.find("bob", other.id()).isPresent());
+    }
+
+    private Job submit(String owner, Callable<ToolResult> task) {
+        BiFunction<ToolResult, Long, ResultView> toView = (result, ms) -> new ResultView(
+                ResultView.Kind.TEXT, String.valueOf(result.data()), List.of(), List.of(), null, null, 0, null, ms);
+        return jobs.submit(owner, "demo", Map.of(), task, toView);
+    }
+
+    private static void awaitFinished(Job job) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (job.isRunning()) {
+            if (System.nanoTime() > deadline) fail("Job did not finish in time");
+            Thread.sleep(5);
+        }
+    }
+
+    private static final class MutableClock extends Clock {
+        private volatile long millis = 1_000_000;
+
+        void advance(long delta) {
+            millis += delta;
+        }
+
+        @Override
+        public Instant instant() {
+            return Instant.ofEpochMilli(millis);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+    }
+}

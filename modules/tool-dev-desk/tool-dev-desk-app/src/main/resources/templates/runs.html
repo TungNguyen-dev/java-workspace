@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout/base :: page('Runs', ~{::content})}">
+<body>
+<section th:fragment="content">
+<div class="tool-header">
+<h1>Runs</h1>
+<p class="muted">Execution history of the last 30 days.</p>
+</div>
+<p class="muted" th:if="${#lists.isEmpty(runs)}">No runs yet.</p>
+<div class="table-wrap" th:unless="${#lists.isEmpty(runs)}">
+<table class="data">
+<thead>
+<tr><th>Started</th><th>Tool</th><th>Status</th><th>Duration</th><th>Output</th></tr>
+</thead>
+<tbody>
+<tr th:each="run : ${runs}">
+<td><a th:href="@{/tools/{id}/jobs/{jobId}(id=${run.toolId()},jobId=${run.id()})}"
+th:text="${run.startedLabel()}">time</a></td>
+<td th:text="${run.toolId()}">tool</td>
+<td th:text="${run.status()}">status</td>
+<td th:text="${run.durationLabel()}">0 ms</td>
+<td>
+<a th:if="${run.filename() != null}" th:href="@{/runs/{runId}/file(runId=${run.id()})}"
+th:text="'⬇ ' + ${run.filename()}">file</a>
+<span th:if="${run.error() != null}" th:text="${#strings.abbreviate(run.error(), 120)}">error</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>
+<a class="btn btn-ghost btn-sm" th:if="${page > 1}" th:href="@{/runs(page=${page - 1})}">← Newer</a>
+<a class="btn btn-ghost btn-sm" th:if="${hasOlder}" th:href="@{/runs(page=${page + 1})}">Older →</a>
+</p>
+</section>
+</body>
+</html>
