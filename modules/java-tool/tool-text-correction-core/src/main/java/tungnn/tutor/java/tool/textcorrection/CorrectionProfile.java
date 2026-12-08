@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.textcorrect;
+package tungnn.tutor.java.tool.textcorrection;
 
 public enum CorrectionProfile {
     ZH_OCR("zh", "prompts/ocr-correct-chinese.md"),

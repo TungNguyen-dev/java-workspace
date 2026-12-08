@@ -14,7 +14,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Hea
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
+import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 class OcrCleanupTest {
 

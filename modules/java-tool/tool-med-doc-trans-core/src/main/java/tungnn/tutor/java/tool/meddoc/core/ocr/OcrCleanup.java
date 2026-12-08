@@ -5,9 +5,9 @@ import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownActions;
 import tungnn.tutor.java.tool.meddoc.core.markdown.MedMarkdownRefiners;
-import tungnn.tutor.java.tool.textcorrect.CorrectionProfile;
-import tungnn.tutor.java.tool.textcorrect.CorrectionResult;
-import tungnn.tutor.java.tool.textcorrect.MarkdownTextCorrector;
+import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
+import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
+import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;
 
 public class OcrCleanup {
 

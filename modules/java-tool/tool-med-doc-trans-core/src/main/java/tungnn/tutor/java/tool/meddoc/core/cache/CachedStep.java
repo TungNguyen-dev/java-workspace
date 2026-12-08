@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.meddoc.core.cache;
 
 import java.util.List;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
-import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
+import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 public record CachedStep(
         List<CachedBlock> blocks,

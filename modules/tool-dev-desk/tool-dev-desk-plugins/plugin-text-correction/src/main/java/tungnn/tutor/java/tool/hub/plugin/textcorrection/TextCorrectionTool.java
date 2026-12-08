@@ -32,11 +32,11 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.textcorrect.CorrectionProfile;
-import tungnn.tutor.java.tool.textcorrect.CorrectionReportUtils;
-import tungnn.tutor.java.tool.textcorrect.CorrectionResult;
-import tungnn.tutor.java.tool.textcorrect.MarkdownTextCorrector;
-import tungnn.tutor.java.tool.textcorrect.SourceCorrection;
+import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
+import tungnn.tutor.java.tool.textcorrection.CorrectionReportUtils;
+import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
+import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;
+import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 
 @Extension
 public class TextCorrectionTool implements ToolExtension {

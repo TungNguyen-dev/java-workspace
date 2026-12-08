@@ -8,8 +8,8 @@ import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.cache.CachedStep;
 import tungnn.tutor.java.tool.meddoc.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.textcorrect.CorrectionProfile;
-import tungnn.tutor.java.tool.textcorrect.CorrectionResult;
+import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
+import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
 import tungnn.tutor.java.tool.meddoc.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.meddoc.core.ocr.OcrCleanup;
 

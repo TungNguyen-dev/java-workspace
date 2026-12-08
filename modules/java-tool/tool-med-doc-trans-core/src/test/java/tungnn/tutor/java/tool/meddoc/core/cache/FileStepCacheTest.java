@@ -16,7 +16,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Ord
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
-import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
+import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 class FileStepCacheTest {
 

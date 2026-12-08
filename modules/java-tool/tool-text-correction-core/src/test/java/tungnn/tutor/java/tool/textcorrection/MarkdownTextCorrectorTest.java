@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.textcorrect;
+package tungnn.tutor.java.tool.textcorrection;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

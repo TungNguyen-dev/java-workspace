@@ -1,6 +1,6 @@
 # tool-text-correction-core
 
-LLM spelling and OCR error correction for Markdown documents. Root package: `tungnn.tutor.java.tool.textcorrect`.
+LLM spelling and OCR error correction for Markdown documents. Root package: `tungnn.tutor.java.tool.textcorrection`.
 
 | Class | Content |
 | --- | --- |

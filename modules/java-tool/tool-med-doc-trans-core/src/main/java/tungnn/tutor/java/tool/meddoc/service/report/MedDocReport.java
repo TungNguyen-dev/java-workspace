@@ -8,7 +8,7 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.meddoc.core.Step;
 import tungnn.tutor.java.tool.meddoc.core.TranslateEngine;
 import tungnn.tutor.java.tool.meddoc.core.check.Suspect;
-import tungnn.tutor.java.tool.textcorrect.CorrectionFix;
+import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 import tungnn.tutor.java.tool.meddoc.core.quality.GateResult;
 
 public record MedDocReport(
