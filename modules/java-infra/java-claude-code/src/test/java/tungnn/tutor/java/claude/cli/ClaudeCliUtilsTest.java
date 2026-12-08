@@ -104,8 +104,10 @@ class ClaudeCliUtilsTest {
                 Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
-                .isInstanceOfSatisfying(ClaudeCliFailure.class, e -> assertThat(e.getMessage())
-                        .contains("error_max_turns", "Reached maximum number of turns (1)"));
+                .isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
+                    assertThat(e.getMessage()).contains("error_max_turns", "Reached maximum number of turns (1)");
+                    assertThat(e.partialResult().costUsd()).isEqualTo(0.25);
+                });
     }
 
     @Test
