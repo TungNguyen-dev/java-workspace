@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.translate;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -133,5 +134,12 @@ class ClaudeSkillTranslatorTest {
                 .hasMessageContaining(ClaudeSkillTranslator.EFFORT_ENV);
         assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(Map.<String, String>of()::get, "opus", "turbo"))
                 .hasMessageContaining("turbo");
+    }
+
+    @Test
+    void shouldIgnoreTheGenericTurnLimit() {
+        var env = Map.of("CLAUDE_CLI_MAX_TURNS", "0");
+
+        assertThatCode(() -> ClaudeSkillTranslator.fromEnv(env::get)).doesNotThrowAnyException();
     }
 }

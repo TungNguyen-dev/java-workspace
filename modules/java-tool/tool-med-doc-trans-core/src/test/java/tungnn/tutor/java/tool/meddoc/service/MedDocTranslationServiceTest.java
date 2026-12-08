@@ -8,6 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
+import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import java.time.Duration;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.io.IOException;
@@ -948,4 +949,29 @@ class MedDocTranslationServiceTest {
         assertThat(second.render()).doesNotContain("translate (Claude session)");
         assertThat(Files.readAllLines(dir.resolve("calls.txt"))).hasSize(1);
     }
+
+    @Test
+    void shouldReportTheCostOfASkillRunThatFailed() throws Exception {
+        var translator = new ClaudeSkillTranslator(
+                (prompt, system, workDir) -> {
+                    throw new ClaudeCliFailure(
+                            "turn limit", new ClaudeCliResult("", "tool_use", 0.25, 10, 20, 0, 0, 0));
+                },
+                "my-skill",
+                null,
+                "model");
+        var service = new MedDocTranslationService(
+                StepChats.of(step -> {
+                    throw new AssertionError("No LLM chat is expected for " + step);
+                }),
+                () -> translator);
+        var source = Files.writeString(dir.resolve("skill-failure.md"), "白虎汤清热生津。\n");
+        var request = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE))
+                .withTranslateEngine(TranslateEngine.CLAUDE_SKILL);
+
+        assertThatThrownBy(() -> service.run(request))
+                .isInstanceOfSatisfying(MedDocRunException.class, e -> assertThat(e.report())
+                        .contains("translate (Claude skill): cost $0.2500"));
+    }
 }
+

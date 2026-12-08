@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.meddoc.core.step;
 
+import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,9 +48,16 @@ public final class ClaudeSkillTranslateStepRunner implements StepRunner {
     public StepOutcome run(PipelineState state) throws IOException {
         var before = state.document();
         state.setSourceForCheck(before);
-        var translation = translator.translate(before, state.target(), state.runDir().resolve(WORK_DIR));
+        ClaudeSkillTranslator.Translation translation;
+        try {
+            translation = translator.translate(before, state.target(), state.runDir().resolve(WORK_DIR));
+        } catch (ClaudeCliFailure e) {
+            // a run stopped by the turn limit or truncated has still been paid for
+            recordUsage(describe(e.partialResult()));
+            throw e;
+        }
         var spent = describe(translation.cli());
-        usage.set(step().cliName() + " (Claude skill): " + spent);
+        recordUsage(spent);
         state.writeArtifact(SKILL_REPORT, translation.cli().text());
         var translated = translation.document();
         var finish = state.target() == LanguageCode.VI && state.chineseSource() != null;
@@ -94,6 +102,10 @@ public final class ClaudeSkillTranslateStepRunner implements StepRunner {
                 .filter(line -> !line.startsWith(USAGE_PREFIX) && !line.startsWith(REPORT_PREFIX))
                 .toList();
         return new StepOutcome(outcome.gate(), outcome.document(), outcome.output(), details);
+    }
+
+    private void recordUsage(String spent) {
+        usage.set(step().cliName() + " (Claude skill): " + spent);
     }
 
     private static String describe(ClaudeCliResult cli) {

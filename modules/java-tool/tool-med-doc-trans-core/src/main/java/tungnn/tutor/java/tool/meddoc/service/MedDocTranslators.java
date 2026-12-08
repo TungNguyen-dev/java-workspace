@@ -35,8 +35,8 @@ final class MedDocTranslators implements AutoCloseable {
         this.sessionChat = sessionChat;
     }
 
-    // one session per document, closed when the document is done
     static MedDocTranslators open(MedDocTranslationRequest request, ClaudeEngineSettings settings) {
+        // one session per document, closed when the document is done
         var sessionChat = request.usesClaudeSession()
                 ? new ClaudeCliSessionChat(settings.sessionOptions().get())
                 : null;
