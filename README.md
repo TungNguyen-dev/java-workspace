@@ -22,8 +22,6 @@ mvn clean install -DskipTests
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
 | `modules/java-tool` | Core libraries of the tools: citation check, crawler, translation, medical document translation, finance, todo, AI usage | [README](modules/java-tool/README.md) |
 | `modules/spring-core` | Spring Boot samples | [README](modules/spring-core/README.md) |
-| `modules/tool-crawler` | Spring Boot application that crawls courses and documentation | [README](modules/tool-crawler/README.md) |
-| `modules/tool-document-translation` | Spring Boot REST application that translates documents | [README](modules/tool-document-translation/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
 
 Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` the technical docs (Vietnamese): architecture, guides, subsystems and design decisions, see [docs/README.md](docs/README.md).
@@ -38,8 +36,6 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/java-tool/tool-ai-usage-core/README.md) |
 | `tool-todo-task-core` | CLI for Obsidian Tasks style todos | [README](modules/java-tool/tool-todo-task-core/README.md) |
 | `tool-personal-finance-core` | CLI that syncs personal finance transactions | [README](modules/java-tool/tool-personal-finance-core/README.md) |
-| `tool-crawler-app` | Spring Boot crawler runner | [README](modules/tool-crawler/tool-crawler-app/README.md) |
-| `tool-document-translation-app` | REST API for document translation jobs | [README](modules/tool-document-translation/tool-document-translation-app/README.md) |
 
 ## Run
 

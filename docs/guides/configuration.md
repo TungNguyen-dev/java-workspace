@@ -24,8 +24,6 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `DOCTRANS_LLM_DEFAULT`, `DOCTRANS_LLM_<STEP>` | `tool-med-doc-trans-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_CLI_CONCURRENCY` | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |
 | `MEDDOC_*` | `tool-med-doc-trans-core` | `TranslateEngine`, `ClaudeSkillTranslator` | [README med-doc-trans](../../modules/java-tool/tool-med-doc-trans-core/README.md#claude-skill-engine) |
-| `doctrans.translator.*` (không phải env) | `tool-document-translation-app` | `TranslatorConfig` (`@ConfigurationProperties("doctrans.translator")`) | `provider` mặc định `google-genai`; cấu hình theo từng provider ở `llm.<provider>` |
-| `LOG_LEVEL_DOCTRANS` | `tool-document-translation-app` | cấu hình log của app | Mức log |
 | `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage) |
 | `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java-infra/java-selenium/README.md) |
 | `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |

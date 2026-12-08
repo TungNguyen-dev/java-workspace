@@ -17,4 +17,4 @@ Design and internals (Vietnamese): [docs/subsystems/document-translation.md](../
 
 The domain-neutral system prompts (`prompts/translate-text.md`, `prompts/translate-text-batch.md`) live in the module resources; `LlmTextTranslator.Prompts.load(dir, text)` appends instructions shared by every request, and `TranslationOptions` adds instructions to a single request. The translation memory is keyed by target language and source text, with one file per `TranslationOptions.profile`, so changing the instructions does not retranslate cached segments. Instructions without a profile skip the memory.
 
-Used by [tool-document-translation-app](../../tool-document-translation/tool-document-translation-app/README.md), [plugin-docs-trans](../../tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans/README.md) and `tool-med-doc-trans-core` (its engines implement `DocumentTranslator` and run through `translateDocument(translator, request)`).
+Used by [plugin-docs-trans](../../tool-dev-desk/tool-dev-desk-plugins/plugin-docs-trans/README.md) and `tool-med-doc-trans-core` (its engines implement `DocumentTranslator` and run through `translateDocument(translator, request)`).

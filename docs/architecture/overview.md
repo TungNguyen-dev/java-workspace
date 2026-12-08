@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-08 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -12,7 +12,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 | Nền | `java-testing` | Test dependencies, test config và helper dùng chung (`StubServer`, `FixtureUtils`), xem [ADR 0005](../decisions/0005-shared-testing-module.md) |
 | Thư viện | `java-core/*`, `java-infra/*` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba. Mỗi submodule của `java-infra` là một thư viện độc lập |
 | Core của tool | `java-tool/*` | Logic của từng tool, một số chạy được như jar (`-all` shaded jar) |
-| Ứng dụng | `tool-dev-desk`, `tool-crawler`, `tool-document-translation` | Ứng dụng Spring Boot lưu trữ hoặc gọi các core tool |
+| Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
 
 Module `java-benchmark` (JMH) và `spring-core` (mẫu Spring Boot) đứng riêng, không là phụ thuộc của module nào khác.
@@ -87,9 +87,6 @@ flowchart TD
     plugins --> cr
     plugins --> doc
     plugins --> sel
-
-    crawlerapp[tool-crawler-app] --> cr
-    transapp[tool-document-translation-app] --> dt
 ```
 
 Cách đọc:
@@ -99,13 +96,11 @@ Cách đọc:
 - `app` của Dev Desk không phụ thuộc trực tiếp vào plugin: plugin được nạp lúc runtime từ zip, xem [../subsystems/dev-desk.md](../subsystems/dev-desk.md).
 - Mỗi `plugin-*` chỉ phụ thuộc `tool-dev-desk-api` và core tool của nó. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool-dev-desk/README.md#plugins).
 
-## Ba nhánh ứng dụng
+## Ứng dụng
 
 | Ứng dụng | Cách chạy | Dùng core nào |
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
-| `tool-crawler-app` | Spring Boot (Spring Shell) | `tool-crawler-core` |
-| `tool-document-translation-app` | Spring Boot REST | `tool-document-translation-core` |
 
 Một số core cũng chạy độc lập như CLI: `tool-med-doc-trans-core`, `tool-citation-check-core`, `tool-todo-task-core`, `tool-personal-finance-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 

@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | Package root | `tungnn.tutor.java.<khu vực>` | `tungnn.tutor.java.ai`, `tungnn.tutor.java.tool.hub` |
 | Core của tool | module `tool-<tên>-core` trong `java-tool` | `tool-text-correction-core` |
-| Ứng dụng | module `tool-<tên>` chứa `tool-<tên>-app` | `tool-crawler/tool-crawler-app` |
+| Ứng dụng | module `tool-<tên>` chứa `tool-<tên>-app` | `tool-dev-desk/tool-dev-desk-app` |
 | Plugin Dev Desk | module `plugin-<tên>`, `plugin.id` là `<tên>` | `plugin-base64` có id `base64` |
 | Thư viện bao quanh bên thứ ba | `java-<tên>` trong `java-infra` | `java-selenium` |
 | Test | `<Class>Test` cho unit test; `<Name>LiveIT` cho test gọi dịch vụ thật | `UsageProviderLiveIT` |

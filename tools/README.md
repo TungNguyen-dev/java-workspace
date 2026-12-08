@@ -67,8 +67,6 @@ Details of each step: [modules/java-tool/tool-med-doc-trans-core/README.md](../m
 | `tool-todo-task-core` | `mvn -pl modules/java-tool/tool-todo-task-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-task-core-<version>-all list` | [README](../modules/java-tool/tool-todo-task-core/README.md) |
 | `tool-ai-usage-core` | `mvn -pl modules/java-tool/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/java-tool/tool-ai-usage-core/README.md) |
 | `tool-personal-finance-core` | `mvn -pl modules/java-tool/tool-personal-finance-core -am clean package -DskipTests` | `tools/run-jar.sh tool-personal-finance-core-<version>-all sync --config <file>` | [README](../modules/java-tool/tool-personal-finance-core/README.md) |
-| `tool-crawler-app` | `mvn -pl modules/tool-crawler/tool-crawler-app -am clean package -DskipTests` | `tools/run-jar.sh crawler-tool-app-0.0.1-SNAPSHOT` | [README](../modules/tool-crawler/tool-crawler-app/README.md) |
-| `tool-document-translation-app` | `mvn -pl modules/tool-document-translation/tool-document-translation-app -am clean package -DskipTests` | `tools/run-jar.sh document-translation-tool-app-0.0.1-SNAPSHOT` | [README](../modules/tool-document-translation/tool-document-translation-app/README.md) |
 
 Copy the built jar from the module's `target/` to `tools/bin/` first, as in the sections above.
 

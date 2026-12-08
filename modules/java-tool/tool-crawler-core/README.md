@@ -15,4 +15,4 @@ Selenium based web crawlers that turn pages into Markdown. Root package: `tungnn
 
 Chrome comes from `java-selenium`: `WEBDRIVER_*` variables (see `dev.env`). LLM refinement uses `java-ai`; notes can be written to an Obsidian vault through `java-obsidian`.
 
-Used by [tool-crawler-app](../../tool-crawler/tool-crawler-app/README.md) and the Dev Desk plugin [plugin-crawler](../../tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md).
+Used by the Dev Desk plugin [plugin-crawler](../../tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md).
