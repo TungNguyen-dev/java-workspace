@@ -3,7 +3,7 @@ package tungnn.tutor.java.embedding.config;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.util.StringUtils;
+import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public record EmbeddingProperties(
         EmbeddingProvider provider, String baseUrl, String model, Integer dimensions, Duration timeout) {

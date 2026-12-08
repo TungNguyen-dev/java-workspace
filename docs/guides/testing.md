@@ -1,6 +1,6 @@
 # Testing
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-08 · Module: toàn workspace
 
 Stack test: JUnit Jupiter, AssertJ, Mockito, đóng gói trong module `java-testing` (root `pom.xml` kéo vào với scope `test`; module Spring Boot tự khai báo). `java-testing` cũng chứa `junit-platform.properties`, `log4j2-test.xml` và helper `StubServer`, `FixtureUtils`. Surefire chạy với `-Dnet.bytebuddy.experimental=true` để Mockito/ByteBuddy chạy được trên JDK 25.
 
@@ -12,6 +12,10 @@ Stack test: JUnit Jupiter, AssertJ, Mockito, đóng gói trong module `java-test
 | Live IT | `*LiveIT` | Chỉ khi chạy tường minh | API key hoặc dịch vụ thật |
 
 Live IT không chạy trong build thường vì surefire chỉ nhặt `*Test` theo mặc định. Chúng còn tự bỏ qua (skipped) khi thiếu biến môi trường, nhờ `@EnabledIfEnvironmentVariable`.
+
+## CI
+
+GitHub Actions ([.github/workflows/build.yml](../../.github/workflows/build.yml)) chạy `mvn -B -ntp verify` trên JDK 25 khi push vào `master` và với mọi pull request. CI không có API key, nên test cần key phải là `*LiveIT`.
 
 ## Điều kiện bật live IT
 

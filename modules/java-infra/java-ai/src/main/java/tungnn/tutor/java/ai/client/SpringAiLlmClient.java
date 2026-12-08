@@ -12,7 +12,7 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import reactor.core.publisher.Flux;
 import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.ai.util.StringUtils;
+import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public final class SpringAiLlmClient implements LlmClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(SpringAiLlmClient.class);
