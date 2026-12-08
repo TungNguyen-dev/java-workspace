@@ -120,6 +120,30 @@ class ToolControllerTest {
     }
 
     @Test
+    void rendersTheVisibilityCondition() throws Exception {
+        register(ToolLayout.FORM);
+
+        mvc.perform(get("/tools/echo"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-visible-when=\"text=x\"")));
+    }
+
+    @Test
+    void filtersTheHistoryAndShowsToolNames() throws Exception {
+        register(ToolLayout.FORM);
+        runs.start("filtered", "anonymous", "echo", Map.of(), System.currentTimeMillis());
+        runs.finish("filtered", JobStatus.CANCELLED, null, null, null);
+
+        mvc.perform(get("/runs").param("tool", "echo").param("status", "cancelled"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("badge-cancelled")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">Echo<")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/jobs/filtered")));
+        mvc.perform(get("/runs").param("tool", "missing"))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("No runs to show")));
+        mvc.perform(get("/runs").param("status", "bogus")).andExpect(status().isOk());
+    }
+
+    @Test
     void reopensAStoredRunThatIsNoLongerInMemory() throws Exception {
         register(ToolLayout.FORM);
         var view = new ResultView(
@@ -144,6 +168,22 @@ class ToolControllerTest {
 
         mvc.perform(get(jobUrl + "/status")).andExpect(jsonPath("$.status").value("CANCELLED"));
         mvc.perform(get(jobUrl)).andExpect(content().string(org.hamcrest.Matchers.containsString("Cancelled by user")));
+    }
+
+    @Test
+    void showsAContinueButtonUntilTheJobIsResumed() throws Exception {
+        register(ToolLayout.FORM, true);
+        release.countDown();
+        String jobUrl = submit("hello");
+        awaitStatus(jobUrl, "\"awaiting\":true");
+
+        mvc.perform(get(jobUrl))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("ready?")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(jobUrl + "/continue")));
+
+        mvc.perform(post(jobUrl + "/continue").with(csrf())).andExpect(redirectedUrl(jobUrl));
+
+        awaitStatus(jobUrl, "SUCCEEDED");
     }
 
     @Test
@@ -186,6 +226,10 @@ class ToolControllerTest {
     }
 
     private void register(ToolLayout layout) {
+        register(layout, false);
+    }
+
+    private void register(ToolLayout layout, boolean gated) {
         CountDownLatch gate = release;
         registry.register(
                 "test",
@@ -197,12 +241,15 @@ class ToolControllerTest {
 
                     @Override
                     public List<ParamSpec> params() {
-                        return List.of(new ParamSpec("text", "textarea", true, "Text"));
+                        return List.of(
+                                new ParamSpec("text", "textarea", true, "Text"),
+                                new ParamSpec("note", "string", false, "Note").withVisibleWhen("text=x"));
                     }
 
                     @Override
                     public ToolResult execute(ToolContext ctx, Map<String, Object> input) {
                         try {
+                            if (gated) ctx.awaitContinue("ready?");
                             gate.await();
                         } catch (InterruptedException e) {
                             Thread.currentThread().interrupt();

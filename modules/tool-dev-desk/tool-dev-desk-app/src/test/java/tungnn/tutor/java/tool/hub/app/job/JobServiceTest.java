@@ -104,6 +104,58 @@ class JobServiceTest {
     }
 
     @Test
+    void waitsAtTheGateUntilResumed() throws Exception {
+        Job job = submitGated(new CountDownLatch(1));
+        awaitGate(job);
+        assertEquals("ready?", job.awaitingMessage());
+        assertTrue(!jobs.resume("bob", job.id()));
+
+        assertTrue(jobs.resume("ann", job.id()));
+
+        awaitFinished(job);
+        assertEquals(JobStatus.SUCCEEDED, job.status());
+        assertNull(job.awaitingMessage());
+        assertTrue(!jobs.resume("ann", job.id()));
+    }
+
+    @Test
+    void cancelReleasesAJobWaitingAtTheGate() throws Exception {
+        var released = new CountDownLatch(1);
+        Job job = submitGated(released);
+        awaitGate(job);
+
+        assertTrue(jobs.cancel("ann", job.id()));
+
+        assertTrue(released.await(5, TimeUnit.SECONDS));
+        assertEquals(JobStatus.CANCELLED, job.status());
+    }
+
+    private Job submitGated(CountDownLatch released) {
+        return jobs.submit(
+                "ann",
+                "demo",
+                Map.of(),
+                running -> {
+                    try {
+                        running.awaitContinue("ready?");
+                    } finally {
+                        released.countDown();
+                    }
+                    return ToolResult.ok("done");
+                },
+                (result, ms) -> new ResultView(
+                        ResultView.Kind.TEXT, "done", List.of(), List.of(), null, null, 0, null, ms));
+    }
+
+    private static void awaitGate(Job job) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (job.awaitingMessage() == null) {
+            if (System.nanoTime() > deadline) fail("Job did not reach the gate in time");
+            Thread.sleep(5);
+        }
+    }
+
+    @Test
     void hidesJobsFromOtherOwners() {
         Job job = submit("ann", () -> ToolResult.ok("done"));
 
@@ -149,7 +201,7 @@ class JobServiceTest {
     private Job submit(String owner, Callable<ToolResult> task) {
         BiFunction<ToolResult, Long, ResultView> toView = (result, ms) -> new ResultView(
                 ResultView.Kind.TEXT, String.valueOf(result.data()), List.of(), List.of(), null, null, 0, null, ms);
-        return jobs.submit(owner, "demo", Map.of(), task, toView);
+        return jobs.submit(owner, "demo", Map.of(), job -> task.call(), toView);
     }
 
     private static void awaitFinished(Job job) throws InterruptedException {

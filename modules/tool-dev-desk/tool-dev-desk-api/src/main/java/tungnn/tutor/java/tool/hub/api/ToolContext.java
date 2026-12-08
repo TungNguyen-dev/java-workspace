@@ -7,4 +7,6 @@ public interface ToolContext {
     Logger logger();
 
     Path dataDir();
+
+    default void awaitContinue(String message) throws InterruptedException {}
 }

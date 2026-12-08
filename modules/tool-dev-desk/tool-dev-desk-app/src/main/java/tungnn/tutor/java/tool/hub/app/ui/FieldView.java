@@ -13,4 +13,5 @@ public record FieldView(
         String hint,
         String group,
         boolean multiple,
-        boolean directory) {}
+        boolean directory,
+        String visibleWhen) {}

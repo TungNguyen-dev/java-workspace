@@ -28,6 +28,19 @@ class ParamBinderTest {
         assertFalse(input.containsKey("plain"));
     }
 
+    @Test
+    void ignoresFieldsWhoseConditionIsNotMet() {
+        var fields = FieldViewFactory.of(List.of(
+                new ParamSpec("source", "enum:a|b", true, "Source", "a"),
+                new ParamSpec("first", "string", true, "First").withVisibleWhen("source=a"),
+                new ParamSpec("second", "number", true, "Second").withVisibleWhen("source=b")));
+
+        var bound = ParamBinder.bind(fields, Map.of("source", "a", "first", "x", "second", "nan"), Map.of());
+
+        assertFalse(bound.hasErrors());
+        assertEquals(Map.of("source", "a", "first", "x"), bound.input());
+    }
+
     private static final List<FieldView> UPLOADS = FieldViewFactory.of(List.of(
             new ParamSpec("one", "file", false, "One"), new ParamSpec("many", "files", true, "Many")));
 

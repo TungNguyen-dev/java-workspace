@@ -12,7 +12,27 @@ public record ResultView(
         String filename,
         long size,
         String message,
-        long elapsedMs) {
+        long elapsedMs,
+        // boxed because runs stored before this component existed have no value for it
+        Boolean partial) {
+    public ResultView(
+            Kind kind,
+            String text,
+            List<String> columns,
+            List<List<String>> rows,
+            String downloadToken,
+            String filename,
+            long size,
+            String message,
+            long elapsedMs) {
+        this(kind, text, columns, rows, downloadToken, filename, size, message, elapsedMs, false);
+    }
+
+    public ResultView asPartial() {
+        return new ResultView(
+                kind, text, columns, rows, downloadToken, filename, size, message, elapsedMs, true);
+    }
+
     public boolean textual() {
         return kind == Kind.TEXT || kind == Kind.JSON || kind == Kind.EMPTY;
     }

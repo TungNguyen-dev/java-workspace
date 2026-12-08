@@ -19,6 +19,13 @@ class ToolViewTest {
     }
 
     @Test
+    void fieldsKeepTheirVisibilityCondition() {
+        ToolView v = view(List.of(new ParamSpec("a", "string", false, "A").withVisibleWhen("source=x")));
+
+        assertEquals("source=x", v.fields().getFirst().visibleWhen());
+    }
+
+    @Test
     void onlyTheFilesTypeAcceptsSeveralFiles() {
         ToolView v = view(
                 List.of(new ParamSpec("a", "file", false, "A"), new ParamSpec("b", "files", false, "B")));

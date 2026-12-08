@@ -84,6 +84,85 @@ class PipelineToolTest {
     }
 
     @Test
+    void forwardsTheGateOfAStepToThePipelineContext() throws ToolException {
+        var gates = new ArrayList<String>();
+        var tool = new ToolExtension() {
+            @Override
+            public ToolDescriptor descriptor() {
+                return new ToolDescriptor("gated", "gated", "gated", "test");
+            }
+
+            @Override
+            public List<ParamSpec> params() {
+                return List.of(new ParamSpec("file", "file", true, "File"));
+            }
+
+            @Override
+            public ToolResult execute(ToolContext ctx, Map<String, Object> input) throws ToolException {
+                try {
+                    ctx.awaitContinue("ready?");
+                } catch (InterruptedException e) {
+                    throw new ToolException("Cancelled", e);
+                }
+                return ToolResult.ok(input.get("file"));
+            }
+        };
+        registry.register("gated", tool, new DefaultToolContext(LoggerFactory.getLogger("gated"), Path.of("data")));
+        var outer = new ToolContext() {
+            @Override
+            public org.slf4j.Logger logger() {
+                return LoggerFactory.getLogger("outer");
+            }
+
+            @Override
+            public Path dataDir() {
+                return Path.of("data");
+            }
+
+            @Override
+            public void awaitContinue(String message) {
+                gates.add(message);
+            }
+        };
+
+        pipeline(step("gated", Map.of())).execute(outer, input());
+
+        assertEquals(List.of("ready?"), gates);
+    }
+
+    @Test
+    void prefixesConditionsAndSkipsHiddenStepParams() throws ToolException {
+        var received = new ArrayList<Map<String, Object>>();
+        var tool = new ToolExtension() {
+            @Override
+            public ToolDescriptor descriptor() {
+                return new ToolDescriptor("conditional", "conditional", "conditional", "test");
+            }
+
+            @Override
+            public List<ParamSpec> params() {
+                return List.of(
+                        new ParamSpec("file", "file", true, "File"),
+                        new ParamSpec("mode", "enum:a|b", true, "Mode", "a"),
+                        new ParamSpec("extra", "string", true, "Extra").withVisibleWhen("mode=b"));
+            }
+
+            @Override
+            public ToolResult execute(ToolContext ctx, Map<String, Object> in) {
+                received.add(in);
+                return ToolResult.ok(in.get("file"));
+            }
+        };
+        registry.register(
+                "conditional", tool, new DefaultToolContext(LoggerFactory.getLogger("conditional"), Path.of("data")));
+        var pipeline = pipeline(step("conditional", Map.of()));
+
+        assertEquals("s1.mode=b", pipeline.params().get(2).visibleWhen());
+        pipeline.execute(null, input());
+        assertTrue(!received.getFirst().containsKey("extra"));
+    }
+
+    @Test
     void passesTheOutputOfEachStepToTheNext() throws ToolException {
         register("a", PipelineToolTest::append);
         register("b", PipelineToolTest::append);

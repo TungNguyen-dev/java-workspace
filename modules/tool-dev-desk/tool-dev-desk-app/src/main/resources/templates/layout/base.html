@@ -24,7 +24,8 @@ try {
 aria-label="Toggle tool list">☰</button>
 <a class="brand" th:href="@{/}">🧰 Tool Dev Desk</a>
 </div>
-<a class="btn btn-ghost btn-sm topbar-link" th:href="@{/runs}">Runs</a>
+<a class="btn btn-ghost btn-sm topbar-link" th:href="@{/runs}"
+th:classappend="${section == 'runs'} ? 'active'">Runs</a>
 <span class="muted" th:text="${toolCount} + (${toolCount == 1} ? ' tool' : ' tools')">0 tools</span>
 </header>
 <div class="shell">

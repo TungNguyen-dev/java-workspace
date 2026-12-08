@@ -20,7 +20,6 @@
         <module>tool-dev-desk-plugins/plugin-base64</module>
         <module>tool-dev-desk-plugins/plugin-citation-check</module>
         <module>tool-dev-desk-plugins/plugin-crawler</module>
-        <module>tool-dev-desk-plugins/plugin-browser-setup</module>
         <module>tool-dev-desk-plugins/plugin-document-converter</module>
         <module>tool-dev-desk-plugins/plugin-doc-trans</module>
         <module>tool-dev-desk-plugins/plugin-tcm-book-trans</module>
