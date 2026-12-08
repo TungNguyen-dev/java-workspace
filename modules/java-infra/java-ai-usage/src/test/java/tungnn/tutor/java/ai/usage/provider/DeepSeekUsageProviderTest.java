@@ -35,6 +35,7 @@ class DeepSeekUsageProviderTest {
                 assertThat(balance.toppedUp().amount()).isEqualByComparingTo(new BigDecimal("100.00"));
                 assertThat(balance.available()).isTrue();
             });
+            assertThat(snapshot.warnings()).singleElement().asString().contains("balance only");
         }
     }
 
