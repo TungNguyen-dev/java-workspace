@@ -5,6 +5,7 @@ Libraries shared by the tool applications. A `-core` module does one reusable jo
 | Module | Content | Runnable |
 | --- | --- | --- |
 | [`tool-ai-usage-core`](tool-ai-usage-core/README.md) | Usage, balance and cost report of AI provider accounts | `AiUsageApp` |
+| [`tool-ai-history-core`](tool-ai-history-core/README.md) | Work blocks from the local history of AI coding tools | `AiHistoryApp` |
 | [`tool-citation-check-core`](tool-citation-check-core/README.md) | Checks the citations of a document against its reference list and online sources | yes |
 | [`tool-crawler-core`](tool-crawler-core/README.md) | Selenium web crawlers that write Markdown | `CrawlerApp` |
 | [`tool-doc-trans-core`](tool-doc-trans-core/README.md) | Text and document (Word/Excel/PowerPoint/Markdown) translation | no |

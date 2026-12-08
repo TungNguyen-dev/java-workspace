@@ -4,8 +4,7 @@
 <div th:fragment="header" class="tool-header">
     <h1 th:text="${tool.name}">Tool</h1>
     <p class="muted" th:text="${tool.description}">description</p>
-    <span class="badge" th:text="${tool.category}">category</span>
-    <span class="badge badge-layout" th:text="${tool.layout}">LAYOUT</span>
+    <span class="badge badge-category" th:text="${tool.category}">category</span>
 </div>
 <th:block th:fragment="fieldset(fields)">
     <th:block th:each="g : ${tool.groupsOf(fields)}">
@@ -24,7 +23,7 @@
         </fieldset>
     </th:block>
 </th:block>
-<div th:fragment="field(f)" class="field"
+<div th:fragment="field(f)" class="field" th:attr="data-visible-when=${f.visibleWhen}"
      th:classappend="${(errors[f.name] != null ? 'has-error ' : '') + 'w-' + #strings.toLowerCase(f.widget.name())}"
      th:with="fid='f-' + ${f.name}, val=${values[f.name]},
               hasHint=${f.hint != null and !#strings.isEmpty(f.hint)},
@@ -56,6 +55,7 @@
                     </option>
                 </select>
                 <div th:case="'FILE'" class="dropzone" data-dropzone>
+                    <span class="dropzone-text" th:text="${f.directory ? 'Click to choose a folder' : (f.multiple ? 'Drop files here or click to choose' : 'Drop a file here or click to choose')}">Drop a file here or click to choose</span>
                     <input type="file" th:id="${fid}" th:name="${f.name}" th:multiple="${f.multiple}"
                            th:attr="webkitdirectory=${f.directory ? 'webkitdirectory' : null},aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
                     <span class="file-name" data-file-name></span>

@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.hub.core.pipeline;
 
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -60,7 +61,11 @@ public class PipelineTool implements ToolExtension {
                 continue;
             }
             var group = "Step " + (i + 1) + ": " + step.label();
-            for (var param : stepParams(step, entry)) {
+            var stepParams = stepParams(step, entry);
+            for (var param : stepParams) {
+                var condition = param.visibleWhen() != null && find(stepParams, param.visibleWhen()) != null
+                        ? prefix(i) + param.visibleWhen()
+                        : null;
                 params.add(new ParamSpec(
                         prefix(i) + param.name(),
                         param.type(),
@@ -68,7 +73,8 @@ public class PipelineTool implements ToolExtension {
                         param.description(),
                         step.params().getOrDefault(param.name(), param.defaultValue()),
                         param.hint(),
-                        group));
+                        group,
+                        condition));
             }
         }
         return params;
@@ -94,7 +100,7 @@ public class PipelineTool implements ToolExtension {
             var stepInput = inputs.get(i);
             stepInput.put(step.inputParam(), current);
             long start = System.nanoTime();
-            result = run(i, entries.get(i), stepInput);
+            result = run(ctx, i, entries.get(i), stepInput);
             double seconds = (System.nanoTime() - start) / 1_000_000_000.0;
             boolean last = i == entries.size() - 1;
             if (result.incomplete()) {
@@ -148,7 +154,11 @@ public class PipelineTool implements ToolExtension {
             }
         }
         var result = new LinkedHashMap<String, Object>();
-        for (var param : stepParams(step, entry)) {
+        var shown = stepParams(step, entry);
+        for (var param : shown) {
+            if (!isShown(index, param, shown, input)) {
+                continue;
+            }
             var key = prefix(index) + param.name();
             // a key that is present with a null value is a field the user cleared
             var value = input.containsKey(key)
@@ -161,6 +171,24 @@ public class PipelineTool implements ToolExtension {
             }
         }
         return result;
+    }
+
+    private boolean isShown(int index, ParamSpec param, List<ParamSpec> siblings, Map<String, Object> input) {
+        var condition = param.visibleWhen();
+        var controller = condition == null ? null : find(siblings, condition);
+        if (controller == null) {
+            return true;
+        }
+        var key = prefix(index) + controller.name();
+        var value = input.containsKey(key)
+                ? input.get(key)
+                : definition.steps().get(index).params().getOrDefault(controller.name(), controller.defaultValue());
+        return ParamSpec.matches(condition, value == null && "boolean".equals(typeOf(controller)) ? false : value);
+    }
+
+    private static ParamSpec find(List<ParamSpec> params, String condition) {
+        var name = ParamSpec.controllerOf(condition);
+        return params.stream().filter(p -> p.name().equals(name)).findFirst().orElse(null);
     }
 
     private Object typed(int index, ParamSpec param, String text) throws ToolException {
@@ -208,10 +236,11 @@ public class PipelineTool implements ToolExtension {
         return param.type() == null ? "" : param.type().strip().toLowerCase(Locale.ROOT);
     }
 
-    private ToolResult run(int index, ToolEntry entry, Map<String, Object> input) throws ToolException {
+    private ToolResult run(ToolContext outer, int index, ToolEntry entry, Map<String, Object> input)
+            throws ToolException {
         ToolResult result;
         try {
-            result = entry.extension().execute(entry.context(), input);
+            result = entry.extension().execute(new StepContext(entry.context(), outer), input);
         } catch (ToolException e) {
             throw failure(index, e.getMessage(), e);
         } catch (RuntimeException | LinkageError e) {
@@ -225,6 +254,24 @@ public class PipelineTool implements ToolExtension {
             throw failure(index, result.message() == null ? "the tool reported an error" : result.message(), null);
         }
         return result;
+    }
+
+    private record StepContext(ToolContext step, ToolContext outer) implements ToolContext {
+
+        @Override
+        public Logger logger() {
+            return step.logger();
+        }
+
+        @Override
+        public Path dataDir() {
+            return step.dataDir();
+        }
+
+        @Override
+        public void awaitContinue(String message) throws InterruptedException {
+            outer.awaitContinue(message);
+        }
     }
 
     private ToolException failure(int index, String reason, Throwable cause) {

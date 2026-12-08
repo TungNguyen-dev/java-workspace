@@ -6,18 +6,45 @@
 <h1>Runs</h1>
 <p class="muted">Execution history of the last 30 days.</p>
 </div>
-<p class="muted" th:if="${#lists.isEmpty(runs)}">No runs yet.</p>
+<form class="panel inline-form" method="get" th:action="@{/runs}">
+<div class="field">
+<label for="filter-tool">Tool</label>
+<select id="filter-tool" name="tool">
+<option value="">All tools</option>
+<option th:each="id : ${toolIds}" th:value="${id}" th:selected="${id == toolFilter}"
+th:text="${toolNames[id] ?: id}">tool</option>
+</select>
+</div>
+<div class="field">
+<label for="filter-status">Status</label>
+<select id="filter-status" name="status">
+<option value="">All statuses</option>
+<option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s.name() == statusFilter}"
+th:text="${#strings.capitalize(#strings.toLowerCase(s.name()))}">status</option>
+</select>
+</div>
+<div class="actions">
+<button type="submit" class="btn">Filter</button>
+<a class="btn btn-ghost" th:href="@{/runs}">Clear</a>
+</div>
+</form>
+<div class="empty" th:if="${#lists.isEmpty(runs)}">
+<p>No runs to show.</p>
+<p><a th:href="@{/}">Browse the tools</a></p>
+</div>
 <div class="table-wrap" th:unless="${#lists.isEmpty(runs)}">
-<table class="data">
+<table class="data runs-table">
 <thead>
 <tr><th>Started</th><th>Tool</th><th>Status</th><th>Duration</th><th>Output</th></tr>
 </thead>
 <tbody>
-<tr th:each="run : ${runs}">
+<tr class="row-link" th:each="run : ${runs}"
+th:attr="data-href=@{/tools/{id}/jobs/{jobId}(id=${run.toolId()},jobId=${run.id()})}">
 <td><a th:href="@{/tools/{id}/jobs/{jobId}(id=${run.toolId()},jobId=${run.id()})}"
 th:text="${run.startedLabel()}">time</a></td>
-<td th:text="${run.toolId()}">tool</td>
-<td th:text="${run.status()}">status</td>
+<td th:text="${toolNames[run.toolId()] ?: run.toolId()}">tool</td>
+<td><span th:class="'badge badge-' + ${#strings.toLowerCase(run.status().name())}"
+th:text="${#strings.capitalize(#strings.toLowerCase(run.status().name()))}">status</span></td>
 <td th:text="${run.durationLabel()}">0 ms</td>
 <td>
 <a th:if="${run.filename() != null}" th:href="@{/runs/{runId}/file(runId=${run.id()})}"
@@ -29,8 +56,10 @@ th:text="'⬇ ' + ${run.filename()}">file</a>
 </table>
 </div>
 <p>
-<a class="btn btn-ghost btn-sm" th:if="${page > 1}" th:href="@{/runs(page=${page - 1})}">← Newer</a>
-<a class="btn btn-ghost btn-sm" th:if="${hasOlder}" th:href="@{/runs(page=${page + 1})}">Older →</a>
+<a class="btn btn-ghost btn-sm" th:if="${page > 1}"
+th:href="@{/runs(page=${page - 1},tool=${toolFilter ?: ''},status=${statusFilter ?: ''})}">← Newer</a>
+<a class="btn btn-ghost btn-sm" th:if="${hasOlder}"
+th:href="@{/runs(page=${page + 1},tool=${toolFilter ?: ''},status=${statusFilter ?: ''})}">Older →</a>
 </p>
 </section>
 </body>

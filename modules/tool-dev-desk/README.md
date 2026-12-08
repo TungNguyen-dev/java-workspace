@@ -21,7 +21,6 @@ Each plugin builds a zip into `dist/plugins/` and declares itself in `src/main/r
 | `base64` | [plugin-base64](tool-dev-desk-plugins/plugin-base64/README.md) | Base64 encode/decode |
 | `citation-check` | [plugin-citation-check](tool-dev-desk-plugins/plugin-citation-check/README.md) | Citation checker |
 | `crawler` | [plugin-crawler](tool-dev-desk-plugins/plugin-crawler/README.md) | Web crawler to Markdown |
-| `browser-setup` | [plugin-browser-setup](tool-dev-desk-plugins/plugin-browser-setup/README.md) | Start/stop ChromeDriver windows |
 | `document-converter` | [plugin-document-converter](tool-dev-desk-plugins/plugin-document-converter/README.md) | DOCX ↔ Markdown, text extraction |
 | `doc-trans` | [plugin-doc-trans](tool-dev-desk-plugins/plugin-doc-trans/README.md) | Document and text translation |
 | `tcm-book-trans` | [plugin-tcm-book-trans](tool-dev-desk-plugins/plugin-tcm-book-trans/README.md) | TCM textbook translation |

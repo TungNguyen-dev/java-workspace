@@ -1,5 +1,9 @@
 package tungnn.tutor.java.tool.crawler;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +12,7 @@ import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
+import tungnn.tutor.java.selenium.pool.WebDriverPoolUtils;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;
 import tungnn.tutor.java.tool.crawler.course.Course;
@@ -60,15 +65,19 @@ public class CrawlerApp {
         var failed = 0;
         var total = 0;
         var registry = WebCrawlerRegistry.defaults();
-        try (var driverPool =
-                        new GenericWebDriverPool(WebDriverPoolConfig.fromEnv().withMaxTotal(parsed.drivers()));
+        var requests = new ArrayList<WebCrawler.Request>();
+        parsed.urls().forEach(url -> requests.add(new WebCrawler.Request.PageUrl(url)));
+        courses.forEach(course -> course.urls().forEach(url -> requests.add(new WebCrawler.Request.PageUrl(url))));
+        total = requests.size();
+        var config = WebDriverPoolConfig.fromEnv().withMaxTotal(Math.max(1, Math.min(parsed.drivers(), total)));
+        try (var driverPool = new GenericWebDriverPool(config);
                 var service =
                         new DefaultWebCrawlService(driverPool, registry, DefaultWebCrawlService.Options.defaults())) {
             var writer = newWriter(parsed);
-            var requests = new ArrayList<WebCrawler.Request>();
-            parsed.urls().forEach(url -> requests.add(new WebCrawler.Request.PageUrl(url)));
-            courses.forEach(course -> course.urls().forEach(url -> requests.add(new WebCrawler.Request.PageUrl(url))));
-            total = requests.size();
+            if (!config.headless() && total > 0) {
+                WebDriverPoolUtils.openBrowsers(driverPool, driverPool.size());
+                awaitEnter();
+            }
 
             var results = service.crawlAll(requests);
             var offset = 0;
@@ -89,6 +98,16 @@ public class CrawlerApp {
         System.out.println("Done: " + (total - failed) + " succeeded, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);
+        }
+    }
+
+    private static void awaitEnter() {
+        System.out.println("Browsers are open. Log in or prepare them, then press Enter to start crawling.");
+        try {
+            // end of input also continues, so a script without a terminal does not hang
+            new BufferedReader(new InputStreamReader(System.in)).readLine();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read from standard input", e);
         }
     }
 

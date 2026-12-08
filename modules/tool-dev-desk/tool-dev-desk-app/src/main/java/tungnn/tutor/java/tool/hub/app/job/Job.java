@@ -19,6 +19,7 @@ public final class Job {
     private String error;
     private long finishedAtMs;
     private Future<?> future;
+    private String awaitingMessage;
 
     Job(String owner, String toolId, Map<String, String> values, Clock clock) {
         this.owner = owner;
@@ -60,6 +61,31 @@ public final class Job {
         return error;
     }
 
+    public synchronized String awaitingMessage() {
+        return awaitingMessage;
+    }
+
+    synchronized void awaitContinue(String message) throws InterruptedException {
+        awaitingMessage = message;
+        try {
+            while (awaitingMessage != null && status == JobStatus.RUNNING) wait();
+        } finally {
+            awaitingMessage = null;
+        }
+        if (status != JobStatus.RUNNING) {
+            // the tool still has to close its resources, which a pending interrupt would break
+            Thread.interrupted();
+            throw new InterruptedException("Job is no longer running");
+        }
+    }
+
+    synchronized boolean resume() {
+        if (awaitingMessage == null) return false;
+        awaitingMessage = null;
+        notifyAll();
+        return true;
+    }
+
     long startedAtMs() {
         return startedAtMs;
     }
@@ -99,6 +125,7 @@ public final class Job {
         error = message;
         finishedAtMs = clock.millis();
         future = null;
+        notifyAll();
         return true;
     }
 }

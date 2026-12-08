@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.web.multipart.MultipartFile;
+import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 
 public final class ParamBinder {
@@ -17,6 +18,7 @@ public final class ParamBinder {
         Map<String, Object> input = new LinkedHashMap<>();
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldView f : fields) {
+            if (!isShown(f, fields, params)) continue;
             String name = f.name();
             if (f.widget() == Widget.CHECKBOX) {
                 input.put(name, isTruthy(params.get(name)));
@@ -52,6 +54,20 @@ public final class ParamBinder {
             }
         }
         return new BindResult(input, errors);
+    }
+
+    private static boolean isShown(FieldView field, List<FieldView> fields, Map<String, String> params) {
+        String condition = field.visibleWhen();
+        if (condition == null) return true;
+        String name = ParamSpec.controllerOf(condition);
+        for (FieldView controller : fields) {
+            if (!controller.name().equals(name)) continue;
+            Object value = controller.widget() == Widget.CHECKBOX
+                    ? (Object) isTruthy(params.get(name))
+                    : params.getOrDefault(name, controller.defaultValue());
+            return ParamSpec.matches(condition, value);
+        }
+        return true;
     }
 
     private static void bindFiles(

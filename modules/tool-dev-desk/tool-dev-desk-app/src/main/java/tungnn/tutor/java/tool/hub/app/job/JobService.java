@@ -7,7 +7,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.BiFunction;
@@ -47,7 +46,7 @@ public class JobService {
             String owner,
             String toolId,
             Map<String, String> values,
-            Callable<ToolResult> task,
+            JobTask task,
             BiFunction<ToolResult, Long, ResultView> toView) {
         Job job = new Job(owner, toolId, values, clock);
         record(job, () -> runs.start(job.id(), owner, toolId, job.values(), job.startedAtMs()));
@@ -70,16 +69,20 @@ public class JobService {
         return job.isPresent();
     }
 
+    public boolean resume(String owner, String jobId) {
+        return find(owner, jobId).filter(Job::resume).isPresent();
+    }
+
     @PreDestroy
     public void shutdown() {
         closing = true;
         executor.shutdownNow();
     }
 
-    private void run(Job job, Callable<ToolResult> task, BiFunction<ToolResult, Long, ResultView> toView) {
+    private void run(Job job, JobTask task, BiFunction<ToolResult, Long, ResultView> toView) {
         String toolId = job.toolId();
         try {
-            ToolResult result = task.call();
+            ToolResult result = task.run(job);
             // a cancelled run must not leave its output behind in the download store
             if (!job.isRunning()) return;
             if (result == null) {

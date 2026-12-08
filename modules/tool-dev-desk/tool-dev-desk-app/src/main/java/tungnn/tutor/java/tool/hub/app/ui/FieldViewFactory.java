@@ -42,7 +42,8 @@ public final class FieldViewFactory {
                 p.hint(),
                 group,
                 lower.equals("files") || lower.equals("folder"),
-                lower.equals("folder"));
+                lower.equals("folder"),
+                p.visibleWhen());
     }
 
     public static List<FieldView> of(List<ParamSpec> params) {

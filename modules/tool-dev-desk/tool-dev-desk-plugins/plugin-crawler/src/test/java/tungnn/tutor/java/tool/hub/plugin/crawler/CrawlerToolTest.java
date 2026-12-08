@@ -6,21 +6,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
-import tungnn.tutor.java.tool.crawler.service.WebCrawlService;
+import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 
 class CrawlerToolTest {
 
-    private static final class FakeService implements WebCrawlService {
+    private static final class FakeService implements BrowserCrawlService {
         final AtomicInteger closed = new AtomicInteger();
+        final List<String> events = new ArrayList<>();
+        int browsers;
+
+        @Override
+        public int openBrowsers() {
+            events.add("open");
+            return browsers;
+        }
 
         @Override
         public WebCrawler.Result crawl(WebCrawler.Request request) {
@@ -29,6 +39,7 @@ class CrawlerToolTest {
 
         @Override
         public List<WebCrawler.Result> crawlAll(List<? extends WebCrawler.Request> requests) {
+            events.add("crawl");
             var results = new ArrayList<WebCrawler.Result>();
             for (var request : requests) {
                 results.add(
@@ -47,6 +58,56 @@ class CrawlerToolTest {
 
     private final FakeService service = new FakeService();
     private final CrawlerTool tool = new CrawlerTool((drivers, headless) -> service);
+
+    private ToolContext gate(boolean cancel) {
+        return new ToolContext() {
+            @Override
+            public Logger logger() {
+                return null;
+            }
+
+            @Override
+            public Path dataDir() {
+                return null;
+            }
+
+            @Override
+            public void awaitContinue(String message) throws InterruptedException {
+                service.events.add("gate");
+                if (cancel) {
+                    throw new InterruptedException();
+                }
+            }
+        };
+    }
+
+    @Test
+    void waitsForContinueAfterOpeningTheBrowsers() throws ToolException {
+        service.browsers = 1;
+
+        tool.execute(gate(false), Map.of("urls", "https://example.org/a"));
+
+        assertThat(service.events).containsExactly("open", "gate", "crawl");
+    }
+
+    @Test
+    void doesNotWaitWhenNoWindowIsOpen() throws ToolException {
+        tool.execute(gate(false), Map.of("urls", "https://example.org/a"));
+
+        assertThat(service.events).containsExactly("open", "crawl");
+    }
+
+    @Test
+    void closesTheBrowsersWhenCancelledAtTheGate() {
+        service.browsers = 1;
+
+        assertThatThrownBy(() -> tool.execute(gate(true), Map.of("urls", "https://example.org/a")))
+                .isInstanceOf(ToolException.class);
+
+        assertThat(Thread.interrupted()).isTrue();
+        assertThat(service.events).containsExactly("open", "gate");
+        assertThat(service.closed).hasValue(1);
+    }
 
     @Test
     void singlePageIsReturnedAsMarkdown() throws ToolException {

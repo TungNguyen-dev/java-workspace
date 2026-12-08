@@ -8,6 +8,7 @@
         <p class="muted">Drop a <code>plugin-*.zip</code> file into the <code>plugins</code> directory — the tool will appear when you reload
             the page.</p>
     </div>
+    <p class="muted" data-filter-empty hidden>No matching tools.</p>
     <th:block th:each="entry : ${catalog}">
         <h2 class="cat-title" data-filter-cat th:text="${entry.key}">category</h2>
         <div class="cards">
@@ -15,10 +16,6 @@
                data-filter-item th:attr="data-filter-text=${t.name + ' ' + t.id + ' ' + t.description}">
                 <div class="card-title" th:text="${t.name}">name</div>
                 <div class="muted" th:text="${t.description}">description</div>
-                <div class="card-foot">
-                    <span class="badge badge-layout" th:text="${t.layout}">LAYOUT</span>
-                    <code th:text="${t.id}">id</code>
-                </div>
             </a>
         </div>
     </th:block>

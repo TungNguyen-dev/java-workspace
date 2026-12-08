@@ -82,8 +82,8 @@
       .join('\n');
   }
 
-  function initRunState() {
-    document.querySelectorAll('form[data-tool-id]').forEach(function (form) {
+  function initRunState(root) {
+    root.querySelectorAll('form[data-tool-id]').forEach(function (form) {
       var button = form.querySelector('[data-run]');
       form.addEventListener('submit', function (e) {
         if (form.dataset.running === 'true') {
@@ -106,6 +106,9 @@
         }, 1000);
       });
     });
+  }
+
+  function initPageShow() {
     window.addEventListener('pageshow', function (e) {
       if (!e.persisted) return;
       document.querySelectorAll('form[data-tool-id]').forEach(function (form) {
@@ -197,6 +200,10 @@
           cat.nextElementSibling.hidden = !visible;
         }
       });
+      var empty = document.querySelector('[data-filter-empty]');
+      if (empty) {
+        empty.hidden = !q || items.some(function (el) { return !el.hidden; });
+      }
     }
 
     input.addEventListener('input', apply);
@@ -220,8 +227,8 @@
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   }
 
-  function initDropzones() {
-    document.querySelectorAll('[data-dropzone]').forEach(function (zone) {
+  function initDropzones(root) {
+    root.querySelectorAll('[data-dropzone]').forEach(function (zone) {
       var input = zone.querySelector('input[type=file]');
       var label = zone.querySelector('[data-file-name]');
       if (!input || !label) return;
@@ -253,6 +260,9 @@
         label.textContent = (files.length > 1 ? files.length + ' files: ' : '') + names + ' (' + formatSize(total) + ')';
       }
 
+      zone.addEventListener('click', function (e) {
+        if (e.target !== input && !input.disabled) input.click();
+      });
       input.addEventListener('change', function () {
         keepCourseFilesOnly();
         update();
@@ -283,8 +293,8 @@
     });
   }
 
-  function initRemembered() {
-    document.querySelectorAll('form[data-tool-id]').forEach(function (form) {
+  function initRemembered(root) {
+    root.querySelectorAll('form[data-tool-id]').forEach(function (form) {
       var key = STORE_PREFIX + form.dataset.toolId;
 
       function fields() {
@@ -333,12 +343,51 @@
     });
   }
 
+  function initVisibility(root) {
+    root.querySelectorAll('form[data-tool-id]').forEach(function (form) {
+      var dependents = form.querySelectorAll('[data-visible-when]');
+      if (!dependents.length) return;
+
+      function apply() {
+        dependents.forEach(function (field) {
+          var rule = field.dataset.visibleWhen;
+          var at = rule.indexOf('=');
+          var control = form.elements.namedItem(rule.slice(0, at));
+          if (!control) return;
+          var current = control.type === 'checkbox' ? String(control.checked) : control.value;
+          var visible = current === rule.slice(at + 1);
+          field.hidden = !visible;
+          // disabled inputs are not submitted, so a hidden field cannot send a stale value or file
+          field.querySelectorAll('input, select, textarea').forEach(function (el) {
+            el.disabled = !visible;
+          });
+        });
+      }
+
+      form.addEventListener('change', apply);
+      apply();
+    });
+  }
+
+  function initRowLinks() {
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('a, button')) return;
+      var row = e.target.closest('tr[data-href]');
+      if (row && !String(window.getSelection())) window.location.href = row.dataset.href;
+    });
+  }
+
   function initAfterRender() {
     var invalid = document.querySelector('.has-error input, .has-error select, .has-error textarea');
     if (invalid) {
       var details = invalid.closest('details');
       if (details) details.open = true;
       invalid.focus();
+      return;
+    }
+    var waiting = document.querySelector('.job-awaiting');
+    if (waiting) {
+      waiting.scrollIntoView({ block: 'nearest' });
       return;
     }
     var target = document.querySelector('#result') || document.querySelector('.alert-error');
@@ -381,12 +430,37 @@
     syncExpanded();
   }
 
+  function refreshContent() {
+    window.fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .then(function (html) {
+        var page = new DOMParser().parseFromString(html, 'text/html');
+        var next = page.querySelector('main.content');
+        if (!next) throw new Error('Unexpected page');
+        var content = document.importNode(next, true);
+        document.querySelector('main.content').replaceWith(content);
+        document.title = page.title;
+        initContent(content);
+        initAfterRender();
+      })
+      .catch(function () {
+        window.location.reload();
+      });
+  }
+
   function initJobPolling() {
     var panel = document.querySelector('[data-job-status-url]');
     if (!panel) return;
     var url = panel.dataset.jobStatusUrl;
     var elapsed = panel.querySelector('[data-job-elapsed]');
     var started = Date.now() - Number(panel.dataset.elapsedMs || 0);
+    var clock;
+
+    // visible from another tab or window, where the user is while preparing the browsers
+    if (panel.dataset.awaiting === 'true') document.title = '● Continue · ' + document.title;
 
     document.querySelectorAll('form[data-tool-id]').forEach(function (form) {
       form.dataset.running = 'true';
@@ -407,8 +481,14 @@
           return response.json();
         })
         .then(function (job) {
-          if (!job || job.status !== 'RUNNING') window.location.reload();
-          else window.setTimeout(poll, 2000);
+          if (!job) {
+            window.location.reload();
+          } else if (job.status !== 'RUNNING' || String(job.awaiting) !== panel.dataset.awaiting) {
+            window.clearInterval(clock);
+            refreshContent();
+          } else {
+            window.setTimeout(poll, 2000);
+          }
         })
         .catch(function () {
           window.setTimeout(poll, 2000);
@@ -416,18 +496,25 @@
     }
 
     tick();
-    window.setInterval(tick, 1000);
+    clock = window.setInterval(tick, 1000);
     window.setTimeout(poll, 500);
   }
 
-  function init() {
-    initRunState();
+  function initContent(root) {
+    initRunState(root);
+    initDropzones(root);
+    initRemembered(root);
+    initVisibility(root);
     initJobPolling();
+  }
+
+  function init() {
+    initContent(document);
+    initPageShow();
     initShortcuts();
     initCopy();
+    initRowLinks();
     initFilter();
-    initDropzones();
-    initRemembered();
     initSidebarToggle();
     initAfterRender();
   }

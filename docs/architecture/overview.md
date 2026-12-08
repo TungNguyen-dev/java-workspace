@@ -50,9 +50,12 @@ flowchart TD
         fin[tool-finance-sync-core]
         todo[tool-todo-core]
         usage[tool-ai-usage-core]
+        hist[tool-ai-history-core]
     end
 
     usage --> ai
+    hist --> ai
+    hist --> jackson
     dt --> ai
     dt --> doc
     tc --> ai

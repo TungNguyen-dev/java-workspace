@@ -113,10 +113,22 @@ public class RunStore {
         }
     }
 
-    public synchronized List<RunSummary> list(String owner, int offset, int limit) {
-        String sql = "SELECT id, tool_id, status, started_at, finished_at, error, file_name FROM runs"
-                + " WHERE owner = ? ORDER BY started_at DESC, rowid DESC LIMIT ? OFFSET ?";
-        try (PreparedStatement statement = prepare(sql, owner, limit, offset);
+    public synchronized List<RunSummary> list(String owner, String toolId, JobStatus status, int offset, int limit) {
+        var sql = new StringBuilder(
+                "SELECT id, tool_id, status, started_at, finished_at, error, file_name FROM runs WHERE owner = ?");
+        var args = new ArrayList<Object>(List.of(owner));
+        if (toolId != null) {
+            sql.append(" AND tool_id = ?");
+            args.add(toolId);
+        }
+        if (status != null) {
+            sql.append(" AND status = ?");
+            args.add(status.name());
+        }
+        sql.append(" ORDER BY started_at DESC, rowid DESC LIMIT ? OFFSET ?");
+        args.add(limit);
+        args.add(offset);
+        try (PreparedStatement statement = prepare(sql.toString(), args.toArray());
                 ResultSet rows = statement.executeQuery()) {
             List<RunSummary> runs = new ArrayList<>();
             while (rows.next()) {
@@ -132,6 +144,18 @@ public class RunStore {
                         rows.getString("file_name")));
             }
             return runs;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot read the run history", e);
+        }
+    }
+
+    public synchronized List<String> toolIds(String owner) {
+        String sql = "SELECT DISTINCT tool_id FROM runs WHERE owner = ? ORDER BY tool_id";
+        try (PreparedStatement statement = prepare(sql, owner);
+                ResultSet rows = statement.executeQuery()) {
+            List<String> ids = new ArrayList<>();
+            while (rows.next()) ids.add(rows.getString("tool_id"));
+            return ids;
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot read the run history", e);
         }

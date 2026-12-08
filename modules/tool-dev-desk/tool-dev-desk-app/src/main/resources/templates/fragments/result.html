@@ -5,16 +5,27 @@
 <div th:fragment="placeholder" class="result-placeholder" th:if="${result == null and running != true}">
 <p>Run the tool to see the result here.</p>
 </div>
-<div th:fragment="running" class="alert alert-info job-running" th:if="${running == true}"
-th:attr="data-job-status-url=@{/tools/{id}/jobs/{jobId}/status(id=${tool.id},jobId=${job.id()})},data-elapsed-ms=${job.elapsedMs()}">
-<span role="status">Running… <span data-job-elapsed>0s</span></span>
+<div th:fragment="running" class="job" th:if="${running == true}" th:classappend="${awaiting != null} ? 'job-awaiting'"
+th:attr="data-job-status-url=@{/tools/{id}/jobs/{jobId}/status(id=${tool.id},jobId=${job.id()})},data-elapsed-ms=${job.elapsedMs()},data-awaiting=${awaiting != null}">
+<span class="spinner" th:unless="${awaiting != null}" aria-hidden="true"></span>
+<div class="job-text" role="status">
+<strong th:text="${awaiting != null} ? 'Waiting for you' : 'Running…'">Running…</strong>
+<span th:if="${awaiting != null}" th:text="${awaiting}">message</span>
+<small class="muted" data-job-elapsed>0s</small>
+</div>
+<div class="job-actions">
+<form method="post" th:if="${awaiting != null}" th:action="@{/tools/{id}/jobs/{jobId}/continue(id=${tool.id},jobId=${job.id()})}">
+<button type="submit" class="btn">Continue</button>
+</form>
 <form method="post" th:action="@{/tools/{id}/jobs/{jobId}/cancel(id=${tool.id},jobId=${job.id()})}">
 <button type="submit" class="btn btn-ghost btn-sm">Cancel</button>
 </form>
 </div>
+</div>
 <section th:fragment="result" id="result" class="result" th:if="${result != null}">
 <div class="result-head">
-<strong>Result</strong>
+<span><strong>Result</strong> <span th:class="${result.partial() == true} ? 'badge badge-cancelled' : 'badge badge-succeeded'"
+th:text="${result.partial() == true} ? 'Partial' : 'Succeeded'">Succeeded</span></span>
 <span class="result-meta">
 <span class="muted" th:text="${result.elapsedLabel()}">0 ms</span>
 <button type="button" class="btn btn-ghost btn-sm" data-copy-target="#result-output"

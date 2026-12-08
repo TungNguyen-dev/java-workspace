@@ -44,7 +44,7 @@ public class CrawlerTool implements ToolExtension {
 
     @FunctionalInterface
     interface ServiceFactory {
-        WebCrawlService create(int drivers, boolean headless);
+        BrowserCrawlService create(int drivers, boolean headless);
     }
 
     private final ServiceFactory serviceFactory;
@@ -67,21 +67,24 @@ public class CrawlerTool implements ToolExtension {
     public List<ParamSpec> params() {
         return List.of(
                 new ParamSpec("source", "enum:urls|course|spec", true, "Source", "urls", "Which input below is used"),
-                new ParamSpec("urls", "text", false, "URLs", null, "Source urls: one URL per line"),
+                new ParamSpec("urls", "text", false, "URLs", null, "One URL per line")
+                        .withVisibleWhen("source=urls"),
                 new ParamSpec(
                         "course",
                         "files",
                         false,
                         "Course files",
                         null,
-                        "Source course: .txt files, one URL per line, each file becomes a folder"),
+                        ".txt files, one URL per line, each file becomes a folder")
+                        .withVisibleWhen("source=course"),
                 new ParamSpec(
                         "spec",
                         "folder",
                         false,
                         "Spec folder",
                         null,
-                        "Source spec: folder of course .txt files, subfolders are kept"),
+                        "Folder of course .txt files, subfolders are kept")
+                        .withVisibleWhen("source=spec"),
                 new ParamSpec(
                         "drivers",
                         "number",
@@ -100,14 +103,24 @@ public class CrawlerTool implements ToolExtension {
         // Selenium resolves its services through the context class loader, also on the crawl worker threads
         return PluginClassLoaderUtils.withPluginClassLoader(CrawlerTool.class, () -> {
             try (var service = serviceFactory.create(Math.min(drivers, plan.total()), headless)) {
+                var opened = service.openBrowsers();
+                if (opened > 0) {
+                    ctx.awaitContinue(
+                            "%d browser(s) open. Log in or prepare them, then press Continue to start crawling."
+                                    .formatted(opened));
+                }
                 return crawl(service, plan);
+            } catch (InterruptedException e) {
+                // restored only after the browsers are closed
+                Thread.currentThread().interrupt();
+                throw new ToolException("Cancelled", e);
             }
         });
     }
 
-    private static WebCrawlService realService(int drivers, boolean headless) {
+    private static BrowserCrawlService realService(int drivers, boolean headless) {
         var base = WebDriverPoolConfig.fromEnv().withMaxTotal(drivers);
-        // A dedicated profile prefix keeps these browsers apart from the ones the browser-setup plugin holds
+        // A dedicated profile prefix keeps these browsers apart from other users of the default profiles
         var config = new WebDriverPoolConfig(
                 base.maxTotal(),
                 base.maxIdle(),
@@ -119,7 +132,8 @@ public class CrawlerTool implements ToolExtension {
         var pool = new GenericWebDriverPool(config);
         return new PooledWebCrawlService(
                 new DefaultWebCrawlService(pool, WebCrawlerRegistry.defaults(), DefaultWebCrawlService.Options.defaults()),
-                pool);
+                pool,
+                config.headless());
     }
 
     private static ToolResult crawl(WebCrawlService service, CrawlInputs.Plan plan) throws IOException {

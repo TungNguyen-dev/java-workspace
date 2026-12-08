@@ -2,6 +2,7 @@ package tungnn.tutor.java.tool.hub.app.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,7 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.app.job.Job;
 import tungnn.tutor.java.tool.hub.app.job.JobService;
 import tungnn.tutor.java.tool.hub.app.job.JobStatus;
+import tungnn.tutor.java.tool.hub.app.job.JobToolContext;
 import tungnn.tutor.java.tool.hub.app.run.Run;
 import tungnn.tutor.java.tool.hub.app.run.RunStore;
 import tungnn.tutor.java.tool.hub.app.run.RunSummary;
@@ -141,7 +143,7 @@ public class ToolController {
                 owner,
                 id,
                 values,
-                () -> target.extension().execute(target.context(), input),
+                running -> target.extension().execute(new JobToolContext(target.context(), running), input),
                 (result, ms) -> resultViews.create(result, ms, file -> downloads.put(owner, file)));
         return redirectToJob(id, job.id());
     }
@@ -164,6 +166,7 @@ public class ToolController {
         // the stored copy outlives the download token; the token is the fallback if saving the history failed
         if (!running && runs.hasFile(ownerOf(request), jobId)) model.addAttribute("runId", jobId);
         model.addAttribute("running", running);
+        model.addAttribute("awaiting", job.awaitingMessage());
         return render(
                 model, tool.get(), job.values(), Map.of(), running ? null : job.result(), running ? null : job.error());
     }
@@ -183,10 +186,30 @@ public class ToolController {
     }
 
     @GetMapping("/runs")
-    public String history(@RequestParam(defaultValue = "1") int page, HttpServletRequest request, Model model) {
+    public String history(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(name = "tool", required = false) String toolId,
+            @RequestParam(required = false) String status,
+            HttpServletRequest request,
+            Model model) {
         int current = Math.max(page, 1);
         // one extra row tells whether there is an older page
-        List<RunSummary> rows = runs.list(ownerOf(request), (current - 1) * RUNS_PER_PAGE, RUNS_PER_PAGE + 1);
+        String owner = ownerOf(request);
+        String toolFilter = toolId == null || toolId.isBlank() ? null : toolId;
+        JobStatus statusFilter = Arrays.stream(JobStatus.values())
+                .filter(value -> value.name().equalsIgnoreCase(status))
+                .findFirst()
+                .orElse(null);
+        List<RunSummary> rows =
+                runs.list(owner, toolFilter, statusFilter, (current - 1) * RUNS_PER_PAGE, RUNS_PER_PAGE + 1);
+        Map<String, String> toolNames = new LinkedHashMap<>();
+        catalog.grouped().values().forEach(views -> views.forEach(view -> toolNames.put(view.id(), view.name())));
+        model.addAttribute("section", "runs");
+        model.addAttribute("toolNames", toolNames);
+        model.addAttribute("toolIds", runs.toolIds(owner));
+        model.addAttribute("statuses", JobStatus.values());
+        model.addAttribute("toolFilter", toolFilter);
+        model.addAttribute("statusFilter", statusFilter == null ? null : statusFilter.name());
         model.addAttribute("runs", rows.stream().limit(RUNS_PER_PAGE).toList());
         model.addAttribute("page", current);
         model.addAttribute("hasOlder", rows.size() > RUNS_PER_PAGE);
@@ -205,13 +228,19 @@ public class ToolController {
     public ResponseEntity<JobStatusView> status(
             @PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
         return findJob(id, jobId, request)
-                .map(job -> ResponseEntity.ok(new JobStatusView(job.status(), job.elapsedMs())))
+                .map(job -> ResponseEntity.ok(new JobStatusView(job.status(), job.elapsedMs(), job.awaitingMessage() != null)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/tools/{id}/jobs/{jobId}/cancel")
     public String cancel(@PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
         findJob(id, jobId, request).ifPresent(job -> jobs.cancel(job.owner(), job.id()));
+        return redirectToJob(id, jobId);
+    }
+
+    @PostMapping("/tools/{id}/jobs/{jobId}/continue")
+    public String resume(@PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
+        findJob(id, jobId, request).ifPresent(job -> jobs.resume(job.owner(), job.id()));
         return redirectToJob(id, jobId);
     }
 
@@ -227,7 +256,7 @@ public class ToolController {
                         .toUriString();
     }
 
-    public record JobStatusView(JobStatus status, long elapsedMs) {}
+    public record JobStatusView(JobStatus status, long elapsedMs, boolean awaiting) {}
 
     @GetMapping("/tools/{id}/download/{token}")
     public ResponseEntity<byte[]> download(

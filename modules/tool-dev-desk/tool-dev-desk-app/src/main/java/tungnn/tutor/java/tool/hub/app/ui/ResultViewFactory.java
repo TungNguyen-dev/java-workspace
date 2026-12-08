@@ -30,6 +30,11 @@ public class ResultViewFactory {
     }
 
     public ResultView create(ToolResult result, long elapsedMs, Function<ToolFile, String> fileStore) {
+        ResultView view = build(result, elapsedMs, fileStore);
+        return result.incomplete() ? view.asPartial() : view;
+    }
+
+    private ResultView build(ToolResult result, long elapsedMs, Function<ToolFile, String> fileStore) {
         Object data = result.data();
         String msg = result.message();
         if (data == null) return text(Kind.EMPTY, "", msg, elapsedMs);
