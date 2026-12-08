@@ -8,11 +8,13 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.claude.support.ClaudeException;
 
-public record ClaudeCliOptions(String executable, String model, String effort, Duration timeout, Path workDir) {
+public record ClaudeCliOptions(
+        String executable, String model, String effort, Duration timeout, Path workDir, Integer maxTurns) {
     public static final String PATH_ENV = "CLAUDE_CLI_PATH";
     public static final String MODEL_ENV = "CLAUDE_CLI_MODEL";
     public static final String EFFORT_ENV = "CLAUDE_CLI_EFFORT";
     public static final String TIMEOUT_SECONDS_ENV = "CLAUDE_CLI_TIMEOUT_SECONDS";
+    public static final String MAX_TURNS_ENV = "CLAUDE_CLI_MAX_TURNS";
 
     private static final String DEFAULT_EXECUTABLE = "claude";
     private static final String DEFAULT_MODEL = "sonnet";
@@ -26,9 +28,16 @@ public record ClaudeCliOptions(String executable, String model, String effort, D
         if (timeout.isNegative() || timeout.isZero()) {
             throw new IllegalArgumentException("timeout must be positive");
         }
+        if (maxTurns != null && maxTurns < 1) {
+            throw new IllegalArgumentException("maxTurns must be positive");
+        }
         if (workDir == null) {
             workDir = emptyWorkDir();
         }
+    }
+
+    public ClaudeCliOptions(String executable, String model, String effort, Duration timeout, Path workDir) {
+        this(executable, model, effort, timeout, workDir, null);
     }
 
     public static ClaudeCliOptions defaults() {
@@ -49,25 +58,45 @@ public record ClaudeCliOptions(String executable, String model, String effort, D
                 value(env, MODEL_ENV, DEFAULT_MODEL),
                 value(env, EFFORT_ENV, DEFAULT_EFFORT),
                 Duration.ofSeconds(seconds(env)),
-                null);
+                null,
+                parseMaxTurns(MAX_TURNS_ENV, env.apply(MAX_TURNS_ENV)));
     }
 
     public ClaudeCliOptions withModel(String newModel) {
         if (newModel == null || newModel.isBlank()) {
             return this;
         }
-        return new ClaudeCliOptions(executable, newModel.strip(), effort, timeout, workDir);
+        return new ClaudeCliOptions(executable, newModel.strip(), effort, timeout, workDir, maxTurns);
     }
 
     public ClaudeCliOptions withEffort(String newEffort) {
         if (newEffort == null || newEffort.isBlank()) {
             return this;
         }
-        return new ClaudeCliOptions(executable, model, newEffort.strip(), timeout, workDir);
+        return new ClaudeCliOptions(executable, model, newEffort.strip(), timeout, workDir, maxTurns);
     }
 
     public ClaudeCliOptions withTimeout(Duration newTimeout) {
-        return new ClaudeCliOptions(executable, model, effort, newTimeout, workDir);
+        return new ClaudeCliOptions(executable, model, effort, newTimeout, workDir, maxTurns);
+    }
+
+    public ClaudeCliOptions withMaxTurns(Integer newMaxTurns) {
+        return new ClaudeCliOptions(executable, model, effort, timeout, workDir, newMaxTurns);
+    }
+
+    public static Integer parseMaxTurns(String name, String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            var turns = Integer.parseInt(raw.strip());
+            if (turns > 0) {
+                return turns;
+            }
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid value for " + name + ": '" + raw + "'", e);
+        }
+        throw new IllegalArgumentException("Invalid value for " + name + ": '" + raw + "'");
     }
 
     private static String value(UnaryOperator<String> env, String name, String defaultValue) {

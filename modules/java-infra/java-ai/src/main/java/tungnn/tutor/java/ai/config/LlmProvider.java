@@ -40,7 +40,8 @@ public enum LlmProvider {
             .baseUrlEnv(null)
             .extraEnv(LlmClientProperties.EXTRA_EFFORT, "CLAUDE_CLI_EFFORT")
             .extraEnv(LlmClientProperties.EXTRA_EXECUTABLE, "CLAUDE_CLI_PATH")
-            .extraEnv(LlmClientProperties.EXTRA_TIMEOUT_SECONDS, "CLAUDE_CLI_TIMEOUT_SECONDS")),
+            .extraEnv(LlmClientProperties.EXTRA_TIMEOUT_SECONDS, "CLAUDE_CLI_TIMEOUT_SECONDS")
+            .extraEnv(LlmClientProperties.EXTRA_MAX_TURNS, "CLAUDE_CLI_MAX_TURNS")),
     // ===== OpenAI-compatible endpoints =====
     HUGGING_FACE(ProviderSpec.openAiCompatible("HF")
             .baseUrl("https://router.huggingface.co/v1")

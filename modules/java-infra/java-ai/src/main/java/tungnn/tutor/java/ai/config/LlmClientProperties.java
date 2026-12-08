@@ -25,6 +25,7 @@ public record LlmClientProperties(
     public static final String EXTRA_EFFORT = "effort";
     public static final String EXTRA_EXECUTABLE = "executable";
     public static final String EXTRA_TIMEOUT_SECONDS = "timeoutSeconds";
+    public static final String EXTRA_MAX_TURNS = "maxTurns";
     public static final String NO_API_KEY = "not-needed";
 
     public LlmClientProperties {

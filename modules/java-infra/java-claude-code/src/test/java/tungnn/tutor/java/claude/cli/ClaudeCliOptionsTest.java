@@ -57,4 +57,15 @@ class ClaudeCliOptionsTest {
         assertThat(base.withEffort(null)).isSameAs(base);
         assertThat(base.withEffort(" ")).isSameAs(base);
     }
+
+    @Test
+    void shouldReadTheTurnLimitFromTheEnvironment() {
+        assertThat(ClaudeCliOptions.fromEnv(Map.of()).maxTurns()).isNull();
+        var options = ClaudeCliOptions.fromEnv(Map.of(ClaudeCliOptions.MAX_TURNS_ENV, " 5 "));
+        assertThat(options.maxTurns()).isEqualTo(5);
+        assertThat(options.withModel("opus").maxTurns()).isEqualTo(5);
+        assertThatThrownBy(() -> ClaudeCliOptions.fromEnv(Map.of(ClaudeCliOptions.MAX_TURNS_ENV, "0")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(ClaudeCliOptions.MAX_TURNS_ENV);
+    }
 }

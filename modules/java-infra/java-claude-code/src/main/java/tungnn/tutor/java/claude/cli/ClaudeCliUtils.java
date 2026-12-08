@@ -22,6 +22,7 @@ import tungnn.tutor.java.claude.support.ClaudeException;
 public final class ClaudeCliUtils {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliUtils.class);
     private static final int MAX_DETAIL_CHARS = 500;
+    private static final String TURN_LIMIT_SUBTYPE = "error_max_turns";
     private static final String SKILL_TOOLS = "Skill,Read,Write,Edit,Glob,Grep,Bash(python3:*)";
 
     private ClaudeCliUtils() {
@@ -40,6 +41,7 @@ public final class ClaudeCliUtils {
             var command = baseCommand(systemFile.toString(), options, false);
             command.add("--no-session-persistence");
             addEffort(command, options);
+            addMaxTurns(command, options);
             addJsonSchema(command, request);
             return parse(execute(command, request.user(), options.workDir(), options));
         } finally {
@@ -56,6 +58,7 @@ public final class ClaudeCliUtils {
             var command = baseCommand(systemFile.toString(), options, true);
             command.add("--no-session-persistence");
             addEffort(command, options);
+            addMaxTurns(command, options);
             addJsonSchema(command, request);
             return streamProcess(command, request.user(), options, onText);
         } finally {
@@ -93,6 +96,7 @@ public final class ClaudeCliUtils {
                 "--output-format",
                 "json"));
         addEffort(command, options);
+        addMaxTurns(command, options);
         var systemFile = appendSystemPrompt == null ? null : writeSystemPrompt(appendSystemPrompt);
         try {
             if (systemFile != null) {
@@ -131,6 +135,12 @@ public final class ClaudeCliUtils {
                 usage.path("cache_creation_input_tokens").asLong(0),
                 node.path("permission_denials").size(),
                 structured);
+        if (TURN_LIMIT_SUBTYPE.equals(subtype)) {
+            throw new ClaudeCliFailure(
+                    "Claude CLI stopped at the turn limit (subtype=%s): %s"
+                            .formatted(subtype, node.path("errors").path(0).asText("no details")),
+                    result);
+        }
         if (node.path("is_error").asBoolean(false) || (!subtype.isEmpty() && !"success".equals(subtype))) {
             throw new ClaudeCliFailure(
                     "Claude CLI failed (subtype=%s, api_status=%s): %s"
@@ -158,6 +168,7 @@ public final class ClaudeCliUtils {
             var command = baseCommand(systemFile.toString(), options, false);
             command.addAll(List.of(resume ? "--resume" : "--session-id", sessionId));
             addEffort(command, options);
+            addMaxTurns(command, options);
             return parse(execute(command, user, options.workDir(), options));
         } finally {
             delete(systemFile);
@@ -195,6 +206,21 @@ public final class ClaudeCliUtils {
     private static void addEffort(List<String> command, ClaudeCliOptions options) {
         if (options.effort() != null && !options.effort().isBlank()) {
             command.addAll(List.of("--effort", options.effort()));
+        }
+    }
+
+    private static void addMaxTurns(List<String> command, ClaudeCliOptions options) {
+        if (options.maxTurns() != null) {
+            command.addAll(List.of("--max-turns", options.maxTurns().toString()));
+        }
+    }
+
+    private static boolean isTurnLimit(String stdout) {
+        try {
+            return TURN_LIMIT_SUBTYPE.equals(
+                    ObjectMappers.jsonMapper().readTree(stdout).path("subtype").asText(""));
+        } catch (IOException e) {
+            return false;
         }
     }
 
@@ -243,7 +269,8 @@ public final class ClaudeCliUtils {
             throw new ClaudeException("Interrupted while waiting for the Claude CLI", e);
         }
         var out = stdout.toString(StandardCharsets.UTF_8);
-        if (process.exitValue() != 0) {
+        // a turn-limit stop exits non-zero but still reports its cost, so parse() raises it with the usage
+        if (process.exitValue() != 0 && !isTurnLimit(out)) {
             throw new ClaudeException(
                     failureMessage(process.exitValue(), out, stderr.toString(StandardCharsets.UTF_8)));
         }
@@ -305,7 +332,7 @@ public final class ClaudeCliUtils {
             throw new ClaudeException("Claude CLI timed out after " + options.timeout());
         }
         var err = stderr.toString(StandardCharsets.UTF_8);
-        if (process.exitValue() != 0) {
+        if (process.exitValue() != 0 && !(resultLine != null && isTurnLimit(resultLine))) {
             throw new ClaudeException(failureMessage(process.exitValue(), resultLine == null ? "" : resultLine, err));
         }
         if (resultLine == null) {
