@@ -1,7 +1,29 @@
 {
   "permissions": {
     "allow": [
-      "mcp__codegraph__*"
+      "mcp__codegraph__*",
+      "Bash(mvn test:*)",
+      "Bash(mvn -pl:*)",
+      "Bash(mvn verify:*)",
+      "Bash(mvn -B -ntp verify)",
+      "Bash(mvn fmt:format:*)",
+      "Bash(mvn clean install:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(codegraph:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Read(./dev.env)",
+      "Read(./**/*.env)",
+      "Read(./.aws/**)",
+      "Edit(./dev.env)",
+      "Edit(./.aws/**)"
     ]
   },
   "hooks": {

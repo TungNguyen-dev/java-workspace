@@ -8,3 +8,44 @@ In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the re
 
 If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
 <!-- CODEGRAPH_END -->
+
+## Project
+
+Multi-module Maven workspace on JDK 25, package root `tungnn.tutor.java.*`. Module list: [README.md](../README.md). Technical docs (Vietnamese): [docs/README.md](../docs/README.md).
+
+## Commands
+
+```bash
+mvn clean install -DskipTests          # build everything
+mvn -pl <module> -am test              # one module and its dependencies
+mvn fmt:format                         # format before commit
+mvn -B -ntp verify                     # what CI runs
+```
+
+Running jars and packaging: [tools/README.md](../tools/README.md).
+
+## Read before doing
+
+| Task | Read |
+| --- | --- |
+| Writing or naming code | [docs/guides/conventions.md](../docs/guides/conventions.md) |
+| Writing or running tests | [docs/guides/testing.md](../docs/guides/testing.md) |
+| Env vars and config | [docs/guides/configuration.md](../docs/guides/configuration.md) |
+| Adding a Dev Desk plugin | [docs/guides/add-dev-desk-plugin.md](../docs/guides/add-dev-desk-plugin.md) |
+| Adding an LLM or usage provider | [docs/guides/add-llm-provider.md](../docs/guides/add-llm-provider.md), [docs/guides/add-usage-provider.md](../docs/guides/add-usage-provider.md) |
+| Module relationships | [docs/architecture/overview.md](../docs/architecture/overview.md) |
+
+## Boundaries
+
+- `storage/` and `.data/` hold personal tool input and output: do not read or modify them unless asked.
+- Never read `dev.env`, other `*.env` files or `.aws/` (denied in settings); do not `cat` or `grep` them either. `.env.example` is fine.
+- `target/`, `tools/bin/` and `modules/tool-dev-desk/dist/` are build output.
+
+## Keep docs in sync
+
+- Renaming or deleting a class: fix every doc that mentions it.
+- Adding a dependency between modules: update `docs/architecture/overview.md`.
+
+## Git
+
+Conventional Commits: `feat(ai): ...`, `build: ...`, `refactor(logging): ...`.
