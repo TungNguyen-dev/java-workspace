@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: spring-scheduling
+demo:
+  heartbeat-rate: 2s
+  cron: "*/10 * * * * *"

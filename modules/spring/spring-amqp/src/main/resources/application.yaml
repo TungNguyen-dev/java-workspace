@@ -1,0 +1,10 @@
+server:
+  port: 8088
+spring:
+  application:
+    name: spring-amqp
+  rabbitmq:
+    listener:
+      simple:
+        # Rejected messages must not be requeued, otherwise they never reach the dead letter queue.
+        default-requeue-rejected: false

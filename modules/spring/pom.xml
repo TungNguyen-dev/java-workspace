@@ -25,6 +25,17 @@
         <module>spring-webflux</module>
         <module>spring-data-jpa</module>
         <module>spring-data-redis</module>
+        <module>spring-websocket</module>
+        <module>spring-integration</module>
+        <module>spring-kafka</module>
+        <module>spring-amqp</module>
+        <module>spring-batch</module>
+        <module>spring-scheduling</module>
+        <module>spring-cache</module>
+        <module>spring-security</module>
+        <module>spring-actuator</module>
+        <module>spring-aop</module>
+        <module>spring-http-client</module>
     </modules>
 
     <properties>

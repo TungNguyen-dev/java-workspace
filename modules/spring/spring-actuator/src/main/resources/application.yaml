@@ -1,0 +1,19 @@
+server:
+  port: 8092
+spring:
+  application:
+    name: spring-actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,inventory
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+info:
+  app:
+    description: Spring Boot Actuator demo

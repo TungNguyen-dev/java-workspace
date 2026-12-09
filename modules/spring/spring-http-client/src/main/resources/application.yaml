@@ -1,0 +1,7 @@
+server:
+  port: 8094
+spring:
+  application:
+    name: spring-http-client
+demo:
+  books-url: http://localhost:8081

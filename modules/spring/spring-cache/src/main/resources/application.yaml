@@ -1,0 +1,26 @@
+server:
+  port: 8090
+spring:
+  application:
+    name: spring-cache
+  cache:
+    type: caffeine
+    cache-names: products
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=10m
+  docker:
+    compose:
+      enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: redis
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+  docker:
+    compose:
+      enabled: true
