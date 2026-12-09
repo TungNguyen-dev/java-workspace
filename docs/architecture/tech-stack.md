@@ -7,7 +7,7 @@ Phiên bản trong bảng lấy từ các `pom.xml` (cột Ghi chú nêu file) t
 | Thành phần | Phiên bản | Ghi chú |
 | --- | --- | --- |
 | JDK | 25 | `java.version` ở root pom |
-| Spring Boot | 4.2.0 (`spring-core`: 4.1.1) | `spring-boot.version` ở `modules/tool-dev-desk/pom.xml`; `modules/spring-core/pom.xml` vẫn ở 4.1.1 |
+| Spring Boot | 4.2.0 (`modules/spring`: 4.1.1) | `spring-boot.version` ở `modules/tool-dev-desk/pom.xml`; `modules/spring/pom.xml` vẫn ở 4.1.1 |
 | Spring AI | 2.1.0 | `modules/java-infra/pom.xml` và `modules/tool-dev-desk/pom.xml` |
 | anthropic-java | 3.8.0 | `modules/java-infra/java-claude-code/pom.xml` |
 | Jackson | 3.1.8 | `modules/java-infra/pom.xml` và `modules/tool-dev-desk/pom.xml`; package `tools.jackson.*` |

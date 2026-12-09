@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: spring-integration
+demo:
+  input-dir: target/demo/in
+  output-dir: target/demo/out

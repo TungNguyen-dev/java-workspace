@@ -1,0 +1,8 @@
+server:
+  port: 8091
+spring:
+  application:
+    name: spring-security
+  autoconfigure:
+    # The jdbc profile builds its own embedded database, so no default DataSource is needed.
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration

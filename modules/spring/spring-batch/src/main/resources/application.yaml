@@ -1,0 +1,13 @@
+server:
+  port: 8089
+spring:
+  application:
+    name: spring-batch
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: always
+  sql:
+    init:
+      mode: always

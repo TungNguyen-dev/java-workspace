@@ -1,0 +1,10 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: spring-web
+  mvc:
+    apiversion:
+      default: "1"
+      use:
+        header: X-API-Version

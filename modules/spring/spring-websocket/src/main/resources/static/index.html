@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>STOMP chat demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.1.1/bundles/stomp.umd.min.js"></script>
+</head>
+<body>
+<h1>STOMP chat demo</h1>
+<form id="form">
+    <input id="sender" placeholder="Name" required>
+    <input id="content" placeholder="Message" required>
+    <button>Send</button>
+</form>
+<ul id="messages"></ul>
+<script>
+    const client = new StompJs.Client({webSocketFactory: () => new SockJS('/ws')});
+    client.onConnect = () => client.subscribe('/topic/messages', frame => {
+        const message = JSON.parse(frame.body);
+        const item = document.createElement('li');
+        item.textContent = `${message.sender}: ${message.content}`;
+        document.getElementById('messages').appendChild(item);
+    });
+    client.activate();
+
+    document.getElementById('form').addEventListener('submit', event => {
+        event.preventDefault();
+        const content = document.getElementById('content');
+        client.publish({
+            destination: '/app/chat',
+            body: JSON.stringify({sender: document.getElementById('sender').value, content: content.value})
+        });
+        content.value = '';
+    });
+</script>
+</body>
+</html>

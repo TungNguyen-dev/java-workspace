@@ -15,7 +15,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 | Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
 
-Module `java-benchmark` (JMH) và `spring-core` (mẫu Spring Boot) đứng riêng, không là phụ thuộc của module nào khác.
+Module `java-benchmark` (JMH) và các module trong `modules/spring` (demo Spring Boot) đứng riêng, không là phụ thuộc của module nào khác.
 
 ## Sơ đồ phụ thuộc
 
