@@ -1,0 +1,8 @@
+# tool-dev-desk
+
+- A plugin depends only on `tool-dev-desk-api` (scope `provided`) and its tool core, never on `tool-dev-desk-core`.
+- Module `plugin-<name>` has `plugin.id` `<name>`.
+- Each plugin build writes its zip to `modules/tool-dev-desk/dist/plugins`; copy it to `tools/bin/plugins` again after every rebuild. With `DEV_DESK_WATCH=true` the app hot-reloads it.
+- Spring AI and Jackson versions are declared here in `pom.xml` and again in `modules/java-infra/pom.xml`; change both when upgrading.
+
+Details: [docs/subsystems/dev-desk.md](../../docs/subsystems/dev-desk.md), [docs/guides/add-dev-desk-plugin.md](../../docs/guides/add-dev-desk-plugin.md).
