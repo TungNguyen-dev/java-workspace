@@ -21,7 +21,7 @@ mvn clean install -DskipTests
 | `modules/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java-infra/README.md) |
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
 | `modules/java-tool` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage | [README](modules/java-tool/README.md) |
-| `modules/spring-core` | Spring Boot samples | [README](modules/spring-core/README.md) |
+| `modules/spring` | Spring Boot demos, one runnable app per Spring project | [README](modules/spring/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
 
 Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` the technical docs (Vietnamese): architecture, guides, subsystems and design decisions, see [docs/README.md](docs/README.md).

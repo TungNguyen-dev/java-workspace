@@ -7,17 +7,26 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
         <version>4.1.1</version>
+        <relativePath/>
     </parent>
 
     <groupId>tungnn.tutor.java.spring</groupId>
-    <artifactId>spring-core</artifactId>
+    <artifactId>spring</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <packaging>jar</packaging>
+    <packaging>pom</packaging>
 
-    <name>spring-core</name>
-    <description>spring-core</description>
+    <name>spring</name>
+    <description>Spring Boot demos</description>
 
-    <!-- Shared Properties -->
+    <modules>
+        <module>spring-core</module>
+        <module>spring-web</module>
+        <module>spring-validation</module>
+        <module>spring-webflux</module>
+        <module>spring-data-jpa</module>
+        <module>spring-data-redis</module>
+    </modules>
+
     <properties>
         <java.version>25</java.version>
         <log4j2.version>2.26.1</log4j2.version>
@@ -31,7 +40,6 @@
     </properties>
 
     <dependencies>
-        <!-- Spring Boot Core (Exclude Default Logging) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter</artifactId>
@@ -52,8 +60,6 @@
             <version>${java-logging.version}</version>
             <scope>runtime</scope>
         </dependency>
-
-        <!-- Spring Boot Test Starter -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -68,6 +74,18 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <!-- Enable experimental support in Byte Buddy for newer JDKs (e.g., JDK 25) -->
+                        <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>dev.openjavaformat</groupId>
@@ -81,23 +99,6 @@
                     </dependency>
                 </dependencies>
             </plugin>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-
-            <!-- Unit Test Runner -->
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <argLine>
-                        <!-- Enable experimental support in Byte Buddy for JDK preview versions (e.g., JDK 25) -->
-                        -Dnet.bytebuddy.experimental=true
-                    </argLine>
-                </configuration>
-            </plugin>
         </plugins>
     </build>
-
 </project>

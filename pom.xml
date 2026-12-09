@@ -6,7 +6,7 @@
 
     <!-- Aggregator and shared parent: owns the Java/encoding/plugin settings and the logging stack (java-logging) and
          testing stack (java-testing) for every project under modules/ except the Spring Boot ones that inherit spring-boot-starter-parent
-         (spring-core); those declare java-logging and java-testing themselves. -->
+         (modules/spring); those declare java-logging and java-testing themselves. -->
     <groupId>tungnn.tutor.java</groupId>
     <artifactId>java-workspace</artifactId>
     <version>1.0.0-SNAPSHOT</version>
@@ -41,7 +41,7 @@
         <module>modules/java-infra</module>
         <module>modules/java-benchmark</module>
         <module>modules/java-tool</module>
-        <module>modules/spring-core</module>
+        <module>modules/spring</module>
         <module>modules/tool-dev-desk</module>
     </modules>
 

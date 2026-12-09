@@ -5,5 +5,5 @@ Spring Boot samples. Root package: `tungnn.tutor.java.spring.core`, entry point 
 ## Run
 
 ```bash
-mvn -pl modules/spring-core -am spring-boot:run
+mvn -pl modules/spring/spring-core -am spring-boot:run
 ```
