@@ -1,0 +1,10 @@
+services:
+  vault:
+    image: hashicorp/vault:1.20
+    command: server -dev -dev-listen-address=0.0.0.0:8200
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: dev-root-token
+    cap_add:
+      - IPC_LOCK
+    ports:
+      - "8200:8200"
