@@ -246,5 +246,79 @@ class ClaudeCliChatModelTest {
 
         assertThat(model.options().model()).isEqualTo("opus");
         assertThat(model.options().effort()).isEqualTo("low");
+        assertThat(model.maxToolRounds()).isNull();
+    }
+
+    @Test
+    void shouldReadTheToolRoundLimitFromTheEnvironment() {
+        var properties = LlmClientProperties.fromEnv(
+                LlmProvider.CLAUDE_CLI, key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? "3" : null);
+
+        var model = (ClaudeCliChatModel) ChatModelUtils.create(properties);
+
+        assertThat(model.maxToolRounds()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldRejectAnInvalidToolRoundLimit() {
+        for (var raw : List.of("0", "abc")) {
+            var properties = LlmClientProperties.fromEnv(
+                    LlmProvider.CLAUDE_CLI, key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? raw : null);
+
+            assertThatThrownBy(() -> ChatModelUtils.create(properties))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("CLAUDE_CLI_MAX_TOOL_ROUNDS");
+        }
+    }
+
+    private static final String ALWAYS_TOOL_CALLS = TWO_TOOL_ROUNDS + "echo \"$call\"\n";
+
+    @Test
+    void shouldStopTheToolLoopAfterTheRoundLimitAndKeepItsCost() throws IOException {
+        Calculator.CALLS.clear();
+        var model = model(ALWAYS_TOOL_CALLS);
+        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CLI);
+        var request = client.chatClient().prompt().user("2+3?").tools(new Calculator());
+
+        assertThatThrownBy(() -> request.call().chatResponse())
+                .isInstanceOfSatisfying(MeteredChatException.class, e -> {
+                    assertThat(e.original()).isInstanceOf(ToolRoundLimitException.class);
+                    assertThat(e.reply().costUsd()).isEqualTo(0.75);
+                    assertThat(e.reply().inputTokens()).isEqualTo(42);
+                });
+        assertThat(Calculator.CALLS).hasSize(2);
+    }
+
+    @Test
+    void shouldLetTheRequestOptionsSetTheToolRoundLimit() throws IOException {
+        Calculator.CALLS.clear();
+        var client = LlmClientUtils.of(model(ALWAYS_TOOL_CALLS), LlmProvider.CLAUDE_CLI);
+        var request = client.chatClient()
+                .prompt()
+                .user("2+3?")
+                .options(ClaudeCliChatOptions.builder().maxToolRounds(1))
+                .tools(new Calculator());
+
+        assertThatThrownBy(() -> request.call().chatResponse())
+                .isInstanceOfSatisfying(
+                        MeteredChatException.class,
+                        e -> assertThat(e.original()).isInstanceOf(ToolRoundLimitException.class));
+        assertThat(Calculator.CALLS).hasSize(1);
+    }
+
+    @Test
+    void shouldFinishWhenTheAnswerComesWithinTheRoundLimit() throws IOException {
+        var model = model(TWO_TOOL_ROUNDS + """
+            if [ "$n" -lt "3" ]; then
+              echo "$call"
+            else
+              echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
+            fi
+            """);
+        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CLI);
+
+        var text = client.chatClient().prompt().user("2+3?").tools(new Calculator()).call().content();
+
+        assertThat(text).isEqualTo("done");
     }
 }

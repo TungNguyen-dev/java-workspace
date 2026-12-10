@@ -1,0 +1,13 @@
+server:
+  port: 8095
+spring:
+  application:
+    name: spring-vault
+demo:
+  vault:
+    uri: ${VAULT_ADDR:http://127.0.0.1:8200}
+    token: ${VAULT_TOKEN:dev-root-token}
+    backend: secret
+    # shared with LlmEnvConfig, so the tools and this app read the same secret
+    path: java-workspace
+  secret-names: DEEPSEEK_API_KEY,ANTHROPIC_API_KEY,GEMINI_API_KEY

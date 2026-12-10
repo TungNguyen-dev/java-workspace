@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `java-ai`, `tool-dev-desk-app`, `java-tool/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-10 · Module: `java-ai`, `tool-dev-desk-app`, `java-tool/*`, `java-infra/*`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. Danh sách đầy đủ tên biến nằm ở `.env.example` (root). Bảng giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -18,7 +18,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `DEV_DESK_*` | `tool-dev-desk-app` | `src/main/resources/application.yaml` → `HubProperties` (prefix `hub`) | [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
 | `<PROVIDER>_API_KEY`, `<PROVIDER>_MODEL`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java-infra/java-ai/README.md#configuration) |
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
-| `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MODEL` |
+| `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MAX_TOOL_ROUNDS`, `CLAUDE_CLI_MODEL` |
 | `DOCTRANS_TRANSLATOR_PROVIDER`, `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
 | `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định provider) | `plugin-tcm-book-trans`, `plugin-text-correction` | `TcmLlmClientFactory`, `TextCorrectionTool` | Nếu thiếu: provider đầu tiên có API key |
 | `DOCTRANS_LLM_DEFAULT`, `DOCTRANS_LLM_<STEP>` | `tool-tcm-book-trans-workflow` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step) |
@@ -30,6 +30,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java-infra/java-obsidian/README.md) |
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java-infra/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java-infra/java-aws/README.md) |
+| `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java-infra/java-ai/README.md#configuration) |
 | `DB_URL`, `DB_USER`, `DB_PASS` | `java-lib`, `java-jasper`, `java-liquibase` | mẫu kết nối DB | README module tương ứng |
 
 ## Thứ tự tra giá trị của `java-ai`
@@ -37,7 +38,10 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 `LlmEnvConfig.lookup()` trả một hàm tra khóa theo thứ tự:
 
 1. Biến môi trường (bỏ qua giá trị rỗng).
-2. File `llm.properties` trong lần lượt từng thư mục được truyền vào `LlmEnvConfig.of(...)`.
+2. Secret KV v2 trong Vault, chỉ khi `VAULT_ADDR` được đặt (`VaultSecretSource`). Đọc một lần mỗi lần gọi `lookup()`, timeout 3 giây. Vault lỗi thì bỏ qua và rơi xuống bước 3; lỗi được nối vào `configHint()`.
+3. File `llm.properties` trong lần lượt từng thư mục được truyền vào `LlmEnvConfig.of(...)`.
+
+Biến `VAULT_*` chỉ đọc từ biến môi trường thật, không từ Vault hay `llm.properties`. Lý do chọn và cách chạy Vault: [docs/plans/2026-12-10-vault-secrets.md](../plans/2026-12-10-vault-secrets.md).
 
 Trong Dev Desk, plugin truyền thư mục dữ liệu của plugin và thư mục cha (data root của hub), nên một file `llm.properties` ở data root phục vụ mọi plugin. Ví dụ: `AiUsageTool.init` gọi `LlmEnvConfig.of(dir, dir.getParent())`.
 

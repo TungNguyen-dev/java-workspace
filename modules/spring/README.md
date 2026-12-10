@@ -21,6 +21,7 @@ Spring Boot demos, one runnable application per Spring project. They share the p
 | [spring-actuator](spring-actuator/README.md) | Health, info, metrics, Prometheus, a custom health indicator and endpoint. | 8092 |  |
 | [spring-aop](spring-aop/README.md) | `@Before`, `@Around` on a custom annotation and `@AfterThrowing`. | 8093 |  |
 | [spring-http-client](spring-http-client/README.md) | HTTP interface client over `RestClient` with `@Retryable` and `@ConcurrencyLimit`. | 8094 |  |
+| [spring-vault](spring-vault/README.md) | `VaultTemplate`, a KV v2 secret loaded into the `Environment`, reads and writes. | 8095 | Vault (dev mode, port 8200) |
 
 ## Run
 

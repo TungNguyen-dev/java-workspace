@@ -36,6 +36,7 @@
         <module>spring-actuator</module>
         <module>spring-aop</module>
         <module>spring-http-client</module>
+        <module>spring-vault</module>
     </modules>
 
     <properties>

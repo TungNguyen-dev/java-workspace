@@ -8,6 +8,8 @@ import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 
 public final class ClaudeCliChatModelFactory implements ChatModelFactory {
 
+    public static final String MAX_TOOL_ROUNDS_ENV = "CLAUDE_CLI_MAX_TOOL_ROUNDS";
+
     @Override
     public ChatModel create(LlmClientProperties properties) {
         var defaults = ClaudeCliOptions.defaults();
@@ -16,7 +18,9 @@ public final class ClaudeCliChatModelFactory implements ChatModelFactory {
         var options = new ClaudeCliOptions(executable, properties.model(), effort, timeout(properties, defaults), null)
                 .withMaxTurns(ClaudeCliOptions.parseMaxTurns(
                         ClaudeCliOptions.MAX_TURNS_ENV, properties.extra(LlmClientProperties.EXTRA_MAX_TURNS)));
-        return new ClaudeCliChatModel(options);
+        var maxToolRounds = ClaudeCliOptions.parseMaxTurns(
+                MAX_TOOL_ROUNDS_ENV, properties.extra(LlmClientProperties.EXTRA_MAX_TOOL_ROUNDS));
+        return new ClaudeCliChatModel(options, maxToolRounds);
     }
 
     private static Duration timeout(LlmClientProperties properties, ClaudeCliOptions defaults) {

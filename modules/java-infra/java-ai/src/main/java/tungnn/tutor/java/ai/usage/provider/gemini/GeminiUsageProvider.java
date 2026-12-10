@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -184,14 +186,14 @@ public final class GeminiUsageProvider implements UsageProvider {
         }
     }
 
-    private static java.time.Instant utcDayStart(java.time.Instant instant) {
-        return instant.truncatedTo(java.time.temporal.ChronoUnit.DAYS);
+    private static Instant utcDayStart(Instant instant) {
+        return instant.truncatedTo(ChronoUnit.DAYS);
     }
 
     // Monitoring aligns its buckets to the end time, so a UTC midnight end makes every bucket a UTC calendar day
-    private static java.time.Instant utcDayEnd(java.time.Instant instant) {
+    private static Instant utcDayEnd(Instant instant) {
         var start = utcDayStart(instant);
-        return start.equals(instant) ? instant : start.plus(1, java.time.temporal.ChronoUnit.DAYS);
+        return start.equals(instant) ? instant : start.plus(1, ChronoUnit.DAYS);
     }
 
     private static List<JsonNode> timeSeries(
@@ -260,8 +262,9 @@ public final class GeminiUsageProvider implements UsageProvider {
         body.put("timeoutMs", budget.toMillis() * 8 / 10);
         ArrayNode params = body.putArray("queryParameters");
         params.add(parameter("service", "STRING", ctx.value(ENV_BILLING_SERVICE, DEFAULT_BILLING_SERVICE)));
-        params.add(parameter("from", "TIMESTAMP", query.from().toString()));
-        params.add(parameter("to", "TIMESTAMP", query.to().toString()));
+        // same UTC-day window as the monitoring buckets, so the first and last day are not partial
+        params.add(parameter("from", "TIMESTAMP", utcDayStart(query.from()).toString()));
+        params.add(parameter("to", "TIMESTAMP", utcDayEnd(query.to()).toString()));
 
         var url = UsageHttpUtils.joinUrl(base, "/bigquery/v2/projects/" + project + "/queries");
         JsonNode result;
