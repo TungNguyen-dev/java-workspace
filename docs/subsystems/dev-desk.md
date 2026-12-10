@@ -1,6 +1,6 @@
 # Dev Desk: plugin runtime, classloader, pipeline
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-09 · Module: `modules/tool-dev-desk`
 
 Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
@@ -10,7 +10,7 @@ Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng 
 | --- | --- |
 | `tool-dev-desk-api` | Hợp đồng plugin: `ToolExtension` (extends `org.pf4j.ExtensionPoint`), `ToolDescriptor`, `ParamSpec`, `ToolResult`, `ToolContext`, `ToolFile`, `ToolLayout`, `@Experimental` |
 | `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline` |
-| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `ResultViewFactory` |
+| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `ResultViewFactory`, gói `mcp` |
 | `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` |
 
 ## Vòng đời plugin
@@ -61,6 +61,17 @@ Thứ tự tool và nhóm ở sidebar cấu hình bằng `hub.sidebar.categories
 3. Trang job poll `/tools/{id}/jobs/{jobId}/status` mỗi 2 giây và tự tải lại khi job kết thúc. Đóng tab không dừng job; mở lại URL của job để xem kết quả.
 4. Cancel gửi interrupt tới thread của job. Tool bỏ qua interrupt vẫn chạy tiếp (LLM call đang chạy vẫn tốn phí), chỉ kết quả bị bỏ.
 5. Trong bộ nhớ, job đã xong được giữ 30 phút, tối đa 20 job mỗi người dùng. Sau đó trang job đọc lại từ lịch sử.
+
+## MCP server
+
+Spring AI MCP server (Streamable HTTP, endpoint `/mcp`) biến mỗi `ToolExtension` trong `ToolRegistry` thành một MCP tool, để AI client gọi cùng các tool với web UI. Cách dùng và biến cấu hình: [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#mcp-server).
+
+1. `McpToolBridge` đồng bộ tool khi app khởi động và mỗi khi `ToolRegistry` đổi (listener `addChangeListener`, bắn sau `register` và `unregisterPlugin`). Tool `@Experimental` bị ẩn theo `ToolCatalog`. Chỉ tool có schema hoặc mô tả đổi mới bị gỡ rồi thêm lại; SDK tự gửi `tools/list_changed`.
+2. `McpSchemaUtils` dựng JSON Schema từ `FieldView` (cùng nguồn với form web). Field có `default` hoặc `visibleWhen` không vào `required`; `McpInputBinder` điền default và kiểm tra lại giống `ParamBinder`. `file`, `files`, `folder` nhận đường dẫn local và được đọc thành `ToolFile` (tối đa 20 MB mỗi file, 1000 file mỗi thư mục).
+3. Mỗi lời gọi đi qua `JobService.submit` như web UI, nên có cancel, continue-gate và lịch sử Runs (owner `anonymous` hoặc user đăng nhập). `Job.awaitSettled` chờ tối đa 45 giây; quá hạn trả job id, client tiếp tục bằng tool `dev-desk-job` (`status`, `continue`, `cancel`). Nhờ vậy tool chạy lâu không vướng timeout của client và gate của `web-crawl` do người dùng chủ động bấm tiếp.
+4. File kết quả ghi vào `<DEV_DESK_DATA_DIR>/mcp-output/<uuid>/` (`McpOutputStore`, giữ 1 ngày) và trả đường dẫn, vì MCP client chạy cùng máy.
+5. Bảo mật: `/mcp` miễn CSRF (client không phải trình duyệt) nhưng `McpOriginFilter` chặn `Origin` không phải loopback để chống DNS rebinding, vì tool đọc được file local theo đường dẫn. Khi bật `DEV_DESK_PASSWORD`, `/mcp` yêu cầu HTTP Basic.
+6. Starter kéo Spring AI model và MCP SDK vào classpath app; plugin bundle `java-ai` vẫn nạp qua `IsolatedPluginClassLoader` và đã kiểm tra chạy được (`ai-usage`, `text-trans`).
 
 ## Lịch sử Runs
 

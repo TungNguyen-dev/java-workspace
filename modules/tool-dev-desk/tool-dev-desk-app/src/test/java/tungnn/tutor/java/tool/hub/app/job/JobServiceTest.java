@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -28,6 +29,7 @@ import tungnn.tutor.java.tool.hub.app.ui.ResultView;
 
 class JobServiceTest {
     private final MutableClock clock = new MutableClock();
+
     @TempDir
     private Path dir;
 
@@ -100,7 +102,8 @@ class JobServiceTest {
         assertEquals(JobStatus.CANCELLED, job.status());
         assertEquals("Cancelled by user", job.error());
         assertNull(job.result());
-        assertEquals(JobStatus.CANCELLED, runs.find("ann", job.id()).orElseThrow().status());
+        assertEquals(
+                JobStatus.CANCELLED, runs.find("ann", job.id()).orElseThrow().status());
     }
 
     @Test
@@ -143,8 +146,8 @@ class JobServiceTest {
                     }
                     return ToolResult.ok("done");
                 },
-                (result, ms) -> new ResultView(
-                        ResultView.Kind.TEXT, "done", List.of(), List.of(), null, null, 0, null, ms));
+                (result, ms) ->
+                        new ResultView(ResultView.Kind.TEXT, "done", List.of(), List.of(), null, null, 0, null, ms));
     }
 
     private static void awaitGate(Job job) throws InterruptedException {
@@ -196,6 +199,35 @@ class JobServiceTest {
         assertTrue(jobs.find("ann", first.id()).isEmpty());
         assertTrue(jobs.find("ann", last.id()).isPresent());
         assertTrue(jobs.find("bob", other.id()).isPresent());
+    }
+
+    @Test
+    void awaitSettledReturnsOnceTheJobFinishes() throws Exception {
+        Job job = submit("ann", () -> ToolResult.ok("done"));
+
+        job.awaitSettled(Duration.ofSeconds(5));
+
+        assertEquals(JobStatus.SUCCEEDED, job.status());
+    }
+
+    @Test
+    void awaitSettledReturnsAtTheGateAndOnTimeout() throws Exception {
+        Job gated = submitGated(new CountDownLatch(1));
+
+        gated.awaitSettled(Duration.ofSeconds(5));
+        assertEquals("ready?", gated.awaitingMessage());
+        assertTrue(gated.isRunning());
+
+        Job slow = submit("ann", () -> {
+            Thread.sleep(60_000);
+            return ToolResult.ok("late");
+        });
+        long start = System.nanoTime();
+        slow.awaitSettled(Duration.ofMillis(50));
+        assertTrue(slow.isRunning());
+        assertTrue(Duration.ofNanos(System.nanoTime() - start).toSeconds() < 5);
+        jobs.cancel("ann", slow.id());
+        jobs.cancel("ann", gated.id());
     }
 
     private Job submit(String owner, Callable<ToolResult> task) {
