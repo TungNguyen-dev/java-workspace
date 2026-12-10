@@ -19,7 +19,7 @@ Multi-module Maven workspace on JDK 25, package root `tungnn.tutor.java.*`. Modu
 mvn clean install -DskipTests          # build everything
 mvn -pl <module> -am test              # one module and its dependencies
 mvn fmt:format                         # format before commit
-mvn -B -ntp verify                     # what CI runs
+mvn -B -ntp verify                     # full build with tests
 ```
 
 Running jars and packaging: [tools/README.md](../tools/README.md).
