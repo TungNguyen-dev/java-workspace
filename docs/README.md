@@ -13,6 +13,7 @@
 | Biến môi trường nằm ở đâu, ai đọc, mặc định ở đâu | [guides/configuration.md](guides/configuration.md) |
 | Quy ước code và đặt tên | [guides/conventions.md](guides/conventions.md) |
 | Chạy test, test nào cần key thật | [guides/testing.md](guides/testing.md) |
+| Vòng đời phát triển (SDLC) theo loại project | [sdlc/README.md](sdlc/README.md) |
 | Thêm một plugin vào Dev Desk | [guides/add-dev-desk-plugin.md](guides/add-dev-desk-plugin.md) |
 | Thêm một LLM provider vào `java-ai` | [guides/add-llm-provider.md](guides/add-llm-provider.md) |
 | Thêm một provider đọc usage/cost | [guides/add-usage-provider.md](guides/add-usage-provider.md) |
@@ -35,6 +36,7 @@ Mỗi loại thông tin chỉ được mô tả đầy đủ ở một file. Nơ
 | Bảng class/package của module | README của module đó |
 | Workflow chi tiết của tcm-book-trans | [tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
 | Kiến trúc, luồng xử lý, how-to mở rộng | `docs/` |
+| Pha, Definition of Done và khác biệt vòng đời theo loại project | [sdlc/](sdlc/README.md) |
 | Lý do thiết kế | [decisions/](decisions/README.md) |
 
 ## Quy ước cho file trong `docs/`
