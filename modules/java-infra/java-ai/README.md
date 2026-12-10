@@ -17,6 +17,17 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 
 Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_MODEL`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. See `dev.env` for the full list of names.
 
+`LlmEnvConfig.lookup()` reads each name from the environment, then from HashiCorp Vault when `VAULT_ADDR` is set, then from `llm.properties`. Vault is a KV v2 secret whose keys are the variable names:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `VAULT_ADDR` | unset (Vault off) | Vault server, e.g. `http://127.0.0.1:8200` |
+| `VAULT_TOKEN` | none | Token sent as `X-Vault-Token` |
+| `VAULT_SECRET_PATH` | `secret/java-workspace` | `<kv-v2 mount>/<path>` |
+| `VAULT_NAMESPACE` | none | Vault Enterprise namespace |
+
+The secret is read once per `lookup()` call with a 3 second timeout. A failed read falls back to `llm.properties`, and `configHint()` says why. The `VAULT_*` variables themselves come from the environment only.
+
 `ChatReply` also carries `finishReason` (`truncated()` / `filtered()`) and `reasoning` (the model's thinking text) when the provider reports them.
 
 Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Bearer` instead of `X-Api-Key`, so a proxy set through `ANTHROPIC_BASE_URL` must accept Bearer tokens. Cached tokens are already included in the prompt tokens Spring AI reports, for every provider.

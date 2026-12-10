@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -32,10 +33,14 @@ public final class LlmEnvConfig {
 
     private final List<Path> configFiles;
     private final UnaryOperator<String> environment;
+    private final VaultSecretSource vault;
+    private volatile String vaultError;
 
     private LlmEnvConfig(List<Path> configFiles, UnaryOperator<String> environment) {
         this.configFiles = configFiles;
         this.environment = environment;
+        // Vault settings come from the real environment only, never from a secret source they would unlock
+        this.vault = VaultSecretSource.fromEnvironment(environment);
     }
 
     public static LlmEnvConfig of(Path... configDirs) {
@@ -54,11 +59,15 @@ public final class LlmEnvConfig {
 
     public UnaryOperator<String> lookup() {
         var loaded = configFiles.stream().map(LlmEnvConfig::load).toList();
+        var secrets = vaultSecrets();
         return key -> {
             if (key == null) {
                 return null;
             }
             var value = blankToNull(environment.apply(key));
+            if (value == null) {
+                value = blankToNull(secrets.get(key));
+            }
             for (int i = 0; value == null && i < loaded.size(); i++) {
                 value = blankToNull(loaded.get(i).getProperty(key));
             }
@@ -82,10 +91,24 @@ public final class LlmEnvConfig {
     }
 
     public String configHint() {
-        return "Set the environment variable or add it to the file "
+        var hint = "Set the environment variable"
+                + (vault == null ? "" : ", store it in Vault at " + vault.address())
+                + " or add it to the file "
                 + configFiles.stream()
                         .map(file -> file.toAbsolutePath().toString())
                         .collect(Collectors.joining(" or "));
+        var error = vaultError;
+        return error == null ? hint : hint + " (Vault read failed: " + error + ")";
+    }
+
+    private Map<String, String> vaultSecrets() {
+        if (vault == null) {
+            return Map.of();
+        }
+        // fail open: an unreachable Vault falls back to the files, and configHint explains why a key is missing
+        var fetched = vault.fetch();
+        vaultError = fetched.error();
+        return fetched.values();
     }
 
     private static Properties load(Path file) {
