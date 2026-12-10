@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -21,6 +21,7 @@ import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.gemini.GeminiUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
+import tungnn.tutor.java.ai.usage.util.UsageHttpUtils;
 import tungnn.tutor.java.testing.FixtureUtils;
 import tungnn.tutor.java.testing.StubServer;
 import tungnn.tutor.java.testing.StubServer.Reply;
@@ -64,12 +65,39 @@ class GeminiUsageProviderTest {
     }
 
     @Test
+    void shouldAlignTheBillingQueryToUtcDays() throws Exception {
+        var clock = Clock.fixed(Instant.parse("2026-12-05T15:30:00Z"), ZoneOffset.UTC);
+        try (var server = StubServer.start(GeminiUsageProviderTest::route)) {
+            new GeminiUsageProvider(() -> "token-1")
+                    .fetch(
+                            UsageQuery.lastDays(7, clock),
+                            context(server.baseUrl(), "demo-project.billing.gcp_billing_export_v1_X"));
+
+            var query = server.requests().stream()
+                    .filter(r -> r.path().endsWith("/queries"))
+                    .findFirst()
+                    .orElseThrow();
+            var params = new HashMap<String, String>();
+            UsageHttpUtils.MAPPER
+                    .readTree(query.body())
+                    .path("queryParameters")
+                    .forEach(p -> params.put(
+                            p.path("name").asText(),
+                            p.path("parameterValue").path("value").asText()));
+            assertThat(params)
+                    .containsEntry("from", "2026-11-28T00:00:00Z")
+                    .containsEntry("to", "2026-12-06T00:00:00Z");
+        }
+    }
+
+    @Test
     void shouldCollectRequestsTokensAndCost() throws Exception {
         try (var server = StubServer.start(GeminiUsageProviderTest::route)) {
             var provider = new GeminiUsageProvider(() -> "token-1");
 
             var snapshot = provider.fetch(
-                    UsageQuery.lastDays(7, CLOCK), context(server.baseUrl(), "demo-project.billing.gcp_billing_export_v1_X"));
+                    UsageQuery.lastDays(7, CLOCK),
+                    context(server.baseUrl(), "demo-project.billing.gcp_billing_export_v1_X"));
 
             assertThat(snapshot.requests()).hasSize(2);
             assertThat(snapshot.requests().getFirst().count()).isEqualTo(42);
@@ -90,15 +118,19 @@ class GeminiUsageProviderTest {
                     .findFirst()
                     .orElseThrow();
             assertThat(query.method()).isEqualTo("POST");
-            assertThat(query.body()).contains("\"useLegacySql\":false").contains("@service").contains("Gemini API");
+            assertThat(query.body())
+                    .contains("\"useLegacySql\":false")
+                    .contains("@service")
+                    .contains("Gemini API");
         }
     }
 
     @Test
     void shouldWarnInsteadOfFailingWhenTokenMetricIsMissingOrBillingTableUnset() throws Exception {
-        try (var server = StubServer.start(request -> request.query().contains("generate_content_usage_output_token_count")
-                ? new Reply(404, "{\"error\":\"unknown metric\"}")
-                : Reply.ok(FixtureUtils.read("gemini/requests.json")))) {
+        try (var server =
+                StubServer.start(request -> request.query().contains("generate_content_usage_output_token_count")
+                        ? new Reply(404, "{\"error\":\"unknown metric\"}")
+                        : Reply.ok(FixtureUtils.read("gemini/requests.json")))) {
             var snapshot = new GeminiUsageProvider(() -> "token-1")
                     .fetch(UsageQuery.lastDays(7, CLOCK), context(server.baseUrl(), null));
 
@@ -126,7 +158,10 @@ class GeminiUsageProviderTest {
             assertThat(report.results()).singleElement().satisfies(result -> {
                 assertThat(result.status()).isEqualTo(ProviderResult.Status.OK);
                 assertThat(result.snapshot().requests()).isNotEmpty();
-                assertThat(result.snapshot().warnings()).singleElement().asString().contains("did not finish");
+                assertThat(result.snapshot().warnings())
+                        .singleElement()
+                        .asString()
+                        .contains("did not finish");
             });
         }
     }
