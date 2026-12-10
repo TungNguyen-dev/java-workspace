@@ -7,6 +7,7 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 | `ui` | Builds the form and result views from `ParamSpec` and `ToolLayout` |
 | `web` | `ToolController`, `DownloadStore` |
 | `job` | Runs tools in the background: `JobService`, `Job` |
+| `mcp` | MCP server bridge: every registered tool is published as an MCP tool (`McpToolBridge`) |
 | `run` | Run history in SQLite (`<DEV_DESK_DATA_DIR>/runs.db`, kept 30 days): `RunStore` |
 | `config` | `HubProperties`, `SecurityConfig`, plugin and pipeline watchers |
 
@@ -22,6 +23,19 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 | `DEV_DESK_ALLOWED_PLUGINS` | empty (all) | Comma-separated plugin ids allowed to load |
 | `DEV_DESK_SHOW_EXPERIMENTAL` | `false` | Show tools marked `@Experimental` |
 | `DEV_DESK_USERNAME` / `DEV_DESK_PASSWORD` | `admin` / empty | Login credentials |
+| `DEV_DESK_MCP_ENABLED` | `true` | Serve the MCP endpoint `/mcp` |
+
+## MCP server
+
+Every tool in the registry, including pipelines, is exposed over MCP (Streamable HTTP) at `http://127.0.0.1:8080/mcp`; plugins loaded, removed or hot-reloaded update the tool list. Design: [docs/subsystems/dev-desk.md](../../../docs/subsystems/dev-desk.md#mcp-server).
+
+```bash
+claude mcp add --transport http dev-desk http://127.0.0.1:8080/mcp
+```
+
+- File parameters take absolute local paths (`folder` takes a directory); a file result is written to `<DEV_DESK_DATA_DIR>/mcp-output/<id>/` and its path is returned. Outputs older than one day are removed.
+- A call waits up to 45 s. A longer run returns a job id: call `dev-desk-job` with `jobId` and `action` `status` (wait again), `continue` (release a tool waiting for you, such as the crawler's login pause) or `cancel`.
+- With `DEV_DESK_PASSWORD` set, `/mcp` needs HTTP Basic credentials. Requests whose `Origin` is not loopback are rejected.
 
 ## Run
 

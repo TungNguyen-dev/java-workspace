@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.hub.app.job;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -67,6 +68,7 @@ public final class Job {
 
     synchronized void awaitContinue(String message) throws InterruptedException {
         awaitingMessage = message;
+        notifyAll();
         try {
             while (awaitingMessage != null && status == JobStatus.RUNNING) wait();
         } finally {
@@ -76,6 +78,15 @@ public final class Job {
             // the tool still has to close its resources, which a pending interrupt would break
             Thread.interrupted();
             throw new InterruptedException("Job is no longer running");
+        }
+    }
+
+    public synchronized void awaitSettled(Duration max) throws InterruptedException {
+        long deadline = System.nanoTime() + max.toNanos();
+        while (status == JobStatus.RUNNING && awaitingMessage == null) {
+            long left = deadline - System.nanoTime();
+            if (left <= 0) return;
+            wait(Math.max(1, left / 1_000_000));
         }
     }
 

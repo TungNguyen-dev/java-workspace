@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -16,6 +17,7 @@ public class ToolRegistry {
     private static final Logger log = LoggerFactory.getLogger(ToolRegistry.class);
     private final Map<String, ToolEntry> tools = new ConcurrentHashMap<>();
     private final Map<String, Set<String>> byPlugin = new ConcurrentHashMap<>();
+    private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
 
     public synchronized void register(String pluginId, ToolExtension ext, ToolContext ctx) {
         String id = ext.descriptor().id();
@@ -26,6 +28,11 @@ public class ToolRegistry {
         ext.init(ctx);
         tools.put(id, new ToolEntry(ext, ctx));
         byPlugin.computeIfAbsent(pluginId, k -> ConcurrentHashMap.newKeySet()).add(id);
+        fireChanged();
+    }
+
+    public void addChangeListener(Runnable listener) {
+        changeListeners.add(listener);
     }
 
     public synchronized void unregisterPlugin(String pluginId) {
@@ -35,6 +42,7 @@ public class ToolRegistry {
             ToolEntry entry = tools.remove(id);
             if (entry != null) destroyQuietly(id, entry.extension());
         }
+        fireChanged();
     }
 
     public synchronized void unregisterAll() {
@@ -48,6 +56,16 @@ public class ToolRegistry {
 
     public Collection<ToolExtension> all() {
         return tools.values().stream().map(ToolEntry::extension).toList();
+    }
+
+    private void fireChanged() {
+        for (Runnable listener : changeListeners) {
+            try {
+                listener.run();
+            } catch (RuntimeException e) {
+                log.warn("A registry change listener failed", e);
+            }
+        }
     }
 
     private static void destroyQuietly(String id, ToolExtension ext) {

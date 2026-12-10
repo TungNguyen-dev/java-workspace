@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tungnn.tutor.java.tool.hub.app.mcp.McpOutputStore;
 import tungnn.tutor.java.tool.hub.core.PluginService;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 import tungnn.tutor.java.tool.hub.core.pipeline.PipelineService;
@@ -34,5 +35,10 @@ public class HubConfig {
     @Bean
     PluginWatcherLifecycle pluginWatcherLifecycle(HubProperties props, PluginService service) {
         return new PluginWatcherLifecycle(props, service);
+    }
+
+    @Bean
+    McpOutputStore mcpOutputStore(HubProperties props) {
+        return new McpOutputStore(props.dataDir().resolve("mcp-output"));
     }
 }
