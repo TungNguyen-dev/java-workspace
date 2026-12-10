@@ -12,6 +12,7 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
 
     private final String effort;
     private final Duration timeout;
+    private final Integer maxToolRounds;
 
     protected ClaudeCliChatOptions(
             List<ToolCallback> toolCallbacks,
@@ -20,10 +21,12 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
             Integer maxTokens,
             Double temperature,
             String effort,
-            Duration timeout) {
+            Duration timeout,
+            Integer maxToolRounds) {
         super(toolCallbacks, toolContext, model, null, maxTokens, null, null, temperature, null, null);
         this.effort = effort;
         this.timeout = timeout;
+        this.maxToolRounds = maxToolRounds;
     }
 
     public static Builder builder() {
@@ -38,6 +41,10 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
         return timeout;
     }
 
+    public Integer getMaxToolRounds() {
+        return maxToolRounds;
+    }
+
     @Override
     public Builder mutate() {
         return builder()
@@ -47,12 +54,14 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
                 .toolCallbacks(getToolCallbacks())
                 .toolContext(getToolContext())
                 .effort(effort)
-                .timeout(timeout);
+                .timeout(timeout)
+                .maxToolRounds(maxToolRounds);
     }
 
     public static class Builder extends DefaultToolCallingChatOptions.Builder<Builder> {
         private String effort;
         private Duration timeout;
+        private Integer maxToolRounds;
 
         public Builder effort(String effort) {
             this.effort = effort;
@@ -61,6 +70,11 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
 
         public Builder timeout(Duration timeout) {
             this.timeout = timeout;
+            return this;
+        }
+
+        public Builder maxToolRounds(Integer maxToolRounds) {
+            this.maxToolRounds = maxToolRounds;
             return this;
         }
 
@@ -74,6 +88,9 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
                 if (that.timeout != null) {
                     this.timeout = that.timeout;
                 }
+                if (that.maxToolRounds != null) {
+                    this.maxToolRounds = that.maxToolRounds;
+                }
             }
             return this;
         }
@@ -81,7 +98,7 @@ public class ClaudeCliChatOptions extends DefaultToolCallingChatOptions {
         @Override
         public ToolCallingChatOptions build() {
             return new ClaudeCliChatOptions(
-                    toolCallbacks, toolContext, model, maxTokens, temperature, effort, timeout);
+                    toolCallbacks, toolContext, model, maxTokens, temperature, effort, timeout, maxToolRounds);
         }
     }
 }

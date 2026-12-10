@@ -36,9 +36,22 @@ public final class ClaudeCliChatModel implements ChatModel {
     private static final String PROP_ROUND = "claudeCliRound";
 
     private final ClaudeCliOptions options;
+    private final Integer maxToolRounds;
 
     public ClaudeCliChatModel(ClaudeCliOptions options) {
+        this(options, null);
+    }
+
+    public ClaudeCliChatModel(ClaudeCliOptions options, Integer maxToolRounds) {
         this.options = Objects.requireNonNull(options, "options must not be null");
+        if (maxToolRounds != null && maxToolRounds < 1) {
+            throw new IllegalArgumentException("maxToolRounds must be positive");
+        }
+        this.maxToolRounds = maxToolRounds;
+    }
+
+    public Integer maxToolRounds() {
+        return maxToolRounds;
     }
 
     public ClaudeCliOptions options() {
@@ -51,6 +64,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                 .model(options.model())
                 .effort(options.effort())
                 .timeout(options.timeout())
+                .maxToolRounds(maxToolRounds)
                 .build();
     }
 
@@ -60,7 +74,10 @@ public final class ClaudeCliChatModel implements ChatModel {
         var resolved = resolve(prompt);
         var earlier = earlierRounds(prompt);
         try {
-            return toResponse(ClaudeCliUtils.ask(request(prompt, tools), resolved), earlier, !tools.isEmpty(), true);
+            var result = ClaudeCliUtils.ask(request(prompt, tools), resolved);
+            var response = toResponse(result, earlier, !tools.isEmpty(), true);
+            checkToolRounds(prompt, response, result, earlier);
+            return response;
         } catch (ClaudeCliFailure e) {
             // the tool loop drops its accumulated usage on failure, so the earlier rounds are reported here
             var spent = earlier == null ? e.partialResult() : add(e.partialResult(), earlier);
@@ -106,6 +123,28 @@ public final class ClaudeCliChatModel implements ChatModel {
             }
         }
         return resolved;
+    }
+
+    // Spring AI's tool loop has no round limit of its own, so the model stops it by refusing to hand out more calls
+    private void checkToolRounds(
+            Prompt prompt, ChatResponse response, ClaudeCliResult result, ClaudeCliResult earlier) {
+        var limit = maxToolRoundsOf(prompt);
+        if (limit == null || !response.hasToolCalls()) {
+            return;
+        }
+        var round = countEarlierRounds(prompt) + 1;
+        if (round > limit) {
+            throw new MeteredChatException(
+                    new ToolRoundLimitException("Claude CLI tool loop exceeded " + limit + " rounds"),
+                    ChatReply.ofClaudeCli(add(result, earlier)));
+        }
+    }
+
+    private Integer maxToolRoundsOf(Prompt prompt) {
+        if (prompt.getOptions() instanceof ClaudeCliChatOptions cli && cli.getMaxToolRounds() != null) {
+            return cli.getMaxToolRounds();
+        }
+        return maxToolRounds;
     }
 
     private static List<ToolDefinition> toolsOf(Prompt prompt) {
@@ -158,6 +197,18 @@ public final class ClaudeCliChatModel implements ChatModel {
             }
         }
         return total;
+    }
+
+    private static int countEarlierRounds(Prompt prompt) {
+        var messages = prompt.getInstructions();
+        var count = 0;
+        for (int i = messages.size() - 1; i >= 0 && !(messages.get(i) instanceof UserMessage); i--) {
+            if (messages.get(i) instanceof AssistantMessage message
+                    && message.getMetadata().get(PROP_ROUND) instanceof Map<?, ?>) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static Map<String, Object> toProperties(ClaudeCliResult result) {

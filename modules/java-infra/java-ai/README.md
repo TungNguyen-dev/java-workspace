@@ -53,6 +53,7 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 - Streaming: `LlmClient.stream` reads `stream-json` and emits text deltas as they arrive.
 - Per-request options: `ClaudeCliChatOptions.builder().model("haiku").effort("low").timeout(...)` overrides the defaults for one call.
 - Tool calling: Java `@Tool` methods work through `ChatClient.tools(...)`. The tool definitions go into the system prompt and the reply is forced into a JSON schema, so Spring AI runs the tools and the CLI built-in tools stay off. Each round is a separate CLI call: the final response (or the `MeteredChatException` of a failed round) reports the cost of the whole loop, so do not add up per-round costs yourself.
+- Tool round limit: Spring AI's tool loop has no limit of its own. `CLAUDE_CLI_MAX_TOOL_ROUNDS` (or `ClaudeCliChatOptions.builder().maxToolRounds(n)` per request) caps it: once a reply asks for round `n + 1`, the call fails with a `MeteredChatException` whose cause is `ToolRoundLimitException` and whose reply holds the cost of every round. Unset means unlimited.
 
 Limits: the CLI has no temperature, topP or maxTokens flags (they are ignored), and a request with tools is not streamed incrementally.
 
