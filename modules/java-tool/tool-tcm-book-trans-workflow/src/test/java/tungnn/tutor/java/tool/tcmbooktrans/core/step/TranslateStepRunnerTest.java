@@ -32,7 +32,7 @@ class TranslateStepRunnerTest {
         var failure = new ClaudeCliFailure(
                 "turn limit", new ClaudeCliResult("partial", "max_turns", 0.5, 1, 2, 0, 0, 0));
         var translator = new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> {
+                (skillName, prompt, system, workDir) -> {
                     throw failure;
                 },
                 "my-skill",
@@ -56,7 +56,7 @@ class TranslateStepRunnerTest {
     void shouldKeepTheListsOfTheSkillOutput() throws IOException {
         var markdown = "1. a\n2. b\n3. c\n";
         var translator = new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> {
+                (skillName, prompt, system, workDir) -> {
                     try {
                         Files.writeString(workDir.resolve("translated.md"), markdown);
                     } catch (IOException e) {

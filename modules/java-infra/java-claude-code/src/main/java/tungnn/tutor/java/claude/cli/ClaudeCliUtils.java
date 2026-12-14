@@ -75,7 +75,7 @@ public final class ClaudeCliUtils {
     }
 
     public static ClaudeCliResult runSkill(
-            String prompt, String appendSystemPrompt, Path workDir, ClaudeCliOptions options) {
+            String skillName, String prompt, String appendSystemPrompt, Path workDir, ClaudeCliOptions options) {
         Objects.requireNonNull(prompt, "prompt must not be null");
         Objects.requireNonNull(workDir, "workDir must not be null");
         Objects.requireNonNull(options, "options must not be null");
@@ -102,12 +102,29 @@ public final class ClaudeCliUtils {
             if (systemFile != null) {
                 command.addAll(List.of("--append-system-prompt-file", systemFile.toString()));
             }
-            return parse(execute(command, prompt, workDir, options));
+            return parse(execute(command, skillPrompt(skillName, prompt), workDir, options));
         } finally {
             if (systemFile != null) {
                 delete(systemFile);
             }
         }
+    }
+
+    public static final String SKILL_COMMAND_FORMAT = "/%s %s";
+
+    public static String skillName(String raw) {
+        var name = raw.strip().replaceFirst("^/", "");
+        if (name.isEmpty() || name.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("Skill name must be a single token, got '" + raw + "'");
+        }
+        return name;
+    }
+
+    static String skillPrompt(String skillName, String prompt) {
+        if (skillName == null || skillName.isBlank()) {
+            return prompt;
+        }
+        return SKILL_COMMAND_FORMAT.formatted(skillName(skillName), prompt);
     }
 
     static ClaudeCliResult parse(String stdout) {
@@ -123,7 +140,9 @@ public final class ClaudeCliUtils {
         var usage = node.path("usage");
         var cost =
                 node.hasNonNull("total_cost_usd") ? node.get("total_cost_usd").asDouble() : null;
-        var structured = node.hasNonNull("structured_output") ? node.get("structured_output").toString() : null;
+        var structured = node.hasNonNull("structured_output")
+                ? node.get("structured_output").toString()
+                : null;
         var result = new ClaudeCliResult(
                 text,
                 stopReason,
@@ -303,7 +322,8 @@ public final class ClaudeCliUtils {
         String resultLine = null;
         try {
             writeStdinAsync(process, stdinText);
-            try (var lines = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            try (var lines =
+                    new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = lines.readLine()) != null) {
                     var text = textDelta(line);
@@ -348,7 +368,8 @@ public final class ClaudeCliUtils {
         try {
             var node = ObjectMappers.jsonMapper().readTree(line);
             var delta = node.path("event").path("delta");
-            if ("stream_event".equals(node.path("type").asText()) && "text_delta".equals(delta.path("type").asText())) {
+            if ("stream_event".equals(node.path("type").asText())
+                    && "text_delta".equals(delta.path("type").asText())) {
                 return delta.path("text").asText("");
             }
         } catch (IOException e) {

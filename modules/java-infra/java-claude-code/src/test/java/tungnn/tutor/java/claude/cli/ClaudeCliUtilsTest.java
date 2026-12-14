@@ -64,7 +64,7 @@ class ClaudeCliUtilsTest {
             """.formatted(dir, dir, dir, dir), Duration.ofSeconds(20));
         var workDir = Files.createDirectory(dir.resolve("work"));
 
-        var result = ClaudeCliUtils.runSkill("/my-skill file.md", "SKILL", workDir, options);
+        var result = ClaudeCliUtils.runSkill("my-skill", "file.md", "SKILL", workDir, options);
 
         assertThat(result.text()).isEqualTo("done");
         assertThat(result.permissionDenials()).isEqualTo(1);
@@ -76,6 +76,17 @@ class ClaudeCliUtilsTest {
                 .containsSubsequence("--setting-sources", "user", "--permission-mode", "acceptEdits", "--allowedTools")
                 .contains("--strict-mcp-config", "--effort")
                 .doesNotContain("--disable-slash-commands", "--tools");
+    }
+
+    @Test
+    void shouldPrefixThePromptWithTheSkillName() {
+        assertThat(ClaudeCliUtils.skillPrompt("my-skill", "file.md")).isEqualTo("/my-skill file.md");
+        assertThat(ClaudeCliUtils.skillPrompt(" /my-skill ", "file.md")).isEqualTo("/my-skill file.md");
+        assertThat(ClaudeCliUtils.skillPrompt(null, "plain")).isEqualTo("plain");
+        assertThat(ClaudeCliUtils.skillPrompt(" ", "plain")).isEqualTo("plain");
+        assertThatThrownBy(() -> ClaudeCliUtils.skillPrompt("my skill", "x"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ClaudeCliUtils.skillPrompt("/", "x")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -92,7 +103,7 @@ class ClaudeCliUtilsTest {
         ClaudeCliUtils.ask("s", "u", options.withMaxTurns(3));
         assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "3");
 
-        ClaudeCliUtils.runSkill("/skill", null, dir, options.withMaxTurns(40));
+        ClaudeCliUtils.runSkill("skill", "", null, dir, options.withMaxTurns(40));
         assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "40");
     }
 

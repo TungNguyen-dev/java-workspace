@@ -34,15 +34,13 @@ class StepCacheKeyCompatibilityTest {
 
         assertThat(translator.cacheKey(LanguageCode.VI, glossary, source()))
                 .isEqualTo(CacheKeyUtils.sha256(
-                        translator.translationPrompt(LanguageCode.VI),
-                        "VI",
-                        GLOSSARY_TEXT,
-                        source().toMarkdown()));
+                        translator.translationPrompt(LanguageCode.VI), "VI", GLOSSARY_TEXT, source().toMarkdown()));
     }
 
     @Test
     void shouldKeepTheSkillStepCacheKey() throws IOException {
-        var translator = new ClaudeSkillTranslator((prompt, system, workDir) -> null, "my-skill", null, "model");
+        var translator =
+                new ClaudeSkillTranslator((skillName, prompt, system, workDir) -> null, "my-skill", null, "model");
 
         assertThat(translator.cacheKey(LanguageCode.VI, source()))
                 .isEqualTo(CacheKeyUtils.sha256(translator.fingerprint(), "VI", source().toMarkdown()));

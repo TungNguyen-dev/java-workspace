@@ -123,7 +123,7 @@ class TcmBookTranslationServiceTest {
         var source = cacheSample();
         var calls = new AtomicInteger();
         var translator = new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> {
+                (skillName, prompt, system, workDir) -> {
                     calls.incrementAndGet();
                     try {
                         Files.writeString(
@@ -953,7 +953,7 @@ class TcmBookTranslationServiceTest {
     @Test
     void shouldReportTheCostOfASkillRunThatFailed() throws Exception {
         var translator = new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> {
+                (skillName, prompt, system, workDir) -> {
                     throw new ClaudeCliFailure(
                             "turn limit", new ClaudeCliResult("", "tool_use", 0.25, 10, 20, 0, 0, 0));
                 },
