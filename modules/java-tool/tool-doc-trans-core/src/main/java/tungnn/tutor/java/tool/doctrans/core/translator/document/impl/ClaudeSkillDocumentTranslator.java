@@ -43,7 +43,6 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     private static final String SKILL_OUTPUT_GLOB = "*_ban_dich_*.";
     private static final String MARKDOWN_EXTENSIONS = "{md,markdown,txt}";
 
-    private static final String SLASH_COMMAND = "/%s %s";
     private static final String FILE_COMMAND = "Translate the file %s by following the skill in the system prompt.";
     private static final String TASK = """
         Target language: %s.
@@ -55,7 +54,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     @FunctionalInterface
     public interface SkillRunner {
-        ClaudeCliResult run(String prompt, String appendSystemPrompt, Path workDir);
+        ClaudeCliResult run(String skillName, String prompt, String appendSystemPrompt, Path workDir);
     }
 
     public record SkillRun(Path output, List<String> details, Map<String, String> artifacts, String usage) {}
@@ -68,6 +67,11 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     public ClaudeSkillDocumentTranslator(SkillRunner runner, String skill, String instructions, String setupHint) {
         this.runner = Objects.requireNonNull(runner, "runner must not be null");
         this.skill = Objects.requireNonNull(skill, "skill must not be null");
+        try {
+            ClaudeCliUtils.skillName(skill);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(e.getMessage() + " (" + setupHint + ")", e);
+        }
         this.instructions = instructions;
         this.setupHint = Objects.requireNonNull(setupHint, "setupHint must not be null");
     }
@@ -93,7 +97,8 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         var skillFileEnv = prefix + "_FILE";
         var skillFile = env.apply(skillFileEnv);
         return new ClaudeSkillDocumentTranslator(
-                (prompt, system, workDir) -> ClaudeCliUtils.runSkill(prompt, system, workDir, options),
+                (skillName, prompt, system, workDir) ->
+                        ClaudeCliUtils.runSkill(skillName, prompt, system, workDir, options),
                 skill == null || skill.isBlank() ? defaultSkill : skill.strip().replaceFirst("^/", ""),
                 skillFile == null || skillFile.isBlank() ? null : read(Path.of(skillFile.strip()), skillFileEnv),
                 "set " + skillEnv + " or " + skillFileEnv);
@@ -109,7 +114,8 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     }
 
     public String fingerprint() {
-        return String.join("\n", SLASH_COMMAND, FILE_COMMAND, TASK, skill, String.valueOf(instructions));
+        return String.join(
+                "\n", ClaudeCliUtils.SKILL_COMMAND_FORMAT, FILE_COMMAND, TASK, skill, String.valueOf(instructions));
     }
 
     @Override
@@ -145,9 +151,10 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
                 .filter(DocumentFormat.MARKDOWN::equals)
                 .isPresent();
         var expected = directory.resolve(OUTPUT_NAME + extension);
-        var command = instructions == null ? SLASH_COMMAND.formatted(skill, input) : FILE_COMMAND.formatted(input);
+        var skillName = instructions == null ? skill : null;
+        var command = instructions == null ? input.toString() : FILE_COMMAND.formatted(input);
         var task = (markdown ? TASK : DOCUMENT_TASK).formatted(target.languageName(), expected);
-        var cli = runner.run(command + "\n" + task, systemPrompt(options), directory);
+        var cli = runner.run(skillName, command + "\n" + task, systemPrompt(options), directory);
         var output = findOutput(input, expected, markdown ? MARKDOWN_EXTENSIONS : extension, cli);
         var usage = usageOf(cli);
         var details = new ArrayList<String>();

@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.core.translator.document.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -29,8 +30,8 @@ class ClaudeSkillDocumentTranslatorTest {
 
     private static ClaudeSkillDocumentTranslator writing(String fileName, byte[] content, List<String> prompts) {
         return new ClaudeSkillDocumentTranslator(
-                (prompt, system, workDir) -> {
-                    prompts.add(prompt);
+                (skillName, prompt, system, workDir) -> {
+                    prompts.add((skillName == null ? "" : "/" + skillName + " ") + prompt);
                     try {
                         Files.write(workDir.resolve(fileName), content);
                     } catch (IOException e) {
@@ -80,7 +81,7 @@ class ClaudeSkillDocumentTranslatorTest {
     @Test
     void shouldNotTakeTheInputAsTheTranslation() throws IOException {
         var translator = new ClaudeSkillDocumentTranslator(
-                (prompt, system, workDir) -> answer("x".repeat(600), 0), "my-skill", null, "set X");
+                (skillName, prompt, system, workDir) -> answer("x".repeat(600), 0), "my-skill", null, "set X");
 
         var result = translate(translator, "translated.md");
 
@@ -129,8 +130,8 @@ class ClaudeSkillDocumentTranslatorTest {
 
     private static ClaudeSkillDocumentTranslator recording(List<String> calls, String instructions) {
         return new ClaudeSkillDocumentTranslator(
-                (prompt, system, workDir) -> {
-                    calls.add(prompt + "|" + system);
+                (skillName, prompt, system, workDir) -> {
+                    calls.add((skillName == null ? "" : "/" + skillName + " ") + prompt + "|" + system);
                     return answer("done", 0);
                 },
                 "my-skill",
@@ -141,7 +142,7 @@ class ClaudeSkillDocumentTranslatorTest {
     @Test
     void shouldReportDeniedToolCalls() throws IOException {
         var translator = new ClaudeSkillDocumentTranslator(
-                (prompt, system, workDir) -> {
+                (skillName, prompt, system, workDir) -> {
                     try {
                         Files.writeString(workDir.resolve("translated.md"), "ok");
                     } catch (IOException e) {
@@ -160,5 +161,13 @@ class ClaudeSkillDocumentTranslatorTest {
                         DocumentTranslationResult.Success.class,
                         success -> assertThat(success.details())
                                 .anyMatch(detail -> detail.contains("2 tool calls were denied")));
+    }
+
+    @Test
+    void shouldRejectASkillNameWithWhitespaceUpFront() {
+        assertThatThrownBy(() -> new ClaudeSkillDocumentTranslator(
+                        (skillName, prompt, system, workDir) -> answer("x", 0), "my skill", null, "set X"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("my skill", "set X");
     }
 }

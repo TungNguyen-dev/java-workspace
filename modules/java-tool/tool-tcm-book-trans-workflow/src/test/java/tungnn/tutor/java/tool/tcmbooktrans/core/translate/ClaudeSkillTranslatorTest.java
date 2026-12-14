@@ -35,8 +35,8 @@ class ClaudeSkillTranslatorTest {
 
     private static ClaudeSkillTranslator writing(String fileName, String instructions, ArrayList<String> prompts) {
         return new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> {
-                    prompts.add(prompt);
+                (skillName, prompt, system, workDir) -> {
+                    prompts.add((skillName == null ? "" : "/" + skillName + " ") + prompt);
                     try {
                         Files.writeString(workDir.resolve(fileName), "# Bài thuốc thanh nhiệt\n");
                     } catch (IOException e) {
@@ -90,7 +90,7 @@ class ClaudeSkillTranslatorTest {
     @Test
     void shouldFailWithTheAnswerWhenNoTranslationIsWritten() throws IOException {
         var translator = new ClaudeSkillTranslator(
-                (prompt, system, workDir) -> answer("Unknown command"), "my-skill", null, "model");
+                (skillName, prompt, system, workDir) -> answer("Unknown command"), "my-skill", null, "model");
         var source = source();
 
         assertThatThrownBy(() -> translator.translate(source, LanguageCode.VI, dir.resolve("work")))
