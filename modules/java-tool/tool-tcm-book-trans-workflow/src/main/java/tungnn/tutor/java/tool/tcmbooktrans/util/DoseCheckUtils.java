@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.tcmbooktrans.core.check.DoseMismatch;
+import tungnn.tutor.java.tool.tcmbooktrans.core.quality.DoseMismatch;
 
 public final class DoseCheckUtils {
 

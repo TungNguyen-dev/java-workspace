@@ -43,7 +43,8 @@ class FileStepCacheTest {
         var restored = cache.find(Step.TRANSLATE_SEGMENTS, "key").orElseThrow();
 
         assertThat(restored).isEqualTo(entry);
-        assertThat(restored.blocks().stream().map(CachedBlock::toBlock).toList()).isEqualTo(blocks);
+        assertThat(restored.blocks().stream().map(CachedBlock::toBlock).toList())
+                .isEqualTo(blocks);
     }
 
     @Test

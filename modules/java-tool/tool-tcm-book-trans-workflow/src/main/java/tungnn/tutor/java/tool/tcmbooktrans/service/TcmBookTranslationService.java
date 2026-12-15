@@ -28,13 +28,12 @@ import tungnn.tutor.java.infra.pipeline.PipelineContext;
 import tungnn.tutor.java.infra.pipeline.RetryInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.FileStepCache;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ocr.OcrCleanup;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.OcrCleanup;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownPolisher;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.CheckpointInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.FallbackInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.GateInterceptor;
@@ -60,7 +59,6 @@ import tungnn.tutor.java.tool.tcmbooktrans.step.RefineTranslationStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RunAutoQaStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.util.RunFailureUtils;
 
 public class TcmBookTranslationService {
 

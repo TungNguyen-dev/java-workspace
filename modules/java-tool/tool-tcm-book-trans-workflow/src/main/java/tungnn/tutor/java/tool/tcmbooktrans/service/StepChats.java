@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.llm;
+package tungnn.tutor.java.tool.tcmbooktrans.service;
 
 import java.util.Arrays;
 import java.util.List;

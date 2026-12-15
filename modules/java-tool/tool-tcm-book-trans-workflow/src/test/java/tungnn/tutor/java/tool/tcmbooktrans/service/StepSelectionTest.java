@@ -12,7 +12,6 @@ import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepRecorder;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
 
@@ -48,8 +47,7 @@ class StepSelectionTest {
         var selection = StepSelection.of(request, chats(false));
 
         assertThat(selection.dropped()).containsOnlyKeys(Step.CLEAN_MARKDOWN, Step.REFINE_TRANSLATION);
-        assertThat(selection.running())
-                .containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
+        assertThat(selection.running()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
         assertThat(selection.skipLines())
                 .anyMatch(line -> line.startsWith("clean-markdown: "))
                 .anyMatch(line -> line.startsWith("refine-translation: "));

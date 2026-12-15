@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.core.ocr;
+package tungnn.tutor.java.tool.tcmbooktrans.core.markdown;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -10,10 +10,10 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 class OcrCleanupTest {
@@ -53,21 +53,15 @@ class OcrCleanupTest {
     void shouldSendDuplicateTextsToTheLlmOnce() {
         var llm = mock(TextChat.class);
         when(llm.chat(anyString(), anyString())).thenAnswer(i -> ((String) i.getArgument(1)).replace("运周", "运用"));
-        var doc = new MarkdownDocument(List.of(
-                new Paragraph("【运周】"),
-                new Heading(4, "【运周】"),
-                new Paragraph("【运周】"),
-                new Paragraph("石膏一两")));
+        var doc = new MarkdownDocument(
+                List.of(new Paragraph("【运周】"), new Heading(4, "【运周】"), new Paragraph("【运周】"), new Paragraph("石膏一两")));
 
         var result = new OcrCleanup(llm, 1).clean(doc);
 
         verify(llm, times(2)).chat(anyString(), anyString());
         assertThat(result.document().blocks())
                 .containsExactly(
-                        new Paragraph("【运用】"),
-                        new Heading(4, "【运用】"),
-                        new Paragraph("【运用】"),
-                        new Paragraph("石膏一两"));
+                        new Paragraph("【运用】"), new Heading(4, "【运用】"), new Paragraph("【运用】"), new Paragraph("石膏一两"));
         assertThat(result.fixes()).extracting(CorrectionFix::blockIndex).containsExactly(0, 1, 2);
     }
 }

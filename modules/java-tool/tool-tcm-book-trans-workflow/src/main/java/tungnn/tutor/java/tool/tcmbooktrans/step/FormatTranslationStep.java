@@ -10,7 +10,7 @@ import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 

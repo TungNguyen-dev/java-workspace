@@ -8,7 +8,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Hea
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.tcmbooktrans.core.check.Suspect;
+import tungnn.tutor.java.tool.tcmbooktrans.core.quality.Suspect;
 
 class SuspiciousTextUtilsTest {
 

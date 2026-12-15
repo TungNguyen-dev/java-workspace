@@ -9,7 +9,6 @@ import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.step.TranslateSegmentsStep;
 
 public final class TcmBookTranslators implements AutoCloseable {

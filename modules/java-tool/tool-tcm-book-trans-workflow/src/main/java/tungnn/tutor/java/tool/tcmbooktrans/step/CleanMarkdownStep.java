@@ -8,7 +8,7 @@ import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ocr.OcrCleanup;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.OcrCleanup;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
 import tungnn.tutor.java.tool.textcorrection.CorrectionResult;

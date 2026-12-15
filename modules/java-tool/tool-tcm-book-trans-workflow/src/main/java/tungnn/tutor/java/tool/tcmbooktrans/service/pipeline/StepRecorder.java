@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;

@@ -1,11 +1,5 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.translate;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -13,15 +7,21 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 
 class LlmMarkdownTranslatorTest {
 
@@ -272,8 +272,7 @@ class LlmMarkdownTranslatorTest {
     }
 
     @Test
-    void shouldTranslateTheSourceFileIntoTheRequestedPath(@TempDir Path dir)
-            throws IOException {
+    void shouldTranslateTheSourceFileIntoTheRequestedPath(@TempDir Path dir) throws IOException {
         var source = Files.writeString(dir.resolve("source.md"), "1. 甲\n\n# 丙\n\n1. 乙\n");
         var output = dir.resolve("translated.md");
         var translator = new LlmMarkdownTranslator((system, user) -> user);

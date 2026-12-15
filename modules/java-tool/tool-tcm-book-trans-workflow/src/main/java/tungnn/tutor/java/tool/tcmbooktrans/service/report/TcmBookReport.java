@@ -7,8 +7,8 @@ import java.util.stream.Collectors;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
-import tungnn.tutor.java.tool.tcmbooktrans.core.check.Suspect;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
+import tungnn.tutor.java.tool.tcmbooktrans.core.quality.Suspect;
 import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 public record TcmBookReport(

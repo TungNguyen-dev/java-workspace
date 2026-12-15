@@ -1,18 +1,17 @@
-package tungnn.tutor.java.tool.tcmbooktrans.llm;
+package tungnn.tutor.java.tool.tcmbooktrans.service;
 
-import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Optional;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.ai.chat.ChatReply;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
@@ -22,6 +21,7 @@ import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.ChatCache;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 
 class StepChatsTest {
 
@@ -47,7 +47,11 @@ class StepChatsTest {
     @Test
     void shouldKnowIfAStepUsesClaudeWithoutCreatingItsClient() {
         var created = new AtomicInteger();
-        var specs = Map.of(Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude-cli"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek"));
+        var specs = Map.of(
+                Step.TRANSLATE_SEGMENTS,
+                LlmSpec.parse("claude-cli"),
+                Step.REFINE_TRANSLATION,
+                LlmSpec.parse("deepseek"));
         var fromSpecs = StepChats.of(specs, key -> null);
 
         assertThat(fromSpecs.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();
@@ -130,7 +134,9 @@ class StepChatsTest {
         chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
 
-        assertThat(chats.usageLine(Step.CLEAN_MARKDOWN)).contains("1 calls").contains("tokens not reported by provider");
+        assertThat(chats.usageLine(Step.CLEAN_MARKDOWN))
+                .contains("1 calls")
+                .contains("tokens not reported by provider");
         assertThat(chats.usageLine(Step.TRANSLATE_SEGMENTS)).contains("2 calls");
         assertThat(chats.usageLine(Step.REFINE_TRANSLATION)).isNull();
         assertThat(chats.usageTotal()).contains("3 calls");

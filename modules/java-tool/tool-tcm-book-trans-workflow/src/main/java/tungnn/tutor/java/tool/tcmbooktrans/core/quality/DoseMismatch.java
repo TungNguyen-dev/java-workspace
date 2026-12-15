@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.core.check;
+package tungnn.tutor.java.tool.tcmbooktrans.core.quality;
 
 import java.util.List;
 

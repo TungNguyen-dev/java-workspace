@@ -34,8 +34,6 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
 
 class TcmBookTranslationServiceTest {
@@ -484,8 +482,7 @@ class TcmBookTranslationServiceTest {
                 request(source, LanguageCode.EN, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION)));
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder(
-                        "00_source.md", "06_translate_segments.md", "report.md");
+                .containsExactlyInAnyOrder("00_source.md", "06_translate_segments.md", "report.md");
         assertThat(report.skippedRefineSteps()).anyMatch(s -> s.startsWith("refine-translation: only available"));
         assertThat(report.render())
                 .contains("### 8. refine-translation (translate) — skipped")
@@ -551,10 +548,7 @@ class TcmBookTranslationServiceTest {
         var runDir = singleRunDir();
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
-                        "00_source.md",
-                        "05_load_glossary.md",
-                        "06_translate_segments.md",
-                        "report.md");
+                        "00_source.md", "05_load_glossary.md", "06_translate_segments.md", "report.md");
         assertThat(report.outputDocx()).isNull();
         assertThat(report.finalFile()).hasFileName("06_translate_segments.md");
         assertThat(report.render()).contains("none (export not selected)").contains("Text corrections: step not run");
@@ -571,10 +565,7 @@ class TcmBookTranslationServiceTest {
 
         assertThat(fileNames(singleRunDir()))
                 .containsExactlyInAnyOrder(
-                        "00_source.md",
-                        "02_clean_markdown.md",
-                        "10_chuong4_tieng_Viet.docx",
-                        "report.md");
+                        "00_source.md", "02_clean_markdown.md", "10_chuong4_tieng_Viet.docx", "report.md");
         assertThat(report.outputDocx()).exists();
     }
 
@@ -698,8 +689,7 @@ class TcmBookTranslationServiceTest {
                 .hasMessageContaining("'clean-markdown'");
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder(
-                        "00_source.md", "02_clean_markdown.md", "report.md");
+                .containsExactlyInAnyOrder("00_source.md", "02_clean_markdown.md", "report.md");
     }
 
     private Path singleRunDir() throws IOException {
@@ -978,7 +968,8 @@ class TcmBookTranslationServiceTest {
 
         assertThatThrownBy(() -> service.run(request))
                 .isInstanceOfSatisfying(
-                        TcmBookRunException.class, e -> assertThat(e.getMessage()).contains("skill not configured"));
+                        TcmBookRunException.class,
+                        e -> assertThat(e.getMessage()).contains("skill not configured"));
 
         assertThat(fileNames(singleRunDir())).containsExactly("report.md");
     }

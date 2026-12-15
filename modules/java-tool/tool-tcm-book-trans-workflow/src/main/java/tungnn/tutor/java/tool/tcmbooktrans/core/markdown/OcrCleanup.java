@@ -1,11 +1,9 @@
-package tungnn.tutor.java.tool.tcmbooktrans.core.ocr;
+package tungnn.tutor.java.tool.tcmbooktrans.core.markdown;
 
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownRefiners;
 import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
 import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
 import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;

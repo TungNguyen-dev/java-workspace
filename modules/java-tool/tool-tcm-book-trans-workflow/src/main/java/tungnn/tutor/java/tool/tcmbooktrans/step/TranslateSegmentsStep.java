@@ -19,7 +19,7 @@ import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;

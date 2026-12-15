@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 

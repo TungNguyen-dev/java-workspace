@@ -12,8 +12,8 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.check.Suspect;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
+import tungnn.tutor.java.tool.tcmbooktrans.core.quality.Suspect;
 import tungnn.tutor.java.tool.tcmbooktrans.util.StepFilesUtils;
 import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 

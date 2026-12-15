@@ -16,7 +16,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.GlossarySource;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookRunException;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;

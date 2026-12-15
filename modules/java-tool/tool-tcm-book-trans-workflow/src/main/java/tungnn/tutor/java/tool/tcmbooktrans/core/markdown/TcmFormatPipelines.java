@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.core.format;
+package tungnn.tutor.java.tool.tcmbooktrans.core.markdown;
 
 import static tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils.normalize;
 
@@ -18,8 +18,6 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownAction;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownPipeline;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownRefiners;
 
 public final class TcmFormatPipelines {
 

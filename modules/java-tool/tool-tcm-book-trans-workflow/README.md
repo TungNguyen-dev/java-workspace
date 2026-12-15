@@ -118,7 +118,7 @@ Not run when the translation uses the [Claude skill engine](#claude-skill-engine
 
 The dev-desk parameters are `step-clean-markdown` and `llm-clean-markdown`; the environment variable is `DOCTRANS_LLM_CLEAN_MARKDOWN`.
 
-`core.ocr.OcrCleanup.clean`:
+`core.markdown.OcrCleanup.clean`:
 
 1. Normalizes the text with `TcmMarkdownRefiners.forSource()`.
 2. Turns ordered lists into plain paragraphs, keeping the numbers as `1、...`. A paragraph that starts with `1.` would be parsed back as a list; `1、` stays a paragraph, so the translation sees it as normal text. After the translation the numbers are restored to `1. ...`.
@@ -129,7 +129,7 @@ Then `utils.SuspiciousTextUtils.scanSource` flags stray characters left after cl
 
 ### rebuild-structure
 
-`core.format.TcmFormatPipelines.structureSource` works on the Chinese document, whose layout is stable and does not depend on the translation:
+`core.markdown.TcmFormatPipelines.structureSource` works on the Chinese document, whose layout is stable and does not depend on the translation:
 
 - merges `第N章` and the next paragraph into the chapter title (`#`), only when that paragraph looks like a name (short, no punctuation or leading number);
 - removes the learning objectives under the chapter title: a run of short paragraphs numbered 1, 2, 3, ... Anything else (for example `3.5g ...`) is kept;
@@ -180,7 +180,7 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 ### format-translation
 
-`core.format.TcmFormatPipelines.formatTarget` runs on the translated document (target `VI` only). It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
+`core.markdown.TcmFormatPipelines.formatTarget` runs on the translated document (target `VI` only). It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
 
 - set the section labels from a fixed dictionary, matching the k-th `####` heading of the translation to the k-th `####` heading of the Chinese source (`relabelHeadings`). If the number of `####` headings, overall or per section, differs, the step is skipped and the reason is reported;
 - add `## Đại cương`, turn ordered lists into paragraphs and upper-case the formula names;
@@ -234,30 +234,25 @@ Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into laye
 
 | Layer | May import |
 | --- | --- |
-| `core` | `utils` |
-| `step` | `core`, `utils` |
-| `llm` | `core`, `utils` |
-| `service` | `step`, `llm`, `core`, `utils` |
-| `utils` | `core`, `service` |
+| `core` | `util` |
+| `step` | `core`, `util` |
+| `service` | `step`, `core`, `util` |
+| `util` | `core` |
 | root (`TcmBookTransApp`) | everything |
 
 | Package | Purpose |
 | --- | --- |
 | `tcmbooktrans` | `TcmBookTransApp`, the command-line entry point |
-| `service` | The public API: `TcmBookTranslationService` (declares the steps and runs them), `TcmBookTranslationRequest`, `StepSelection` (steps dropped by the engine) |
+| `service` | The public API: `TcmBookTranslationService` (declares the steps and runs them), `TcmBookTranslationRequest`, `StepSelection` (steps dropped by the engine), `RunFailureUtils`, and `StepChats` (per-step LLM wiring; specs are resolved by `util.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `service.report` | `TcmBookReport`, `StepReport`, `StepStatus`: the content of `report.md` |
-| `llm` | Per-step LLM wiring: `StepChats` (specs are resolved by `utils.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `WorkflowPipelineStep`, `StepRecorder` and `StepCaching` |
 | `core` | The domain: `Step`, `Stage`, and the packages below |
 | `step` | One `WorkflowStep` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
 | `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate-segments` |
-| `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
-| `core.check` | `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check |
 | `core.translate` | The `TcmBookTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
-| `core.markdown` | `TcmMarkdownActions`, `TcmMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
-| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage |
-| `utils` | The `*Utils` classes: `ErrorUtils`, `ChatSpecUtils`, `DoseCheckUtils`, `SuspiciousTextUtils`, `GlossaryFormatUtils`, `GlossarySourceUtils`, `QualityGateUtils`, `SectionDetailsUtils`, `StepDetailsUtils`, `StepFilesUtils`, `RunFailureUtils` |
-| `core.format` | `TcmFormatPipelines`: the structure recipe for the Chinese text and the refine recipe for Vietnamese |
+| `core.markdown` | `TcmMarkdownActions`, `TcmMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. `OcrCleanup` (medical normalization, then LLM OCR correction from `tool-text-correction-core`) and `TcmFormatPipelines` (the structure recipe for the Chinese text and the refine recipe for Vietnamese) build on them. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
+| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage; `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check |
+| `util` | The `*Utils` classes: `ErrorUtils`, `ChatSpecUtils`, `DoseCheckUtils`, `SuspiciousTextUtils`, `GlossaryFormatUtils`, `GlossarySourceUtils`, `QualityGateUtils`, `SectionDetailsUtils`, `StepDetailsUtils`, `StepFilesUtils` |
 
 ## Prompts
 

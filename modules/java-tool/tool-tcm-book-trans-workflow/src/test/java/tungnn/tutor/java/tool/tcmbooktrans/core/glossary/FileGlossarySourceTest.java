@@ -24,7 +24,8 @@ class FileGlossarySourceTest {
 
     @Test
     void shouldReadACsvWithAnOptionalContextColumn() throws IOException {
-        var glossary = load("g.csv", "Source,Target,Context\n石膏,Thạch cao,\n生地,Sinh địa,vị thuốc\n生地,Đất sống,nghĩa đen\n");
+        var glossary =
+                load("g.csv", "Source,Target,Context\n石膏,Thạch cao,\n生地,Sinh địa,vị thuốc\n生地,Đất sống,nghĩa đen\n");
 
         assertThat(glossary.entries())
                 .containsExactly(
@@ -49,10 +50,16 @@ class FileGlossarySourceTest {
 
     @Test
     void shouldReadAMarkdownTableAndIgnoreHeaderAndSeparator() throws IOException {
-        var glossary = load("g.md", "| Source | Translation | Context |\n| --- | --- | --- |\n| 石膏 | Thạch cao | |\n| 白虎汤 | Bạch hổ thang | tên phương |\n");
+        var glossary = load(
+                "g.md",
+                "| Source | Translation | Context |\n"
+                        + "| --- | --- | --- |\n"
+                        + "| 石膏 | Thạch cao | |\n"
+                        + "| 白虎汤 | Bạch hổ thang | tên phương |\n");
 
         assertThat(glossary.entries())
-                .containsExactly(new GlossaryEntry("石膏", "Thạch cao"), new GlossaryEntry("白虎汤", "Bạch hổ thang", "tên phương"));
+                .containsExactly(
+                        new GlossaryEntry("石膏", "Thạch cao"), new GlossaryEntry("白虎汤", "Bạch hổ thang", "tên phương"));
     }
 
     @Test

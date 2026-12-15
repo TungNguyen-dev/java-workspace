@@ -35,8 +35,8 @@ class GlossarySourcesTest {
     void shouldMergeSourcesSoTheLaterOneWins() throws IOException {
         var mine = dir.resolve("mine.csv");
         Files.writeString(mine, "source,target\n石膏,Gypsum\n");
-        var composite = new CompositeGlossarySource(
-                List.of(ClasspathGlossarySource.defaults(), new FileGlossarySource(mine)));
+        var composite =
+                new CompositeGlossarySource(List.of(ClasspathGlossarySource.defaults(), new FileGlossarySource(mine)));
 
         var glossary = composite.load();
 

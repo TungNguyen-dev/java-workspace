@@ -11,7 +11,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedBlock;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepCache;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;

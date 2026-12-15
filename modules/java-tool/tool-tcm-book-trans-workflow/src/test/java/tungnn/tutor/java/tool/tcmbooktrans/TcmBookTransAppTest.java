@@ -1,9 +1,9 @@
 package tungnn.tutor.java.tool.tcmbooktrans;
 
-import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
@@ -31,8 +31,8 @@ class TcmBookTransAppTest {
 
     @Test
     void shouldDropTheRefineStepsWithNoRefine() {
-        var request = TcmBookTransApp.parse(new String[] {"book.md", "--no-refine"})
-                .request();
+        var request =
+                TcmBookTransApp.parse(new String[] {"book.md", "--no-refine"}).request();
 
         assertThat(request.steps())
                 .containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
@@ -40,7 +40,8 @@ class TcmBookTransAppTest {
 
     @Test
     void shouldParseTheRefineTranslationStep() {
-        var request = TcmBookTransApp.parse(new String[] {"book.md", "--steps", "translate-segments,refine-translation"})
+        var request = TcmBookTransApp.parse(
+                        new String[] {"book.md", "--steps", "translate-segments,refine-translation"})
                 .request();
 
         assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
@@ -66,8 +67,8 @@ class TcmBookTransAppTest {
                 .hasMessageContaining("needs a value");
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--lang", "xx"}))
                 .hasMessageContaining("Unsupported language");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "rebuild-structure", "--no-refine"}))
+        assertThatThrownBy(() ->
+                        TcmBookTransApp.parse(new String[] {"book.md", "--steps", "rebuild-structure", "--no-refine"}))
                 .hasMessageContaining("no step");
     }
 
@@ -95,7 +96,8 @@ class TcmBookTransAppTest {
                 .hasMessageContaining("Unknown step");
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments"}))
                 .hasMessageContaining("<step>=<spec>");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "convert-from-markdown=deepseek"}))
+        assertThatThrownBy(() ->
+                        TcmBookTransApp.parse(new String[] {"book.md", "--llm", "convert-from-markdown=deepseek"}))
                 .hasMessageContaining("does not use an LLM");
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "clean-markdown=nope"}))
                 .hasMessageContaining("Unknown LLM provider");
