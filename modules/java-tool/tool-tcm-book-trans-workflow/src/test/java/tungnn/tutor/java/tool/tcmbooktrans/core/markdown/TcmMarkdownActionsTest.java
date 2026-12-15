@@ -60,7 +60,8 @@ class TcmMarkdownActionsTest {
     void shouldLeaveTheDocumentUnchangedWhenNoSectionMatches() {
         var source = doc(new Heading(4, "组成"), new Paragraph("甲药"));
 
-        var result = TcmMarkdownActions.removeSections(4, java.util.Set.of("病案")).apply(source);
+        var result =
+                TcmMarkdownActions.removeSections(4, java.util.Set.of("病案")).apply(source);
 
         assertThat(result.blocks()).containsExactlyElementsOf(source.blocks());
     }
@@ -284,14 +285,33 @@ class TcmMarkdownActionsTest {
         var document = doc(new Heading(3, "Bài A"), new Heading(4, "Thành phần"), new Paragraph("a"));
 
         var result = TcmMarkdownActions.llmSection(
-                        "Thành phần",
-                        4,
-                        (system, user) -> "<think>cut",
-                        "prompt",
-                        (parent, e) -> errors.add(parent))
+                        "Thành phần", 4, (system, user) -> "<think>cut", "prompt", (parent, e) -> errors.add(parent))
                 .apply(document);
 
         assertThat(result.blocks()).isEqualTo(document.blocks());
         assertThat(errors).containsExactly("Bài A");
+    }
+
+    @Test
+    void shouldStripBoldInsideBracketTitle() {
+        var result = TcmMarkdownActions.bracketHeading(4).apply(doc(new Paragraph("【**病案**】正文")));
+
+        assertThat(result.blocks()).containsExactly(new Heading(4, "病案"), new Paragraph("正文"));
+    }
+
+    @Test
+    void shouldCleanBracketedHeadingOfTheSameLevel() {
+        var result =
+                TcmMarkdownActions.bracketHeading(4).apply(doc(new Heading(4, "**【病案】**"), new Heading(3, "【保留】")));
+
+        assertThat(result.blocks()).containsExactly(new Heading(4, "病案"), new Heading(3, "【保留】"));
+    }
+
+    @Test
+    void shouldFindLabelWithBoldInsideBrackets() {
+        var result = TcmMarkdownActions.headingBeforeLabel("组成", 3)
+                .apply(doc(new Paragraph("人参散"), new Paragraph("【**组成**】人参")));
+
+        assertThat(result.blocks()).first().isEqualTo(new Heading(3, "人参散"));
     }
 }

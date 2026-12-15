@@ -39,6 +39,18 @@ class McpSchemaUtilsTest {
     }
 
     @Test
+    void describesAFieldWithItsMcpHintInsteadOfTheFormHint() {
+        var schema = McpSchemaUtils.inputSchema(FieldViewFactory.of(List.of(
+                new ParamSpec("a", "string", false, "A", null, "form text").withMcpHint("mcp text"),
+                new ParamSpec("b", "string", false, "B", null, "form text"),
+                new ParamSpec("c", "string", false, "C"))));
+
+        assertEquals("A. mcp text", property(schema, "a").get("description"));
+        assertEquals("B. form text", property(schema, "b").get("description"));
+        assertEquals("C", property(schema, "c").get("description"));
+    }
+
+    @Test
     void requiresOnlyUnconditionalRequiredFields() {
         var schema = McpSchemaUtils.inputSchema(FieldViewFactory.of(List.of(
                 new ParamSpec("a", "string", true, "A"),

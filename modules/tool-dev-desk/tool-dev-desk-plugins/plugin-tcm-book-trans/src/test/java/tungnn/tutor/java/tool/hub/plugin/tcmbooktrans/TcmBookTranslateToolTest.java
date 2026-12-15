@@ -33,6 +33,25 @@ class TcmBookTranslateToolTest {
     private final TcmBookTranslateTool tool = new TcmBookTranslateTool();
 
     @Test
+    void shouldKeepTheFormFreeOfHintsButExplainTheFormatsToMcp() {
+        var params = tool.params();
+
+        assertThat(params).allMatch(p -> p.hint() == null);
+        assertThat(params)
+                .filteredOn(p -> p.name().startsWith("llm-") && p.mcpHint() != null)
+                .singleElement()
+                .extracting(p -> p.mcpHint())
+                .asString()
+                .contains("provider[:model]");
+        assertThat(params)
+                .filteredOn(p -> p.name().equals("claudeSkillModel"))
+                .singleElement()
+                .extracting(p -> p.mcpHint())
+                .asString()
+                .contains("model[@effort]");
+    }
+
+    @Test
     void shouldExposeFileLanguageAndProviderParams() {
         assertThat(tool.params())
                 .extracting(p -> p.name())
@@ -162,7 +181,8 @@ class TcmBookTranslateToolTest {
         var batch = new TcmBookBatchReport(
                 dir,
                 List.of(
-                        new TcmBookBatchReport.Succeeded(Path.of("good.md"), report(List.of(), last, dir.resolve("01"))),
+                        new TcmBookBatchReport.Succeeded(
+                                Path.of("good.md"), report(List.of(), last, dir.resolve("01"))),
                         new TcmBookBatchReport.Failed(Path.of("bad.md"), runDir, "boom", null, null),
                         new TcmBookBatchReport.Failed(Path.of("gone.md"), dir.resolve("none"), "io", null, null)),
                 List.of(),

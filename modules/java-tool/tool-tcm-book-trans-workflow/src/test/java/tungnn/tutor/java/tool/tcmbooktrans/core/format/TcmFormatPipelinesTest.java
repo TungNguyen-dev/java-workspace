@@ -1,6 +1,5 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.format;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -8,10 +7,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
 
 class TcmFormatPipelinesTest {
 
@@ -41,6 +42,52 @@ class TcmFormatPipelinesTest {
                         new Heading(4, "主治"),
                         new Paragraph("伤寒少阳证。"));
         assertThat(skipped).isEmpty();
+    }
+
+    @Test
+    void shouldReadASectionLineWithSpacesInsideTheNumber() {
+        var doc = new MarkdownDocument(List.of(
+                new Paragraph("第七章"),
+                new Paragraph("补益剂"),
+                new Paragraph("第四节\t补阴"),
+                new Paragraph("补阴剂，适用于阴虚证。"),
+                new Paragraph("左归丸《景岳全书》"),
+                new Paragraph("【组成】熟地"),
+                new Paragraph("【病案】"),
+                new Paragraph("某男，腰酸。"),
+                new Paragraph("**第**  **五** **节补**"),
+                new Paragraph("补阳剂，适用于肾阳虚证。"),
+                new Paragraph("肾气丸《金匮要略》"),
+                new Paragraph("【组成】干地黄")));
+
+        var result = TcmFormatPipelines.structureSource(new ArrayList<>()).run(doc);
+
+        assertThat(result.blocks())
+                .containsSubsequence(new Heading(2, "补阳"), new Paragraph("补阳剂，适用于肾阳虚证。"), new Heading(3, "肾气丸《金匮要略》"));
+    }
+
+    @Test
+    void shouldSplitBracketHeadingsAndKeepTheirContentWithoutBoldMarkers() {
+        var doc = new MarkdownDocument(
+                List.of(new Heading(4, "【病案】 某男，腰酸。"), new Paragraph("【**文献摘要】** 原书主治。"), new Heading(4, "[注意]")));
+
+        var result = TcmMarkdownActions.bracketHeading(4).apply(doc);
+
+        assertThat(result.blocks())
+                .containsExactly(
+                        new Heading(4, "病案"),
+                        new Paragraph("某男，腰酸。"),
+                        new Heading(4, "文献摘要"),
+                        new Paragraph("原书主治。"),
+                        new Heading(4, "[注意]"));
+    }
+
+    @Test
+    void shouldReadSpacedChapterNumbers() {
+        var result = TcmMarkdownActions.chapterTitle(1)
+                .apply(new MarkdownDocument(List.of(new Paragraph("第 七 章"), new Paragraph("补益剂"))));
+
+        assertThat(result.blocks()).containsExactly(new Heading(1, "第 七 章 补益剂"));
     }
 
     @Test
@@ -99,6 +146,59 @@ class TcmFormatPipelinesTest {
                         new Heading(1, "Chương 3"),
                         new Heading(4, "Thành phần"),
                         new Heading(4, "Giải nghĩa bài thuốc"));
+    }
+
+    @Test
+    void shouldRelabelWhenAHeadingOfAnotherLevelWasAdded() {
+        var source = new MarkdownDocument(List.<MarkdownBlock>of(new Heading(1, "第七章"), new Heading(4, "附方")));
+        var translated = new MarkdownDocument(List.<MarkdownBlock>of(
+                new Heading(1, "Chương 7"), new Heading(2, "Bổ dương"), new Heading(4, "Phụ phương")));
+
+        var result = MarkdownTransformUtils.relabelHeadings(source, 4, Map.of("附方", "Biến phương"))
+                .apply(translated);
+
+        assertThat(result.blocks())
+                .containsExactly(new Heading(1, "Chương 7"), new Heading(2, "Bổ dương"), new Heading(4, "Biến phương"));
+    }
+
+    @Test
+    void shouldFailRelabelWhenAHeadingMovedToAnotherSection() {
+        var source = new MarkdownDocument(List.<MarkdownBlock>of(
+                new Heading(3, "A"),
+                new Heading(4, "组成"),
+                new Heading(4, "附方"),
+                new Heading(3, "B"),
+                new Heading(4, "组成")));
+        var translated = new MarkdownDocument(List.<MarkdownBlock>of(
+                new Heading(3, "A"),
+                new Heading(4, "x"),
+                new Heading(3, "B"),
+                new Heading(4, "y"),
+                new Heading(4, "z")));
+
+        assertThatThrownBy(() -> MarkdownTransformUtils.relabelHeadings(source, 4, Map.of("组成", "Thành phần"))
+                        .apply(translated))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void shouldFailRelabelWhenAHeadingMovedIntoAnEmptySection() {
+        var source = new MarkdownDocument(List.<MarkdownBlock>of(
+                new Heading(3, "A"),
+                new Heading(4, "组成"),
+                new Heading(3, "B"),
+                new Heading(3, "C"),
+                new Heading(4, "附方")));
+        var translated = new MarkdownDocument(List.<MarkdownBlock>of(
+                new Heading(3, "A"),
+                new Heading(3, "B"),
+                new Heading(4, "x"),
+                new Heading(3, "C"),
+                new Heading(4, "y")));
+
+        assertThatThrownBy(() -> MarkdownTransformUtils.relabelHeadings(source, 4, Map.of("组成", "Thành phần"))
+                        .apply(translated))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test

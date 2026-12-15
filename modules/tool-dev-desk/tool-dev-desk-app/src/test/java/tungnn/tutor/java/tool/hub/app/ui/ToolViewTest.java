@@ -27,8 +27,7 @@ class ToolViewTest {
 
     @Test
     void onlyTheFilesTypeAcceptsSeveralFiles() {
-        ToolView v = view(
-                List.of(new ParamSpec("a", "file", false, "A"), new ParamSpec("b", "files", false, "B")));
+        ToolView v = view(List.of(new ParamSpec("a", "file", false, "A"), new ParamSpec("b", "files", false, "B")));
 
         assertEquals(Widget.FILE, v.fields().get(1).widget());
         assertFalse(v.fields().get(0).multiple());
@@ -74,5 +73,14 @@ class ToolViewTest {
         assertFalse(g.touched(Map.of(), Map.of()));
         assertTrue(g.touched(Map.of("x", "deepseek"), Map.of()));
         assertTrue(g.touched(Map.of(), Map.of("x", "bad")));
+    }
+
+    @Test
+    void advancedGroupIsNotTouchedByDefaultValue() {
+        ToolView v = view(List.of(new ParamSpec("x", "enum:ON|REFRESH", false, "X", "ON", null, ParamSpec.ADVANCED)));
+        FieldGroup g = v.groupsOf(v.fields()).get(0);
+
+        assertFalse(g.touched(Map.of("x", "ON"), Map.of()));
+        assertTrue(g.touched(Map.of("x", "REFRESH"), Map.of()));
     }
 }
