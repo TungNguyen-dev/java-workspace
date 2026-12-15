@@ -8,13 +8,13 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 
-public final class IngestDocumentStepRunner implements StepRunner {
+public final class IngestDocumentStep implements WorkflowStep {
 
     public static final String COPY_NAME = "00_source";
 
     private final Path source;
 
-    public IngestDocumentStepRunner(Path source) {
+    public IngestDocumentStep(Path source) {
         this.source = source;
     }
 

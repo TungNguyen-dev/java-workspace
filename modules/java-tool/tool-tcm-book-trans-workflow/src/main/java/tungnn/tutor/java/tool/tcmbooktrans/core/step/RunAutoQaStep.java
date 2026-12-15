@@ -6,7 +6,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.check.SuspiciousTextUtils;
 
-public final class ScanTargetStepRunner implements StepRunner {
+public final class RunAutoQaStep implements WorkflowStep {
 
     @Override
     public Step step() {

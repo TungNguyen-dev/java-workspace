@@ -8,13 +8,19 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedBlock;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
 
-public interface StepRunner {
+public interface WorkflowStep {
 
     String ONLY_VI = "only available for the target language VI";
 
     Step step();
 
     String description(PipelineState state);
+
+    default void prepare() {}
+
+    default boolean selected(PipelineState state) {
+        return state.runs(step()) || !step().selectable();
+    }
 
     default Optional<String> skipReason(PipelineState state) {
         return Optional.empty();

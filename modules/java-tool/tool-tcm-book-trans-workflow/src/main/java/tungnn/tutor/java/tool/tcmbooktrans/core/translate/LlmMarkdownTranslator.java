@@ -31,6 +31,7 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
@@ -75,6 +76,12 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
 
     public LlmMarkdownTranslator(TextChat chat, int maxConcurrency, int maxChunkChars, int maxPrescriptionChars) {
         this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars, false, null);
+    }
+
+    public static LlmMarkdownTranslator of(ConfiguredChat configured) {
+        return configured.maxConcurrency() == null
+                ? new LlmMarkdownTranslator(configured.chat())
+                : of(configured.chat(), configured.maxConcurrency());
     }
 
     public static LlmMarkdownTranslator of(TextChat chat, int maxConcurrency) {

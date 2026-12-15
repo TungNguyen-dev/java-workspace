@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
@@ -23,26 +24,41 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 
-public final class TranslateStepRunner implements StepRunner {
+public final class TranslateSegmentsStep implements WorkflowStep {
 
     private static final String WORK_DIR = "claude-skill";
     private static final String SOURCE_FILE = "source.md";
     private static final String OUTPUT_FILE = "translated.md";
 
     private final TranslationService translationService;
-    private final TcmBookTranslator translator;
+    private final Supplier<TcmBookTranslator> translatorSource;
     private final AtomicReference<TranslationStats> stats;
     private final AtomicReference<String> usage;
+    private TcmBookTranslator translator;
 
-    public TranslateStepRunner(
+    public TranslateSegmentsStep(
             TranslationService translationService,
-            TcmBookTranslator translator,
+            Supplier<TcmBookTranslator> translatorSource,
             AtomicReference<TranslationStats> stats,
             AtomicReference<String> usage) {
         this.translationService = translationService;
-        this.translator = translator;
+        this.translatorSource = translatorSource;
         this.stats = stats;
         this.usage = usage;
+    }
+
+    @Override
+    public void prepare() {
+        translator();
+    }
+
+    private TcmBookTranslator translator() {
+        // created on first use: the Claude skill reads its settings from the environment, and an
+        // unselected step must not fail the run
+        if (translator == null) {
+            translator = translatorSource.get();
+        }
+        return translator;
     }
 
     @Override
@@ -52,14 +68,14 @@ public final class TranslateStepRunner implements StepRunner {
 
     @Override
     public String description(PipelineState state) {
-        return "Translating to " + state.target().languageName() + translator.description();
+        return "Translating to " + state.target().languageName() + translator().description();
     }
 
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var before = state.document();
         state.setSourceForCheck(before);
-        var keepsWorkDir = translator.keepsWorkFiles();
+        var keepsWorkDir = translator().keepsWorkFiles();
         var workDir = keepsWorkDir
                 ? Files.createDirectories(state.runDir().resolve(WORK_DIR))
                 : Files.createTempDirectory(WORK_DIR);
@@ -67,7 +83,7 @@ public final class TranslateStepRunner implements StepRunner {
         MarkdownDocument translated;
         try {
             translation = translate(state, before, workDir);
-            translated = translator.readTranslation(translation.translatedDocument().path());
+            translated = translator().readTranslation(translation.translatedDocument().path());
         } finally {
             if (!keepsWorkDir) {
                 Files.deleteIfExists(workDir.resolve(SOURCE_FILE));
@@ -106,12 +122,12 @@ public final class TranslateStepRunner implements StepRunner {
 
     @Override
     public Optional<String> cacheFingerprint(PipelineState state) {
-        return Optional.of(translator.cacheKey(state.target(), state.glossary(), state.chineseSource()));
+        return Optional.of(translator().cacheKey(state.target(), state.glossary(), state.chineseSource()));
     }
 
     @Override
     public Optional<String> modelKey() {
-        return translator.modelKey();
+        return translator().modelKey();
     }
 
     @Override
@@ -126,10 +142,10 @@ public final class TranslateStepRunner implements StepRunner {
     public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
         state.setSourceForCheck(state.document());
         stats.set(new TranslationStats(cached.successfulSections(), 0, 0, null, List.of()));
-        var outcome = StepRunner.super.replay(state, cached);
+        var outcome = WorkflowStep.super.replay(state, cached);
         // the cost and the skill report belong to the run that filled the cache, not to this one
         var details = outcome.details().stream()
-                .filter(line -> translator.runDetailPrefixes().stream().noneMatch(line::startsWith))
+                .filter(line -> translator().runDetailPrefixes().stream().noneMatch(line::startsWith))
                 .toList();
         return new StepOutcome(outcome.gate(), outcome.document(), outcome.output(), details);
     }
@@ -147,7 +163,7 @@ public final class TranslateStepRunner implements StepRunner {
                 null,
                 state.glossary(),
                 output);
-        return switch (translationService.translateDocument(translator, request)) {
+        return switch (translationService.translateDocument(translator(), request)) {
             case DocumentTranslationResult.Success success -> success;
             case DocumentTranslationResult.Failure failure -> throw rethrow(failure);
         };

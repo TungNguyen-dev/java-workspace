@@ -1,11 +1,18 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.translate;
 
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 
 public final class LlmMarkdownPolisher {
 
     private final LlmMarkdownTranslator engine;
+
+    public static LlmMarkdownPolisher of(ConfiguredChat configured) {
+        return configured.maxConcurrency() == null
+                ? new LlmMarkdownPolisher(configured.chat())
+                : new LlmMarkdownPolisher(configured.chat(), configured.maxConcurrency());
+    }
 
     public LlmMarkdownPolisher(TextChat chat) {
         this(chat, LlmMarkdownTranslator.DEFAULT_CONCURRENCY);

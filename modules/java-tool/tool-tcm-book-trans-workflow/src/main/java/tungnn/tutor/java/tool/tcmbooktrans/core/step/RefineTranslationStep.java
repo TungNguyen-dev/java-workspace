@@ -3,6 +3,7 @@ package tungnn.tutor.java.tool.tcmbooktrans.core.step;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
@@ -12,14 +13,28 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownPolisher;
 
-public final class PolishTargetStepRunner implements StepRunner {
+public final class RefineTranslationStep implements WorkflowStep {
 
-    private final LlmMarkdownPolisher polisher;
+    private final Supplier<LlmMarkdownPolisher> polisherSource;
 
+    private LlmMarkdownPolisher polisher;
     private TranslationStats stats = TranslationStats.NONE;
 
-    public PolishTargetStepRunner(LlmMarkdownPolisher polisher) {
-        this.polisher = polisher;
+    public RefineTranslationStep(Supplier<LlmMarkdownPolisher> polisherSource) {
+        this.polisherSource = polisherSource;
+    }
+
+    @Override
+    public void prepare() {
+        polisher();
+    }
+
+    private LlmMarkdownPolisher polisher() {
+        // created on first use: a client can fail on a missing key, and an unselected step must not
+        if (polisher == null) {
+            polisher = polisherSource.get();
+        }
+        return polisher;
     }
 
     @Override
@@ -40,7 +55,7 @@ public final class PolishTargetStepRunner implements StepRunner {
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var before = state.document();
-        var polishing = polisher.polish(before);
+        var polishing = polisher().polish(before);
         var polished = polishing.document();
         stats = polishing.stats();
         var file = state.write(step().outputName("md"), polished);
@@ -54,7 +69,7 @@ public final class PolishTargetStepRunner implements StepRunner {
 
     @Override
     public Optional<String> cacheFingerprint(PipelineState state) {
-        return Optional.of(CacheKeyUtils.sha256(polisher.promptTemplate(), state.target().name()));
+        return Optional.of(CacheKeyUtils.sha256(polisher().promptTemplate(), state.target().name()));
     }
 
     @Override
@@ -67,6 +82,6 @@ public final class PolishTargetStepRunner implements StepRunner {
     @Override
     public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
         stats = new TranslationStats(cached.successfulSections(), 0, 0, null, List.of());
-        return StepRunner.super.replay(state, cached);
+        return WorkflowStep.super.replay(state, cached);
     }
 }

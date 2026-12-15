@@ -22,7 +22,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 
-class TranslateStepRunnerTest {
+class TranslateSegmentsStepTest {
 
     @TempDir
     Path dir;
@@ -39,9 +39,9 @@ class TranslateStepRunnerTest {
                 null,
                 "model");
         var usage = new AtomicReference<String>();
-        var runner = new TranslateStepRunner(
+        var runner = new TranslateSegmentsStep(
                 TranslationService.withoutTextTranslator(),
-                translator,
+                () -> translator,
                 new AtomicReference<>(TranslationStats.NONE),
                 usage);
         var state = new PipelineState(
@@ -67,9 +67,9 @@ class TranslateStepRunnerTest {
                 "my-skill",
                 null,
                 "model");
-        var runner = new TranslateStepRunner(
+        var runner = new TranslateSegmentsStep(
                 TranslationService.withoutTextTranslator(),
-                translator,
+                () -> translator,
                 new AtomicReference<>(TranslationStats.NONE),
                 new AtomicReference<>());
         var state = new PipelineState(

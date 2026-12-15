@@ -96,7 +96,7 @@ The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every ste
 
 | Interceptor | Role |
 | --- | --- |
-| `SkipInterceptor` | Applies `StepRunner.skipReason`: records the skip in the report and does not run the step |
+| `SkipInterceptor` | Leaves a step that is not selected alone (the report shows `not selected`), otherwise applies `WorkflowStep.skipReason`: records the skip in the report and does not run the step |
 | `MetricsInterceptor` (java-pipeline) | Logs start, end and error of the step and measures its time |
 | `GateInterceptor` | After the step, records its quality gate and stops the run when the gate fails |
 | `StepReportInterceptor` | Fills the entry of the step in `## Steps` (status, output, blocks, time, LLM usage) |
@@ -105,6 +105,8 @@ The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every ste
 | `RetryInterceptor` (java-pipeline) | Runs `translate-segments` again once, after 500 ms, when it fails with an I/O error; a gate failure or a bad setting is never retried. Only when the cache mode is `on` and the engine is `llm`, so the answers of the failed attempt come back from the cache; the Claude skill and session engines are never retried because a retry would pay for the whole translation again |
 
 The shared values of a run (`PipelineState`, the outcome of the current step) are in the `PipelineContext` under the keys of `TcmContextKeys`.
+
+`TcmBookTranslationService` only declares the steps, in order, with `new <Name>Step(...)`: all eleven are always in the pipeline, and each `WorkflowStep` decides for itself whether it runs (`selected`) and why it skips (`skipReason`: target language, a missing translation, no glossary). The one rule that depends on the engine lives in `service.StepSelection`: with the Claude skill `clean-markdown` and `refine-translation` are dropped, with the Claude session or a Claude chat for `translate-segments` only `refine-translation` is. A dropped step is reported as skipped, and a request where nothing is left to run is rejected before a run folder is created. The LLM clients and translators of the steps are created lazily, and only for the steps that are selected (`WorkflowStep.prepare`, before the first step runs), so a step that is not selected never needs its API key or settings, while a selected step with a missing key stops the run before any step.
 
 ### Load the input
 
@@ -241,12 +243,12 @@ Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into laye
 | Package | Purpose |
 | --- | --- |
 | `tcmbooktrans` | `TcmBookTransApp`, the command-line entry point |
-| `service` | The public API: `TcmBookTranslationService` (the workflow), `TcmBookTranslationRequest` |
+| `service` | The public API: `TcmBookTranslationService` (declares the steps and runs them), `TcmBookTranslationRequest`, `StepSelection` (steps dropped by the engine) |
 | `service.report` | `TcmBookReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
-| `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `RunnerStep`, `StepRecorder` and `StepCaching` |
+| `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `WorkflowPipelineStep`, `StepRecorder` and `StepCaching` |
 | `core` | The domain: `Step`, `Stage`, and the packages below |
-| `core.step` | One `StepRunner` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
+| `core.step` | One `WorkflowStep` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
 | `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate-segments` |
 | `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |

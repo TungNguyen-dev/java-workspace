@@ -21,7 +21,7 @@ public final class FallbackInterceptor implements StepInterceptor {
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
-        if (!(step instanceof RunnerStep runnerStep) || !runnerStep.step().bestEffort()) {
+        if (!(step instanceof WorkflowPipelineStep runnerStep) || !runnerStep.step().bestEffort()) {
             next.proceed();
             return;
         }

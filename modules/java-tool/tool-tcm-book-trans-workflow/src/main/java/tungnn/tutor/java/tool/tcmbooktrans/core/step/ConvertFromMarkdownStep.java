@@ -8,7 +8,7 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 
-public final class ExportStepRunner implements StepRunner {
+public final class ConvertFromMarkdownStep implements WorkflowStep {
 
     private static final Map<LanguageCode, String> LANGUAGE_SUFFIX = Map.of(
             LanguageCode.VI, "tieng_Viet",

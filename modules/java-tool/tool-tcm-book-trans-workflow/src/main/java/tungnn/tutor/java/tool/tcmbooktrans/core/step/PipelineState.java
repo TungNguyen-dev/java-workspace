@@ -31,6 +31,7 @@ public final class PipelineState {
     private List<CorrectionFix> fixes = List.of();
     private MarkdownDocument sourceForCheck;
     private Glossary glossary;
+    private boolean claudeSkill;
     private final List<Suspect> suspects = new ArrayList<>();
 
     public PipelineState(
@@ -98,6 +99,14 @@ public final class PipelineState {
 
     public void setDocx(Path docx) {
         this.docx = docx;
+    }
+
+    public boolean claudeSkill() {
+        return claudeSkill;
+    }
+
+    public void setClaudeSkill(boolean claudeSkill) {
+        this.claudeSkill = claudeSkill;
     }
 
     public Glossary glossary() {

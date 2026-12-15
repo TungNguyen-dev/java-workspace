@@ -13,12 +13,12 @@ import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
 
-public final class FormatTargetStepRunner implements StepRunner {
+public final class FormatTranslationStep implements WorkflowStep {
 
     private final Supplier<TextChat> chat;
     private final AtomicInteger failures;
 
-    public FormatTargetStepRunner(Supplier<TextChat> chat, AtomicInteger failures) {
+    public FormatTranslationStep(Supplier<TextChat> chat, AtomicInteger failures) {
         this.chat = chat;
         this.failures = failures;
     }

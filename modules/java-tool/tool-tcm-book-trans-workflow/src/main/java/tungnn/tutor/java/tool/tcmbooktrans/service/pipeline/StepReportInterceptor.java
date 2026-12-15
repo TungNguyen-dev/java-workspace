@@ -18,7 +18,7 @@ public final class StepReportInterceptor implements StepInterceptor {
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
-        if (!(step instanceof RunnerStep runnerStep)) {
+        if (!(step instanceof WorkflowPipelineStep runnerStep)) {
             next.proceed();
             return;
         }

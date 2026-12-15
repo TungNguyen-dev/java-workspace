@@ -9,11 +9,11 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 
-public final class LoadStepRunner implements StepRunner {
+public final class ConvertToMarkdownStep implements WorkflowStep {
 
     private final Path source;
 
-    public LoadStepRunner(Path source) {
+    public ConvertToMarkdownStep(Path source) {
         this.source = source;
     }
 
@@ -34,7 +34,7 @@ public final class LoadStepRunner implements StepRunner {
         details.add("Source: " + source.getFileName());
         Path file;
         if (isMarkdown()) {
-            var copy = IngestDocumentStepRunner.copyOf(state.runDir(), source);
+            var copy = IngestDocumentStep.copyOf(state.runDir(), source);
             file = Files.exists(copy) ? copy : source;
             state.use(doc, file);
             details.add("Already Markdown: not converted, using " + file.getFileName());

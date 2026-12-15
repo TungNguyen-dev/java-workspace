@@ -13,12 +13,12 @@ import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.ocr.OcrCleanup;
 
-public final class TextCorrectStepRunner implements StepRunner {
+public final class CleanMarkdownStep implements WorkflowStep {
 
     private final Supplier<OcrCleanup> cleanup;
     private CorrectionResult result;
 
-    public TextCorrectStepRunner(Supplier<OcrCleanup> cleanup) {
+    public CleanMarkdownStep(Supplier<OcrCleanup> cleanup) {
         this.cleanup = cleanup;
     }
 
@@ -58,6 +58,6 @@ public final class TextCorrectStepRunner implements StepRunner {
     @Override
     public StepOutcome replay(PipelineState state, CachedStep cached) throws IOException {
         state.setFixes(cached.fixes());
-        return StepRunner.super.replay(state, cached);
+        return WorkflowStep.super.replay(state, cached);
     }
 }

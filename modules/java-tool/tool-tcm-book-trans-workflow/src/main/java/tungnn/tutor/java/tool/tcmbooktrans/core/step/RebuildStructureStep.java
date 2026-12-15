@@ -7,7 +7,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
 
-public final class StructureSourceStepRunner implements StepRunner {
+public final class RebuildStructureStep implements WorkflowStep {
 
     @Override
     public Step step() {

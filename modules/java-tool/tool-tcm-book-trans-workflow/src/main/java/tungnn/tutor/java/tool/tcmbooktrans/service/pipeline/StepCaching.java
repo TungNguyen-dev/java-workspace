@@ -13,7 +13,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepCache;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepRunner;
+import tungnn.tutor.java.tool.tcmbooktrans.core.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 
 public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy gatePolicy) {
@@ -22,7 +22,7 @@ public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, Gate
 
     private static final String VERSION = "2";
 
-    public Optional<String> keyOf(StepRunner runner, PipelineState state) {
+    public Optional<String> keyOf(WorkflowStep runner, PipelineState state) {
         if (mode == CacheMode.OFF) {
             return Optional.empty();
         }
@@ -54,7 +54,7 @@ public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, Gate
         return mode.reads() ? cache.find(step, key) : Optional.empty();
     }
 
-    public void save(StepRunner runner, PipelineState state, String key, StepOutcome outcome, int skippedFrom) {
+    public void save(WorkflowStep runner, PipelineState state, String key, StepOutcome outcome, int skippedFrom) {
         if (outcome.gate() != null && !outcome.gate().passed()) {
             return;
         }

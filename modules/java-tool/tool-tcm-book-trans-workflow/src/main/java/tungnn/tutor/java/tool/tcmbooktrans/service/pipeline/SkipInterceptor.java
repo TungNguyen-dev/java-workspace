@@ -14,20 +14,24 @@ public final class SkipInterceptor implements StepInterceptor {
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
-        if (!(step instanceof RunnerStep runnerStep)) {
+        if (!(step instanceof WorkflowPipelineStep workflowStep)) {
             next.proceed();
             return;
         }
         var state = ctx.require(TcmContextKeys.STATE);
-        var skipReason = runnerStep.runner().skipReason(state);
+        if (!workflowStep.runner().selected(state)) {
+            // left out by the user, or dropped by the engine rules and already reported as skipped
+            return;
+        }
+        var skipReason = workflowStep.runner().skipReason(state);
         if (skipReason.isEmpty()) {
             next.proceed();
             return;
         }
         var reason = skipReason.get();
-        if (runnerStep.step().selectable()) {
-            state.skipped().add(runnerStep.step().cliName() + ": " + reason);
+        if (workflowStep.step().selectable()) {
+            state.skipped().add(workflowStep.step().cliName() + ": " + reason);
         }
-        recorder.skip(runnerStep.step(), Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
+        recorder.skip(workflowStep.step(), Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
     }
 }

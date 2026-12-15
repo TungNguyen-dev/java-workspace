@@ -7,19 +7,14 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.GlossarySource;
+import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.GlossarySourceUtils;
 
-public final class GlossaryStepRunner implements StepRunner {
+public final class LoadGlossaryStep implements WorkflowStep {
 
-    private final GlossarySource source;
-    private final String disabledReason;
+    private final GlossarySource userSource;
 
-    public GlossaryStepRunner(GlossarySource source) {
-        this(source, null);
-    }
-
-    public GlossaryStepRunner(GlossarySource source, String disabledReason) {
-        this.source = source;
-        this.disabledReason = disabledReason;
+    public LoadGlossaryStep(GlossarySource userSource) {
+        this.userSource = userSource;
     }
 
     @Override
@@ -29,13 +24,15 @@ public final class GlossaryStepRunner implements StepRunner {
 
     @Override
     public String description(PipelineState state) {
+        var source = sourceFor(state);
         return source == null ? "Loading the glossary" : "Loading the glossary from " + source.describe();
     }
 
     @Override
     public Optional<String> skipReason(PipelineState state) {
-        if (disabledReason != null) {
-            return Optional.of(disabledReason);
+        if (state.claudeSkill()) {
+            // the skill gets no glossary, so loading one would only mislead the report
+            return Optional.of("the translation uses the Claude skill");
         }
         if (!state.runs(Step.TRANSLATE_SEGMENTS)) {
             return Optional.of("the translate step is not selected");
@@ -43,12 +40,16 @@ public final class GlossaryStepRunner implements StepRunner {
         if (state.target() == LanguageCode.ZH) {
             return Optional.of("the target language is Chinese");
         }
-        return source == null ? Optional.of("no glossary source is configured") : Optional.empty();
+        return sourceFor(state) == null ? Optional.of("no glossary source is configured") : Optional.empty();
+    }
+
+    private GlossarySource sourceFor(PipelineState state) {
+        return GlossarySourceUtils.forTarget(state.target(), userSource);
     }
 
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
-        var loaded = source.load();
+        var loaded = sourceFor(state).load();
         state.setGlossary(loaded);
         var inDocument = loaded.restrictTo(state.document().toMarkdown());
         var file = state.writeArtifact(step().outputName("md"), inDocument.render());

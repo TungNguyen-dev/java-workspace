@@ -22,7 +22,7 @@ public final class GateInterceptor implements StepInterceptor {
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
         next.proceed();
-        if (!(step instanceof RunnerStep)) {
+        if (!(step instanceof WorkflowPipelineStep)) {
             return;
         }
         var result = ctx.require(TcmContextKeys.OUTCOME).gate();

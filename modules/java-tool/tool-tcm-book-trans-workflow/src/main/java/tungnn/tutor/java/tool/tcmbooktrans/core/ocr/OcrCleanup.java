@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.ocr;
 
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
@@ -12,6 +13,12 @@ import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;
 public class OcrCleanup {
 
     private final MarkdownTextCorrector corrector;
+
+    public static OcrCleanup of(ConfiguredChat configured) {
+        return configured.maxConcurrency() == null
+                ? new OcrCleanup(configured.chat())
+                : new OcrCleanup(configured.chat(), configured.maxConcurrency());
+    }
 
     public OcrCleanup(TextChat chat) {
         this(chat, MarkdownTextCorrector.DEFAULT_CONCURRENCY);

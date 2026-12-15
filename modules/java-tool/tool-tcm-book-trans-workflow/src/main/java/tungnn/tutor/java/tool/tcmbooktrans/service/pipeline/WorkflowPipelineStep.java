@@ -4,17 +4,17 @@ import java.util.Objects;
 import tungnn.tutor.java.infra.pipeline.PipelineContext;
 import tungnn.tutor.java.infra.pipeline.PipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepRunner;
+import tungnn.tutor.java.tool.tcmbooktrans.core.step.WorkflowStep;
 
-public final class RunnerStep implements PipelineStep {
+public final class WorkflowPipelineStep implements PipelineStep {
 
-    private final StepRunner runner;
+    private final WorkflowStep runner;
 
-    public RunnerStep(StepRunner runner) {
+    public WorkflowPipelineStep(WorkflowStep runner) {
         this.runner = Objects.requireNonNull(runner, "runner must not be null");
     }
 
-    public StepRunner runner() {
+    public WorkflowStep runner() {
         return runner;
     }
 

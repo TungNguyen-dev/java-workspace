@@ -945,6 +945,63 @@ class TcmBookTranslationServiceTest {
     }
 
     @Test
+    void shouldFailBeforeAnyStepWhenTheChatOfASelectedStepCannotBeCreated() throws IOException {
+        var source = dir.resolve("failfast.md");
+        Files.writeString(source, "# 章\n\n石膏30g\n");
+        var chat = llm(text -> text, text -> text);
+        var service = lenient(StepChats.of(step -> {
+            if (step == Step.REFINE_TRANSLATION) {
+                throw new IllegalStateException("no API key for refine-translation");
+            }
+            return ConfiguredChat.of(chat);
+        }));
+
+        assertThatThrownBy(() -> service.run(
+                        request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION))))
+                .isInstanceOfSatisfying(TcmBookRunException.class, e -> {
+                    assertThat(e.getMessage()).contains("no API key for refine-translation");
+                    assertThat(e.report()).doesNotContain("translate-segments (translate) — done");
+                });
+
+        assertThat(fileNames(singleRunDir())).containsExactly("report.md");
+    }
+
+    @Test
+    void shouldFailBeforeAnyStepWhenTheClaudeSkillIsNotConfigured() throws IOException {
+        var source = dir.resolve("noskill.md");
+        Files.writeString(source, "# 章\n\n石膏30g\n");
+        var service = new TcmBookTranslationService(chats(llm(text -> text, text -> text)), () -> {
+            throw new IllegalStateException("skill not configured");
+        });
+        var request = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS))
+                .withTranslateEngine(TranslateEngine.CLAUDE_SKILL);
+
+        assertThatThrownBy(() -> service.run(request))
+                .isInstanceOfSatisfying(
+                        TcmBookRunException.class, e -> assertThat(e.getMessage()).contains("skill not configured"));
+
+        assertThat(fileNames(singleRunDir())).containsExactly("report.md");
+    }
+
+    @Test
+    void shouldNotCreateTheChatOfAStepThatIsNotSelected() throws IOException {
+        var source = dir.resolve("lazy.md");
+        Files.writeString(source, "# 章\n\n石膏30g\n");
+        var chat = llm(text -> text, text -> text);
+        var stepChats = StepChats.of(step -> {
+            if (step != Step.TRANSLATE_SEGMENTS) {
+                throw new IllegalStateException("no API key for " + step.cliName());
+            }
+            return ConfiguredChat.of(chat);
+        });
+
+        var report = lenient(stepChats).run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS)));
+
+        assertThat(report.runDir().resolve("06_translate_segments.md")).exists();
+        assertThat(report.render()).contains("### 5. rebuild-structure (preprocess) — not selected");
+    }
+
+    @Test
     void shouldNotConvertASourceThatIsAlreadyMarkdown() throws IOException {
         var source = dir.resolve("plain.md");
         Files.writeString(source, "# 章\n\n石膏30g\n");
