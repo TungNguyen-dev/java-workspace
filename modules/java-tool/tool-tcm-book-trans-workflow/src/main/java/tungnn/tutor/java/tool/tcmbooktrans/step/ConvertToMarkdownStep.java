@@ -1,10 +1,8 @@
 package tungnn.tutor.java.tool.tcmbooktrans.step;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Locale;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
@@ -32,21 +30,8 @@ public final class ConvertToMarkdownStep implements WorkflowStep {
         var doc = SourceMarkdownUtils.toMarkdown(source);
         var details = new ArrayList<String>();
         details.add("Source: " + source.getFileName());
-        Path file;
-        if (isMarkdown()) {
-            var copy = IngestDocumentStep.copyOf(state.runDir(), source);
-            file = Files.exists(copy) ? copy : source;
-            state.use(doc, file);
-            details.add("Already Markdown: not converted, using " + file.getFileName());
-        } else {
-            file = state.write(step().outputName("md"), doc);
-        }
+        var file = state.write(step().outputName("md"), doc);
         boolean needsChinese = state.needsChinese();
         return new StepOutcome(QualityGateUtils.load(doc, needsChinese, state.gatePolicy()), doc, file, details);
-    }
-
-    private boolean isMarkdown() {
-        var name = source.getFileName().toString().toLowerCase(Locale.ROOT);
-        return name.endsWith(".md") || name.endsWith(".markdown");
     }
 }

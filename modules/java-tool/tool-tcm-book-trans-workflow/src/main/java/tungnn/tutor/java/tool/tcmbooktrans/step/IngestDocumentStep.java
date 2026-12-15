@@ -18,7 +18,7 @@ public final class IngestDocumentStep implements WorkflowStep {
         this.source = source;
     }
 
-    public static Path copyOf(Path runDir, Path source) {
+    private static Path copyOf(Path runDir, Path source) {
         var fileName = source.getFileName().toString();
         var dot = fileName.lastIndexOf('.');
         return runDir.resolve(COPY_NAME + (dot < 0 ? "" : fileName.substring(dot)));

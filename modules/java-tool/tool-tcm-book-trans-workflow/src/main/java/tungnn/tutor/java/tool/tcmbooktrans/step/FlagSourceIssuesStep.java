@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.tcmbooktrans.step;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
@@ -24,9 +25,10 @@ public final class FlagSourceIssuesStep implements WorkflowStep {
     }
 
     @Override
-    public StepOutcome run(PipelineState state) {
+    public StepOutcome run(PipelineState state) throws IOException {
+        var file = state.write(step().outputName("md"), state.document());
         var found = SuspiciousTextUtils.tagged(SuspiciousTextUtils.scanSource(state.document()), state.current());
         state.suspects().addAll(found);
-        return new StepOutcome(QualityGateUtils.scan(step(), found.size()), state.document(), null, List.of());
+        return new StepOutcome(QualityGateUtils.scan(step(), found.size()), state.document(), file, List.of());
     }
 }

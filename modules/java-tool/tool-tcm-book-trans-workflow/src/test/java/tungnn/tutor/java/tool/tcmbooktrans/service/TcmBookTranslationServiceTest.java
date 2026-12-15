@@ -380,9 +380,12 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
+                        "01_convert_to_markdown.md",
                         "02_clean_markdown.md",
+                        "03_flag_source_issues.md",
                         "05_load_glossary.md",
                         "06_translate_segments.md",
+                        "09_run_auto_qa.md",
                         "10_chuong1_tieng_Viet.docx",
                         "report.md");
         assertThat(runDir.resolve("02_clean_markdown.md")).content().contains("清热剂");
@@ -461,14 +464,21 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
+                        "01_convert_to_markdown.md",
+                        "03_flag_source_issues.md",
                         "05_load_glossary.md",
                         "06_translate_segments.md",
                         "07_refine_translation.md",
+                        "09_run_auto_qa.md",
                         "report.md");
         assertThat(runDir.resolve("07_refine_translation.md"))
                 .content()
                 .contains("Bài thuốc thanh nhiệt (đã biên tập)");
-        assertThat(report.finalFile()).hasFileName("07_refine_translation.md");
+        assertThat(report.finalFile()).hasFileName("09_run_auto_qa.md");
+        assertThat(runDir.resolve("09_run_auto_qa.md"))
+                .hasSameTextualContentAs(runDir.resolve("07_refine_translation.md"));
+        assertThat(runDir.resolve("03_flag_source_issues.md"))
+                .hasSameTextualContentAs(runDir.resolve("01_convert_to_markdown.md"));
         assertThat(report.render()).contains("PASS refine-translation");
     }
 
@@ -482,7 +492,13 @@ class TcmBookTranslationServiceTest {
                 request(source, LanguageCode.EN, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION)));
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder("00_source.md", "06_translate_segments.md", "report.md");
+                .containsExactlyInAnyOrder(
+                        "00_source.md",
+                        "01_convert_to_markdown.md",
+                        "03_flag_source_issues.md",
+                        "06_translate_segments.md",
+                        "09_run_auto_qa.md",
+                        "report.md");
         assertThat(report.skippedRefineSteps()).anyMatch(s -> s.startsWith("refine-translation: only available"));
         assertThat(report.render())
                 .contains("### 8. refine-translation (translate) — skipped")
@@ -511,7 +527,7 @@ class TcmBookTranslationServiceTest {
                 EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION, Step.CONVERT_FROM_MARKDOWN)));
 
         assertThat(report.outputDocx()).isNotNull().exists();
-        assertThat(report.finalFile().getFileName().toString()).isEqualTo("06_translate_segments.md");
+        assertThat(report.finalFile().getFileName().toString()).isEqualTo("09_run_auto_qa.md");
         assertThat(report.warnings())
                 .singleElement()
                 .satisfies(gate -> assertThat(gate.stage()).isEqualTo("refine-translation"));
@@ -548,9 +564,15 @@ class TcmBookTranslationServiceTest {
         var runDir = singleRunDir();
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
-                        "00_source.md", "05_load_glossary.md", "06_translate_segments.md", "report.md");
+                        "00_source.md",
+                        "01_convert_to_markdown.md",
+                        "03_flag_source_issues.md",
+                        "05_load_glossary.md",
+                        "06_translate_segments.md",
+                        "09_run_auto_qa.md",
+                        "report.md");
         assertThat(report.outputDocx()).isNull();
-        assertThat(report.finalFile()).hasFileName("06_translate_segments.md");
+        assertThat(report.finalFile()).hasFileName("09_run_auto_qa.md");
         assertThat(report.render()).contains("none (export not selected)").contains("Text corrections: step not run");
     }
 
@@ -565,7 +587,12 @@ class TcmBookTranslationServiceTest {
 
         assertThat(fileNames(singleRunDir()))
                 .containsExactlyInAnyOrder(
-                        "00_source.md", "02_clean_markdown.md", "10_chuong4_tieng_Viet.docx", "report.md");
+                        "00_source.md",
+                        "01_convert_to_markdown.md",
+                        "02_clean_markdown.md",
+                        "03_flag_source_issues.md",
+                        "10_chuong4_tieng_Viet.docx",
+                        "report.md");
         assertThat(report.outputDocx()).exists();
     }
 
@@ -667,7 +694,9 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
+                        "01_convert_to_markdown.md",
                         "02_clean_markdown.md",
+                        "03_flag_source_issues.md",
                         "05_load_glossary.md",
                         "06_translate_segments.md",
                         "report.md");
@@ -689,7 +718,8 @@ class TcmBookTranslationServiceTest {
                 .hasMessageContaining("'clean-markdown'");
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder("00_source.md", "02_clean_markdown.md", "report.md");
+                .containsExactlyInAnyOrder(
+                        "00_source.md", "01_convert_to_markdown.md", "02_clean_markdown.md", "report.md");
     }
 
     private Path singleRunDir() throws IOException {
@@ -1001,10 +1031,12 @@ class TcmBookTranslationServiceTest {
         var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.CONVERT_FROM_MARKDOWN)));
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder("00_source.md", "10_plain_tieng_Viet.docx", "report.md");
+                .containsExactlyInAnyOrder(
+                        "00_source.md", "01_convert_to_markdown.md", "10_plain_tieng_Viet.docx", "report.md");
         assertThat(report.outputDocx()).exists();
         assertThat(report.render())
-                .contains("### 2. convert-to-markdown (intake) — done", "Already Markdown: not converted");
+                .contains("### 2. convert-to-markdown (intake) — done")
+                .doesNotContain("Already Markdown");
     }
 
     @Test

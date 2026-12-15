@@ -12,11 +12,11 @@ Every LLM step (`clean-markdown`, `translate-segments`, `refine-translation`, `f
 source (.docx/.md/.markdown/.txt)
    │  ingest-document (always)        INTAKE      ──► 00_source.<ext>   (a copy of the input)
    ▼
-   │  convert-to-markdown (always)    INTAKE      ──► 01_convert_to_markdown.md (not written for .md/.markdown sources)
+   │  convert-to-markdown (always)    INTAKE      ──► 01_convert_to_markdown.md
    ▼
    │  clean-markdown:      OCR cleanup            ──► 02_clean_markdown.md             PREPROCESS
    ▼
-   │  flag-source-issues:  suspicious text        ──► (report only)                    PREPROCESS
+   │  flag-source-issues:  suspicious text        ──► 03_flag_source_issues.md          PREPROCESS
    ▼
    │  rebuild-structure:   structure the Chinese  ──► 04_rebuild_structure.md          PREPROCESS
    ▼
@@ -28,7 +28,7 @@ source (.docx/.md/.markdown/.txt)
    ▼
    │  format-translation:  Vietnamese format (VI) ──► 08_format_translation.md         TRANSLATE
    ▼
-   │  run-auto-qa:         suspicious text        ──► (report only)                    QA
+   │  run-auto-qa:         suspicious text        ──► 09_run_auto_qa.md                 QA
    ▼
    │  convert-from-markdown: DOCX                 ──► 10_<name>_<language>.docx        PUBLISH
 ```
@@ -211,18 +211,20 @@ This is not a step and cannot be selected or configured. It runs when `report.md
 
 ## Output files
 
-Each run creates its own folder `<out>/<yyyyMMdd_HHmmss>/` (a suffix `_1`, `_2`, ... is added if the name is already taken). Every step writes a new file, so you can open any step and compare it with the next one. `<name>` is the source file name without its extension.
+Each run creates its own folder `<out>/<yyyyMMdd_HHmmss>/` (a suffix `_1`, `_2`, ... is added if the name is already taken). Every step that runs writes a new file, so you can open any step and compare it with the next one. `<name>` is the source file name without its extension.
 
 | File | Written by | Content |
 | --- | --- | --- |
 | `00_source.<ext>` | `ingest-document` | Copy of the input file, unchanged (a failed copy is only logged) |
-| `01_convert_to_markdown.md` | `convert-to-markdown` | Source converted to Markdown. Not written when the source is already `.md` or `.markdown`: the later steps then work on `00_source.<ext>` and the step only parses it and runs its gate. `.txt` and `.docx` sources are still converted |
+| `01_convert_to_markdown.md` | `convert-to-markdown` | Source converted to Markdown. For a `.md`, `.markdown` or `.txt` source this is the parsed document |
 | `02_clean_markdown.md` | `clean-markdown` | Source after OCR cleanup, still in Chinese |
+| `03_flag_source_issues.md` | `flag-source-issues` | Copy of the Chinese document that was scanned. The suspects in `report.md` refer to its block numbers |
 | `04_rebuild_structure.md` | `rebuild-structure` | Chinese source after the structure refine. This is the file that gets translated |
 | `05_load_glossary.md` | `load-glossary` | Glossary of the names used for the translation (not the document: later steps ignore it) |
 | `06_translate_segments.md` | `translate-segments` | Translation |
 | `07_refine_translation.md` | `refine-translation` | Translation after the style edit |
 | `08_format_translation.md` | `format-translation` | Translation after the Vietnamese refine |
+| `09_run_auto_qa.md` | `run-auto-qa` | Copy of the translation that was scanned. The suspects in `report.md` refer to its block numbers |
 | `10_<name>_<suffix>.docx` | `convert-from-markdown` | Final DOCX. Suffix: `tieng_Viet` (VI), `tieng_Anh` (EN), `tieng_Nhat` (JA), `tieng_Trung` (ZH) |
 | `report.md` | always | Report: steps, quality gate results, a `## Steps` section with one entry per step (status, output file, block counts, time, gate, details and LLM usage), a `## Dose check` section, run folder, target language, sections translated and failed, OCR fixes, skipped refine steps, translation warnings and suspicious text (for the target `VI`, this includes any remaining `tễ`, which should read `bài thuốc`). Each suspect names the file its block number refers to. When the run fails, the report is still written with `Output: none` and the error |
 
