@@ -42,13 +42,7 @@ class TcmBookTranslateToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("provider[:model]");
-        assertThat(params)
-                .filteredOn(p -> p.name().equals("claudeSkillModel"))
-                .singleElement()
-                .extracting(p -> p.mcpHint())
-                .asString()
-                .contains("model[@effort]");
+                .contains("provider[:model][:effort]", "claude-session");
     }
 
     @Test
@@ -58,15 +52,16 @@ class TcmBookTranslateToolTest {
                 .contains(
                         "file",
                         "targetLang",
-                        "provider",
-                        "translateEngine",
+                        "model",
                         "step-translate-segments",
                         "step-convert-from-markdown",
                         "llm-translate-segments",
                         "llm-format-translation",
                         "zipOutputs")
                 .doesNotContain(
-                        "model",
+                        "provider",
+                        "translateEngine",
+                        "claudeSkillModel",
                         "steps",
                         "llm",
                         "refineVietnamese",
@@ -99,33 +94,22 @@ class TcmBookTranslateToolTest {
     }
 
     @Test
-    void shouldRejectAnUnknownTranslateEngine() {
+    void shouldRejectAnEngineSpecForAnotherStep() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "translateEngine", "x")))
+        assertThatThrownBy(() -> tool.execute(
+                        null, Map.of("file", md, "targetLang", "VI", "llm-clean-markdown", "claude-session")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Unknown translate engine");
+                .hasMessageContaining("only for translate-segments");
     }
 
     @Test
-    void shouldParseTheClaudeSkillModelWithOrWithoutTheBackendPrefix() throws ToolException {
-        assertThat(TcmBookTranslateTool.claudeSkillSpec(null)).isNull();
-        assertThat(TcmBookTranslateTool.claudeSkillSpec(" ")).isNull();
-        var plain = TcmBookTranslateTool.claudeSkillSpec("opus@high");
-        var prefixed = TcmBookTranslateTool.claudeSkillSpec("claude-cli:opus@high");
-        assertThat(plain.model()).isEqualTo("opus");
-        assertThat(plain.effort()).isEqualTo("high");
-        assertThat(prefixed).isEqualTo(plain);
-    }
+    void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
+        var overrides = TcmBookTranslateTool.llmOverrides("claude-session:opus-5.5:high", Map.of());
 
-    @Test
-    void shouldRejectAnInvalidClaudeSkillModel() {
-        var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
-
-        assertThatThrownBy(() ->
-                        tool.execute(null, Map.of("file", md, "targetLang", "VI", "claudeSkillModel", "opus@turbo")))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Invalid Claude skill model");
+        assertThat(overrides)
+                .containsEntry("translate-segments", "claude-session:opus-5.5:high")
+                .containsEntry("clean-markdown", "claude:claude-opus-5-5:high");
     }
 
     @Test
@@ -160,7 +144,7 @@ class TcmBookTranslateToolTest {
                 new ToolFile("book.md", "text/markdown", "# a\n\ntext\n".getBytes()),
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
-        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "provider", "claude-cli"));
+        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-convert-from-markdown", true);
 

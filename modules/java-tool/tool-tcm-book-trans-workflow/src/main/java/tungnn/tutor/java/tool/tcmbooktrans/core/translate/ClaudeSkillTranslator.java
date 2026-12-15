@@ -26,8 +26,6 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
     public static final String SKILL_FILE_ENV = "MEDDOC_CLAUDE_SKILL_FILE";
     public static final String TIMEOUT_SECONDS_ENV = "MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS";
     public static final String MAX_TURNS_ENV = "MEDDOC_CLAUDE_SKILL_MAX_TURNS";
-    public static final String MODEL_ENV = "MEDDOC_CLAUDE_SKILL_MODEL";
-    public static final String EFFORT_ENV = "MEDDOC_CLAUDE_SKILL_EFFORT";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
     static final String SOURCE_FILE = "source.md";
     private static final String ENV_PREFIX = "MEDDOC_CLAUDE_SKILL";
@@ -51,10 +49,13 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
     }
 
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
-        var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
+        // the model and effort come from the spec, the old MEDDOC_CLAUDE_SKILL_MODEL and _EFFORT are ignored
+        UnaryOperator<String> specOnly = name ->
+                (ENV_PREFIX + "_MODEL").equals(name) || (ENV_PREFIX + "_EFFORT").equals(name) ? null : env.apply(name);
+        var options = ClaudeSkillDocumentTranslator.options(specOnly, ENV_PREFIX, model, effort);
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, options),
-                "claude-skill|" + options.model() + "@" + options.effort());
+                "claude-skill|" + options.model() + ":" + options.effort());
     }
 
     public static String usageOf(ClaudeCliResult cli) {

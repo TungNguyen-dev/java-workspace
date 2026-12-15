@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-10 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-15 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -47,6 +47,18 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 - `CacheMode` quyết định đọc/ghi: `mode.reads()`, `mode.writes()`, có `OFF`, `ON`, `REFRESH` (xóa rồi hỏi lại; nếu lần hỏi lại lỗi thì không phục hồi câu trả lời cũ).
 - Câu trả lời mà sau khi `LlmOutputUtils.clean` chỉ còn rỗng thì không được lưu.
 - `FileChatCache` lưu mỗi câu trả lời thành một file `<namespace>/<2 ký tự đầu của khóa>/<khóa>.txt`, ghi qua file tạm rồi move để tránh file dở. Lỗi cache chỉ log cảnh báo, không làm hỏng lần chạy.
+
+## Model spec
+
+Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_PROVIDER`, `DOCTRANS_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider[:model][:effort]`.
+
+- `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude` là Claude CLI (`LlmProvider.CLAUDE_CLI`); `claude-cli` vẫn đọc được.
+- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bỏ trống = model mặc định của provider.
+- `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude`, nằm ở đoạn cuối: `claude:opus:high`, `claude:high`. Dạng cũ `claude-cli:opus@high` bị từ chối.
+- Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
+- `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), nếu không hợp lệ thì lấy provider đầu tiên có API key.
+
+Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step).
 
 ## Claude
 

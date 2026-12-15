@@ -34,7 +34,6 @@ import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
 import tungnn.tutor.java.tool.textcorrection.CorrectionReportUtils;
-import tungnn.tutor.java.tool.textcorrection.CorrectionResult;
 import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;
 import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 
@@ -88,20 +87,15 @@ public class TextCorrectionTool implements ToolExtension {
                         CorrectionProfile.ZH_OCR.name(),
                         "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."),
                 new ParamSpec(
-                        "provider",
-                        "enum:" + String.join("|", LlmEnvConfig.PROVIDERS),
-                        true,
-                        "LLM provider",
-                        config().defaultProvider(ENV_DEFAULT_PROVIDER),
-                        config().configHint()),
-                new ParamSpec(
-                        "llm",
+                        "model",
                         "string",
-                        false,
-                        "LLM override",
-                        null,
-                        "Empty = use the provider above. Format: provider[:model] or claude-cli[:model][@effort]",
-                        ParamSpec.ADVANCED),
+                        true,
+                        "LLM model",
+                        config().defaultProvider(ENV_DEFAULT_PROVIDER),
+                        "Format: provider[:model][:effort], e.g. deepseek | deepseek:deepseek-flash |"
+                                + " claude:opus-5.5:high. The effort (low, medium, high, xhigh, max) is only for"
+                                + " claude.\n"
+                                + config().configHint()),
                 new ParamSpec(
                         "cache",
                         "enum:ON|OFF|REFRESH",
@@ -186,12 +180,11 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private LlmSpec specOf(Map<String, Object> in) throws ToolException {
-        var override = in.get("llm") instanceof String raw && !raw.isBlank() ? raw.strip() : null;
-        var provider = in.get("provider") == null
+        var model = in.get("model") == null || in.get("model").toString().isBlank()
                 ? config().defaultProvider(ENV_DEFAULT_PROVIDER)
-                : in.get("provider").toString();
+                : in.get("model").toString().strip();
         try {
-            return LlmSpec.parse(override == null ? provider : override);
+            return LlmSpec.parse(model);
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid LLM: " + e.getMessage(), e);
         }
@@ -214,7 +207,8 @@ public class TextCorrectionTool implements ToolExtension {
         var baseName = baseName(filename);
         var correctedName = baseName + ".corrected.md";
         var corrected = correction.markdown().getBytes(StandardCharsets.UTF_8);
-        var message = "Checked %d texts, changed %d blocks".formatted(result.checkedTexts(), result.fixes().size());
+        var message = "Checked %d texts, changed %d blocks"
+                .formatted(result.checkedTexts(), result.fixes().size());
         if (result.failedTexts() > 0) {
             message += ". WARNING: %d texts were kept unchanged because the LLM call failed: %s"
                     .formatted(result.failedTexts(), result.firstError());
@@ -225,12 +219,9 @@ public class TextCorrectionTool implements ToolExtension {
         var entries = new LinkedHashMap<String, byte[]>();
         entries.put(correctedName, corrected);
         entries.put(
-                "corrections.md",
-                CorrectionReportUtils.render(result.fixes()).getBytes(StandardCharsets.UTF_8));
+                "corrections.md", CorrectionReportUtils.render(result.fixes()).getBytes(StandardCharsets.UTF_8));
         return new ToolResult(
-                true,
-                new ToolFile(baseName + "-corrected.zip", "application/zip", zip(entries)),
-                message);
+                true, new ToolFile(baseName + "-corrected.zip", "application/zip", zip(entries)), message);
     }
 
     private static String baseName(String filename) {

@@ -34,7 +34,7 @@ public final class AiHistoryApp {
           [--date yyyy-MM-dd | --since <HH:mm|yyyy-MM-dd[THH:mm]> [--until ...]]   default: today
           [--tool all|claude|codex|copilot] [--project <substring>]
           [--gap 30m] [--max-prompts 5] [--exclude-cwd dir[,dir]]...
-          [--llm none|<provider[:model]>] [--format markdown|json]\
+          [--llm none|<provider[:model][:effort]>] [--format markdown|json]\
         """;
 
     private static final Set<String> OPTIONS =

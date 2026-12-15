@@ -48,10 +48,7 @@ class StepChatsTest {
     void shouldKnowIfAStepUsesClaudeWithoutCreatingItsClient() {
         var created = new AtomicInteger();
         var specs = Map.of(
-                Step.TRANSLATE_SEGMENTS,
-                LlmSpec.parse("claude-cli"),
-                Step.REFINE_TRANSLATION,
-                LlmSpec.parse("deepseek"));
+                Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek"));
         var fromSpecs = StepChats.of(specs, key -> null);
 
         assertThat(fromSpecs.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();
@@ -70,7 +67,7 @@ class StepChatsTest {
     @Test
     void shouldBuildAClaudeCliChatFromASpecWithoutStartingAProcess() {
         var chats = StepChats.of(
-                Map.of(Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude-cli:haiku")),
+                Map.of(Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude:haiku")),
                 Map.of("DOCTRANS_CLAUDE_CLI_CONCURRENCY", "3")::get);
 
         var chat = chats.forStep(Step.TRANSLATE_SEGMENTS);
@@ -183,7 +180,7 @@ class StepChatsTest {
                         new IllegalStateException("truncated"), new ChatReply(null, 900L, 0L, 300L, 0L, 0.02));
             }
         }
-        var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude-cli:sonnet@medium"));
+        var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude:sonnet:medium"));
         var chat = chats.forStep(Step.TRANSLATE_SEGMENTS).chat();
 
         assertThatThrownBy(() -> chat.chat("s", "u"))
@@ -191,7 +188,7 @@ class StepChatsTest {
                 .hasMessage("truncated");
 
         assertThat(chats.usageLine(Step.TRANSLATE_SEGMENTS))
-                .isEqualTo("translate-segments (claude-cli:sonnet@medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
+                .isEqualTo("translate-segments (claude:sonnet:medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
                         + " out 300, thinking 0");
     }
 }

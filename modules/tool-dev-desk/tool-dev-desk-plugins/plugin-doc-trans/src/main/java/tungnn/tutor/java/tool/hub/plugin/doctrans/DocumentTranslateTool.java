@@ -14,7 +14,6 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
-import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
@@ -145,13 +144,12 @@ public class DocumentTranslateTool implements ToolExtension {
                 new ParamSpec("file", "file", true, "Document", null, "Supported: .docx, .xlsx, .pptx, .md, .txt"),
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
-                        "provider",
-                        TranslatorFactory.documentProviderParamType(),
+                        "model",
+                        "string",
                         true,
-                        "LLM provider",
-                        factory().defaultDocumentProvider(),
-                        TranslatorFactory.DOCUMENT_PROVIDER_HINT),
-                new ParamSpec("model", "string", false, "Model", null, TranslatorFactory.MODEL_HINT),
+                        "LLM model",
+                        factory().defaultModel(),
+                        TranslatorFactory.DOCUMENT_MODEL_HINT),
                 new ParamSpec(
                         "useMemory",
                         "boolean",
@@ -176,9 +174,10 @@ public class DocumentTranslateTool implements ToolExtension {
         }
 
         LanguageCode target = TransSupport.language(in.get("targetLang"));
-        String provider = TransSupport.str(in.get("provider"));
-        String model = TransSupport.str(in.get("model"));
-        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        String model = in.get("model") == null || in.get("model").toString().isBlank()
+                ? factory().defaultModel()
+                : in.get("model").toString().strip();
+        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(model);
         var options = dummy ? TranslationOptions.NONE : TransSupport.options(in.get("instructions"));
         boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy;
 
@@ -189,11 +188,11 @@ public class DocumentTranslateTool implements ToolExtension {
 
         try {
             return TransSupport.withPluginClassLoader(() -> {
-                var skillTranslator = factory().documentTranslator(provider, model, format.get());
+                var skillTranslator = factory().documentTranslator(model, format.get());
                 TranslationService service = skillTranslator.isPresent()
                         ? TranslationService.withoutTextTranslator()
                         : TranslationService.create(
-                                factory().create(provider, model),
+                                factory().create(model),
                                 useMemory ? TransSupport.memory(ctx) : NoOpTranslationCache.INSTANCE,
                                 factory().batchOverride());
 
@@ -213,8 +212,8 @@ public class DocumentTranslateTool implements ToolExtension {
                                 "Translation failed: " + f.error().message());
                     case DocumentTranslationResult.Success s ->
                         skillTranslator.isPresent()
-                                ? toSkillResult(ctx, s, provider, target, start)
-                                : toResult(ctx, s.translatedDocument().path(), s.stats(), provider, target, start);
+                                ? toSkillResult(ctx, s, model, target, start)
+                                : toResult(ctx, s.translatedDocument().path(), s.stats(), model, target, start);
                 };
                 return options.instructions().isEmpty()
                         ? toolResult

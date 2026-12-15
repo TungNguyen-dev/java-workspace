@@ -7,9 +7,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +34,7 @@ class TextCorrectionToolTest {
     void shouldReturnTheCorrectedMarkdown() throws ToolException {
         var tool = toolWith((system, user) -> user.replace("teh", "the"));
 
-        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "provider", "deepseek"));
+        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek"));
 
         var file = (ToolFile) result.data();
         assertThat(file.filename()).isEqualTo("book.corrected.md");
@@ -47,8 +47,7 @@ class TextCorrectionToolTest {
         var tool = toolWith((system, user) -> user.replace("teh", "the"));
 
         var result = tool.execute(
-                null,
-                Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "provider", "deepseek", "includeReport", true));
+                null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek", "includeReport", true));
 
         var names = new ArrayList<String>();
         try (var zip = new ZipInputStream(new ByteArrayInputStream(((ToolFile) result.data()).content()))) {
@@ -65,7 +64,7 @@ class TextCorrectionToolTest {
             throw new IllegalStateException("no key");
         });
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "provider", "deepseek")))
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "model", "deepseek")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("Every LLM call failed: no key");
     }
@@ -78,7 +77,7 @@ class TextCorrectionToolTest {
             return user;
         });
         var ctx = new FixedToolContext(dir);
-        Map<String, Object> input = Map.of("file", DOCUMENT, "provider", "deepseek");
+        Map<String, Object> input = Map.of("file", DOCUMENT, "model", "deepseek");
 
         tool.execute(ctx, input);
         tool.execute(ctx, input);

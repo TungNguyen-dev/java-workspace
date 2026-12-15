@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
+import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 
 class ChatSpecUtilsTest {
 
@@ -32,11 +33,11 @@ class ChatSpecUtilsTest {
     void shouldApplyOptionsBeforeStepVariablesBeforeTheDefault() {
         var env = Map.of(
                 "DOCTRANS_LLM_DEFAULT", "ollama:qwen3:8b",
-                "DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude-cli:sonnet",
+                "DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
                 "DOCTRANS_LLM_FORMAT_TRANSLATION", "openai");
 
         var specs = ChatSpecUtils.resolve(
-                Map.of("translate-segments", "claude-cli:opus", "clean-markdown", "deepseek"), env::get);
+                Map.of("translate-segments", "claude:opus", "clean-markdown", "deepseek"), env::get);
 
         assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
         assertThat(specs.get(Step.CLEAN_MARKDOWN)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, null));
@@ -66,5 +67,36 @@ class ChatSpecUtilsTest {
                 .hasMessageContaining("Unknown step 'fix-ocr'");
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("text-correct", "anthropic"), key -> null))
                 .hasMessageContaining("Unknown step 'text-correct'");
+    }
+
+    @Test
+    void shouldApplyAClaudeEngineSpecOfTheDefaultToTranslateSegmentsOnly() {
+        var models = ChatSpecUtils.models(Map.of("default", "claude-session:opus-5.5:high"), key -> null);
+
+        assertThat(models.engine()).isEqualTo(TranslateEngine.CLAUDE_SESSION);
+        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
+        assertThat(models.specs().get(Step.CLEAN_MARKDOWN))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
+    }
+
+    @Test
+    void shouldReadTheEngineFromTheTranslateSegmentsSpec() {
+        var env = Map.of("DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude-skill:sonnet");
+
+        var models = ChatSpecUtils.models(Map.of("default", "deepseek"), env::get);
+
+        assertThat(models.engine()).isEqualTo(TranslateEngine.CLAUDE_SKILL);
+        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "sonnet"));
+        assertThat(models.specs().get(Step.CLEAN_MARKDOWN)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, null));
+        assertThat(ChatSpecUtils.models(Map.of(), key -> null).engine()).isEqualTo(TranslateEngine.LLM);
+    }
+
+    @Test
+    void shouldRejectAnEngineSpecForOtherSteps() {
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("clean-markdown", "claude-session"), key -> null))
+                .hasMessageContaining("only for translate-segments");
+        var env = Map.of("DOCTRANS_LLM_CLEAN_MARKDOWN", "claude-skill");
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
+                .hasMessageContaining("only for translate-segments");
     }
 }

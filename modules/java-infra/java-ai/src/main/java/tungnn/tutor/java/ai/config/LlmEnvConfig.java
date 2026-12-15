@@ -7,9 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -29,7 +29,7 @@ public final class LlmEnvConfig {
             "ollama-openai",
             "ollama",
             "lm-studio",
-            "claude-cli");
+            "claude");
 
     private final List<Path> configFiles;
     private final UnaryOperator<String> environment;
@@ -76,10 +76,14 @@ public final class LlmEnvConfig {
     }
 
     public String defaultProvider(String defaultProviderKey) {
+        return defaultSpec(defaultProviderKey, spec -> LlmSpec.parse(spec) != null);
+    }
+
+    public String defaultSpec(String defaultProviderKey, Predicate<String> valid) {
         var lookup = lookup();
         var configured = lookup.apply(defaultProviderKey);
-        if (configured != null && PROVIDERS.contains(configured.toLowerCase(Locale.ROOT))) {
-            return configured.toLowerCase(Locale.ROOT);
+        if (configured != null && isValid(valid, configured)) {
+            return configured;
         }
         for (var provider : PROVIDERS) {
             var keyEnv = LlmProvider.from(provider).apiKeyEnv();
@@ -88,6 +92,14 @@ public final class LlmEnvConfig {
             }
         }
         return PROVIDERS.getFirst();
+    }
+
+    private static boolean isValid(Predicate<String> valid, String spec) {
+        try {
+            return valid.test(spec);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public String configHint() {

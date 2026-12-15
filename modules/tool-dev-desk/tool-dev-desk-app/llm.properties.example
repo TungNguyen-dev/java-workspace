@@ -3,24 +3,21 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM provider of the dev-desk forms ---
-# deepseek | google-genai | openai | anthropic | mistral-ai | groq | openrouter | hugging-face | ollama-openai | ollama | lm-studio | claude-cli
+# A model spec provider[:model][:effort]; the effort is only for claude. e.g. deepseek | deepseek:deepseek-flash | claude:opus-5.5:high
+# Providers: deepseek | google-genai | openai | anthropic | mistral-ai | groq | openrouter | hugging-face | ollama-openai | ollama | lm-studio | claude
 DOCTRANS_TRANSLATOR_PROVIDER=deepseek
 DEEPSEEK_API_KEY=
 
 # --- TCM textbook translation ---
-# Default of the "Translate engine" field: llm | claude-skill. The form wins.
-MEDDOC_TRANSLATE_ENGINE=llm
-
-# engine = claude-skill (DOCTRANS_LLM_* do not apply in dev-desk, use the form fields instead)
+# The engine is part of the "LLM model" field: claude-skill[:model][:effort] or claude-session[:model][:effort]
+# (DOCTRANS_LLM_* do not apply in dev-desk, use the form fields instead). Model and effort come from the spec,
+# empty = CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT.
 MEDDOC_CLAUDE_SKILL=dich-giao-trinh-markdown
 MEDDOC_CLAUDE_SKILL_FILE=
-# Empty = CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT; e.g. opus / high. The "Claude skill model" field overrides both.
-MEDDOC_CLAUDE_SKILL_MODEL=
-MEDDOC_CLAUDE_SKILL_EFFORT=
 MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS=3600
 # MEDDOC_CLAUDE_SKILL_MAX_TURNS=
 
-# Claude Code CLI (claude-cli provider and fallback of the skill)
+# Claude Code CLI (claude provider and fallback of the skill)
 CLAUDE_CLI_PATH=claude
 CLAUDE_CLI_MODEL=sonnet
 CLAUDE_CLI_EFFORT=medium

@@ -22,7 +22,7 @@ public final class LlmChatUtils {
         var label = chat.label();
         if (spec.isClaudeCli()) {
             var effort = effortOf(spec, env);
-            label = effort == null ? label : label + "@" + effort;
+            label = effort == null ? label : label + ":" + effort;
         }
         return new ConfiguredChat(chat, concurrency, spec.isClaude(), label);
     }
@@ -59,7 +59,8 @@ public final class LlmChatUtils {
         try {
             return Math.max(1, Integer.parseInt(raw.strip()));
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid value for " + CLAUDE_CLI_CONCURRENCY_ENV + ": '" + raw + "'", e);
+            throw new IllegalArgumentException(
+                    "Invalid value for " + CLAUDE_CLI_CONCURRENCY_ENV + ": '" + raw + "'", e);
         }
     }
 

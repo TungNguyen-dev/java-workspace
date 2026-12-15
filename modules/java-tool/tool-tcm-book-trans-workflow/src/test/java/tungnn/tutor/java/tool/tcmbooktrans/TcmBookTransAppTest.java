@@ -48,15 +48,14 @@ class TcmBookTransAppTest {
     }
 
     @Test
-    void shouldParseTheTranslateEngine() {
-        var request = TcmBookTransApp.parse(new String[] {"book.md", "--translate-engine", "claude-skill"})
-                .request();
-
-        assertThat(request.translateEngine()).isEqualTo(TranslateEngine.CLAUDE_SKILL);
+    void shouldLeaveTheEngineToTheLlmOption() {
         assertThat(TcmBookTransApp.parse(new String[] {"book.md"}).request().translateEngine())
                 .isEqualTo(TranslateEngine.LLM);
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
-                .hasMessageContaining("Unknown translate engine");
+                .hasMessageContaining("Unknown option");
+        assertThat(TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments=claude-skill:opus:high"})
+                        .llm())
+                .containsEntry("translate-segments", "claude-skill:opus:high");
     }
 
     @Test
@@ -79,14 +78,14 @@ class TcmBookTransAppTest {
             "--llm",
             "default=deepseek",
             "--llm",
-            "translate-segments=claude-cli:opus",
+            "translate-segments=claude:opus",
             "--llm",
             "refine-translation=ollama:qwen3:8b"
         });
 
         assertThat(args.llm())
                 .containsEntry("default", "deepseek")
-                .containsEntry("translate-segments", "claude-cli:opus")
+                .containsEntry("translate-segments", "claude:opus")
                 .containsEntry("refine-translation", "ollama:qwen3:8b");
     }
 

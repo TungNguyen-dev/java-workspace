@@ -1,16 +1,12 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core;
 
-import java.util.Arrays;
 import java.util.Locale;
-import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
+import tungnn.tutor.java.ai.config.LlmSpec;
 
 public enum TranslateEngine {
     LLM("llm"),
     CLAUDE_SKILL("claude-skill"),
     CLAUDE_SESSION("claude-session");
-
-    public static final String ENV = "MEDDOC_TRANSLATE_ENGINE";
 
     private final String cliName;
 
@@ -18,30 +14,39 @@ public enum TranslateEngine {
         this.cliName = cliName;
     }
 
-    public static TranslateEngine fromEnv(UnaryOperator<String> env) {
-        var raw = env.apply(ENV);
-        if (raw == null || raw.isBlank()) {
-            return LLM;
+    public static TranslateEngine ofSpec(String spec) {
+        var head = head(spec);
+        for (var engine : values()) {
+            if (engine != LLM && engine.cliName.equals(head)) {
+                return engine;
+            }
         }
-        try {
-            return parse(raw);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid value for " + ENV + ": " + e.getMessage(), e);
-        }
+        return LLM;
     }
 
-    public static TranslateEngine parse(String text) {
-        var normalized =
-                text == null ? "" : text.strip().toLowerCase(Locale.ROOT).replace('_', '-');
-        return Arrays.stream(values())
-                .filter(engine -> engine.cliName.equals(normalized))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown translate engine '" + text
-                        + "', expected one of: "
-                        + Arrays.stream(values()).map(TranslateEngine::cliName).collect(Collectors.joining(", "))));
+    public static boolean isEngineSpec(String spec) {
+        return ofSpec(spec) != LLM;
+    }
+
+    // claude-skill and claude-session take the model and effort of a plain claude spec
+    public static LlmSpec claudeSpec(String spec) {
+        var engine = ofSpec(spec);
+        if (engine == LLM) {
+            return LlmSpec.parse(spec);
+        }
+        return LlmSpec.parse("claude" + spec.strip().substring(engine.cliName.length()));
     }
 
     public String cliName() {
         return cliName;
+    }
+
+    private static String head(String spec) {
+        if (spec == null) {
+            return "";
+        }
+        var text = spec.strip();
+        var separator = text.indexOf(':');
+        return (separator < 0 ? text : text.substring(0, separator)).strip().toLowerCase(Locale.ROOT);
     }
 }

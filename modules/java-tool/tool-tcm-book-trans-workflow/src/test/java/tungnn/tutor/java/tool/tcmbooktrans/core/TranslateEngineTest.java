@@ -1,39 +1,31 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.config.LlmSpec;
 
 class TranslateEngineTest {
 
     @Test
-    void shouldDefaultToLlmWhenTheEnvIsMissingOrBlank() {
-        assertThat(TranslateEngine.fromEnv(Map.<String, String>of()::get)).isEqualTo(TranslateEngine.LLM);
-        assertThat(TranslateEngine.fromEnv(Map.of(TranslateEngine.ENV, " ")::get))
-                .isEqualTo(TranslateEngine.LLM);
+    void shouldReadTheEngineFromTheHeadOfTheSpec() {
+        assertThat(TranslateEngine.ofSpec("claude-skill")).isEqualTo(TranslateEngine.CLAUDE_SKILL);
+        assertThat(TranslateEngine.ofSpec("Claude-Session:opus:high")).isEqualTo(TranslateEngine.CLAUDE_SESSION);
+        assertThat(TranslateEngine.ofSpec("claude:opus")).isEqualTo(TranslateEngine.LLM);
+        assertThat(TranslateEngine.ofSpec("deepseek")).isEqualTo(TranslateEngine.LLM);
+        assertThat(TranslateEngine.ofSpec(null)).isEqualTo(TranslateEngine.LLM);
+        assertThat(TranslateEngine.isEngineSpec("claude-session")).isTrue();
+        assertThat(TranslateEngine.isEngineSpec("claude")).isFalse();
     }
 
     @Test
-    void shouldReadTheEngineFromTheEnv() {
-        assertThat(TranslateEngine.fromEnv(Map.of(TranslateEngine.ENV, "claude-skill")::get))
-                .isEqualTo(TranslateEngine.CLAUDE_SKILL);
-        assertThat(TranslateEngine.fromEnv(Map.of(TranslateEngine.ENV, "CLAUDE_SKILL")::get))
-                .isEqualTo(TranslateEngine.CLAUDE_SKILL);
-    }
-
-    @Test
-    void shouldNameTheVariableWhenTheValueIsUnknown() {
-        assertThatThrownBy(() -> TranslateEngine.fromEnv(Map.of(TranslateEngine.ENV, "x")::get))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining(TranslateEngine.ENV)
-                .hasMessageContaining("Unknown translate engine");
-    }
-
-    @Test
-    void shouldReadTheClaudeSessionEngine() {
-        assertThat(TranslateEngine.parse("claude-session")).isEqualTo(TranslateEngine.CLAUDE_SESSION);
-        assertThat(TranslateEngine.parse("CLAUDE_SESSION")).isEqualTo(TranslateEngine.CLAUDE_SESSION);
+    void shouldTakeTheModelAndEffortOfAnEngineSpecAsAClaudeSpec() {
+        assertThat(TranslateEngine.claudeSpec("claude-session:opus-5.5:high"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
+        assertThat(TranslateEngine.claudeSpec("claude-skill"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null, null));
+        assertThat(TranslateEngine.claudeSpec("deepseek:deepseek-flash"))
+                .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }
 }

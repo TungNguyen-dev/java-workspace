@@ -9,9 +9,10 @@ class LlmSpecTest {
 
     @Test
     void shouldParseBackendAndOptionalModel() {
-        assertThat(LlmSpec.parse("claude-cli")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null));
+        assertThat(LlmSpec.parse("claude")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null));
         assertThat(LlmSpec.parse("Claude-CLI:opus")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
-        assertThat(LlmSpec.parse("deepseek:deepseek-flash")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+        assertThat(LlmSpec.parse("deepseek:deepseek-flash"))
+                .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
         assertThat(LlmSpec.parse("deepseek:")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, null));
     }
 
@@ -35,11 +36,23 @@ class LlmSpecTest {
     }
 
     @Test
-    void shouldParseTheEffortOfClaudeCli() {
-        assertThat(LlmSpec.parse("claude-cli:opus@low")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "low"));
-        assertThat(LlmSpec.parse("claude-cli@HIGH")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null, "high"));
-        assertThat(LlmSpec.parse("claude-cli:sonnet@medium")).hasToString("claude-cli:sonnet@medium");
-        assertThat(LlmSpec.parse("claude-cli:opus").effort()).isNull();
+    void shouldParseTheEffortOfClaude() {
+        assertThat(LlmSpec.parse("claude:opus:low")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "low"));
+        assertThat(LlmSpec.parse("claude:HIGH")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null, "high"));
+        assertThat(LlmSpec.parse("claude:sonnet:medium")).hasToString("claude:sonnet:medium");
+        assertThat(LlmSpec.parse("claude:high")).hasToString("claude:high");
+        assertThat(LlmSpec.parse("claude:opus").effort()).isNull();
+        assertThat(LlmSpec.parse("claude-cli:opus:max").provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
+    }
+
+    @Test
+    void shouldExpandTheShortNameOfAClaudeModel() {
+        assertThat(LlmSpec.parse("claude:opus-5.5:high").model()).isEqualTo("claude-opus-5-5");
+        assertThat(LlmSpec.parse("claude:fable-5.2").model()).isEqualTo("claude-fable-5-2");
+        assertThat(LlmSpec.parse("anthropic:sonnet-5.5").model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(LlmSpec.parse("claude:opus").model()).isEqualTo("opus");
+        assertThat(LlmSpec.parse("claude:claude-opus-5-5").model()).isEqualTo("claude-opus-5-5");
+        assertThat(LlmSpec.parse("ollama:opus-5.5").model()).isEqualTo("opus-5.5");
     }
 
     @Test
@@ -51,9 +64,21 @@ class LlmSpecTest {
     }
 
     @Test
+    void shouldRejectTheAtFormOfTheEffort() {
+        assertThatThrownBy(() -> LlmSpec.parse("claude-cli:opus@high")).hasMessageContaining("without '@'");
+        assertThatThrownBy(() -> LlmSpec.parse("claude@high")).hasMessageContaining("without '@'");
+    }
+
+    @Test
     void shouldRejectAnUnknownEffort() {
-        assertThatThrownBy(() -> LlmSpec.parse("claude-cli:opus@bogus")).hasMessageContaining("Unknown effort");
-        assertThatThrownBy(() -> LlmSpec.parse("claude-cli@bogus")).hasMessageContaining("Unknown effort");
+        assertThatThrownBy(() -> LlmSpec.parse("claude:opus:bogus")).hasMessageContaining("Unknown effort");
+    }
+
+    @Test
+    void shouldRejectAnEffortForOtherBackends() {
+        assertThatThrownBy(() -> LlmSpec.parse("deepseek:deepseek-flash:high"))
+                .hasMessageContaining("Only claude takes an effort");
+        assertThat(LlmSpec.parse("ollama:qwen2.5:3b").model()).isEqualTo("qwen2.5:3b");
     }
 
     @Test
@@ -64,9 +89,12 @@ class LlmSpecTest {
 
     @org.junit.jupiter.api.Test
     void shouldParseProviderNamesWrittenInUpperCase() {
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK").provider()).isEqualTo(LlmProvider.DEEPSEEK);
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI").provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("claude-cli@high").effort()).isEqualTo("high");
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK").provider())
+                .isEqualTo(LlmProvider.DEEPSEEK);
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI").provider())
+                .isEqualTo(LlmProvider.CLAUDE_CLI);
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("claude:high").effort())
+                .isEqualTo("high");
     }
 
     @org.junit.jupiter.api.Test

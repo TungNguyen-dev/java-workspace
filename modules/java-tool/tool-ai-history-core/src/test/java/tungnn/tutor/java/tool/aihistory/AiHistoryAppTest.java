@@ -81,7 +81,7 @@ class AiHistoryAppTest {
     void shouldRenderJsonWithSummary() throws IOException {
         writeSession(prompt("2026-06-10T02:00:00Z", "fix the parser"));
 
-        assertThat(run("--format", "json", "--llm", "claude-cli")).isZero();
+        assertThat(run("--format", "json", "--llm", "claude")).isZero();
 
         var block = JsonMapperUtils.createJsonMapper().readTree(output()).get(0);
         assertThat(block.path("summary").stringValue()).isEqualTo("Sửa parser");
@@ -95,7 +95,7 @@ class AiHistoryAppTest {
             throw new IllegalStateException("boom");
         };
 
-        assertThat(run("--llm", "claude-cli")).isZero();
+        assertThat(run("--llm", "claude")).isZero();
 
         assertThat(output()).contains("fix the parser");
         assertThat(err.toString(StandardCharsets.UTF_8)).contains("[WARN] Cannot summarize demo: boom");
@@ -110,7 +110,7 @@ class AiHistoryAppTest {
             return "ok";
         };
 
-        assertThat(run("--llm", "claude-cli")).isZero();
+        assertThat(run("--llm", "claude")).isZero();
 
         assertThat(sent).contains("token=[redacted]").doesNotContain("abc123secret");
     }

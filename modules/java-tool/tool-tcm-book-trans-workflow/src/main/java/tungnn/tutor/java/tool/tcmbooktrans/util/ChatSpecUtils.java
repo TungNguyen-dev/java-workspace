@@ -2,6 +2,7 @@ package tungnn.tutor.java.tool.tcmbooktrans.util;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
@@ -11,6 +12,7 @@ import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
+import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 
 public final class ChatSpecUtils {
 
@@ -18,8 +20,6 @@ public final class ChatSpecUtils {
     public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
     public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
     public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
-    public static final String SESSION_MODEL_ENV = "MEDDOC_CLAUDE_SESSION_MODEL";
-    public static final String SESSION_EFFORT_ENV = "MEDDOC_CLAUDE_SESSION_EFFORT";
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
     private static final Map<String, Step> RENAMED_ENV = Map.of(
             "TEXT_CORRECT", Step.CLEAN_MARKDOWN,
@@ -27,6 +27,12 @@ public final class ChatSpecUtils {
             "TRANSLATE", Step.TRANSLATE_SEGMENTS,
             "POLISH_TARGET", Step.REFINE_TRANSLATION,
             "FORMAT_TARGET", Step.FORMAT_TRANSLATION);
+    private static final List<String> ENGINE_ENV = List.of(
+            "MEDDOC_TRANSLATE_ENGINE",
+            "MEDDOC_CLAUDE_SKILL_MODEL",
+            "MEDDOC_CLAUDE_SKILL_EFFORT",
+            "MEDDOC_CLAUDE_SESSION_MODEL",
+            "MEDDOC_CLAUDE_SESSION_EFFORT");
     private static final String FALLBACK = "deepseek";
 
     private ChatSpecUtils() {
@@ -34,29 +40,47 @@ public final class ChatSpecUtils {
     }
 
     public static void checkOverride(String key, String spec) {
-        if (!DEFAULT_KEY.equals(key)) {
-            var step = Step.byCliName(key);
-            if (!step.usesLlm()) {
-                throw new IllegalArgumentException("Step '" + key + "' does not use an LLM");
-            }
+        var step = DEFAULT_KEY.equals(key) ? null : Step.byCliName(key);
+        if (step != null && !step.usesLlm()) {
+            throw new IllegalArgumentException("Step '" + key + "' does not use an LLM");
         }
-        LlmSpec.parse(spec);
+        if (step != null && step != Step.TRANSLATE_SEGMENTS && TranslateEngine.isEngineSpec(spec)) {
+            throw new IllegalArgumentException("'" + spec + "' is only for " + Step.TRANSLATE_SEGMENTS.cliName());
+        }
+        TranslateEngine.claudeSpec(spec);
     }
 
     public static Map<Step, LlmSpec> resolve(Map<String, String> overrides, UnaryOperator<String> env) {
+        return models(overrides, env).specs();
+    }
+
+    public static StepModels models(Map<String, String> overrides, UnaryOperator<String> env) {
         overrides.forEach(ChatSpecUtils::checkOverride);
         warnAboutRenamedVariables(env);
         var byName = canonicalKeys(overrides);
-        var defaultSpec = LlmSpec.parse(firstNonBlank(
-                byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK));
+        var defaultRaw = firstNonBlank(
+                byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK);
+        var defaultSpec = TranslateEngine.claudeSpec(defaultRaw);
         var specs = new EnumMap<Step, LlmSpec>(Step.class);
+        var engine = TranslateEngine.LLM;
         for (var step : Step.values()) {
-            if (step.usesLlm()) {
-                var configured = firstNonBlank(byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()));
-                specs.put(step, configured == null ? defaultSpec : LlmSpec.parse(configured));
+            if (!step.usesLlm()) {
+                continue;
             }
+            var configured = firstNonBlank(byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()));
+            if (step == Step.TRANSLATE_SEGMENTS) {
+                var raw = configured == null ? defaultRaw : configured;
+                engine = TranslateEngine.ofSpec(raw);
+                specs.put(step, TranslateEngine.claudeSpec(raw));
+                continue;
+            }
+            if (configured != null && TranslateEngine.isEngineSpec(configured)) {
+                throw new IllegalArgumentException(
+                        ENV_STEP_PREFIX + step.envName() + "=" + configured + " is only for translate-segments");
+            }
+            specs.put(step, configured == null ? defaultSpec : LlmSpec.parse(configured));
         }
-        return specs;
+        return new StepModels(specs, engine);
     }
 
     private static void warnAboutRenamedVariables(UnaryOperator<String> env) {
@@ -68,6 +92,14 @@ public final class ChatSpecUtils {
                         ENV_STEP_PREFIX + step.envName());
             }
         });
+        for (var name : ENGINE_ENV) {
+            if (firstNonBlank(env.apply(name)) != null) {
+                LOGGER.warn(
+                        "{} is ignored, set {}=<claude-skill|claude-session>[:model][:effort] instead",
+                        name,
+                        ENV_STEP_PREFIX + Step.TRANSLATE_SEGMENTS.envName());
+            }
+        }
     }
 
     public static ConfiguredChat create(LlmSpec spec, UnaryOperator<String> env) {
@@ -75,10 +107,7 @@ public final class ChatSpecUtils {
     }
 
     public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, String model, String effort) {
-        var options = ClaudeCliOptions.fromEnv(env);
-        var chosenModel = model != null && !model.isBlank() ? model : env.apply(SESSION_MODEL_ENV);
-        var chosenEffort = effort != null && !effort.isBlank() ? effort : env.apply(SESSION_EFFORT_ENV);
-        return options.withModel(chosenModel).withEffort(chosenEffort);
+        return ClaudeCliOptions.fromEnv(env).withModel(model).withEffort(effort);
     }
 
     private static Map<String, String> canonicalKeys(Map<String, String> overrides) {

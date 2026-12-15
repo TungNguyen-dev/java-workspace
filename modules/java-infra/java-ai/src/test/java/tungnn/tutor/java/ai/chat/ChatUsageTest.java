@@ -16,8 +16,8 @@ class ChatUsageTest {
 
         assertThat(usage.calls()).isEqualTo(3);
         assertThat(usage.costUsd()).isEqualTo(0.75);
-        assertThat(usage.render("translate (claude-cli:sonnet@medium)"))
-                .isEqualTo("translate (claude-cli:sonnet@medium): 3 calls, 1 failed, $0.75, in 4.7k (cache 4.0k),"
+        assertThat(usage.render("translate (claude:sonnet:medium)"))
+                .isEqualTo("translate (claude:sonnet:medium): 3 calls, 1 failed, $0.75, in 4.7k (cache 4.0k),"
                         + " out 1.5k, thinking 300");
     }
 

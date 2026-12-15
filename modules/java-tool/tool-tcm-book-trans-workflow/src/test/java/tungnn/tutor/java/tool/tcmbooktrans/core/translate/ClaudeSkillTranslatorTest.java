@@ -108,32 +108,24 @@ class ClaudeSkillTranslatorTest {
     }
 
     @Test
-    void shouldTakeTheModelFromTheArgumentsThenTheSkillEnvThenTheCliEnv() {
+    void shouldTakeTheModelFromTheArgumentsThenTheCliEnvAndIgnoreTheOldSkillEnv() {
         var cli = Map.of("CLAUDE_CLI_MODEL", "haiku", "CLAUDE_CLI_EFFORT", "low");
-        var skill = Map.of(
-                "CLAUDE_CLI_MODEL",
-                "haiku",
-                "CLAUDE_CLI_EFFORT",
-                "low",
-                ClaudeSkillTranslator.MODEL_ENV,
-                "sonnet",
-                ClaudeSkillTranslator.EFFORT_ENV,
-                "high");
+        var old = Map.of(
+                "CLAUDE_CLI_MODEL", "haiku",
+                "CLAUDE_CLI_EFFORT", "low",
+                "MEDDOC_CLAUDE_SKILL_MODEL", "sonnet",
+                "MEDDOC_CLAUDE_SKILL_EFFORT", "high");
 
-        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).contains("claude-skill|haiku@low");
-        assertThat(ClaudeSkillTranslator.fromEnv(skill::get).modelKey()).contains("claude-skill|sonnet@high");
-        assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", null).modelKey())
-                .contains("claude-skill|opus@high");
-        assertThat(ClaudeSkillTranslator.fromEnv(skill::get, "opus", "max").modelKey())
-                .contains("claude-skill|opus@max");
+        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).contains("claude-skill|haiku:low");
+        assertThat(ClaudeSkillTranslator.fromEnv(old::get).modelKey()).contains("claude-skill|haiku:low");
+        assertThat(ClaudeSkillTranslator.fromEnv(old::get, "opus", null).modelKey())
+                .contains("claude-skill|opus:low");
+        assertThat(ClaudeSkillTranslator.fromEnv(old::get, "opus", "max").modelKey())
+                .contains("claude-skill|opus:max");
     }
 
     @Test
     void shouldRejectAnUnknownEffort() {
-        var env = Map.of(ClaudeSkillTranslator.EFFORT_ENV, "turbo");
-
-        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get))
-                .hasMessageContaining(ClaudeSkillTranslator.EFFORT_ENV);
         assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(Map.<String, String>of()::get, "opus", "turbo"))
                 .hasMessageContaining("turbo");
     }

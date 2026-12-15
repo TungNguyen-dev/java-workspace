@@ -86,6 +86,7 @@ public enum LlmProvider {
             case "HUGGINGFACE", "HF" -> HUGGING_FACE;
             case "MISTRAL" -> MISTRAL_AI;
             case "BEDROCK" -> BEDROCK_CONVERSE;
+            case "CLAUDE" -> CLAUDE_CLI;
             case "XAI", "GROK" -> XAI_GROK;
             case "TOGETHER" -> TOGETHER_AI;
             case "NVIDIA" -> NVIDIA_NIM;
@@ -100,6 +101,10 @@ public enum LlmProvider {
 
     public String cliName() {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    public String specName() {
+        return this == CLAUDE_CLI ? "claude" : cliName();
     }
 
     public boolean isClaude() {

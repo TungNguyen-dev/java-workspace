@@ -15,16 +15,8 @@ final class TcmLlmClientFactory {
         this.config = LlmEnvConfig.of(configDirs);
     }
 
-    static String providerParamType() {
-        return "enum:" + String.join("|", LlmEnvConfig.PROVIDERS);
-    }
-
-    String defaultProvider() {
-        return config.defaultProvider(ENV_DEFAULT_PROVIDER);
-    }
-
-    TranslateEngine defaultEngine() {
-        return TranslateEngine.fromEnv(lookup());
+    String defaultModel() {
+        return config.defaultSpec(ENV_DEFAULT_PROVIDER, spec -> TranslateEngine.claudeSpec(spec) != null);
     }
 
     String configHint() {

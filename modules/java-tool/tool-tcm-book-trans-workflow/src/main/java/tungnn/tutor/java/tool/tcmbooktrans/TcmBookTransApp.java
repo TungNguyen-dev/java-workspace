@@ -9,33 +9,35 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.GlossarySource;
+import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
+import tungnn.tutor.java.tool.tcmbooktrans.service.ClaudeEngineSettings;
 import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookRunException;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.StepModels;
 
 public class TcmBookTransApp {
 
     private static final String USAGE =
             "Usage: TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
-                    + " [--translate-engine llm|claude-skill|claude-session] [--cache on|off|refresh] [--llm"
-                    + " <clean-markdown|translate-segments|refine-translation|format-translation|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
+                    + " [--cache on|off|refresh] [--llm"
+                    + " <clean-markdown|translate-segments|refine-translation|format-translation|default>=<provider[:model][:effort]>]..."
+                    + " (translate-segments and default also take claude-skill|claude-session[:model][:effort])";
 
     static void main(String[] args) throws IOException {
         Args parsed;
-        Map<Step, LlmSpec> specs;
+        StepModels models;
         try {
             parsed = parse(args);
-            specs = ChatSpecUtils.resolve(parsed.llm(), System::getenv);
+            models = ChatSpecUtils.models(parsed.llm(), System::getenv);
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.err.println(USAGE);
@@ -43,8 +45,11 @@ public class TcmBookTransApp {
             return;
         }
 
-        var service = new TcmBookTranslationService(StepChats.of(specs, System::getenv));
-        var request = parsed.request();
+        var service = new TcmBookTranslationService(
+                StepChats.of(models.specs(), System::getenv),
+                GatePolicy.defaults(),
+                ClaudeEngineSettings.fromEnv(System::getenv, models.translateSpec()));
+        var request = parsed.request().withTranslateEngine(models.engine());
         try {
             if (parsed.sources().size() > 1) {
                 var batch = service.runAll(parsed.sources(), request);
@@ -90,7 +95,6 @@ public class TcmBookTransApp {
         GlossarySource glossary = null;
         var llm = new LinkedHashMap<String, String>();
         var cache = CacheMode.ON;
-        var engine = TranslateEngine.fromEnv(System::getenv);
         for (int i = sources.size(); i < args.length; i++) {
             if (args[i].startsWith("--cache=")) {
                 cache = CacheMode.parse(args[i].substring("--cache=".length()));
@@ -103,7 +107,6 @@ public class TcmBookTransApp {
                 case "--no-refine" -> refine = false;
                 case "--glossary" -> glossary = new FileGlossarySource(Path.of(value(args, ++i, "--glossary")));
                 case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
-                case "--translate-engine" -> engine = TranslateEngine.parse(value(args, ++i, "--translate-engine"));
                 case "--llm" -> addLlm(llm, value(args, ++i, "--llm"));
                 default -> throw new IllegalArgumentException("Unknown option: " + args[i]);
             }
@@ -116,7 +119,7 @@ public class TcmBookTransApp {
                 throw new IllegalArgumentException("--no-refine leaves no step to run");
             }
         }
-        var request = new TcmBookTranslationRequest(source, lang, out, steps, glossary, cache, null, engine);
+        var request = new TcmBookTranslationRequest(source, lang, out, steps, glossary, cache, null, null);
         return new Args(sources, request, llm);
     }
 
