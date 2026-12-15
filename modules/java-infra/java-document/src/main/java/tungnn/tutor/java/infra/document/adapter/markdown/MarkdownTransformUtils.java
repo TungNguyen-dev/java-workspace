@@ -308,36 +308,54 @@ public final class MarkdownTransformUtils {
         Objects.requireNonNull(source, "source must not be null");
         Objects.requireNonNull(labels, "labels must not be null");
         var sourceHeadings = source.blocks().stream()
-                .filter(Heading.class::isInstance)
+                .filter(b -> b instanceof Heading h && h.level() == level)
                 .map(Heading.class::cast)
                 .toList();
         return edit(blocks -> {
+            // only this level is matched, so a heading added or lost at another level does not shift the labels
             var positions = new ArrayList<Integer>();
             for (int i = 0; i < blocks.size(); i++) {
-                if (blocks.get(i) instanceof Heading) {
+                if (blocks.get(i) instanceof Heading h && h.level() == level) {
                     positions.add(i);
                 }
             }
             if (positions.size() != sourceHeadings.size()) {
-                throw new IllegalStateException("Heading count differs from the source: %d vs %d"
-                        .formatted(positions.size(), sourceHeadings.size()));
+                throw new IllegalStateException("Count of level-%d headings differs from the source: %d vs %d"
+                        .formatted(level, positions.size(), sourceHeadings.size()));
+            }
+            // equal totals can still hide a heading moved between sections, which would mislabel all those in between
+            if (!sectionSizes(blocks, level).equals(sectionSizes(source.blocks(), level))) {
+                throw new IllegalStateException(
+                        "Level-%d headings are spread over the sections differently than in the source"
+                                .formatted(level));
             }
             for (int k = 0; k < positions.size(); k++) {
-                if (((Heading) blocks.get(positions.get(k))).level()
-                        != sourceHeadings.get(k).level()) {
-                    throw new IllegalStateException(
-                            "Heading %d has a different level than in the source".formatted(k + 1));
-                }
-            }
-            for (int k = 0; k < positions.size(); k++) {
-                var sourceHeading = sourceHeadings.get(k);
-                var label = labels.get(normalizeTitle(sourceHeading.text()));
-                if (sourceHeading.level() == level && label != null) {
+                var label = labels.get(normalizeTitle(sourceHeadings.get(k).text()));
+                if (label != null) {
                     blocks.set(positions.get(k), new Heading(level, label));
                 }
             }
             return blocks;
         });
+    }
+
+    private static List<Integer> sectionSizes(List<MarkdownBlock> blocks, int level) {
+        var sizes = new ArrayList<Integer>();
+        var size = 0;
+        for (var block : blocks) {
+            if (!(block instanceof Heading h)) {
+                continue;
+            }
+            if (h.level() == level) {
+                size++;
+            } else if (h.level() == level - 1) {
+                // a section without any such heading still counts, so a heading cannot move into it unnoticed
+                sizes.add(size);
+                size = 0;
+            }
+        }
+        sizes.add(size);
+        return sizes;
     }
 
     // "1. text" would be parsed back as an ordered list, whose items the translator skips; "1、text" stays a paragraph.

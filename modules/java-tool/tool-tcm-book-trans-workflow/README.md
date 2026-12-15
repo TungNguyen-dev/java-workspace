@@ -147,7 +147,7 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 `core.format.TcmFormatPipelines.formatTarget` runs on the translated document (target `VI` only). It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
 
-- set the section labels from a fixed dictionary, matching the k-th heading of the translation to the k-th heading of the Chinese source (`relabelHeadings`). If the heading counts or levels differ, the step is skipped and the reason is reported;
+- set the section labels from a fixed dictionary, matching the k-th `####` heading of the translation to the k-th `####` heading of the Chinese source (`relabelHeadings`). If the number of `####` headings, overall or per section, differs, the step is skipped and the reason is reported;
 - add `## Đại cương`, turn ordered lists into paragraphs and upper-case the formula names;
 - use the LLM to turn `Thành phần` into a table, normalize `Phụ phương`, and rewrite `Cách dùng` as modern usage instructions. When one call fails, that formula is kept unchanged and the next one goes on; the failure is reported with the formula name;
 - normalize the text with `TcmMarkdownRefiners.defaultMedical()`.

@@ -13,18 +13,19 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownAction;
 import tungnn.tutor.java.infra.document.adapter.markdown.transform.MarkdownPipeline;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
 import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownRefiners;
 
 public final class TcmFormatPipelines {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TcmFormatPipelines.class);
-    private static final Pattern SECTION_PREFIX = Pattern.compile("^第[一二三四五六七八九十百\\d]+[节節]\\s*");
+    private static final Pattern SECTION_PREFIX =
+            Pattern.compile("^第[\\s\\u3000]*[一二三四五六七八九十百\\d]+[\\s\\u3000]*[节節][\\s\\u3000]*");
     private static final Pattern CATEGORY_LEAD = Pattern.compile("^(\\p{IsHan}{1,8})剂[，,]");
     private static final String VARIANT_FORMULAS_LABEL = "Các bài thuốc biến phương gia giảm";
     private static final String USAGE_LABEL = "* Lưu ý cách dùng: ";

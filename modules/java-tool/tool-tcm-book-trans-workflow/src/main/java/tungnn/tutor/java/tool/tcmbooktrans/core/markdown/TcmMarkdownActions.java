@@ -17,11 +17,9 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownSectionUtils;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.OrderedList;
@@ -36,15 +34,16 @@ public final class TcmMarkdownActions {
     private static final Pattern NAME_PREFIX =
             Pattern.compile("^\\s*(?:\\d+\\.\\s*)?([^:：(（\\n]+?)\\s*([(（][^)）]*[)）])?\\s*[:：]\\s*");
     private static final Pattern BRACKET_TITLE = Pattern.compile("(?s)^(?:【([^】]+)】|\\[([^\\]]+)\\](?!\\())\\s*(.*)$");
-    private static final Pattern CHAPTER_ALONE = Pattern.compile("^第[一二三四五六七八九十百\\d]+章$");
-    private static final Pattern CHAPTER_WITH_TITLE = Pattern.compile("^第[一二三四五六七八九十百\\d]+章\\s*\\S.*$");
+    private static final Pattern CHAPTER_ALONE = Pattern.compile("^第[\\s\\u3000]*[一二三四五六七八九十百\\d]+[\\s\\u3000]*章$");
+    private static final Pattern CHAPTER_WITH_TITLE =
+            Pattern.compile("^第[\\s\\u3000]*[一二三四五六七八九十百\\d]+[\\s\\u3000]*章\\s*\\S.*$");
     private static final Pattern NUMBERED_START = Pattern.compile("^(\\d{1,2})\\s*[.．、]\\s*(?=\\D)");
     private static final Pattern LIST_NUMBER = Pattern.compile("^(\\d{1,2})\\s*[.．]\\s*(?=\\D)");
     private static final Pattern ENUMERATION_NUMBER = Pattern.compile("^(\\d{1,2})、\\s*");
     private static final Pattern LIST_ITEM_NUMBER =
             Pattern.compile("^\\s*(?:(\\d{1,2})\\s*[.．、]|[(（](\\d{1,2})[)）])\\s*(?=\\D)");
     private static final Pattern CHAPTER_NAME = Pattern.compile("^[^\\d\\s，。,;；.．、][^，。,;；]{0,30}$");
-    private static final Pattern SECTION_LINE = Pattern.compile("^第[一二三四五六七八九十百\\d]+[章节節]");
+    private static final Pattern SECTION_LINE = Pattern.compile("^第[\\s\\u3000]*[一二三四五六七八九十百\\d]+[\\s\\u3000]*[章节節]");
     private static final String HAN_GAP = "(?<=\\p{IsHan})\\s+(?=\\p{IsHan})";
     private static final int MAX_OBJECTIVE_LENGTH = 80;
     private static final int MIN_BROKEN_LENGTH = 20;
@@ -236,6 +235,7 @@ public final class TcmMarkdownActions {
 
     private static boolean isStructural(String s) {
         return s.startsWith("【")
+                || s.startsWith("**【")
                 || s.startsWith("#")
                 || s.startsWith("|")
                 || SECTION_LINE.matcher(s).find();
@@ -313,7 +313,10 @@ public final class TcmMarkdownActions {
     }
 
     public static MarkdownAction headingBeforeLabel(String label, int level, boolean numbered) {
-        return headingBefore(Pattern.compile("^【\\s*" + Pattern.quote(label) + "\\s*】"), level, numbered);
+        return headingBefore(
+                Pattern.compile("^(?:\\*\\*)?【\\s*(?:\\*\\*)?\\s*" + Pattern.quote(label) + "\\s*(?:\\*\\*)?\\s*】"),
+                level,
+                numbered);
     }
 
     public static MarkdownAction chapterTitle(int level) {
@@ -425,9 +428,16 @@ public final class TcmMarkdownActions {
         return edit(blocks -> {
             var out = new ArrayList<MarkdownBlock>();
             for (var block : blocks) {
-                if (block instanceof Paragraph(String text)) {
-                    var m = BRACKET_TITLE.matcher(text.strip());
-                    if (m.matches()) {
+                var raw = switch (block) {
+                    case Paragraph(String text) -> text;
+                    // only the full-width form is a section label here; a "[x]" heading is ordinary text
+                    case Heading(int headingLevel, String text)
+                    when headingLevel == level && text.contains("【") -> text;
+                    default -> null;
+                };
+                if (raw != null) {
+                    var m = BRACKET_TITLE.matcher(raw.replace("**", "").strip());
+                    if (m.matches() && (block instanceof Paragraph || m.group(1) != null)) {
                         var title = (m.group(1) != null ? m.group(1) : m.group(2))
                                 .strip()
                                 .replaceAll("\\s+", " ");
