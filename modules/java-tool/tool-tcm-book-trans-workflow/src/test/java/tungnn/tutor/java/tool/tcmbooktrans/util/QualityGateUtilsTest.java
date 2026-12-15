@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.utils;
+package tungnn.tutor.java.tool.tcmbooktrans.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

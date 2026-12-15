@@ -20,7 +20,7 @@ import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.ChatCache;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
 
 public final class StepChats {
 

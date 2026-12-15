@@ -11,7 +11,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownPolisher;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
 public final class RefineTranslationStep implements WorkflowStep {
 

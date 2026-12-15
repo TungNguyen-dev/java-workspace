@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.GlossaryFormatUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.GlossaryFormatUtils;
 
 public final class ClasspathGlossarySource implements GlossarySource {
 

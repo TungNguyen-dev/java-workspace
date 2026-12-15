@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.StepDetailsUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 
 public final class RebuildStructureStep implements WorkflowStep {
 

@@ -10,40 +10,43 @@ public record TcmBookBatchReport(Path batchDir, List<Item> items, List<Path> not
 
     public static final String FILE_NAME = "batch-report.md";
 
-    public sealed interface Item {
-        Path source();
-
-        Path runDir();
-
-        String llmTotal();
-    }
-
-    public record Succeeded(Path source, TcmBookReport report) implements Item {
-        @Override
-        public Path runDir() {
-            return report.runDir();
-        }
-
-        @Override
-        public String llmTotal() {
-            return report.llmTotal();
-        }
-
-        public boolean needsReview() {
-            return !report.warnings().isEmpty()
-                    || report.failedSections() > 0
-                    || !report.translationWarnings().isEmpty()
-                    || report.skippedRefineSteps().stream()
-                            .anyMatch(step -> !TcmBookReport.CLAUDE_POLISH_SKIP.equals(step));
-        }
-    }
-
-    public record Failed(Path source, Path runDir, String error, String report, String llmTotal)
-            implements Item {}
-
     public TcmBookBatchReport {
         items = List.copyOf(items);
         notRun = List.copyOf(notRun);
+    }
+
+    private static String status(Item item) {
+        return switch (item) {
+            case Succeeded done -> done.needsReview() ? "WARNING" : "OK";
+            case Failed failed -> "FAILED";
+        };
+    }
+
+    private static String details(Item item) {
+        return switch (item) {
+            case Succeeded done -> notes(done.report());
+            case Failed failed -> failed.error();
+        };
+    }
+
+    private static String notes(TcmBookReport report) {
+        var notes = new ArrayList<String>();
+        report.warnings().stream().map(GateResult::render).forEach(notes::add);
+        if (report.failedSections() > 0) {
+            notes.add("sections kept as the original: " + report.failedSections());
+        }
+        if (!report.translationWarnings().isEmpty()) {
+            notes.add("translation warnings: " + report.translationWarnings().size());
+        }
+        notes.addAll(report.skippedRefineSteps());
+        if (!report.suspects().isEmpty()) {
+            notes.add("passages to verify: " + report.suspects().size());
+        }
+        return String.join("; ", notes);
+    }
+
+    private static String cell(String text) {
+        return text.replaceAll("\\s+", " ").replace("|", "\\|");
     }
 
     public List<Succeeded> succeeded() {
@@ -119,37 +122,33 @@ public record TcmBookBatchReport(Path batchDir, List<Item> items, List<Path> not
         return lines;
     }
 
-    private static String status(Item item) {
-        return switch (item) {
-            case Succeeded done -> done.needsReview() ? "WARNING" : "OK";
-            case Failed failed -> "FAILED";
-        };
+    public sealed interface Item {
+        Path source();
+
+        Path runDir();
+
+        String llmTotal();
     }
 
-    private static String details(Item item) {
-        return switch (item) {
-            case Succeeded done -> notes(done.report());
-            case Failed failed -> failed.error();
-        };
+    public record Succeeded(Path source, TcmBookReport report) implements Item {
+        @Override
+        public Path runDir() {
+            return report.runDir();
+        }
+
+        @Override
+        public String llmTotal() {
+            return report.llmTotal();
+        }
+
+        public boolean needsReview() {
+            return !report.warnings().isEmpty()
+                    || report.failedSections() > 0
+                    || !report.translationWarnings().isEmpty()
+                    || report.skippedRefineSteps().stream()
+                            .anyMatch(step -> !TcmBookReport.CLAUDE_POLISH_SKIP.equals(step));
+        }
     }
 
-    private static String notes(TcmBookReport report) {
-        var notes = new ArrayList<String>();
-        report.warnings().stream().map(GateResult::render).forEach(notes::add);
-        if (report.failedSections() > 0) {
-            notes.add("sections kept as the original: " + report.failedSections());
-        }
-        if (!report.translationWarnings().isEmpty()) {
-            notes.add("translation warnings: " + report.translationWarnings().size());
-        }
-        notes.addAll(report.skippedRefineSteps());
-        if (!report.suspects().isEmpty()) {
-            notes.add("passages to verify: " + report.suspects().size());
-        }
-        return String.join("; ", notes);
-    }
-
-    private static String cell(String text) {
-        return text.replaceAll("\\s+", " ").replace("|", "\\|");
-    }
+    public record Failed(Path source, Path runDir, String error, String report, String llmTotal) implements Item {}
 }

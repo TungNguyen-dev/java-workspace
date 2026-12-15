@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.utils;
+package tungnn.tutor.java.tool.tcmbooktrans.util;
 
 import java.util.List;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;

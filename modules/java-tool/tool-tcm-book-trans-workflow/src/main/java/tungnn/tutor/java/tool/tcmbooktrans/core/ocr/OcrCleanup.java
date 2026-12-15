@@ -14,12 +14,6 @@ public class OcrCleanup {
 
     private final MarkdownTextCorrector corrector;
 
-    public static OcrCleanup of(ConfiguredChat configured) {
-        return configured.maxConcurrency() == null
-                ? new OcrCleanup(configured.chat())
-                : new OcrCleanup(configured.chat(), configured.maxConcurrency());
-    }
-
     public OcrCleanup(TextChat chat) {
         this(chat, MarkdownTextCorrector.DEFAULT_CONCURRENCY);
     }
@@ -29,8 +23,10 @@ public class OcrCleanup {
                 new MarkdownTextCorrector(chat, CorrectionProfile.ZH_OCR, maxConcurrency, OcrCleanup::normalize);
     }
 
-    public CorrectionResult clean(MarkdownDocument source) {
-        return corrector.correct(source);
+    public static OcrCleanup of(ConfiguredChat configured) {
+        return configured.maxConcurrency() == null
+                ? new OcrCleanup(configured.chat())
+                : new OcrCleanup(configured.chat(), configured.maxConcurrency());
     }
 
     private static MarkdownDocument normalize(MarkdownDocument source) {
@@ -38,5 +34,9 @@ public class OcrCleanup {
                 .apply(source);
         var numbered = MarkdownTransformUtils.orderedListToParagraphs(true).apply(normalized);
         return TcmMarkdownActions.listNumbersToEnumerationMark().apply(numbered);
+    }
+
+    public CorrectionResult clean(MarkdownDocument source) {
+        return corrector.correct(source);
     }
 }

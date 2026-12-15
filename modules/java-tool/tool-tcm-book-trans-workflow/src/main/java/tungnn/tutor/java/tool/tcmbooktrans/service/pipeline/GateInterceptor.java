@@ -31,7 +31,8 @@ public final class GateInterceptor implements StepInterceptor {
         if (result.warning()) {
             LOGGER.warn("Gate {}", result.render());
         } else if (!result.passed()) {
-            throw new QualityGateException(result, ctx.require(TcmContextKeys.STATE).runDir());
+            throw new QualityGateException(
+                    result, ctx.require(TcmContextKeys.STATE).runDir());
         }
     }
 }

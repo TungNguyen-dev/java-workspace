@@ -40,15 +40,6 @@ record StepSelection(Set<Step> running, Map<Step, String> dropped, List<String> 
         return new StepSelection(running, reasons, lines);
     }
 
-    TcmBookTranslationRequest applyTo(TcmBookTranslationRequest request) {
-        return dropped.isEmpty() ? request : request.withSteps(running);
-    }
-
-    void recordSkips(StepRecorder recorder) {
-        dropped.forEach((step, reason) ->
-                recorder.skip(step, Character.toUpperCase(reason.charAt(0)) + reason.substring(1)));
-    }
-
     private static Set<Step> droppedBy(TcmBookTranslationRequest request, StepChats chats) {
         var dropped = EnumSet.noneOf(Step.class);
         if (request.usesClaudeSkill()) {
@@ -77,5 +68,14 @@ record StepSelection(Set<Step> running, Map<Step, String> dropped, List<String> 
 
     private static String names(Set<Step> steps) {
         return steps.stream().map(Step::cliName).collect(Collectors.joining(" and "));
+    }
+
+    TcmBookTranslationRequest applyTo(TcmBookTranslationRequest request) {
+        return dropped.isEmpty() ? request : request.withSteps(running);
+    }
+
+    void recordSkips(StepRecorder recorder) {
+        dropped.forEach(
+                (step, reason) -> recorder.skip(step, Character.toUpperCase(reason.charAt(0)) + reason.substring(1)));
     }
 }

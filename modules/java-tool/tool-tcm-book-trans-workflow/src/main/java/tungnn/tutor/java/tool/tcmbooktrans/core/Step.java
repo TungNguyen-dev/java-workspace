@@ -31,47 +31,6 @@ public enum Step {
         this.selectable = selectable;
     }
 
-    public String cliName() {
-        return cliName;
-    }
-
-    public Stage stage() {
-        return stage;
-    }
-
-    public String cacheNamespace() {
-        // The name the step had before it was renamed: the cache keys of LLM answers contain it,
-        // and changing it would make every earlier answer miss and be paid for again
-        return cacheNamespace;
-    }
-
-    public boolean selectable() {
-        return selectable;
-    }
-
-    public boolean usesLlm() {
-        return this == CLEAN_MARKDOWN
-                || this == TRANSLATE_SEGMENTS
-                || this == REFINE_TRANSLATION
-                || this == FORMAT_TRANSLATION;
-    }
-
-    public boolean bestEffort() {
-        return this == REFINE_TRANSLATION || this == FORMAT_TRANSLATION;
-    }
-
-    public String envName() {
-        return name();
-    }
-
-    public String filePrefix() {
-        return "%02d_".formatted(ordinal());
-    }
-
-    public String outputName(String extension) {
-        return filePrefix() + cliName.replace('-', '_') + "." + extension;
-    }
-
     public static Step byCliName(String name) {
         var normalized = name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
         return Arrays.stream(values())
@@ -117,5 +76,46 @@ public enum Step {
             }
         }
         return steps;
+    }
+
+    public String cliName() {
+        return cliName;
+    }
+
+    public Stage stage() {
+        return stage;
+    }
+
+    public String cacheNamespace() {
+        // The name the step had before it was renamed: the cache keys of LLM answers contain it,
+        // and changing it would make every earlier answer miss and be paid for again
+        return cacheNamespace;
+    }
+
+    public boolean selectable() {
+        return selectable;
+    }
+
+    public boolean usesLlm() {
+        return this == CLEAN_MARKDOWN
+                || this == TRANSLATE_SEGMENTS
+                || this == REFINE_TRANSLATION
+                || this == FORMAT_TRANSLATION;
+    }
+
+    public boolean bestEffort() {
+        return this == REFINE_TRANSLATION || this == FORMAT_TRANSLATION;
+    }
+
+    public String envName() {
+        return name();
+    }
+
+    public String filePrefix() {
+        return "%02d_".formatted(ordinal());
+    }
+
+    public String outputName(String extension) {
+        return filePrefix() + cliName.replace('-', '_') + "." + extension;
     }
 }

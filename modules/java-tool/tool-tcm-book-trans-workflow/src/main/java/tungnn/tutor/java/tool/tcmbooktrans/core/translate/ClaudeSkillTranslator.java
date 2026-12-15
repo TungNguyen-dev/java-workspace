@@ -1,8 +1,5 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.translate;
 
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
-import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,8 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator.SkillRunner;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
@@ -19,6 +14,11 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator.SkillRunner;
 
 public final class ClaudeSkillTranslator implements TcmBookTranslator {
 
@@ -29,10 +29,8 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
     public static final String MODEL_ENV = "MEDDOC_CLAUDE_SKILL_MODEL";
     public static final String EFFORT_ENV = "MEDDOC_CLAUDE_SKILL_EFFORT";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
-    private static final String ENV_PREFIX = "MEDDOC_CLAUDE_SKILL";
-
     static final String SOURCE_FILE = "source.md";
-
+    private static final String ENV_PREFIX = "MEDDOC_CLAUDE_SKILL";
     private final ClaudeSkillDocumentTranslator delegate;
     private final String modelKey;
 
@@ -57,6 +55,10 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, options),
                 "claude-skill|" + options.model() + "@" + options.effort());
+    }
+
+    public static String usageOf(ClaudeCliResult cli) {
+        return ClaudeSkillDocumentTranslator.usageOf(cli);
     }
 
     @Override
@@ -87,10 +89,6 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
     @Override
     public String cacheKey(LanguageCode target, Glossary glossary, MarkdownDocument chineseSource) {
         return cacheKey(target, chineseSource);
-    }
-
-    public static String usageOf(ClaudeCliResult cli) {
-        return ClaudeSkillDocumentTranslator.usageOf(cli);
     }
 
     public String fingerprint() {

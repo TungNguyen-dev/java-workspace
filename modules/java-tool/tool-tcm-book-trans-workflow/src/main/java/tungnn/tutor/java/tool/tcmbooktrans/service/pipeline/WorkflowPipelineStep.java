@@ -6,16 +6,10 @@ import tungnn.tutor.java.infra.pipeline.PipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 
-public final class WorkflowPipelineStep implements PipelineStep {
-
-    private final WorkflowStep runner;
+public record WorkflowPipelineStep(WorkflowStep runner) implements PipelineStep {
 
     public WorkflowPipelineStep(WorkflowStep runner) {
         this.runner = Objects.requireNonNull(runner, "runner must not be null");
-    }
-
-    public WorkflowStep runner() {
-        return runner;
     }
 
     public Step step() {

@@ -22,8 +22,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
 import tungnn.tutor.java.tool.tcmbooktrans.core.format.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.StepDetailsUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 
 public final class TranslateSegmentsStep implements WorkflowStep {
 

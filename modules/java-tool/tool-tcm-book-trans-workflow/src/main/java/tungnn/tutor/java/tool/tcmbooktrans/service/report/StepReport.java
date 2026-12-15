@@ -41,10 +41,7 @@ public record StepReport(
     }
 
     public String render(int index) {
-        var sb = new StringBuilder("### ")
-                .append(index)
-                .append(". ")
-                .append(name);
+        var sb = new StringBuilder("### ").append(index).append(". ").append(name);
         if (stage != null) {
             sb.append(" (").append(stage).append(')');
         }

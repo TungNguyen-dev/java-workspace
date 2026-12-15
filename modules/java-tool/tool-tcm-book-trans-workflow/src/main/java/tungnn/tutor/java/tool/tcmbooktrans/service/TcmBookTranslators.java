@@ -42,6 +42,10 @@ public final class TcmBookTranslators implements AutoCloseable {
                 && !(step == Step.TRANSLATE_SEGMENTS && (request.usesClaudeSkill() || request.usesClaudeSession()));
     }
 
+    private static LlmMarkdownTranslator llmTranslator(StepChats chats) {
+        return LlmMarkdownTranslator.of(chats.forStep(Step.TRANSLATE_SEGMENTS));
+    }
+
     TranslateSegmentsStep translateStep(StepChats chats) {
         return new TranslateSegmentsStep(translationService, () -> engine(chats), stats, skillUsage);
     }
@@ -71,10 +75,6 @@ public final class TcmBookTranslators implements AutoCloseable {
             return settings.skillTranslator().get();
         }
         return sessionChat == null ? llmTranslator(chats) : sessionTranslator();
-    }
-
-    private static LlmMarkdownTranslator llmTranslator(StepChats chats) {
-        return LlmMarkdownTranslator.of(chats.forStep(Step.TRANSLATE_SEGMENTS));
     }
 
     private LlmMarkdownTranslator sessionTranslator() {

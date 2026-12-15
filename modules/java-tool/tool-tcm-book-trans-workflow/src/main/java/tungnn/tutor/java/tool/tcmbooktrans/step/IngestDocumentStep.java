@@ -5,8 +5,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
 public final class IngestDocumentStep implements WorkflowStep {
 

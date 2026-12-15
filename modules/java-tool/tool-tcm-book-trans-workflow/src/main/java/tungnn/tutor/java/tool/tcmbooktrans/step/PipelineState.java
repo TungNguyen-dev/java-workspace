@@ -14,7 +14,7 @@ import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.check.Suspect;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.StepFilesUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.StepFilesUtils;
 import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 public final class PipelineState {
@@ -25,6 +25,7 @@ public final class PipelineState {
     private final Set<Step> selected;
     private final GatePolicy gatePolicy;
     private final List<String> skipped;
+    private final List<Suspect> suspects = new ArrayList<>();
     private MarkdownDocument document;
     private MarkdownDocument chineseSource;
     private Path current;
@@ -33,7 +34,6 @@ public final class PipelineState {
     private MarkdownDocument sourceForCheck;
     private Glossary glossary;
     private boolean claudeSkill;
-    private final List<Suspect> suspects = new ArrayList<>();
 
     public PipelineState(
             Path runDir,

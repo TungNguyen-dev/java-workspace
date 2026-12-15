@@ -5,7 +5,7 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
 
 public record ClaudeEngineSettings(
         Supplier<ClaudeSkillTranslator> skillTranslator, Supplier<ClaudeCliOptions> sessionOptions) {

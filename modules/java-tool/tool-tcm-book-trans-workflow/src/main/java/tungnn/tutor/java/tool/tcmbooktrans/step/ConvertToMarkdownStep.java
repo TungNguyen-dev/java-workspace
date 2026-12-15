@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Locale;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
 public final class ConvertToMarkdownStep implements WorkflowStep {
 

@@ -13,11 +13,27 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 public final class FallbackInterceptor implements StepInterceptor {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(FallbackInterceptor.class);
+
+    private static StepOutcome discard(
+            PipelineState state,
+            Step step,
+            MarkdownDocument documentBefore,
+            Path fileBefore,
+            GateResult gate,
+            Path output,
+            List<String> details) {
+        state.revertTo(documentBefore, fileBefore);
+        state.skipped()
+                .add(step.cliName() + ": output discarded, the previous result is kept ("
+                        + String.join("; ", gate.problems()) + ")");
+        LOGGER.warn("[{}] Output discarded, continuing with the previous result", step.cliName());
+        return new StepOutcome(gate.asWarning(), documentBefore, output, details);
+    }
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
@@ -56,21 +72,5 @@ public final class FallbackInterceptor implements StepInterceptor {
                         outcome.gate(),
                         outcome.output(),
                         outcome.details()));
-    }
-
-    private static StepOutcome discard(
-            PipelineState state,
-            Step step,
-            MarkdownDocument documentBefore,
-            Path fileBefore,
-            GateResult gate,
-            Path output,
-            List<String> details) {
-        state.revertTo(documentBefore, fileBefore);
-        state.skipped()
-                .add(step.cliName() + ": output discarded, the previous result is kept ("
-                        + String.join("; ", gate.problems()) + ")");
-        LOGGER.warn("[{}] Output discarded, continuing with the previous result", step.cliName());
-        return new StepOutcome(gate.asWarning(), documentBefore, output, details);
     }
 }

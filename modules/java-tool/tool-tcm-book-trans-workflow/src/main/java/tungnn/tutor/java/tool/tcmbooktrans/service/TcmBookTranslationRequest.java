@@ -27,11 +27,7 @@ public record TcmBookTranslationRequest(
     }
 
     public TcmBookTranslationRequest(
-            Path source,
-            LanguageCode targetLanguage,
-            Path outputDir,
-            Set<Step> steps,
-            GlossarySource glossarySource) {
+            Path source, LanguageCode targetLanguage, Path outputDir, Set<Step> steps, GlossarySource glossarySource) {
         this(source, targetLanguage, outputDir, steps, glossarySource, null, null);
     }
 

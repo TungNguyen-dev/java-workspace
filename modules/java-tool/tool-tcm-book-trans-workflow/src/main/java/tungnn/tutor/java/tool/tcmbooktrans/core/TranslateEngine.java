@@ -18,10 +18,6 @@ public enum TranslateEngine {
         this.cliName = cliName;
     }
 
-    public String cliName() {
-        return cliName;
-    }
-
     public static TranslateEngine fromEnv(UnaryOperator<String> env) {
         var raw = env.apply(ENV);
         if (raw == null || raw.isBlank()) {
@@ -43,5 +39,9 @@ public enum TranslateEngine {
                 .orElseThrow(() -> new IllegalArgumentException("Unknown translate engine '" + text
                         + "', expected one of: "
                         + Arrays.stream(values()).map(TranslateEngine::cliName).collect(Collectors.joining(", "))));
+    }
+
+    public String cliName() {
+        return cliName;
     }
 }

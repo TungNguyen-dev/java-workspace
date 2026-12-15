@@ -26,7 +26,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
 
 class TcmBookTranslateToolTest {
 

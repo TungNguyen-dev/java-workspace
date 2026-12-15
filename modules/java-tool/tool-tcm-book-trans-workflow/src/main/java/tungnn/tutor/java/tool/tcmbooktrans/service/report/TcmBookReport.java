@@ -8,8 +8,8 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 import tungnn.tutor.java.tool.tcmbooktrans.core.check.Suspect;
-import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
+import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
 public record TcmBookReport(
         String sourceName,
@@ -89,6 +89,11 @@ public record TcmBookReport(
                 null);
     }
 
+    private static String shorten(String text) {
+        var t = text.replaceAll("\\s+", " ").strip();
+        return t.length() <= 60 ? t : t.substring(0, 60) + "…";
+    }
+
     public String render() {
         var sb = new StringBuilder();
         sb.append("# Translation report: ").append(sourceName).append("\n\n");
@@ -119,9 +124,10 @@ public record TcmBookReport(
         if (steps.contains(Step.TRANSLATE_SEGMENTS) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
             sb.append("- Translated by: Claude CLI skill (whole document)\n");
         } else if (steps.contains(Step.TRANSLATE_SEGMENTS)) {
-            sb.append(translateEngine == TranslateEngine.CLAUDE_SESSION
-                            ? "- Sections translated in one Claude CLI session: "
-                            : "- Sections translated by the LLM: ")
+            sb.append(
+                            translateEngine == TranslateEngine.CLAUDE_SESSION
+                                    ? "- Sections translated in one Claude CLI session: "
+                                    : "- Sections translated by the LLM: ")
                     .append(translatedSections);
             if (failedSections > 0) {
                 sb.append(", failed (kept as the original): ")
@@ -204,10 +210,5 @@ public record TcmBookReport(
             return "none (the run failed)";
         }
         return "none (export not selected), last file: " + finalFile.getFileName();
-    }
-
-    private static String shorten(String text) {
-        var t = text.replaceAll("\\s+", " ").strip();
-        return t.length() <= 60 ? t : t.substring(0, 60) + "…";
     }
 }

@@ -35,8 +35,8 @@ import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.SectionDetailsUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.SectionDetailsUtils;
 
 public final class LlmMarkdownTranslator implements TcmBookTranslator {
 
@@ -79,6 +79,23 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
         this(chat, PROMPT_RESOURCE, maxConcurrency, maxChunkChars, maxPrescriptionChars, false, null);
     }
 
+    private LlmMarkdownTranslator(
+            TextChat chat,
+            String promptResource,
+            int maxConcurrency,
+            int maxChunkChars,
+            int maxPrescriptionChars,
+            boolean session,
+            String engineKey) {
+        this.session = session;
+        this.engineKey = engineKey;
+        this.chat = Objects.requireNonNull(chat, "chat must not be null");
+        this.promptTemplate = ResourceUtils.getResourceAsString(promptResource);
+        this.maxConcurrency = Math.max(1, maxConcurrency);
+        this.maxChunkChars = Math.max(1, maxChunkChars);
+        this.maxPrescriptionChars = Math.max(1, maxPrescriptionChars);
+    }
+
     public static LlmMarkdownTranslator of(ConfiguredChat configured) {
         return configured.maxConcurrency() == null
                 ? new LlmMarkdownTranslator(configured.chat())
@@ -98,23 +115,6 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
                 chat, PROMPT_RESOURCE, 1, DEFAULT_MAX_CHUNK_CHARS, DEFAULT_MAX_PRESCRIPTION_CHARS, true, engineKey);
     }
 
-    private LlmMarkdownTranslator(
-            TextChat chat,
-            String promptResource,
-            int maxConcurrency,
-            int maxChunkChars,
-            int maxPrescriptionChars,
-            boolean session,
-            String engineKey) {
-        this.session = session;
-        this.engineKey = engineKey;
-        this.chat = Objects.requireNonNull(chat, "chat must not be null");
-        this.promptTemplate = ResourceUtils.getResourceAsString(promptResource);
-        this.maxConcurrency = Math.max(1, maxConcurrency);
-        this.maxChunkChars = Math.max(1, maxChunkChars);
-        this.maxPrescriptionChars = Math.max(1, maxPrescriptionChars);
-    }
-
     static LlmMarkdownTranslator polishing(TextChat chat, int maxConcurrency) {
         return new LlmMarkdownTranslator(
                 chat,
@@ -124,6 +124,37 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
                 DEFAULT_MAX_PRESCRIPTION_CHARS,
                 false,
                 null);
+    }
+
+    private static String languageRules(LanguageCode target) {
+        var resource = LANGUAGE_RULES_PREFIX + target.name().toLowerCase(Locale.ROOT) + ".md";
+        try (var in = ResourceUtils.getResourceAsStream(resource)) {
+            return in == null ? "" : ResourceUtils.getResourceAsString(resource);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static List<Integer> headingLevels(List<MarkdownBlock> blocks) {
+        return blocks.stream()
+                .filter(Heading.class::isInstance)
+                .map(b -> ((Heading) b).level())
+                .toList();
+    }
+
+    private static boolean isPrescription(List<MarkdownBlock> section) {
+        return section.get(0) instanceof Heading h && h.level() == PRESCRIPTION_LEVEL;
+    }
+
+    private static int sizeOf(List<MarkdownBlock> blocks) {
+        return blocks.stream().mapToInt(b -> b.toMarkdown().length()).sum();
+    }
+
+    private static String titleOf(List<MarkdownBlock> section) {
+        var first = section.get(0);
+        var text = first instanceof Heading h ? h.text() : first instanceof Paragraph(String text1) ? text1 : "";
+        var title = text.strip().replaceAll("\\s+", " ");
+        return title.length() <= 30 ? title : title.substring(0, 30) + "…";
     }
 
     @Override
@@ -154,15 +185,6 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
 
     public MarkdownTranslation translate(MarkdownDocument source, LanguageCode target, Glossary glossary) {
         return process(source, translationPrompt(target), "Translating", glossary);
-    }
-
-    private static String languageRules(LanguageCode target) {
-        var resource = LANGUAGE_RULES_PREFIX + target.name().toLowerCase(Locale.ROOT) + ".md";
-        try (var in = ResourceUtils.getResourceAsStream(resource)) {
-            return in == null ? "" : ResourceUtils.getResourceAsString(resource);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     MarkdownTranslation polish(MarkdownDocument source) {
@@ -280,13 +302,6 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
         return false;
     }
 
-    private static List<Integer> headingLevels(List<MarkdownBlock> blocks) {
-        return blocks.stream()
-                .filter(Heading.class::isInstance)
-                .map(b -> ((Heading) b).level())
-                .toList();
-    }
-
     private void recordFailure(Chunk chunk, String message, Tally tally) {
         LOGGER.warn(
                 "Translation of section {} ({}) failed, keeping the original: {}",
@@ -323,14 +338,6 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
             }
         }
         return chunks;
-    }
-
-    private static boolean isPrescription(List<MarkdownBlock> section) {
-        return section.get(0) instanceof Heading h && h.level() == PRESCRIPTION_LEVEL;
-    }
-
-    private static int sizeOf(List<MarkdownBlock> blocks) {
-        return blocks.stream().mapToInt(b -> b.toMarkdown().length()).sum();
     }
 
     private List<List<MarkdownBlock>> splitByBlocks(List<MarkdownBlock> section) {
@@ -398,13 +405,6 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
                 maxPrescriptionChars,
                 parts.size());
         return parts;
-    }
-
-    private static String titleOf(List<MarkdownBlock> section) {
-        var first = section.get(0);
-        var text = first instanceof Heading h ? h.text() : first instanceof Paragraph p ? p.text() : "";
-        var title = text.strip().replaceAll("\\s+", " ");
-        return title.length() <= 30 ? title : title.substring(0, 30) + "…";
     }
 
     private record Chunk(int index, String title, List<MarkdownBlock> blocks) {}

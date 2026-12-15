@@ -3,8 +3,8 @@ package tungnn.tutor.java.tool.tcmbooktrans.step;
 import java.util.List;
 import java.util.Optional;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.SuspiciousTextUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.SuspiciousTextUtils;
 
 public final class FlagSourceIssuesStep implements WorkflowStep {
 

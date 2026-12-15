@@ -40,8 +40,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 @Extension
 public class TcmBookTranslateTool implements ToolExtension {

@@ -15,7 +15,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 public final class StepRecorder {
 

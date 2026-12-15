@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.utils;
+package tungnn.tutor.java.tool.tcmbooktrans.util;
 
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -14,6 +14,12 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 
 public final class ChatSpecUtils {
 
+    public static final String DEFAULT_KEY = "default";
+    public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
+    public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
+    public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    public static final String SESSION_MODEL_ENV = "MEDDOC_CLAUDE_SESSION_MODEL";
+    public static final String SESSION_EFFORT_ENV = "MEDDOC_CLAUDE_SESSION_EFFORT";
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
     private static final Map<String, Step> RENAMED_ENV = Map.of(
             "TEXT_CORRECT", Step.CLEAN_MARKDOWN,
@@ -21,13 +27,6 @@ public final class ChatSpecUtils {
             "TRANSLATE", Step.TRANSLATE_SEGMENTS,
             "POLISH_TARGET", Step.REFINE_TRANSLATION,
             "FORMAT_TARGET", Step.FORMAT_TRANSLATION);
-
-    public static final String DEFAULT_KEY = "default";
-    public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
-    public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
-    public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
-    public static final String SESSION_MODEL_ENV = "MEDDOC_CLAUDE_SESSION_MODEL";
-    public static final String SESSION_EFFORT_ENV = "MEDDOC_CLAUDE_SESSION_EFFORT";
     private static final String FALLBACK = "deepseek";
 
     private ChatSpecUtils() {

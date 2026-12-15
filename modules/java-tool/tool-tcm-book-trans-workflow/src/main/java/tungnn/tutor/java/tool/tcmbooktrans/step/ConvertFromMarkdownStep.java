@@ -6,7 +6,7 @@ import java.util.Map;
 import tungnn.tutor.java.infra.document.converter.MarkdownDocxConverterUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
 public final class ConvertFromMarkdownStep implements WorkflowStep {
 

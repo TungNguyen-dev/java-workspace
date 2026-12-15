@@ -59,8 +59,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.step.RebuildStructureStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RefineTranslationStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RunAutoQaStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.RunFailureUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.RunFailureUtils;
 
 public class TcmBookTranslationService {
 
@@ -94,6 +94,75 @@ public class TcmBookTranslationService {
         this.chats = Objects.requireNonNull(chats, "chats must not be null");
         this.gatePolicy = Objects.requireNonNull(gatePolicy, "gatePolicy must not be null");
         this.engines = Objects.requireNonNull(engines, "engines must not be null");
+    }
+
+    private static TcmBookBatchReport writeBatchReport(TcmBookBatchReport report) {
+        var file = report.batchDir().resolve(TcmBookBatchReport.FILE_NAME);
+        try {
+            Files.writeString(file, report.render(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            LOGGER.warn("Could not write {}: {}", file, e.getMessage());
+        }
+        return report;
+    }
+
+    private static List<WorkflowStep> stepsFor(
+            TcmBookTranslationRequest request, StepChats chats, TcmBookTranslators translators) {
+        return List.of(
+                new IngestDocumentStep(request.source()),
+                new ConvertToMarkdownStep(request.source()),
+                new CleanMarkdownStep(() -> OcrCleanup.of(chats.forStep(Step.CLEAN_MARKDOWN))),
+                new FlagSourceIssuesStep(),
+                new RebuildStructureStep(),
+                new LoadGlossaryStep(request.glossarySource()),
+                translators.translateStep(chats),
+                new RefineTranslationStep(() -> LlmMarkdownPolisher.of(chats.forStep(Step.REFINE_TRANSLATION))),
+                new FormatTranslationStep(
+                        () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
+                new RunAutoQaStep(),
+                new ConvertFromMarkdownStep());
+    }
+
+    static Set<String> retryableSteps(TcmBookTranslationRequest request) {
+        // a retry is only free when the answers of the failed attempt come back from the LLM cache
+        return request.cacheMode() == CacheMode.ON
+                        && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
+                ? Set.of(Step.TRANSLATE_SEGMENTS.cliName())
+                : Set.of();
+    }
+
+    private static Pipeline pipelineFor(
+            List<WorkflowStep> steps,
+            StepRecorder recorder,
+            StepCaching caching,
+            List<GateResult> gates,
+            Set<String> retryableSteps) {
+        var builder = Pipeline.builder()
+                .intercept(new SkipInterceptor(recorder))
+                .intercept(new MetricsInterceptor())
+                .intercept(new GateInterceptor(gates))
+                .intercept(new StepReportInterceptor(recorder))
+                .intercept(new CheckpointInterceptor(caching, recorder))
+                .intercept(new FallbackInterceptor())
+                .intercept(new RetryInterceptor(
+                        RETRY_ATTEMPTS,
+                        retryableSteps,
+                        e -> e instanceof IOException || e instanceof UncheckedIOException,
+                        RETRY_BACKOFF));
+        steps.forEach(step -> builder.step(new WorkflowPipelineStep(step)));
+        return builder.build();
+    }
+
+    private static Path createRunDir(Path outputDir, String prefix) throws IOException {
+        var stamp = LocalDateTime.now().format(RUN_DIR_FORMAT);
+        for (int attempt = 0; ; attempt++) {
+            var dir = outputDir.resolve(prefix + (attempt == 0 ? stamp : stamp + "_" + attempt));
+            try {
+                return Files.createDirectory(dir);
+            } catch (FileAlreadyExistsException e) {
+                // another run took this name within the same second
+            }
+        }
     }
 
     public TcmBookReport run(TcmBookTranslationRequest requested) throws IOException {
@@ -234,16 +303,6 @@ public class TcmBookTranslationService {
         return new TcmBookBatchReport.Failed(source, runDir, error, failureReport, fileChats.usageTotal());
     }
 
-    private static TcmBookBatchReport writeBatchReport(TcmBookBatchReport report) {
-        var file = report.batchDir().resolve(TcmBookBatchReport.FILE_NAME);
-        try {
-            Files.writeString(file, report.render(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            LOGGER.warn("Could not write {}: {}", file, e.getMessage());
-        }
-        return report;
-    }
-
     private TcmBookReport buildReport(
             TcmBookTranslationRequest request,
             PipelineState state,
@@ -278,64 +337,5 @@ public class TcmBookTranslationService {
                 chats.usageTotal(),
                 request.translateEngine(),
                 DoseCheckReport.from(request.targetLanguage(), state, failure));
-    }
-
-    private static List<WorkflowStep> stepsFor(
-            TcmBookTranslationRequest request, StepChats chats, TcmBookTranslators translators) {
-        return List.of(
-                new IngestDocumentStep(request.source()),
-                new ConvertToMarkdownStep(request.source()),
-                new CleanMarkdownStep(() -> OcrCleanup.of(chats.forStep(Step.CLEAN_MARKDOWN))),
-                new FlagSourceIssuesStep(),
-                new RebuildStructureStep(),
-                new LoadGlossaryStep(request.glossarySource()),
-                translators.translateStep(chats),
-                new RefineTranslationStep(() -> LlmMarkdownPolisher.of(chats.forStep(Step.REFINE_TRANSLATION))),
-                new FormatTranslationStep(
-                        () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
-                new RunAutoQaStep(),
-                new ConvertFromMarkdownStep());
-    }
-
-    static Set<String> retryableSteps(TcmBookTranslationRequest request) {
-        // a retry is only free when the answers of the failed attempt come back from the LLM cache
-        return request.cacheMode() == CacheMode.ON
-                        && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
-                ? Set.of(Step.TRANSLATE_SEGMENTS.cliName())
-                : Set.of();
-    }
-
-    private static Pipeline pipelineFor(
-            List<WorkflowStep> steps,
-            StepRecorder recorder,
-            StepCaching caching,
-            List<GateResult> gates,
-            Set<String> retryableSteps) {
-        var builder = Pipeline.builder()
-                .intercept(new SkipInterceptor(recorder))
-                .intercept(new MetricsInterceptor())
-                .intercept(new GateInterceptor(gates))
-                .intercept(new StepReportInterceptor(recorder))
-                .intercept(new CheckpointInterceptor(caching, recorder))
-                .intercept(new FallbackInterceptor())
-                .intercept(new RetryInterceptor(
-                        RETRY_ATTEMPTS,
-                        retryableSteps,
-                        e -> e instanceof IOException || e instanceof UncheckedIOException,
-                        RETRY_BACKOFF));
-        steps.forEach(step -> builder.step(new WorkflowPipelineStep(step)));
-        return builder.build();
-    }
-
-    private static Path createRunDir(Path outputDir, String prefix) throws IOException {
-        var stamp = LocalDateTime.now().format(RUN_DIR_FORMAT);
-        for (int attempt = 0; ; attempt++) {
-            var dir = outputDir.resolve(prefix + (attempt == 0 ? stamp : stamp + "_" + attempt));
-            try {
-                return Files.createDirectory(dir);
-            } catch (FileAlreadyExistsException e) {
-                // another run took this name within the same second
-            }
-        }
     }
 }

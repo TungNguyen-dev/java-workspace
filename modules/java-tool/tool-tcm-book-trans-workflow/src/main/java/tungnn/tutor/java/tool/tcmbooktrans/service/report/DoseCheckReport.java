@@ -2,8 +2,8 @@ package tungnn.tutor.java.tool.tcmbooktrans.service.report;
 
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.DoseCheckUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.DoseCheckUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 public record DoseCheckReport(DoseCheckUtils.Result result, String note) {
 

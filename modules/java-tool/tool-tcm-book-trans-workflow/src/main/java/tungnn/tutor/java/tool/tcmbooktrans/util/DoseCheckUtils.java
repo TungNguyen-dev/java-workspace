@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.utils;
+package tungnn.tutor.java.tool.tcmbooktrans.util;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
@@ -41,13 +41,6 @@ public final class DoseCheckUtils {
             Map.entry("bẩy", 7),
             Map.entry("tám", 8),
             Map.entry("chín", 9));
-
-    public record Result(int sections, List<DoseMismatch> mismatches) {
-
-        public Result {
-            mismatches = List.copyOf(mismatches);
-        }
-    }
 
     private DoseCheckUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
@@ -100,8 +93,6 @@ public final class DoseCheckUtils {
         return sb.toString();
     }
 
-    private record Section(String title, String text) {}
-
     private static String whole(MarkdownDocument doc) {
         return doc.toMarkdown();
     }
@@ -111,9 +102,9 @@ public final class DoseCheckUtils {
         var title = "preamble";
         var text = new StringBuilder();
         for (var block : doc.blocks()) {
-            if (block instanceof Heading h && h.level() == SECTION_LEVEL) {
+            if (block instanceof Heading(int level, String text1) && level == SECTION_LEVEL) {
                 sections.add(new Section(title, text.toString()));
-                title = h.text();
+                title = text1;
                 text = new StringBuilder();
             } else {
                 text.append(block.toMarkdown()).append('\n');
@@ -223,4 +214,13 @@ public final class DoseCheckUtils {
         }
         return BigDecimal.valueOf(total + (sawDigit ? current : 0));
     }
+
+    public record Result(int sections, List<DoseMismatch> mismatches) {
+
+        public Result {
+            mismatches = List.copyOf(mismatches);
+        }
+    }
+
+    private record Section(String title, String text) {}
 }

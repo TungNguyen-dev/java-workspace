@@ -20,7 +20,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookRunException;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
 
 public class TcmBookTransApp {
 
@@ -29,8 +29,6 @@ public class TcmBookTransApp {
                             .formatted(Step.validNames().replace(", ", ","))
                     + " [--translate-engine llm|claude-skill|claude-session] [--cache on|off|refresh] [--llm"
                     + " <clean-markdown|translate-segments|refine-translation|format-translation|default>=<claude-cli[:model][@effort]|provider[:model]>]...";
-
-    record Args(List<Path> sources, TcmBookTranslationRequest request, Map<String, String> llm) {}
 
     static void main(String[] args) throws IOException {
         Args parsed;
@@ -148,4 +146,6 @@ public class TcmBookTransApp {
                     "Unsupported language '" + code + "'. Valid codes: " + Arrays.toString(LanguageCode.values()));
         }
     }
+
+    record Args(List<Path> sources, TcmBookTranslationRequest request, Map<String, String> llm) {}
 }

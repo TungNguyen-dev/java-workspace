@@ -6,8 +6,8 @@ import java.util.Optional;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.glossary.GlossarySource;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.GlossarySourceUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.GlossarySourceUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
 public final class LoadGlossaryStep implements WorkflowStep {
 
