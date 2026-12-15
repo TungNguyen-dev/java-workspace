@@ -314,12 +314,6 @@
               if (el.type === 'checkbox') el.checked = data[el.name] === true;
               else el.value = data[el.name];
             });
-            form.querySelectorAll('details.group').forEach(function (d) {
-              var filled = Array.prototype.some.call(d.querySelectorAll('input[type=text]'), function (i) {
-                return i.value;
-              });
-              if (filled) d.open = true;
-            });
           } catch (e) {
             writeStore(key, null);
           }

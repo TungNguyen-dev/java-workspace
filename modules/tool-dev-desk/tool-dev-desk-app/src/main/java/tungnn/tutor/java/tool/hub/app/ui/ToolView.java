@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.hub.app.ui;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -69,6 +70,8 @@ public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldV
             String name = names.get(i);
             groups.add(new FieldGroup(name, ParamSpec.ADVANCED.equals(name), members.get(i)));
         }
+        // the collapsed Advanced group goes last, so it sits right above the Run button
+        groups.sort(Comparator.comparing(FieldGroup::collapsible));
         return groups;
     }
 }

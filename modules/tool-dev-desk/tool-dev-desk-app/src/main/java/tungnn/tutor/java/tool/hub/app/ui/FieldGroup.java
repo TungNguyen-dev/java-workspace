@@ -8,11 +8,7 @@ public record FieldGroup(String name, boolean collapsible, List<FieldView> field
         return !fields.isEmpty() && fields.stream().allMatch(f -> f.widget() == Widget.CHECKBOX);
     }
 
-    public boolean touched(Map<String, String> values, Map<String, String> errors) {
-        return fields.stream().anyMatch(f -> {
-            String v = values == null ? null : values.get(f.name());
-            return (errors != null && errors.containsKey(f.name()))
-                    || (v != null && !v.isBlank() && !v.equals(f.defaultValue()));
-        });
+    public boolean hasError(Map<String, String> errors) {
+        return errors != null && fields.stream().anyMatch(f -> errors.containsKey(f.name()));
     }
 }

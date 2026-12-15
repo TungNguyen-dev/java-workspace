@@ -66,21 +66,27 @@ class ToolViewTest {
     }
 
     @Test
-    void advancedGroupIsTouchedOnlyWithValueOrError() {
-        ToolView v = view(List.of(new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED)));
-        FieldGroup g = v.groupsOf(v.fields()).get(0);
+    void advancedGroupStaysLastEvenWhenItsFieldComesFirst() {
+        ToolView v = view(List.of(
+                new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED),
+                new ParamSpec("a", "string", false, "A"),
+                new ParamSpec("s1", "boolean", false, "S1", null, null, "Steps")));
 
-        assertFalse(g.touched(Map.of(), Map.of()));
-        assertTrue(g.touched(Map.of("x", "deepseek"), Map.of()));
-        assertTrue(g.touched(Map.of(), Map.of("x", "bad")));
+        List<FieldGroup> groups = v.groupsOf(v.fields());
+
+        assertEquals(3, groups.size());
+        assertNull(groups.get(0).name());
+        assertEquals("Steps", groups.get(1).name());
+        assertEquals(ParamSpec.ADVANCED, groups.get(2).name());
     }
 
     @Test
-    void advancedGroupIsNotTouchedByDefaultValue() {
-        ToolView v = view(List.of(new ParamSpec("x", "enum:ON|REFRESH", false, "X", "ON", null, ParamSpec.ADVANCED)));
+    void advancedGroupOpensOnlyWhenAFieldHasAnError() {
+        ToolView v = view(List.of(new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED)));
         FieldGroup g = v.groupsOf(v.fields()).get(0);
 
-        assertFalse(g.touched(Map.of("x", "ON"), Map.of()));
-        assertTrue(g.touched(Map.of("x", "REFRESH"), Map.of()));
+        assertFalse(g.hasError(Map.of()));
+        assertFalse(g.hasError(Map.of("other", "bad")));
+        assertTrue(g.hasError(Map.of("x", "bad")));
     }
 }

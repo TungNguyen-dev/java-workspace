@@ -12,7 +12,7 @@
             <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
         </th:block>
         <details th:if="${g.name != null and g.collapsible}" class="group"
-                 th:open="${g.touched(values, errors)}">
+                 th:open="${g.hasError(errors)}">
             <summary th:text="${g.name}">group</summary>
             <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
         </details>
