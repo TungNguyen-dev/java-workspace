@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.GlossaryFormatUtils;
 
 public final class FileGlossarySource implements GlossarySource {
 

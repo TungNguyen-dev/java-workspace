@@ -76,7 +76,7 @@ Two things to know when steps are left out:
 
 ### Quality gates
 
-After the load and after every selected step, `core.quality.QualityGateUtils` checks the output of that stage against the thresholds of `core.quality.GatePolicy`. When a gate fails, the run stops before the next stage: the files written so far stay in the run folder, `report.md` is written with every gate result, and a `QualityGateException` is thrown.
+After the load and after every selected step, `utils.QualityGateUtils` checks the output of that stage against the thresholds of `core.quality.GatePolicy`. When a gate fails, the run stops before the next stage: the files written so far stay in the run folder, `report.md` is written with every gate result, and a `QualityGateException` is thrown.
 
 | Stage | Fails when | Default |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ The dev-desk parameters are `step-clean-markdown` and `llm-clean-markdown`; the 
 3. Sends every non-empty heading and paragraph to the LLM through `MarkdownTextCorrector` (`tool-text-correction-core`) with the `ZH_OCR` prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
 4. Keeps the corrected blocks and records each changed block as a `CorrectionFix` (block index, before, after).
 
-Then `core.check.SuspiciousTextUtils.scanSource` flags stray characters left after cleanup, paragraphs that look cut off, and herb composition lines with suspicious doses.
+Then `utils.SuspiciousTextUtils.scanSource` flags stray characters left after cleanup, paragraphs that look cut off, and herb composition lines with suspicious doses.
 
 ### rebuild-structure
 
@@ -197,11 +197,11 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 | 运用 | Vận dụng lâm sàng |
 | 附方 | Phụ phương |
 
-After `translate-segments` and `format-translation`, `core.check.SuspiciousTextUtils.scanTranslation` flags Chinese text that is still in the output. It is skipped when the target is `ZH`.
+After `translate-segments` and `format-translation`, `utils.SuspiciousTextUtils.scanTranslation` flags Chinese text that is still in the output. It is skipped when the target is `ZH`.
 
 ### Dose check
 
-`core.check.DoseCheckUtils` compares the translation with the Chinese text that `translate-segments` received, without an LLM. It reads every number that sits next to a dose unit (`克`, `g`, `钱`, `两`, `分`, `枚`, `片`, `斤`, `ml` and their Vietnamese forms such as `chỉ`, `lạng`, `cân`; Chinese numerals and `半` / `nửa` are understood, and ranges give two numbers). The documents are split at the `###` headings and compared section by section as a multiset of numbers; when the two documents do not have the same number of `###` sections, the whole document is compared at once. The units are not converted, so a translation must keep the numbers of the source.
+`utils.DoseCheckUtils` compares the translation with the Chinese text that `translate-segments` received, without an LLM. It reads every number that sits next to a dose unit (`克`, `g`, `钱`, `两`, `分`, `枚`, `片`, `斤`, `ml` and their Vietnamese forms such as `chỉ`, `lạng`, `cân`; Chinese numerals and `半` / `nửa` are understood, and ranges give two numbers). The documents are split at the `###` headings and compared section by section as a multiset of numbers; when the two documents do not have the same number of `###` sections, the whole document is compared at once. The units are not converted, so a translation must keep the numbers of the source.
 
 This is not a step and cannot be selected or configured. It runs when `report.md` is built, and only records its result in the `## Dose check` section: the sections that differ, and a line near the top of the report when there are any. It never fails or warns a gate and never stops the run. It reads "Not run" when `translate-segments` did not run in the same run, the target is `ZH`, or the run failed, and "Could not run" when the comparison itself throws.
 
@@ -234,10 +234,11 @@ Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into laye
 
 | Layer | May import |
 | --- | --- |
-| `source` | nothing |
-| `core` | `source` |
-| `llm` | `core`, `source` |
-| `service` | `llm`, `core`, `source` |
+| `core` | `utils` |
+| `step` | `core`, `utils` |
+| `llm` | `core`, `utils` |
+| `service` | `step`, `llm`, `core`, `utils` |
+| `utils` | `core`, `service` |
 | root (`TcmBookTransApp`) | everything |
 
 | Package | Purpose |
@@ -245,16 +246,17 @@ Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into laye
 | `tcmbooktrans` | `TcmBookTransApp`, the command-line entry point |
 | `service` | The public API: `TcmBookTranslationService` (declares the steps and runs them), `TcmBookTranslationRequest`, `StepSelection` (steps dropped by the engine) |
 | `service.report` | `TcmBookReport`, `StepReport`, `StepStatus`: the content of `report.md` |
-| `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
+| `llm` | Per-step LLM wiring: `StepChats` (specs are resolved by `utils.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
 | `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `WorkflowPipelineStep`, `StepRecorder` and `StepCaching` |
 | `core` | The domain: `Step`, `Stage`, and the packages below |
-| `core.step` | One `WorkflowStep` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
+| `step` | One `WorkflowStep` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
 | `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate-segments` |
 | `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
-| `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
+| `core.check` | `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check |
 | `core.translate` | The `TcmBookTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
 | `core.markdown` | `TcmMarkdownActions`, `TcmMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
-| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateUtils`, `QualityGateException`: the quality gate of each stage |
+| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage |
+| `utils` | The `*Utils` classes: `ErrorUtils`, `ChatSpecUtils`, `DoseCheckUtils`, `SuspiciousTextUtils`, `GlossaryFormatUtils`, `GlossarySourceUtils`, `QualityGateUtils`, `SectionDetailsUtils`, `StepDetailsUtils`, `StepFilesUtils`, `RunFailureUtils` |
 | `core.format` | `TcmFormatPipelines`: the structure recipe for the Chinese text and the refine recipe for Vietnamese |
 
 ## Prompts

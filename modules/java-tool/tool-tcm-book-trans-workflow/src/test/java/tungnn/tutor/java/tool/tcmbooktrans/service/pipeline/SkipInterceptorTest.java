@@ -16,11 +16,11 @@ import tungnn.tutor.java.infra.pipeline.PipelineContext;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
+import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
+import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 
 class SkipInterceptorTest {
 

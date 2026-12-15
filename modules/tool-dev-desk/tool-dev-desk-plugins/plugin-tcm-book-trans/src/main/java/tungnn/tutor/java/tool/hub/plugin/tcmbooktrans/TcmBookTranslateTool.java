@@ -27,14 +27,12 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.ClaudeEngineSettings;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookRunException;
@@ -42,6 +40,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
 
 @Extension
 public class TcmBookTranslateTool implements ToolExtension {

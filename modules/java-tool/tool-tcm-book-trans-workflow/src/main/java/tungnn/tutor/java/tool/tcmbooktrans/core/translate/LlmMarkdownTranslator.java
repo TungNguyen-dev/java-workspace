@@ -1,15 +1,8 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core.translate;
 
-import java.time.Instant;
-import tungnn.tutor.java.tool.doctrans.core.TranslationError;
-import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,21 +14,29 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
-import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
-import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
-import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
+import tungnn.tutor.java.ai.util.LlmOutputUtils;
+import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
+import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationError;
+import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
+import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
+import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
+import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmMarkdownActions;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.SectionDetailsUtils;
 
 public final class LlmMarkdownTranslator implements TcmBookTranslator {
 
@@ -181,7 +182,8 @@ public final class LlmMarkdownTranslator implements TcmBookTranslator {
                 translated.add(translateChunk(c, prompt, glossary, tally));
             }
         } else {
-            translated = ConcurrentUtils.executeConcurrently(chunks, c -> translateChunk(c, prompt, glossary, tally), maxConcurrency);
+            translated = ConcurrentUtils.executeConcurrently(
+                    chunks, c -> translateChunk(c, prompt, glossary, tally), maxConcurrency);
         }
 
         var blocks = new ArrayList<MarkdownBlock>();

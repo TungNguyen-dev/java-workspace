@@ -9,11 +9,11 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.infra.pipeline.PipelineContext;
 import tungnn.tutor.java.infra.pipeline.PipelineStep;
 import tungnn.tutor.java.infra.pipeline.StepInterceptor;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
+import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
 
 public final class FallbackInterceptor implements StepInterceptor {
 
@@ -21,7 +21,8 @@ public final class FallbackInterceptor implements StepInterceptor {
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
-        if (!(step instanceof WorkflowPipelineStep runnerStep) || !runnerStep.step().bestEffort()) {
+        if (!(step instanceof WorkflowPipelineStep runnerStep)
+                || !runnerStep.step().bestEffort()) {
             next.proceed();
             return;
         }

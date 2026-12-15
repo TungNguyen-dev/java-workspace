@@ -24,9 +24,9 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.ChatSpecUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
 
 class TcmBookTranslateToolTest {
 
@@ -66,7 +66,15 @@ class TcmBookTranslateToolTest {
                         "llm-format-translation",
                         "zipOutputs")
                 .doesNotContain(
-                        "model", "steps", "llm", "refineVietnamese", "step-convert-to-markdown", "step-load-glossary", "llm-convert-from-markdown", "step-translate", "llm-translate");
+                        "model",
+                        "steps",
+                        "llm",
+                        "refineVietnamese",
+                        "step-convert-to-markdown",
+                        "step-load-glossary",
+                        "llm-convert-from-markdown",
+                        "step-translate",
+                        "llm-translate");
     }
 
     @Test
@@ -84,7 +92,8 @@ class TcmBookTranslateToolTest {
     void shouldRejectInvalidStepLlm() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate-segments", "nope:x")))
+        assertThatThrownBy(() ->
+                        tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate-segments", "nope:x")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("translate-segments");
     }

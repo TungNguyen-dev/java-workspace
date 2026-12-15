@@ -17,9 +17,11 @@ class LayerDependencyTest {
     private static final Pattern IMPORT = Pattern.compile(
             "^import (?:static )?tungnn\\.tutor\\.java\\.tool\\.tcmbooktrans\\.(\\w+)", Pattern.MULTILINE);
     private static final Map<String, Set<String>> ALLOWED = Map.of(
-            "core", Set.of("core"),
-            "llm", Set.of("llm", "core"),
-            "service", Set.of("service", "llm", "core"));
+            "core", Set.of("core", "utils"),
+            "step", Set.of("step", "core", "utils"),
+            "llm", Set.of("llm", "core", "utils"),
+            "service", Set.of("service", "step", "llm", "core", "utils"),
+            "utils", Set.of("utils", "core", "service"));
 
     @Test
     void shouldOnlyDependOnLowerLayers() throws IOException {

@@ -1,6 +1,5 @@
 package tungnn.tutor.java.tool.tcmbooktrans.service;
 
-import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
 import java.util.concurrent.atomic.AtomicReference;
 import tungnn.tutor.java.ai.chat.ChatUsage;
 import tungnn.tutor.java.ai.chat.MeteringChat;
@@ -8,11 +7,12 @@ import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.TranslateSegmentsStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownTranslator;
+import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TranslateSegmentsStep;
 
-final class TcmBookTranslators implements AutoCloseable {
+public final class TcmBookTranslators implements AutoCloseable {
 
     private final TcmBookTranslationRequest request;
     private final ClaudeEngineSettings settings;
@@ -37,7 +37,7 @@ final class TcmBookTranslators implements AutoCloseable {
         return new TcmBookTranslators(request, settings, sessionChat);
     }
 
-    static boolean cachesLlmAnswers(TcmBookTranslationRequest request, Step step) {
+    public static boolean cachesLlmAnswers(TcmBookTranslationRequest request, Step step) {
         return step.usesLlm()
                 && !(step == Step.TRANSLATE_SEGMENTS && (request.usesClaudeSkill() || request.usesClaudeSession()));
     }
@@ -54,7 +54,9 @@ final class TcmBookTranslators implements AutoCloseable {
         if (skillUsage.get() != null) {
             return skillUsage.get();
         }
-        return sessionUsage.calls() == 0 ? null : sessionUsage.render(Step.TRANSLATE_SEGMENTS.cliName() + " (Claude session)");
+        return sessionUsage.calls() == 0
+                ? null
+                : sessionUsage.render(Step.TRANSLATE_SEGMENTS.cliName() + " (Claude session)");
     }
 
     @Override

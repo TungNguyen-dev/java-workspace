@@ -18,48 +18,49 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.chat.ChatUsage;
+import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.infra.pipeline.MetricsInterceptor;
 import tungnn.tutor.java.infra.pipeline.Pipeline;
 import tungnn.tutor.java.infra.pipeline.PipelineContext;
 import tungnn.tutor.java.infra.pipeline.RetryInterceptor;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
-import tungnn.tutor.java.ai.chat.ChatUsage;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.FileStepCache;
 import tungnn.tutor.java.tool.tcmbooktrans.core.ocr.OcrCleanup;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.ConvertFromMarkdownStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.CleanMarkdownStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.FormatTranslationStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.IngestDocumentStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.ConvertToMarkdownStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.LoadGlossaryStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.RefineTranslationStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.FlagSourceIssuesStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.RunAutoQaStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.WorkflowStep;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.RebuildStructureStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownPolisher;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.CheckpointInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.FallbackInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.GateInterceptor;
-import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.WorkflowPipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.SkipInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepCaching;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepRecorder;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepReportInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.TcmContextKeys;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.WorkflowPipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.DoseCheckReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
+import tungnn.tutor.java.tool.tcmbooktrans.step.CleanMarkdownStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ConvertFromMarkdownStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ConvertToMarkdownStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.FlagSourceIssuesStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.FormatTranslationStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.IngestDocumentStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.LoadGlossaryStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
+import tungnn.tutor.java.tool.tcmbooktrans.step.RebuildStructureStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.RefineTranslationStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.RunAutoQaStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.RunFailureUtils;
 
 public class TcmBookTranslationService {
 
@@ -135,14 +136,14 @@ public class TcmBookTranslationService {
         var gates = new ArrayList<GateResult>();
         var context = new PipelineContext(runDir.getFileName().toString()).put(TcmContextKeys.STATE, state);
         try {
-            pipelineFor(steps, recorder, stepCaching, gates, retryableSteps(request)).run(context);
+            pipelineFor(steps, recorder, stepCaching, gates, retryableSteps(request))
+                    .run(context);
         } catch (Exception | Error e) {
             String failureReport = null;
             try {
                 var failure = ErrorUtils.describe(e) + RunFailureUtils.cacheHint(request, e);
-                failureReport =
-                        RunFailureUtils.writeFailureReport(buildReport(
-                                request, state, translators, gates, recorder, failure), e);
+                failureReport = RunFailureUtils.writeFailureReport(
+                        buildReport(request, state, translators, gates, recorder, failure), e);
             } catch (RuntimeException secondary) {
                 e.addSuppressed(secondary);
             }
@@ -168,7 +169,8 @@ public class TcmBookTranslationService {
         if (sources == null || sources.isEmpty()) {
             throw new IllegalArgumentException("sources must not be empty");
         }
-        var missing = sources.stream().filter(source -> !Files.isRegularFile(source)).toList();
+        var missing =
+                sources.stream().filter(source -> !Files.isRegularFile(source)).toList();
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("Input files not found: " + missing);
         }
@@ -183,7 +185,8 @@ public class TcmBookTranslationService {
             for (var i = 0; i < sources.size(); i++) {
                 var source = sources.get(i);
                 LOGGER.info("Batch file {}/{}: {}", i + 1, sources.size(), source.getFileName());
-                var fileDir = batchDir.resolve("%02d-%s".formatted(i + 1, SourceMarkdownUtils.baseName(source).strip()));
+                var fileDir = batchDir.resolve("%02d-%s"
+                        .formatted(i + 1, SourceMarkdownUtils.baseName(source).strip()));
                 // usage counters are cumulative per StepChats, each file needs its own to report only its calls
                 var fileChats = chats.withFreshUsage();
                 try {
@@ -288,14 +291,16 @@ public class TcmBookTranslationService {
                 new LoadGlossaryStep(request.glossarySource()),
                 translators.translateStep(chats),
                 new RefineTranslationStep(() -> LlmMarkdownPolisher.of(chats.forStep(Step.REFINE_TRANSLATION))),
-                new FormatTranslationStep(() -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
+                new FormatTranslationStep(
+                        () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
                 new RunAutoQaStep(),
                 new ConvertFromMarkdownStep());
     }
 
     static Set<String> retryableSteps(TcmBookTranslationRequest request) {
         // a retry is only free when the answers of the failed attempt come back from the LLM cache
-        return request.cacheMode() == CacheMode.ON && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
+        return request.cacheMode() == CacheMode.ON
+                        && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
                 ? Set.of(Step.TRANSLATE_SEGMENTS.cliName())
                 : Set.of();
     }

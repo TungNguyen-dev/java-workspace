@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.tcmbooktrans.service;
 
 import java.nio.file.Path;
-import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
 
 public class TcmBookRunException extends RuntimeException {
 

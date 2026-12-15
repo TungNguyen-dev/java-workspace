@@ -1,0 +1,36 @@
+package tungnn.tutor.java.tool.tcmbooktrans.step;
+
+import java.util.List;
+import java.util.Optional;
+import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.QualityGateUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.SuspiciousTextUtils;
+
+public final class RunAutoQaStep implements WorkflowStep {
+
+    @Override
+    public Step step() {
+        return Step.RUN_AUTO_QA;
+    }
+
+    @Override
+    public String description(PipelineState state) {
+        return "Scanning the translation for suspicious text";
+    }
+
+    @Override
+    public Optional<String> skipReason(PipelineState state) {
+        var translated = state.runs(Step.TRANSLATE_SEGMENTS)
+                || state.runs(Step.REFINE_TRANSLATION)
+                || state.runs(Step.FORMAT_TRANSLATION);
+        return translated ? Optional.empty() : Optional.of("no translation in this run");
+    }
+
+    @Override
+    public StepOutcome run(PipelineState state) {
+        var found = SuspiciousTextUtils.tagged(
+                SuspiciousTextUtils.scanTranslation(state.document(), state.target()), state.current());
+        state.suspects().addAll(found);
+        return new StepOutcome(QualityGateUtils.scan(step(), found.size()), state.document(), null, List.of());
+    }
+}

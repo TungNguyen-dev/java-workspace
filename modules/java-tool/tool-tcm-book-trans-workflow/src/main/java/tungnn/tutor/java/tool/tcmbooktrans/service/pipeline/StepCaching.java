@@ -11,10 +11,10 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedBlock;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepCache;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
+import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 
 public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy gatePolicy) {
 
@@ -59,7 +59,8 @@ public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, Gate
             return;
         }
         var blocks = outcome.document().blocks().stream().map(CachedBlock::of).toList();
-        var skipped = List.copyOf(state.skipped().subList(skippedFrom, state.skipped().size()));
+        var skipped =
+                List.copyOf(state.skipped().subList(skippedFrom, state.skipped().size()));
         runner.snapshot()
                 .ifPresent(snapshot -> cache.save(
                         runner.step(),

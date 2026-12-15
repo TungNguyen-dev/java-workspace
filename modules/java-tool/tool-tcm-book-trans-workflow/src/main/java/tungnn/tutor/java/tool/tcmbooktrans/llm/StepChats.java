@@ -20,6 +20,7 @@ import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.ChatCache;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
+import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
 
 public final class StepChats {
 
@@ -71,9 +72,7 @@ public final class StepChats {
                     return ChatSpecUtils.create(spec, env);
                 },
                 step -> specs.get(step) != null && specs.get(step).isClaude(),
-                step -> specs.get(step) == null
-                        ? ""
-                        : LlmChatUtils.specKey(specs.get(step), env));
+                step -> specs.get(step) == null ? "" : LlmChatUtils.specKey(specs.get(step), env));
     }
 
     public StepChats withCache(ChatCache cache, CacheMode mode) {
