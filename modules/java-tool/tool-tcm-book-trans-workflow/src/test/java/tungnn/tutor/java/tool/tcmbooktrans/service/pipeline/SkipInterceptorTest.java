@@ -20,6 +20,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TcmContextKeys;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 
 class SkipInterceptorTest {
@@ -67,7 +68,7 @@ class SkipInterceptorTest {
                 new ArrayList<>());
         Pipeline.builder()
                 .intercept(new SkipInterceptor(recorder))
-                .step(new WorkflowPipelineStep(step))
+                .step(step)
                 .build()
                 .run(new PipelineContext("run").put(TcmContextKeys.STATE, state));
         return state;

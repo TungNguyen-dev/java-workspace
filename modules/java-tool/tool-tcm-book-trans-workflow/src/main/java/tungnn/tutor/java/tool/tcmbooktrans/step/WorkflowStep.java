@@ -3,16 +3,28 @@ package tungnn.tutor.java.tool.tcmbooktrans.step;
 import java.io.IOException;
 import java.util.Optional;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.infra.pipeline.PipelineContext;
+import tungnn.tutor.java.infra.pipeline.PipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedBlock;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
 
-public interface WorkflowStep {
+public interface WorkflowStep extends PipelineStep {
 
     String ONLY_VI = "only available for the target language VI";
 
     Step step();
+
+    @Override
+    default String name() {
+        return step().cliName();
+    }
+
+    @Override
+    default void execute(PipelineContext ctx) throws Exception {
+        ctx.put(TcmContextKeys.OUTCOME, run(ctx.require(TcmContextKeys.STATE)));
+    }
 
     String description(PipelineState state);
 

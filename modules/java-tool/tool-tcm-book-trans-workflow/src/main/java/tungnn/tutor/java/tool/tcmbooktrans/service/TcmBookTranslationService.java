@@ -41,8 +41,6 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.SkipInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepCaching;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepRecorder;
 import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepReportInterceptor;
-import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.TcmContextKeys;
-import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.WorkflowPipelineStep;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.DoseCheckReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
@@ -57,6 +55,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RebuildStructureStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RefineTranslationStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RunAutoQaStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TcmContextKeys;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
@@ -147,7 +146,7 @@ public class TcmBookTranslationService {
                         retryableSteps,
                         e -> e instanceof IOException || e instanceof UncheckedIOException,
                         RETRY_BACKOFF));
-        steps.forEach(step -> builder.step(new WorkflowPipelineStep(step)));
+        steps.forEach(builder::step);
         return builder.build();
     }
 

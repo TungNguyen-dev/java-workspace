@@ -8,6 +8,8 @@ import tungnn.tutor.java.infra.pipeline.PipelineStep;
 import tungnn.tutor.java.infra.pipeline.StepInterceptor;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TcmContextKeys;
+import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 
 public final class GateInterceptor implements StepInterceptor {
 
@@ -22,7 +24,7 @@ public final class GateInterceptor implements StepInterceptor {
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
         next.proceed();
-        if (!(step instanceof WorkflowPipelineStep)) {
+        if (!(step instanceof WorkflowStep)) {
             return;
         }
         var result = ctx.require(TcmContextKeys.OUTCOME).gate();

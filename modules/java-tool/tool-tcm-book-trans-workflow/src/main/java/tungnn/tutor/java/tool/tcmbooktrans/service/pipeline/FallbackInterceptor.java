@@ -13,6 +13,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.step.StepOutcome;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TcmContextKeys;
+import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 public final class FallbackInterceptor implements StepInterceptor {
@@ -37,8 +39,7 @@ public final class FallbackInterceptor implements StepInterceptor {
 
     @Override
     public void around(PipelineStep step, PipelineContext ctx, Invocation next) throws Exception {
-        if (!(step instanceof WorkflowPipelineStep runnerStep)
-                || !runnerStep.step().bestEffort()) {
+        if (!(step instanceof WorkflowStep runnerStep) || !runnerStep.step().bestEffort()) {
             next.proceed();
             return;
         }
