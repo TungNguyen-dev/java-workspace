@@ -14,4 +14,5 @@ public record FieldView(
         String group,
         boolean multiple,
         boolean directory,
-        String visibleWhen) {}
+        String visibleWhen,
+        String mcpHint) {}

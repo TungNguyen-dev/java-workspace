@@ -11,7 +11,8 @@ public record FieldGroup(String name, boolean collapsible, List<FieldView> field
     public boolean touched(Map<String, String> values, Map<String, String> errors) {
         return fields.stream().anyMatch(f -> {
             String v = values == null ? null : values.get(f.name());
-            return (errors != null && errors.containsKey(f.name())) || (v != null && !v.isBlank());
+            return (errors != null && errors.containsKey(f.name()))
+                    || (v != null && !v.isBlank() && !v.equals(f.defaultValue()));
         });
     }
 }

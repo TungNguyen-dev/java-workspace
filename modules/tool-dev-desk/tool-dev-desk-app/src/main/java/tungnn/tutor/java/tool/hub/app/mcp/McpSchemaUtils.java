@@ -77,7 +77,8 @@ public final class McpSchemaUtils {
                             ? ". Absolute path of a local directory; every file inside it is sent"
                             : field.multiple() ? ". Absolute paths of local files" : ". Absolute path of a local file");
         }
-        if (field.hint() != null && !field.hint().isBlank()) text.append(". ").append(field.hint());
+        var hint = field.mcpHint() != null && !field.mcpHint().isBlank() ? field.mcpHint() : field.hint();
+        if (hint != null && !hint.isBlank()) text.append(". ").append(hint);
         if (field.defaultValue() != null) text.append(". Default: ").append(field.defaultValue());
         if (field.visibleWhen() != null) {
             text.append(". Only used when ")

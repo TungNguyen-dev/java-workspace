@@ -74,7 +74,8 @@ public class PipelineTool implements ToolExtension {
                         step.params().getOrDefault(param.name(), param.defaultValue()),
                         param.hint(),
                         group,
-                        condition));
+                        condition,
+                        param.mcpHint()));
             }
         }
         return params;
@@ -211,7 +212,8 @@ public class PipelineTool implements ToolExtension {
     private static String problemOf(ParamSpec param, String value) {
         var type = typeOf(param);
         if (type.startsWith("enum:")) {
-            var options = Arrays.stream(param.type().strip().substring("enum:".length()).split("\\|"))
+            var options = Arrays.stream(
+                            param.type().strip().substring("enum:".length()).split("\\|"))
                     .map(String::strip)
                     .filter(option -> !option.isEmpty())
                     .toList();
@@ -305,11 +307,16 @@ public class PipelineTool implements ToolExtension {
                 definition.steps().get(index).label(),
                 seconds));
         if (output != null) {
-            line.append(", ").append(output.filename()).append(" (").append(output.size()).append(" bytes)");
+            line.append(", ")
+                    .append(output.filename())
+                    .append(" (")
+                    .append(output.size())
+                    .append(" bytes)");
         }
         if (message != null && !message.isBlank()) {
             // only the last report is shown in full, earlier ones are cut to their headline
-            line.append('\n').append(last ? message : message.lines().findFirst().orElse(""));
+            line.append('\n')
+                    .append(last ? message : message.lines().findFirst().orElse(""));
         }
         return line.toString();
     }
@@ -323,8 +330,8 @@ public class PipelineTool implements ToolExtension {
                 .map(PipelineStep::toolId)
                 .filter(id -> registry.entry(id).isEmpty())
                 .toList();
-        var flow = "Steps: "
-                + definition.steps().stream().map(PipelineStep::label).collect(Collectors.joining(" → "));
+        var flow =
+                "Steps: " + definition.steps().stream().map(PipelineStep::label).collect(Collectors.joining(" → "));
         return missing.isEmpty() ? flow : flow + "\nNot available: " + String.join(", ", missing);
     }
 

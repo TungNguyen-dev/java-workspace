@@ -15,7 +15,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.client.ClaudeCliSessionChat;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
@@ -167,84 +166,68 @@ public class TcmBookTranslateTool implements ToolExtension {
 
     @Override
     public List<ParamSpec> params() {
+        // the form shows no hints; MCP clients cannot see them there, so the formats go into the MCP schema instead
         var params = new ArrayList<ParamSpec>();
-        params.add(new ParamSpec("file", "files", true, "Documents", null, "One or more .docx, .md, .txt files"));
-        params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name(), null));
+        params.add(new ParamSpec("file", "files", true, "Documents").withMcpHint("One or more .docx, .md, .txt files"));
+        params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
         params.add(new ParamSpec(
-                "provider",
-                TcmLlmClientFactory.providerParamType(),
-                true,
-                "LLM provider",
-                factory().defaultProvider(),
-                "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
+                        "provider",
+                        TcmLlmClientFactory.providerParamType(),
+                        true,
+                        "LLM provider",
+                        factory().defaultProvider())
+                .withMcpHint("Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
                         + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
                         + "claude-cli needs no key, it uses the local Claude Code login.\n"
                         + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
                         + " do not apply here.\n"
                         + factory().configHint()));
         params.add(new ParamSpec(
-                "translateEngine",
-                "enum:LLM|CLAUDE_SKILL|CLAUDE_SESSION",
-                false,
-                "Translate engine",
-                defaultEngineName(),
-                "Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
+                        "translateEngine",
+                        "enum:LLM|CLAUDE_SKILL|CLAUDE_SESSION",
+                        false,
+                        "Translate engine",
+                        defaultEngineName())
+                .withMcpHint("Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
                         + "LLM translates in chunks with the LLM settings of this form.\n"
                         + "CLAUDE_SKILL runs the Claude CLI skill (" + ClaudeSkillTranslator.SKILL_ENV
                         + ") on the whole file; text-correct and polish-target are skipped.\n"
                         + "CLAUDE_SESSION translates in sections like LLM, but sends them one after another in a"
                         + " single Claude CLI session so the context is kept; polish-target is skipped."));
         params.add(new ParamSpec(
-                CLAUDE_SKILL_MODEL,
-                "string",
-                false,
-                "Claude skill model",
-                null,
-                "Used when the engine is CLAUDE_SKILL or CLAUDE_SESSION. Format: model[@effort], e.g. opus@high.\n"
+                        CLAUDE_SKILL_MODEL, "string", false, "Claude skill model", null, null, ParamSpec.ADVANCED)
+                .withMcpHint("Used when the engine is CLAUDE_SKILL or CLAUDE_SESSION. Format: model[@effort],"
+                        + " e.g. opus@high.\n"
                         + "Empty = " + ClaudeSkillTranslator.MODEL_ENV + " / " + ClaudeSkillTranslator.EFFORT_ENV
-                        + ", then CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT.",
-                ParamSpec.ADVANCED));
+                        + ", then CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT."));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
-                        STEP_PREFIX + step.cliName(),
-                        "boolean",
-                        false,
-                        step.cliName(),
-                        "true",
-                        stepHint(step),
-                        "Steps"));
+                                STEP_PREFIX + step.cliName(), "boolean", false, step.cliName(), "true", null, "Steps")
+                        .withMcpHint(stepHint(step)));
             }
         }
         boolean firstLlmStep = true;
         for (Step step : Step.values()) {
             if (step.usesLlm()) {
                 params.add(new ParamSpec(
-                        LLM_PREFIX + step.cliName(),
-                        "string",
-                        false,
-                        "LLM: " + step.cliName(),
-                        null,
-                        firstLlmStep ? LLM_STEP_HINT : null,
-                        ParamSpec.ADVANCED));
+                                LLM_PREFIX + step.cliName(),
+                                "string",
+                                false,
+                                "LLM: " + step.cliName(),
+                                null,
+                                null,
+                                ParamSpec.ADVANCED)
+                        .withMcpHint(firstLlmStep ? LLM_STEP_HINT : null));
                 firstLlmStep = false;
             }
         }
         params.add(new ParamSpec(
-                "cache",
-                "enum:ON|OFF|REFRESH",
-                false,
-                "Cache",
-                CacheMode.ON.name(),
-                "ON reuses finished LLM answers and steps. REFRESH asks the LLM again and stores the new answers.",
-                ParamSpec.ADVANCED));
-        params.add(new ParamSpec(
-                "zipOutputs",
-                "boolean",
-                false,
-                "Zip outputs",
-                "true",
-                "Return a zip of every step output and the report. Unchecked = only the final file."));
+                        "cache", "enum:ON|OFF|REFRESH", false, "Cache", CacheMode.ON.name(), null, ParamSpec.ADVANCED)
+                .withMcpHint("ON reuses finished LLM answers and steps."
+                        + " REFRESH asks the LLM again and stores the new answers."));
+        params.add(new ParamSpec("zipOutputs", "boolean", false, "Zip outputs", "true")
+                .withMcpHint("Return a zip of every step output and the report. Unchecked = only the final file."));
         return params;
     }
 

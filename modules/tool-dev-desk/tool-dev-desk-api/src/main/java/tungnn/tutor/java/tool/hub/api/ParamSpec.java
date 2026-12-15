@@ -8,7 +8,8 @@ public record ParamSpec(
         String defaultValue,
         String hint,
         String group,
-        String visibleWhen) {
+        String visibleWhen,
+        String mcpHint) {
     public static final String ADVANCED = "Advanced";
 
     public ParamSpec {
@@ -24,24 +25,40 @@ public record ParamSpec(
             String description,
             String defaultValue,
             String hint,
+            String group,
+            String visibleWhen) {
+        this(name, type, required, description, defaultValue, hint, group, visibleWhen, null);
+    }
+
+    public ParamSpec(
+            String name,
+            String type,
+            boolean required,
+            String description,
+            String defaultValue,
+            String hint,
             String group) {
-        this(name, type, required, description, defaultValue, hint, group, null);
+        this(name, type, required, description, defaultValue, hint, group, null, null);
     }
 
     public ParamSpec(String name, String type, boolean required, String description, String defaultValue, String hint) {
-        this(name, type, required, description, defaultValue, hint, null, null);
+        this(name, type, required, description, defaultValue, hint, null, null, null);
     }
 
     public ParamSpec(String name, String type, boolean required, String description, String defaultValue) {
-        this(name, type, required, description, defaultValue, null, null, null);
+        this(name, type, required, description, defaultValue, null, null, null, null);
     }
 
     public ParamSpec(String name, String type, boolean required, String description) {
-        this(name, type, required, description, null, null, null, null);
+        this(name, type, required, description, null, null, null, null, null);
     }
 
     public ParamSpec withVisibleWhen(String condition) {
-        return new ParamSpec(name, type, required, description, defaultValue, hint, group, condition);
+        return new ParamSpec(name, type, required, description, defaultValue, hint, group, condition, mcpHint);
+    }
+
+    public ParamSpec withMcpHint(String text) {
+        return new ParamSpec(name, type, required, description, defaultValue, hint, group, visibleWhen, text);
     }
 
     public static String controllerOf(String condition) {
