@@ -25,7 +25,7 @@ public final class FormatTargetStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.FORMAT_TARGET;
+        return Step.FORMAT_TRANSLATION;
     }
 
     @Override

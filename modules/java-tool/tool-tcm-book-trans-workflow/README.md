@@ -4,57 +4,75 @@ A workflow (not a core library): it chains several tool cores into a multi-step 
 
 Translates Traditional Chinese Medicine documents, such as textbooks scanned from print and OCR'd, from Chinese into a target language (Vietnamese by default). It writes a DOCX and a report that lists what was fixed, what was skipped and what still looks suspicious.
 
-Every LLM step (`text-correct`, `translate`, `polish-target`, `format-target`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-doc-trans-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and results are cached per LLM answer and per step (see [Cache](#cache)).
+Every LLM step (`clean-markdown`, `translate-segments`, `refine-translation`, `format-translation`) gets its own chat backend, an `LlmClient` (`java-ai`) or the Claude Code CLI (see [Choosing the LLM per step](#choosing-the-llm-per-step)); DOCX ↔ Markdown conversion comes from `java-document`. The module only uses `tool-doc-trans-core` for `LanguageCode`: the translation is not done by its `TextTranslator`, and results are cached per LLM answer and per step (see [Cache](#cache)).
 
 ## Workflow
 
 ```
 source (.docx/.md/.markdown/.txt)
-   │  load (always)                                ──► 01_load.md
+   │  ingest-document (always)        INTAKE      ──► 00_source.<ext>   (a copy of the input)
    ▼
-   │  text-correct:     OCR cleanup                ──► 02_text_correct.md
+   │  convert-to-markdown (always)    INTAKE      ──► 01_convert_to_markdown.md (not written for .md/.markdown sources)
    ▼
-   │  scan-source:      suspicious text (always)   ──► (report only)
+   │  clean-markdown:      OCR cleanup            ──► 02_clean_markdown.md             PREPROCESS
    ▼
-   │  structure-source: structure the Chinese text ──► 04_structure_source.md
+   │  flag-source-issues:  suspicious text        ──► (report only)                    PREPROCESS
    ▼
-   │  glossary:         prepared term table        ──► 05_glossary.md
+   │  rebuild-structure:   structure the Chinese  ──► 04_rebuild_structure.md          PREPROCESS
    ▼
-   │  translate:        LLM, one section per call  ──► 06_translate.md
+   │  load-glossary:       prepared term table    ──► 05_load_glossary.md              PREPROCESS
    ▼
-   │  polish-target:    friendlier style (VI)      ──► 07_polish_target.md
+   │  translate-segments:  LLM, one section/call  ──► 06_translate_segments.md         TRANSLATE
    ▼
-   │  format-target:    Vietnamese format (VI)     ──► 08_format_target.md
+   │  refine-translation:  friendlier style (VI)  ──► 07_refine_translation.md         TRANSLATE
    ▼
-   │  scan-target:      suspicious text (always)   ──► (report only)
+   │  format-translation:  Vietnamese format (VI) ──► 08_format_translation.md         TRANSLATE
    ▼
-   │  check-doses:      doses vs. the source       ──► 10_check_doses.md
+   │  run-auto-qa:         suspicious text        ──► (report only)                    QA
    ▼
-   │  export:           DOCX                       ──► 11_<name>_<language>.docx
+   │  convert-from-markdown: DOCX                 ──► 10_<name>_<language>.docx        PUBLISH
 ```
 
-`service.TcmBookTranslationService.run` runs the selected steps in order. Every run writes into its own folder, and every step writes a new numbered file, so a step never overwrites the result of an earlier one (see [Output files](#output-files)). `report.md` is always written.
+Each step belongs to a `core.Stage` (`intake`, `preprocess`, `translate`, `qa`, `publish`), shown next to its name in `report.md`. Writing `report.md` closes the run (`finalize_run`): it is not a step because it must also happen when a step fails.
+
+The dose check is not a step: it runs when the report is built (see [Dose check](#dose-check)).
+
+`service.TcmBookTranslationService.run` runs the selected steps in order. Every run writes into its own folder, starts by copying the input there as `00_source.<ext>`, and every step writes a new numbered file, so a step never overwrites the result of an earlier one (see [Output files](#output-files)). `report.md` is always written.
 
 ### Choosing the steps
 
-`load`, `scan-source`, `glossary` and `scan-target` always run and cannot be selected (a scan is skipped when it does not apply to the run, and `glossary` is skipped when there is no `translate`, the target is `ZH`, or no glossary source exists). The other seven steps are selectable, and all of them run by default:
+`ingest-document`, `convert-to-markdown`, `flag-source-issues`, `load-glossary` and `run-auto-qa` always run and cannot be selected (a scan is skipped when it does not apply to the run, and `load-glossary` is skipped when there is no `translate-segments`, the target is `ZH`, or no glossary source exists). The other six steps are selectable, and all of them run by default:
 
 | Step | What it does |
 | --- | --- |
-| `text-correct` | OCR cleanup with the LLM, then a scan for suspicious text |
-| `structure-source` | Structures the Chinese text into headings |
-| `translate` | Translates with the LLM |
-| `polish-target` | Edits the Vietnamese translation into a friendlier style with the LLM (target `VI` only) |
-| `format-target` | Reformats the Vietnamese translation (target `VI` only) |
-| `check-doses` | Compares the doses and quantities of the translation with the source, section by section, without an LLM (needs `translate` in the same run, not for target `ZH`) |
-| `export` | Converts the last Markdown file to DOCX |
+| `clean-markdown` | OCR cleanup with the LLM, then a scan for suspicious text |
+| `rebuild-structure` | Structures the Chinese text into headings |
+| `translate-segments` | Translates with the LLM |
+| `refine-translation` | Edits the Vietnamese translation into a friendlier style with the LLM (target `VI` only) |
+| `format-translation` | Reformats the Vietnamese translation (target `VI` only) |
+| `convert-from-markdown` | Converts the last Markdown file to DOCX |
 
-A step that is not selected is skipped: it writes no file, and its number is left as a gap. Each step works on the output of the last step that ran, or on the loaded input when none ran. So you can start in the middle, for example give an already translated `.md` and run only `format-target,export`.
+Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables and the old dev-desk `step-*`/`llm-*` parameters are not rejected, they are ignored (the CLI logs a warning for each old variable that is set), so the step falls back to the default provider and an old `DOCTRANS_LLM_TRANSLATE=claude-cli:sonnet` no longer applies. Rename them:
+
+| Old name | New name | Old variable | New variable |
+| --- | --- | --- | --- |
+| `load` | `convert-to-markdown` | | |
+| `text-correct`, `fix-ocr` | `clean-markdown` | `DOCTRANS_LLM_TEXT_CORRECT`, `DOCTRANS_LLM_FIX_OCR` | `DOCTRANS_LLM_CLEAN_MARKDOWN` |
+| `scan-source` | `flag-source-issues` | | |
+| `structure-source` | `rebuild-structure` | | |
+| `glossary` | `load-glossary` | | |
+| `translate` | `translate-segments` | `DOCTRANS_LLM_TRANSLATE` | `DOCTRANS_LLM_TRANSLATE_SEGMENTS` |
+| `polish-target` | `refine-translation` | `DOCTRANS_LLM_POLISH_TARGET` | `DOCTRANS_LLM_REFINE_TRANSLATION` |
+| `format-target` | `format-translation` | `DOCTRANS_LLM_FORMAT_TARGET` | `DOCTRANS_LLM_FORMAT_TRANSLATION` |
+| `scan-target` | `run-auto-qa` | | |
+| `export` | `convert-from-markdown` | | |
+
+A step that is not selected is skipped: it writes no file, and its number is left as a gap. Each step works on the output of the last step that ran, or on the loaded input when none ran. So you can start in the middle, for example give an already translated `.md` and run only `format-translation,convert-from-markdown`.
 
 Two things to know when steps are left out:
 
-- The Vietnamese section labels and the deterministic formatting (`## Đại cương`, heading case, normalization) are applied by `translate` itself, by matching the translated headings to the Chinese headings of `structure-source` in the same run. Without `structure-source` the translation is left raw. `format-target` only runs the LLM section formatting.
-- Without `export`, the report says so and points to the last Markdown file written.
+- The Vietnamese section labels and the deterministic formatting (`## Đại cương`, heading case, normalization) are applied by `translate-segments` itself, by matching the translated headings to the Chinese headings of `rebuild-structure` in the same run. Without `rebuild-structure` the translation is left raw. `format-translation` only runs the LLM section formatting.
+- Without `convert-from-markdown`, the report says so and points to the last Markdown file written.
 
 ### Quality gates
 
@@ -62,26 +80,41 @@ After the load and after every selected step, `core.quality.QualityGateUtils` ch
 
 | Stage | Fails when | Default |
 | --- | --- | --- |
-| load | no text, or no Chinese text while `text-correct`, `structure-source` or `translate` will run | at least 1 Han character |
-| `text-correct` | text blocks are lost, or the share of Han characters kept drops (the LLM translated or cut the text) | kept ≥ 0.95 |
-| `structure-source` | no heading of level 1-3, or too many Han characters are lost | kept ≥ 0.80 (removed `文献摘要` and `病案` sections are not counted as lost) |
-| `translate` | failed sections, block count outside the range, too many blocks still in Chinese (target other than `ZH`), or changed heading levels when `structure-source` and `format-target` (VI) both run | 0 failed, ratio 0.8-1.25, ≤ 5% in Chinese |
-| `polish-target` | failed sections, block count outside the range, a changed number or level of headings, Chinese coming back | 0 failed, ratio 0.8-1.25 |
-| `format-target` | fewer headings of level 1-3, failed LLM calls, too many blocks still in Chinese | 0 failed calls |
-| `check-doses` | a section has doses that differ from the source (a missing, added or changed number next to a dose unit) | 0 sections |
-| `export` | the DOCX is missing, empty or has no text when read back | none |
+| `convert-to-markdown` | no text, or no Chinese text while `clean-markdown`, `rebuild-structure` or `translate-segments` will run | at least 1 Han character |
+| `clean-markdown` | text blocks are lost, or the share of Han characters kept drops (the LLM translated or cut the text) | kept ≥ 0.95 |
+| `rebuild-structure` | no heading of level 1-3, or too many Han characters are lost | kept ≥ 0.80 (removed `文献摘要` and `病案` sections are not counted as lost) |
+| `translate-segments` | failed sections, block count outside the range, too many blocks still in Chinese (target other than `ZH`), or changed heading levels when `rebuild-structure` and `format-translation` (VI) both run | 0 failed, ratio 0.8-1.25, ≤ 5% in Chinese |
+| `refine-translation` | failed sections, block count outside the range, a changed number or level of headings, Chinese coming back | 0 failed, ratio 0.8-1.25 |
+| `format-translation` | fewer headings of level 1-3, failed LLM calls, too many blocks still in Chinese | 0 failed calls |
+| `convert-from-markdown` | the DOCX is missing, empty or has no text when read back | none |
 
 A refine step that matches nothing is still only a warning in the report. Pass a custom policy through the Java API: `new TcmBookTranslationService(llmClient, new GatePolicy(...))`. From the command line a failed gate prints the report, then the reason, and exits with code 1.
+
+### Pipeline engine
+
+The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every step is wrapped by a chain of interceptors, registered from the outermost to the innermost in `TcmBookTranslationService.pipelineFor`:
+
+| Interceptor | Role |
+| --- | --- |
+| `SkipInterceptor` | Applies `StepRunner.skipReason`: records the skip in the report and does not run the step |
+| `MetricsInterceptor` (java-pipeline) | Logs start, end and error of the step and measures its time |
+| `GateInterceptor` | After the step, records its quality gate and stops the run when the gate fails |
+| `StepReportInterceptor` | Fills the entry of the step in `## Steps` (status, output, blocks, time, LLM usage) |
+| `CheckpointInterceptor` | Reuses the cached output of the step, or stores it after the step ran (see [Cache](#cache)) |
+| `FallbackInterceptor` | For `refine-translation` and `format-translation`: when the step fails or its gate fails, the previous result is kept and the gate becomes a warning |
+| `RetryInterceptor` (java-pipeline) | Runs `translate-segments` again once, after 500 ms, when it fails with an I/O error; a gate failure or a bad setting is never retried. Only when the cache mode is `on` and the engine is `llm`, so the answers of the failed attempt come back from the cache; the Claude skill and session engines are never retried because a retry would pay for the whole translation again |
+
+The shared values of a run (`PipelineState`, the outcome of the current step) are in the `PipelineContext` under the keys of `TcmContextKeys`.
 
 ### Load the input
 
 `SourceMarkdownUtils.toMarkdown` (java-document) reads `.docx` (through the DOCX → Markdown converter) and `.md`, `.markdown` or `.txt` (read as Markdown). Any other extension fails the run (the report is still written).
 
-### text-correct
+### clean-markdown
 
 Not run when the translation uses the [Claude skill engine](#claude-skill-engine).
 
-This step was called `fix-ocr`. The old name still works in `--steps` and `--llm`, and `DOCTRANS_LLM_FIX_OCR` is used when `DOCTRANS_LLM_TEXT_CORRECT` is not set. The dev-desk parameters are `step-text-correct` and `llm-text-correct`.
+The dev-desk parameters are `step-clean-markdown` and `llm-clean-markdown`; the environment variable is `DOCTRANS_LLM_CLEAN_MARKDOWN`.
 
 `core.ocr.OcrCleanup.clean`:
 
@@ -92,7 +125,7 @@ This step was called `fix-ocr`. The old name still works in `--steps` and `--llm
 
 Then `core.check.SuspiciousTextUtils.scanSource` flags stray characters left after cleanup, paragraphs that look cut off, and herb composition lines with suspicious doses.
 
-### structure-source
+### rebuild-structure
 
 `core.format.TcmFormatPipelines.structureSource` works on the Chinese document, whose layout is stable and does not depend on the translation:
 
@@ -101,13 +134,13 @@ Then `core.check.SuspiciousTextUtils.scanSource` flags stray characters left aft
 - turns `第N节 ...` paragraphs into `##` headings;
 - turns the paragraph before `【组成】` into a `###` formula heading;
 - turns every `【...】` paragraph into a `####` heading plus its content;
-- removes the `#### 文献摘要` and `#### 病案` sections (up to the next heading of level 4 or higher). Their Han characters are left out of the retention base of the `structure-source` gate and shown as `removed Han` in its metrics.
+- removes the `#### 文献摘要` and `#### 病案` sections (up to the next heading of level 4 or higher). Their Han characters are left out of the retention base of the `rebuild-structure` gate and shown as `removed Han` in its metrics.
 
 Each step is wrapped by `safe(...)`: if a step throws, it is skipped, the document is left unchanged, and the step and the reason are listed in the report. The structure steps are also reported when they match nothing, so a layout the pipeline does not recognise is not silent.
 
-### glossary
+### load-glossary
 
-`core.glossary.GlossarySource` loads a prepared `Glossary` before `translate` (not for target `ZH`, only when `translate` is selected). It always runs and cannot be selected. There is no LLM call. The implementations are `ClasspathGlossarySource` (the built-in `glossary/glossary.csv`), `FileGlossarySource` (`--glossary <file>`) and `CompositeGlossarySource` (merges several sources, the later one wins per term). A database or vector-search source can implement the same interface later.
+`core.glossary.GlossarySource` loads a prepared `Glossary` before `translate-segments` (not for target `ZH`, only when `translate-segments` is selected). It always runs and cannot be selected. There is no LLM call. The implementations are `ClasspathGlossarySource` (the built-in `glossary/glossary.csv`), `FileGlossarySource` (`--glossary <file>`) and `CompositeGlossarySource` (merges several sources, the later one wins per term). A database or vector-search source can implement the same interface later.
 
 For target `VI` the built-in `src/main/resources/glossary/glossary.csv` is always loaded; a `--glossary` file is merged on top of it, and when a term appears in both, the rows of the user file replace every built-in row of that term. For other targets only the `--glossary` file is used, and without one the step is skipped. The prompts under `prompts/` only hold general rules: the terms (formula, herb and book names, fixed section labels, ancient units, the "bài thuốc" rule) live in the glossary, and the Vietnamese style rules in `prompts/translate-tcm-text.vi.md`, which is added to the translate prompt for target `VI`.
 
@@ -125,9 +158,9 @@ source,target,context
 生地,Sinh địa,vị thuốc
 ```
 
-`translate` then adds to its system prompt, for each section, only the entries whose source term appears in that section (the longest term wins, so `生石膏` does not also match `石膏`). When a term has several rows, all of them are listed with their context and the LLM picks the one that fits. `05_glossary.md` lists the entries found in the document for review.
+`translate-segments` then adds to its system prompt, for each section, only the entries whose source term appears in that section (the longest term wins, so `生石膏` does not also match `石膏`). When a term has several rows, all of them are listed with their context and the LLM picks the one that fits. `05_load_glossary.md` lists the entries found in the document for review.
 
-### translate
+### translate-segments
 
 This section describes the default `llm` engine; see [Claude skill engine](#claude-skill-engine) for the other one.
 
@@ -136,14 +169,14 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 - a section starts at every heading of level 1 to 3 (for example one formula = `###` with its `####` parts). A `###` formula section is sent whole (up to 15000 characters, then split at its `####` sub-headings); any other section longer than 4000 characters is split again between blocks;
 - up to 5 sections are translated at the same time, and the results are put back in order;
 - the system prompt is `prompts/translate-tcm-text.md`, with the target language filled in. It asks the model to keep the Markdown structure, the numbering and the dose units;
-- if a call fails or answers nothing, that section is kept in the original language, and the report counts it and shows the first error. If the answer changes the heading levels, the section is kept but the report gets a warning, because the section labels of `format-target` rely on the same headings;
+- if a call fails or answers nothing, that section is kept in the original language, and the report counts it and shows the first error. If the answer changes the heading levels, the section is kept but the report gets a warning, because the section labels of `format-translation` rely on the same headings;
 - list numbers are normalised to plain `1. text` paragraphs.
 
-### polish-target
+### refine-translation
 
-`core.translate.LlmMarkdownPolisher` runs on the translated document (target `VI` only). It reuses the section chunking, the concurrency and the "keep the section on failure" rule of `translate`, with the system prompt `prompts/polish-vietnamese.md`: rewrite stiff, word-by-word sentences into natural modern Vietnamese for students and practitioners, keeping the facts, the Hán-Việt terms, the doses and the Markdown structure. The step must not change the headings, because `format-target` sets the section labels from the Chinese headings by position; a changed heading level fails the gate. Sections whose call fails are kept as translated and listed in the report.
+`core.translate.LlmMarkdownPolisher` runs on the translated document (target `VI` only). It reuses the section chunking, the concurrency and the "keep the section on failure" rule of `translate-segments`, with the system prompt `prompts/polish-vietnamese.md`: rewrite stiff, word-by-word sentences into natural modern Vietnamese for students and practitioners, keeping the facts, the Hán-Việt terms, the doses and the Markdown structure. The step must not change the headings, because `format-translation` sets the section labels from the Chinese headings by position; a changed heading level fails the gate. Sections whose call fails are kept as translated and listed in the report.
 
-### format-target
+### format-translation
 
 `core.format.TcmFormatPipelines.formatTarget` runs on the translated document (target `VI` only). It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
 
@@ -162,15 +195,15 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 | 运用 | Vận dụng lâm sàng |
 | 附方 | Phụ phương |
 
-After `translate` and `format-target`, `core.check.SuspiciousTextUtils.scanTranslation` flags Chinese text that is still in the output. It is skipped when the target is `ZH`.
+After `translate-segments` and `format-translation`, `core.check.SuspiciousTextUtils.scanTranslation` flags Chinese text that is still in the output. It is skipped when the target is `ZH`.
 
-### check-doses
+### Dose check
 
-`core.check.DoseCheckUtils` compares the translation with the Chinese text that `translate` received, without an LLM. It reads every number that sits next to a dose unit (`克`, `g`, `钱`, `两`, `分`, `枚`, `片`, `斤`, `ml` and their Vietnamese forms such as `chỉ`, `lạng`, `cân`; Chinese numerals and `半` / `nửa` are understood, and ranges give two numbers). The documents are split at the `###` headings and compared section by section as a multiset of numbers; when the two documents do not have the same number of `###` sections, the whole document is compared at once. The units are not converted, so a translation must keep the numbers of the source.
+`core.check.DoseCheckUtils` compares the translation with the Chinese text that `translate-segments` received, without an LLM. It reads every number that sits next to a dose unit (`克`, `g`, `钱`, `两`, `分`, `枚`, `片`, `斤`, `ml` and their Vietnamese forms such as `chỉ`, `lạng`, `cân`; Chinese numerals and `半` / `nửa` are understood, and ranges give two numbers). The documents are split at the `###` headings and compared section by section as a multiset of numbers; when the two documents do not have the same number of `###` sections, the whole document is compared at once. The units are not converted, so a translation must keep the numbers of the source.
 
-The step is skipped when `translate` did not run in the same run, or the target is `ZH`. It writes `10_check_doses.md` with the sections that differ, and the gate fails above `GatePolicy.maxDoseMismatches` (default 0).
+This is not a step and cannot be selected or configured. It runs when `report.md` is built, and only records its result in the `## Dose check` section: the sections that differ, and a line near the top of the report when there are any. It never fails or warns a gate and never stops the run. It reads "Not run" when `translate-segments` did not run in the same run, the target is `ZH`, or the run failed, and "Could not run" when the comparison itself throws.
 
-### export
+### convert-from-markdown
 
 `MarkdownDocxConverterUtils` converts the last Markdown file of the run to DOCX.
 
@@ -180,16 +213,16 @@ Each run creates its own folder `<out>/<yyyyMMdd_HHmmss>/` (a suffix `_1`, `_2`,
 
 | File | Written by | Content |
 | --- | --- | --- |
-| `01_load.md` | load | Source converted to Markdown |
-| `02_text_correct.md` | `text-correct` | Source after OCR cleanup, still in Chinese |
-| `04_structure_source.md` | `structure-source` | Chinese source after the structure refine. This is the file that gets translated |
-| `05_glossary.md` | `glossary` | Glossary of the names used for the translation (not the document: later steps ignore it) |
-| `06_translate.md` | `translate` | Translation |
-| `07_polish_target.md` | `polish-target` | Translation after the style edit |
-| `08_format_target.md` | `format-target` | Translation after the Vietnamese refine |
-| `10_check_doses.md` | `check-doses` | Table of the sections whose doses differ (not the document) |
-| `11_<name>_<suffix>.docx` | `export` | Final DOCX. Suffix: `tieng_Viet` (VI), `tieng_Anh` (EN), `tieng_Nhat` (JA), `tieng_Trung` (ZH) |
-| `report.md` | always | Report: steps, quality gate results, a `## Steps` section with one entry per step (status, output file, block counts, time, gate, details and LLM usage), run folder, target language, sections translated and failed, OCR fixes, skipped refine steps, translation warnings and suspicious text (for the target `VI`, this includes any remaining `tễ`, which should read `bài thuốc`). Each suspect names the file its block number refers to. When the run fails, the report is still written with `Output: none` and the error |
+| `00_source.<ext>` | `ingest-document` | Copy of the input file, unchanged (a failed copy is only logged) |
+| `01_convert_to_markdown.md` | `convert-to-markdown` | Source converted to Markdown. Not written when the source is already `.md` or `.markdown`: the later steps then work on `00_source.<ext>` and the step only parses it and runs its gate. `.txt` and `.docx` sources are still converted |
+| `02_clean_markdown.md` | `clean-markdown` | Source after OCR cleanup, still in Chinese |
+| `04_rebuild_structure.md` | `rebuild-structure` | Chinese source after the structure refine. This is the file that gets translated |
+| `05_load_glossary.md` | `load-glossary` | Glossary of the names used for the translation (not the document: later steps ignore it) |
+| `06_translate_segments.md` | `translate-segments` | Translation |
+| `07_refine_translation.md` | `refine-translation` | Translation after the style edit |
+| `08_format_translation.md` | `format-translation` | Translation after the Vietnamese refine |
+| `10_<name>_<suffix>.docx` | `convert-from-markdown` | Final DOCX. Suffix: `tieng_Viet` (VI), `tieng_Anh` (EN), `tieng_Nhat` (JA), `tieng_Trung` (ZH) |
+| `report.md` | always | Report: steps, quality gate results, a `## Steps` section with one entry per step (status, output file, block counts, time, gate, details and LLM usage), a `## Dose check` section, run folder, target language, sections translated and failed, OCR fixes, skipped refine steps, translation warnings and suspicious text (for the target `VI`, this includes any remaining `tễ`, which should read `bài thuốc`). Each suspect names the file its block number refers to. When the run fails, the report is still written with `Output: none` and the error |
 
 The numbers are fixed per step, so a step that did not run leaves a gap.
 
@@ -211,9 +244,10 @@ Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into laye
 | `service` | The public API: `TcmBookTranslationService` (the workflow), `TcmBookTranslationRequest` |
 | `service.report` | `TcmBookReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `llm` | Per-step LLM wiring: `ChatSpecUtils` (spec resolution), `StepChats`. Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude-cli` provider live in java-ai |
-| `core` | The domain: `Step`, and the packages below |
-| `core.step` | One `StepRunner` per step (`load`, `text-correct`, `scan-source`, `structure-source`, `glossary`, `translate`, `polish-target`, `format-target`, `scan-target`, `check-doses`, `export`) and the shared `PipelineState` |
-| `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
+| `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `RunnerStep`, `StepRecorder` and `StepCaching` |
+| `core` | The domain: `Step`, `Stage`, and the packages below |
+| `core.step` | One `StepRunner` per step (`ingest-document`, `convert-to-markdown`, `clean-markdown`, `flag-source-issues`, `rebuild-structure`, `load-glossary`, `translate-segments`, `refine-translation`, `format-translation`, `run-auto-qa`, `convert-from-markdown`) and the shared `PipelineState` |
+| `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate-segments` |
 | `core.ocr` | `OcrCleanup`: medical normalization, then LLM OCR correction from `tool-text-correction-core` |
 | `core.check` | `SuspiciousTextUtils`, `Suspect`, `DoseCheckUtils`, `DoseMismatch`: detect text and doses that need a manual check |
 | `core.translate` | The `TcmBookTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
@@ -227,12 +261,12 @@ Stored in `src/main/resources/prompts/`.
 
 | File | Used by |
 | --- | --- |
-| `ocr-correct-chinese.md` | `OcrCleanup` (`text-correct`) |
-| `translate-tcm-text.md` | `LlmMarkdownTranslator` (`translate`) |
-| `polish-vietnamese.md` | System prompt of the `polish-target` step |
-| `format-ingredients-table.md` | `Thành phần` section of `TcmFormatPipelines` (`format-target`) |
-| `format-variant-formulas.md` | `Phụ phương` section of `TcmFormatPipelines` (`format-target`) |
-| `format-usage-instructions.md` | `Cách dùng` section of `TcmFormatPipelines` (`format-target`) |
+| `ocr-correct-chinese.md` | `OcrCleanup` (`clean-markdown`) |
+| `translate-tcm-text.md` | `LlmMarkdownTranslator` (`translate-segments`) |
+| `polish-vietnamese.md` | System prompt of the `refine-translation` step |
+| `format-ingredients-table.md` | `Thành phần` section of `TcmFormatPipelines` (`format-translation`) |
+| `format-variant-formulas.md` | `Phụ phương` section of `TcmFormatPipelines` (`format-translation`) |
+| `format-usage-instructions.md` | `Cách dùng` section of `TcmFormatPipelines` (`format-translation`) |
 
 ## Usage
 
@@ -285,7 +319,7 @@ Notes:
 - Everything after `TcmBookTransApp` inside `-Dexec.args` is the application's own arguments (see the table below). Put a path with spaces in `\"...\"` as above.
 - `-Dexec.workingdir="$PWD"` makes relative paths (the input and `--out`) resolve from the repo root; without it they resolve from the module folder.
 - The result is in `<out>/<yyyyMMdd_HHmmss>/`; the report is also printed to the console. Without `--out`, the run folder goes next to the input file.
-- A real run makes billed LLM calls. To check the setup without any call, run only the `export` step: `--steps export`.
+- A real run makes billed LLM calls. To check the setup without any call, run only the `convert-from-markdown` step: `--steps convert-from-markdown`.
 - Alternatively, run `TcmBookTransApp` from the IDE with the same program arguments, and set the env variables of `dev.env` in the run configuration.
 - The same workflow is available in the dev-desk app as the "TCM Book Translator" tool (plugin `plugin-tcm-book-trans`); see "Run dev-desk" in the root `README.md`.
 
@@ -294,7 +328,7 @@ Notes:
 Arguments of `TcmBookTransApp`:
 
 ```
-TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps text-correct,structure-source,translate,polish-target,format-target,check-doses,export] [--no-refine] [--glossary file.csv|tsv|md]
+TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps clean-markdown,rebuild-structure,translate-segments,refine-translation,format-translation,convert-from-markdown] [--no-refine] [--glossary file.csv|tsv|md]
 ```
 
 | Option | Default | Meaning |
@@ -302,7 +336,7 @@ TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps text-cor
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
 | `--out` | folder of the first input file | Directory that holds the run folders |
 | `--steps` | all steps | Comma separated steps to run |
-| `--no-refine` | refine on | Removes `structure-source`, `polish-target` and `format-target` from the steps |
+| `--no-refine` | refine on | Removes `rebuild-structure`, `refine-translation` and `format-translation` from the steps |
 
 Several inputs can be given before the first option. They run one after another into `<out>/batch_<timestamp>/NN-<name>/<timestamp>/`, with a `batch-report.md` in the batch folder. A failed file does not stop the others, and the exit code is 1 when any file failed. A step selection that cannot run is rejected before the batch starts. Running out of memory stops the batch, and `batch-report.md` then lists the files that did not run.
 
@@ -312,11 +346,11 @@ Argument examples (put them after `TcmBookTransApp` in `-Dexec.args`, or after t
 # everything
 "Chương 3.docx"
 
-# only clean the OCR and look at 02_text_correct.md
-"Chương 3.docx" --steps text-correct
+# only clean the OCR and look at 02_clean_markdown.md
+"Chương 3.docx" --steps clean-markdown
 
 # translate an already cleaned file, no DOCX
-02_text_correct.md --steps structure-source,translate,format-target
+02_clean_markdown.md --steps rebuild-structure,translate-segments,format-translation
 
 # two chapters in one batch
 "Chương 3.docx" "Chương 4.docx"
@@ -336,7 +370,7 @@ var report = service.run(new TcmBookTranslationRequest(
 System.out.println(report.render());
 ```
 
-`TcmBookTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `export` did not run, and `finalFile()` is the last file written. The same service is used by the `TcmBookTranslateTool` in `plugin-tcm-book-trans` (dev-desk): it has one boolean `step-<name>` parameter per selectable step (for example `step-translate=false`), and it writes the run folders under `<dataDir>/runs/` and keeps them. When `export` is not selected it returns the last Markdown file instead of a DOCX.
+`TcmBookTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `convert-from-markdown` did not run, and `finalFile()` is the last file written. The same service is used by the `TcmBookTranslateTool` in `plugin-tcm-book-trans` (dev-desk): it has one boolean `step-<name>` parameter per selectable step (for example `step-translate-segments=false`), and it writes the run folders under `<dataDir>/runs/` and keeps them. When `convert-from-markdown` is not selected it returns the last Markdown file instead of a DOCX.
 
 `service.runAll(sources, template)` runs one request per source, taking every other setting from the template, and returns a `TcmBookBatchReport`. In dev-desk, uploading more than one file uses it and returns a single zip.
 
@@ -365,11 +399,11 @@ For an LLM-based step, use `TcmMarkdownActions.llmSection(headingText, level, ll
 
 `--translate-engine claude-skill` (dev-desk: **Translate engine** = `CLAUDE_SKILL`, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. The default engine is `llm`, or the value of `MEDDOC_TRANSLATE_ENGINE` when set (the flag and the dev-desk field override it).
 
-- `text-correct`, `polish-target` and `glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `text-correct` and `polish-target` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped. The other selected steps run as usual, and `format-target` and `check-doses` still use the LLM chosen for them.
+- `clean-markdown`, `refine-translation` and `load-glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `clean-markdown` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped. The other selected steps run as usual, and `format-translation` still uses the LLM chosen for it.
 - The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
 - The cost and tokens are shown in the `LLM usage` section of `report.md`, but are not part of the totals, including the batch total.
 - The result is cached like every step. The cache does not notice a change of the installed skill; use `--cache refresh` after editing it.
-- The skill merges lines broken by OCR, so the block ratio of the `translate` quality gate (0.8-1.25) can fail on very broken sources.
+- The skill merges lines broken by OCR, so the block ratio of the `translate-segments` quality gate (0.8-1.25) can fail on very broken sources.
 
 Requirements: the `claude` CLI is logged in and the skill is installed in the user settings (`~/.claude/skills`). The run is unattended and lets Claude read files, write inside its work folder and run `python3`, so only translate documents you trust. Your user settings apply to the run as well (allow rules, hooks, `~/.claude/CLAUDE.md`). Denied tool calls are reported in the step details of `report.md`.
 
@@ -381,7 +415,7 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 | `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `MEDDOC_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
 | `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT` | unset | Model and effort of the skill; unset = `CLAUDE_CLI_MODEL` / `CLAUDE_CLI_EFFORT`. The dev-desk **Claude skill model** field (`model[@effort]`, e.g. `opus@high`) wins |
-| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run and fallback model/effort; `--llm translate=...` does not apply |
+| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run and fallback model/effort; `--llm translate-segments=...` does not apply |
 
 The `llm` and `claude-skill` settings can all stay in the environment at once; only the chosen engine is used. In dev-desk the `DOCTRANS_LLM_*` variables do not apply, the form fields do.
 
@@ -391,17 +425,17 @@ Each LLM step has its own client, and you choose the backend and the model of ea
 
 ```
 java -jar tool-tcm-book-trans-workflow-*-all.jar book.docx \
-    --llm default=deepseek --llm translate=claude-cli:sonnet@medium --llm polish-target=gemini
-DOCTRANS_LLM_TRANSLATE=claude-cli:sonnet java -jar ... book.md --steps translate,export
+    --llm default=deepseek --llm translate-segments=claude-cli:sonnet@medium --llm refine-translation=gemini
+DOCTRANS_LLM_TRANSLATE_SEGMENTS=claude-cli:sonnet java -jar ... book.md --steps translate-segments,convert-from-markdown
 ```
 
-Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`TEXT_CORRECT`, `TRANSLATE`, `POLISH_TARGET`, `FORMAT_TARGET`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `structure-source`, `glossary`, `check-doses` and `export` do not use an LLM and cannot be configured.
+Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`CLEAN_MARKDOWN`, `TRANSLATE_SEGMENTS`, `REFINE_TRANSLATION`, `FORMAT_TRANSLATION`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `rebuild-structure`, `load-glossary` and `convert-from-markdown` do not use an LLM and cannot be configured.
 
 The dev-desk tool differs: each step uses its `llm-<step>` field, else the provider chosen on the form. `DOCTRANS_LLM_DEFAULT` and `DOCTRANS_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
-When the `translate` step uses Claude (`claude-cli` or the `anthropic` provider), the `polish-target` step is always skipped, even when it is selected with `--steps` or configured with `--llm polish-target=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps polish-target` in that case fails because nothing is left to run.
+When the `translate-segments` step uses Claude (`claude-cli` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--llm refine-translation=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
-A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export --llm translate=claude-cli`, no API key is needed at all.
+A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate-segments,convert-from-markdown --llm translate-segments=claude-cli`, no API key is needed at all.
 
 Claude CLI calls run in an empty working directory with no tools, MCP servers, slash commands or user settings, so `CLAUDE.md` files and hooks do not reach the prompt. Every section is one call: the prompt is the system prompt, the Markdown section goes through stdin, and the reply is read from the JSON output.
 
@@ -422,12 +456,12 @@ A failed call (usage limit, timeout, refusal, truncation at `max_tokens`) is a f
 
 A run reuses the work of earlier runs at two levels, both under `<outputDir>/.cache` (the dev-desk plugin uses `<dataDir>/cache`):
 
-- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers.
-- `steps/<step>/`: the output of `text-correct`, `translate`, `polish-target` and `format-target`, keyed by the input document, the model, the prompts, the glossary and the gate policy. It is stored only when the gate passed and no section failed.
+- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers. The folder keeps the name the step had before it was renamed (`text-correct`, `translate`, `polish-target`, `format-target`, see `Step.cacheNamespace`), so the answers paid for earlier are still used.
+- `steps/<step>/`: the output of `clean-markdown`, `translate-segments`, `refine-translation` and `format-translation`, keyed by the input document, the model, the prompts, the glossary and the gate policy. It is stored only when the gate passed and no section failed.
 
 Choose the mode with `--cache on|off|refresh` (default `on`). `refresh` asks the LLM again and stores the new answers; use it when a cached answer is wrong, for example after a quality gate failed on LLM output. Steps whose model cannot be identified (a custom `StepChats` without labels) are not cached.
 
-If a code change alters the output of a cached step without changing its prompt, bump `VERSION` in `service.StepCaching`.
+If a code change alters the output of a cached step without changing its prompt, bump `VERSION` in `service.pipeline.StepCaching`. It was bumped to `2` when the steps were renamed, because a cached step stores the gate with the old step name. The LLM answers of the `llm` engine are not affected; a translation made by the Claude skill or session engine lives only in the step cache, so the next run of such a document translates again..
 
 ## Technical debt
 
@@ -448,7 +482,7 @@ The engine translates section by section, one after another, in a single Claude 
 ### Reporting
 
 - The usage of the session is added to the report of each file, but not to the batch total of `TcmBookTranslationService.runAll`, which only sums the `StepChats` usage.
-- In `report.md` the `translate` step shows "LLM: 0 calls" for the session engine, because its calls are metered outside `StepChats`. Only the "LLM usage" list has the real numbers.
+- In `report.md` the `translate-segments` step shows "LLM: 0 calls" for the session engine, because its calls are metered outside `StepChats`. Only the "LLM usage" list has the real numbers.
 
 ### Code
 
@@ -457,5 +491,5 @@ The engine translates section by section, one after another, in a single Claude 
 
 ### Tests
 
-- No automated test runs the session engine through `TcmBookTranslationService`: skipping `polish-target`, one session per file in a batch, the cache key that tells `llm` and `claude-session` apart, and closing the session after a failed run.
+- No automated test runs the session engine through `TcmBookTranslationService`: skipping `refine-translation`, one session per file in a batch, the cache key that tells `llm` and `claude-session` apart, and closing the session after a failed run.
 - No automated test uses the real `claude` binary. The end-to-end check was done by hand with a 4-section file and the `haiku` model.

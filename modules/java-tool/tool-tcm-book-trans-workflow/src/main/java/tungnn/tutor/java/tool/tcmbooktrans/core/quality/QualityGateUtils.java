@@ -15,12 +15,10 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 import tungnn.tutor.java.infra.document.converter.DocxMarkdownConverterUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
-import tungnn.tutor.java.tool.tcmbooktrans.core.check.DoseCheckUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.core.check.SuspiciousTextUtils;
 
 public final class QualityGateUtils {
 
-    public static final String LOAD = "load";
     private static final int MAX_SECTION_LEVEL = 3;
 
     private QualityGateUtils() {
@@ -38,33 +36,21 @@ public final class QualityGateUtils {
             problems.add("no Chinese text found in the source (expected at least %d characters)"
                     .formatted(policy.minSourceHan()));
         }
-        return new GateResult(LOAD, problems, List.of("text blocks: " + text, "Han: " + han));
+        return new GateResult(Step.CONVERT_TO_MARKDOWN.cliName(), problems, List.of("text blocks: " + text, "Han: " + han));
     }
 
-    public static GateResult checkDoses(DoseCheckUtils.Result result, GatePolicy policy) {
-        var problems = new ArrayList<String>();
-        if (result.mismatches().size() > policy.maxDoseMismatches()) {
-            var first = result.mismatches().getFirst();
-            problems.add("%d sections have doses that differ from the source (max %d), first: %s"
-                    .formatted(result.mismatches().size(), policy.maxDoseMismatches(), first.section()));
-        }
-        return new GateResult(
-                Step.CHECK_DOSES.cliName(),
-                problems,
-                List.of(
-                        "sections compared: " + result.sections(),
-                        "mismatches: " + result.mismatches().size()),
-                false);
+    public static GateResult ingest(String copyName) {
+        return new GateResult(Step.INGEST_DOCUMENT.cliName(), List.of(), List.of("copy: " + copyName));
     }
 
-    public static GateResult checkDosesUnavailable(String reason) {
+    public static GateResult ingestFailed(String reason) {
         return new GateResult(
-                Step.CHECK_DOSES.cliName(), List.of("the dose check could not run: " + reason), List.of(), false);
+                Step.INGEST_DOCUMENT.cliName(), List.of("the source could not be copied: " + reason), List.of(), false);
     }
 
     public static GateResult glossary(int loaded, int matched) {
         return new GateResult(
-                Step.GLOSSARY.cliName(), List.of(), List.of("entries: " + loaded, "found in the document: " + matched));
+                Step.LOAD_GLOSSARY.cliName(), List.of(), List.of("entries: " + loaded, "found in the document: " + matched));
     }
 
     public static GateResult scan(Step step, int suspects) {
@@ -83,7 +69,7 @@ public final class QualityGateUtils {
             problems.add("Han retention %s is below %s".formatted(fmt(retention), fmt(policy.minTextCorrectHanRetention())));
         }
         return new GateResult(
-                Step.TEXT_CORRECT.cliName(),
+                Step.CLEAN_MARKDOWN.cliName(),
                 problems,
                 List.of("Han retention: " + fmt(retention), "text blocks: " + textAfter));
     }
@@ -110,7 +96,7 @@ public final class QualityGateUtils {
         if (removedHan > 0) {
             metrics.add("removed Han: " + removedHan);
         }
-        return new GateResult(Step.STRUCTURE_SOURCE.cliName(), problems, metrics);
+        return new GateResult(Step.REBUILD_STRUCTURE.cliName(), problems, metrics);
     }
 
     public static GateResult translate(
@@ -139,7 +125,7 @@ public final class QualityGateUtils {
             problems.add(
                     "heading levels changed, section labels cannot be matched: " + String.join(" | ", headingWarnings));
         }
-        return new GateResult(Step.TRANSLATE.cliName(), problems, metrics);
+        return new GateResult(Step.TRANSLATE_SEGMENTS.cliName(), problems, metrics);
     }
 
     public static GateResult polishTarget(
@@ -170,7 +156,7 @@ public final class QualityGateUtils {
         var metrics = new ArrayList<String>();
         metrics.add("block ratio: " + fmt(blockRatio));
         untranslated(after, target, policy, problems, metrics);
-        return new GateResult(Step.POLISH_TARGET.cliName(), problems, metrics);
+        return new GateResult(Step.REFINE_TRANSLATION.cliName(), problems, metrics);
     }
 
     public static GateResult formatTarget(
@@ -188,7 +174,7 @@ public final class QualityGateUtils {
         var metrics = new ArrayList<String>();
         metrics.add("headings: " + headingsAfter);
         untranslated(after, target, policy, problems, metrics);
-        return new GateResult(Step.FORMAT_TARGET.cliName(), problems, metrics);
+        return new GateResult(Step.FORMAT_TRANSLATION.cliName(), problems, metrics);
     }
 
     public static GateResult export(Path docx) {
@@ -208,7 +194,7 @@ public final class QualityGateUtils {
         } catch (IOException | RuntimeException e) {
             problems.add("the DOCX cannot be read back: " + e.getMessage());
         }
-        return new GateResult(Step.EXPORT.cliName(), problems, metrics);
+        return new GateResult(Step.CONVERT_FROM_MARKDOWN.cliName(), problems, metrics);
     }
 
     public static int hanCount(MarkdownDocument doc) {

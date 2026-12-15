@@ -50,6 +50,10 @@
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-jackson</artifactId>
         </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-pipeline</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

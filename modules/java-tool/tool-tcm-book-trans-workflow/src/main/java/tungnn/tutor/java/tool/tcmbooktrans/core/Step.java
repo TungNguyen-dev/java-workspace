@@ -3,39 +3,46 @@ package tungnn.tutor.java.tool.tcmbooktrans.core;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public enum Step {
-    LOAD("load", false),
-    TEXT_CORRECT("text-correct", true, "fix-ocr"),
-    SCAN_SOURCE("scan-source", false),
-    STRUCTURE_SOURCE("structure-source", true),
-    GLOSSARY("glossary", false),
-    TRANSLATE("translate", true),
-    POLISH_TARGET("polish-target", true),
-    FORMAT_TARGET("format-target", true),
-    SCAN_TARGET("scan-target", false),
-    CHECK_DOSES("check-doses", true),
-    EXPORT("export", true);
+    INGEST_DOCUMENT("ingest-document", Stage.INTAKE, "ingest-document", false),
+    CONVERT_TO_MARKDOWN("convert-to-markdown", Stage.INTAKE, "load", false),
+    CLEAN_MARKDOWN("clean-markdown", Stage.PREPROCESS, "text-correct", true),
+    FLAG_SOURCE_ISSUES("flag-source-issues", Stage.PREPROCESS, "scan-source", false),
+    REBUILD_STRUCTURE("rebuild-structure", Stage.PREPROCESS, "structure-source", true),
+    LOAD_GLOSSARY("load-glossary", Stage.PREPROCESS, "glossary", false),
+    TRANSLATE_SEGMENTS("translate-segments", Stage.TRANSLATE, "translate", true),
+    REFINE_TRANSLATION("refine-translation", Stage.TRANSLATE, "polish-target", true),
+    FORMAT_TRANSLATION("format-translation", Stage.TRANSLATE, "format-target", true),
+    RUN_AUTO_QA("run-auto-qa", Stage.QA, "scan-target", false),
+    CONVERT_FROM_MARKDOWN("convert-from-markdown", Stage.PUBLISH, "export", true);
 
     private final String cliName;
+    private final Stage stage;
+    private final String cacheNamespace;
     private final boolean selectable;
-    private final String alias;
 
-    Step(String cliName, boolean selectable) {
-        this(cliName, selectable, null);
-    }
-
-    Step(String cliName, boolean selectable, String alias) {
+    Step(String cliName, Stage stage, String cacheNamespace, boolean selectable) {
         this.cliName = cliName;
+        this.stage = stage;
+        this.cacheNamespace = cacheNamespace;
         this.selectable = selectable;
-        this.alias = alias;
     }
 
     public String cliName() {
         return cliName;
+    }
+
+    public Stage stage() {
+        return stage;
+    }
+
+    public String cacheNamespace() {
+        // The name the step had before it was renamed: the cache keys of LLM answers contain it,
+        // and changing it would make every earlier answer miss and be paid for again
+        return cacheNamespace;
     }
 
     public boolean selectable() {
@@ -43,23 +50,22 @@ public enum Step {
     }
 
     public boolean usesLlm() {
-        return this == TEXT_CORRECT || this == TRANSLATE || this == POLISH_TARGET || this == FORMAT_TARGET;
+        return this == CLEAN_MARKDOWN
+                || this == TRANSLATE_SEGMENTS
+                || this == REFINE_TRANSLATION
+                || this == FORMAT_TRANSLATION;
     }
 
     public boolean bestEffort() {
-        return this == POLISH_TARGET || this == FORMAT_TARGET;
+        return this == REFINE_TRANSLATION || this == FORMAT_TRANSLATION;
     }
 
     public String envName() {
         return name();
     }
 
-    public Optional<String> aliasEnvName() {
-        return Optional.ofNullable(alias).map(name -> name.replace('-', '_').toUpperCase(Locale.ROOT));
-    }
-
     public String filePrefix() {
-        return "%02d_".formatted(ordinal() + 1);
+        return "%02d_".formatted(ordinal());
     }
 
     public String outputName(String extension) {
@@ -69,7 +75,7 @@ public enum Step {
     public static Step byCliName(String name) {
         var normalized = name == null ? "" : name.strip().toLowerCase(Locale.ROOT);
         return Arrays.stream(values())
-                .filter(step -> step.selectable && (step.cliName.equals(normalized) || normalized.equals(step.alias)))
+                .filter(step -> step.selectable && step.cliName.equals(normalized))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Unknown step '" + normalized + "'. Valid steps: " + validNames()));

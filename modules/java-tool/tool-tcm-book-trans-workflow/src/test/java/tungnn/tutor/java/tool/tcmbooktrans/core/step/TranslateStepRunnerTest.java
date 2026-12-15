@@ -45,7 +45,7 @@ class TranslateStepRunnerTest {
                 new AtomicReference<>(TranslationStats.NONE),
                 usage);
         var state = new PipelineState(
-                dir, "book", LanguageCode.VI, EnumSet.of(Step.TRANSLATE), GatePolicy.defaults(), new ArrayList<>());
+                dir, "book", LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS), GatePolicy.defaults(), new ArrayList<>());
         state.revertTo(MarkdownDocumentUtils.parse("# title"), null);
 
         assertThatThrownBy(() -> runner.run(state)).isSameAs(failure);
@@ -73,7 +73,7 @@ class TranslateStepRunnerTest {
                 new AtomicReference<>(TranslationStats.NONE),
                 new AtomicReference<>());
         var state = new PipelineState(
-                dir, "book", LanguageCode.EN, EnumSet.of(Step.TRANSLATE), GatePolicy.defaults(), new ArrayList<>());
+                dir, "book", LanguageCode.EN, EnumSet.of(Step.TRANSLATE_SEGMENTS), GatePolicy.defaults(), new ArrayList<>());
         state.revertTo(MarkdownDocumentUtils.parse(markdown), null);
 
         var outcome = runner.run(state);

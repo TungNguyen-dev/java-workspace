@@ -24,7 +24,7 @@ public final class PolishTargetStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.POLISH_TARGET;
+        return Step.REFINE_TRANSLATION;
     }
 
     @Override

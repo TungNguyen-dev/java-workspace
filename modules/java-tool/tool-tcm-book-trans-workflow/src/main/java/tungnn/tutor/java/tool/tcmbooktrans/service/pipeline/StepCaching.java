@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.service;
+package tungnn.tutor.java.tool.tcmbooktrans.service.pipeline;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,13 +16,13 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 
-record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy gatePolicy) {
+public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy gatePolicy) {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StepCaching.class);
 
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
-    Optional<String> keyOf(StepRunner runner, PipelineState state) {
+    public Optional<String> keyOf(StepRunner runner, PipelineState state) {
         if (mode == CacheMode.OFF) {
             return Optional.empty();
         }
@@ -46,7 +46,7 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
         }
     }
 
-    Optional<CachedStep> find(Step step, String key) {
+    public Optional<CachedStep> find(Step step, String key) {
         if (mode == CacheMode.REFRESH) {
             // dropped before the step runs, so a failed refresh cannot bring the replaced output back
             cache.evict(step, key);
@@ -54,7 +54,7 @@ record StepCaching(StepCache cache, CacheMode mode, StepChats chats, GatePolicy 
         return mode.reads() ? cache.find(step, key) : Optional.empty();
     }
 
-    void save(StepRunner runner, PipelineState state, String key, StepOutcome outcome, int skippedFrom) {
+    public void save(StepRunner runner, PipelineState state, String key, StepOutcome outcome, int skippedFrom) {
         if (outcome.gate() != null && !outcome.gate().passed()) {
             return;
         }

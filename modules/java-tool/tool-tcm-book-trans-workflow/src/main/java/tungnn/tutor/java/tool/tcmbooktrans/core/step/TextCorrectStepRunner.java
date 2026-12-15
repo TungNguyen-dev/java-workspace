@@ -24,7 +24,7 @@ public final class TextCorrectStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.TEXT_CORRECT;
+        return Step.CLEAN_MARKDOWN;
     }
 
     @Override

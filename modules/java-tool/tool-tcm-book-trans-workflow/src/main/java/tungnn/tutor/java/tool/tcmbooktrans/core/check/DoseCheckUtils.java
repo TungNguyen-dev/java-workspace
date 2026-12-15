@@ -82,7 +82,7 @@ public final class DoseCheckUtils {
     }
 
     public static String render(Result result) {
-        var sb = new StringBuilder("# Dose check\n\n");
+        var sb = new StringBuilder();
         sb.append("Sections compared: ").append(result.sections()).append("\n\n");
         if (result.mismatches().isEmpty()) {
             return sb.append("No mismatch.\n").toString();

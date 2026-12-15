@@ -47,7 +47,7 @@ public final class TranslateStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.TRANSLATE;
+        return Step.TRANSLATE_SEGMENTS;
     }
 
     @Override

@@ -18,7 +18,7 @@ public final class ExportStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.EXPORT;
+        return Step.CONVERT_FROM_MARKDOWN;
     }
 
     @Override
@@ -29,7 +29,7 @@ public final class ExportStepRunner implements StepRunner {
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var docx = state.runDir()
-                .resolve(Step.EXPORT.filePrefix() + state.baseName() + "_" + LANGUAGE_SUFFIX.get(state.target()) + ".docx");
+                .resolve(Step.CONVERT_FROM_MARKDOWN.filePrefix() + state.baseName() + "_" + LANGUAGE_SUFFIX.get(state.target()) + ".docx");
         MarkdownDocxConverterUtils.convertMarkdownToDocx(state.current(), docx);
         state.setDocx(docx);
         return new StepOutcome(QualityGateUtils.export(docx), null, docx, List.of());

@@ -24,7 +24,6 @@ mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-d
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/
-
 tools/run-jar.sh tool-dev-desk-app-1.0-SNAPSHOT
 ```
 
@@ -50,8 +49,8 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 | --- | --- | --- |
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
 | `--out` | folder of the input file | Directory that holds the run folders |
-| `--steps` | all steps | Comma separated: `text-correct,structure-source,glossary,translate,polish-target,format-target,check-doses,export` |
-| `--no-refine` | refine on | Removes `structure-source`, `polish-target` and `format-target` |
+| `--steps` | all steps | Comma separated: `clean-markdown,rebuild-structure,translate-segments,refine-translation,format-translation,convert-from-markdown` |
+| `--no-refine` | refine on | Removes `rebuild-structure`, `refine-translation` and `format-translation` |
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

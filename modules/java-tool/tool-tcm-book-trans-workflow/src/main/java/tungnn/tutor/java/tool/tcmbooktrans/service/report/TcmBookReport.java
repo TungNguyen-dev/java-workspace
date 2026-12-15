@@ -30,14 +30,22 @@ public record TcmBookReport(
         List<String> llmUsage,
         List<StepReport> stepReports,
         String llmTotal,
-        TranslateEngine translateEngine) {
+        TranslateEngine translateEngine,
+        DoseCheckReport doseCheck) {
 
-    public static final String CLAUDE_POLISH_SKIP = "polish-target: skipped because the translation uses Claude";
+    public static final String CLAUDE_POLISH_SKIP =
+            Step.REFINE_TRANSLATION.cliName() + ": skipped because the translation uses Claude";
 
     public static final String CLAUDE_SKILL_SKIP = "skipped because the translation uses the Claude skill";
 
+    private static final String NO_DOSE_CHECK = "no source text to compare with in this run";
+
     private static final int MAX_FIX_EXAMPLES = 10;
     private static final int MAX_SUSPECTS = 50;
+
+    public TcmBookReport {
+        doseCheck = doseCheck == null ? DoseCheckReport.notRun(NO_DOSE_CHECK) : doseCheck;
+    }
 
     public TcmBookReport(
             String sourceName,
@@ -77,7 +85,8 @@ public record TcmBookReport(
                 llmUsage,
                 stepReports,
                 llmTotal,
-                TranslateEngine.LLM);
+                TranslateEngine.LLM,
+                null);
     }
 
     public String render() {
@@ -95,6 +104,11 @@ public record TcmBookReport(
         if (failure != null) {
             sb.append("- Error: ").append(failure).append('\n');
         }
+        if (doseCheck.mismatches() > 0) {
+            sb.append("- Dose check: ")
+                    .append(doseCheck.mismatches())
+                    .append(" section(s) have doses that differ from the source (see Dose check below)\n");
+        }
         var warnings = warnings();
         if (!warnings.isEmpty()) {
             sb.append("- Warnings: ")
@@ -102,9 +116,9 @@ public record TcmBookReport(
                     .append(" (the run continued, see the step output file)\n");
         }
         sb.append("- Run folder: ").append(runDir).append('\n');
-        if (steps.contains(Step.TRANSLATE) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
+        if (steps.contains(Step.TRANSLATE_SEGMENTS) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
             sb.append("- Translated by: Claude CLI skill (whole document)\n");
-        } else if (steps.contains(Step.TRANSLATE)) {
+        } else if (steps.contains(Step.TRANSLATE_SEGMENTS)) {
             sb.append(translateEngine == TranslateEngine.CLAUDE_SESSION
                             ? "- Sections translated in one Claude CLI session: "
                             : "- Sections translated by the LLM: ")
@@ -119,7 +133,7 @@ public record TcmBookReport(
             sb.append('\n');
         }
         sb.append("- Text corrections: ")
-                .append(steps.contains(Step.TEXT_CORRECT) ? textFixes.size() + " blocks changed" : "step not run")
+                .append(steps.contains(Step.CLEAN_MARKDOWN) ? textFixes.size() + " blocks changed" : "step not run")
                 .append('\n');
         if (!skippedRefineSteps.isEmpty()) {
             sb.append("- Refine steps skipped or partly failed: ")
@@ -141,6 +155,8 @@ public record TcmBookReport(
         for (var i = 0; i < stepReports.size(); i++) {
             sb.append(stepReports.get(i).render(i + 1)).append('\n');
         }
+
+        sb.append("## Dose check\n\n").append(doseCheck.render()).append('\n');
 
         sb.append("## LLM usage\n\n");
         if (llmUsage.isEmpty()) sb.append("None.\n");

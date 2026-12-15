@@ -87,11 +87,11 @@ public record TcmBookTranslationRequest(
     }
 
     public boolean usesClaudeSkill() {
-        return translateEngine == TranslateEngine.CLAUDE_SKILL && runs(Step.TRANSLATE);
+        return translateEngine == TranslateEngine.CLAUDE_SKILL && runs(Step.TRANSLATE_SEGMENTS);
     }
 
     public boolean usesClaudeSession() {
-        return translateEngine == TranslateEngine.CLAUDE_SESSION && runs(Step.TRANSLATE);
+        return translateEngine == TranslateEngine.CLAUDE_SESSION && runs(Step.TRANSLATE_SEGMENTS);
     }
 
     public boolean runs(Step step) {

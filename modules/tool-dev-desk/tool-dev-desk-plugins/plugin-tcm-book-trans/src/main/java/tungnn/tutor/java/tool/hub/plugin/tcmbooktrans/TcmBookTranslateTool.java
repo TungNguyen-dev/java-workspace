@@ -153,13 +153,12 @@ public class TcmBookTranslateTool implements ToolExtension {
 
     private static String stepHint(Step step) {
         return switch (step) {
-            case TEXT_CORRECT -> "Fix OCR and spelling errors in the source text";
-            case STRUCTURE_SOURCE -> "Rebuild headings and structure of the source";
-            case TRANSLATE -> "Translate the document";
-            case POLISH_TARGET -> "Polish the translated text";
-            case FORMAT_TARGET -> "Normalize the formatting of the translation";
-            case CHECK_DOSES -> "Check drug doses and units in the translation";
-            case EXPORT -> "Write the final output file";
+            case CLEAN_MARKDOWN -> "Fix OCR and spelling errors in the source text";
+            case REBUILD_STRUCTURE -> "Rebuild headings and structure of the source";
+            case TRANSLATE_SEGMENTS -> "Translate the document";
+            case REFINE_TRANSLATION -> "Polish the translated text";
+            case FORMAT_TRANSLATION -> "Normalize the formatting of the translation";
+            case CONVERT_FROM_MARKDOWN -> "Write the final output file";
             default -> null;
         };
     }
@@ -191,9 +190,9 @@ public class TcmBookTranslateTool implements ToolExtension {
                 .withMcpHint("Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
                         + "LLM translates in chunks with the LLM settings of this form.\n"
                         + "CLAUDE_SKILL runs the Claude CLI skill (" + ClaudeSkillTranslator.SKILL_ENV
-                        + ") on the whole file; text-correct and polish-target are skipped.\n"
+                        + ") on the whole file; clean-markdown and refine-translation are skipped.\n"
                         + "CLAUDE_SESSION translates in sections like LLM, but sends them one after another in a"
-                        + " single Claude CLI session so the context is kept; polish-target is skipped."));
+                        + " single Claude CLI session so the context is kept; refine-translation is skipped."));
         params.add(new ParamSpec(
                         CLAUDE_SKILL_MODEL, "string", false, "Claude skill model", null, null, ParamSpec.ADVANCED)
                 .withMcpHint("Used when the engine is CLAUDE_SKILL or CLAUDE_SESSION. Format: model[@effort],"

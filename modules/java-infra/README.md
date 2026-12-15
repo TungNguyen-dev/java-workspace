@@ -22,5 +22,6 @@ Wrappers and samples over third-party libraries and services. Each submodule is 
 | [`java-mail`](java-mail/README.md) | IMAP and Apple Mail reading |
 | [`java-obsidian`](java-obsidian/README.md) | Obsidian CLI and vault services |
 | [`java-ocr`](java-ocr/README.md) | Tesseract OCR |
+| [`java-pipeline`](java-pipeline/README.md) | Step pipeline with an interceptor chain (metrics, retry) |
 | [`java-selenium`](java-selenium/README.md) | Selenium and ChromeDriver pool |
 | [`java-zip`](java-zip/README.md) | Zip helpers |

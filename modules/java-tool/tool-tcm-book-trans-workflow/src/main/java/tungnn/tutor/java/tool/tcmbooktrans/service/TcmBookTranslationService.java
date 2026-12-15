@@ -1,10 +1,12 @@
 package tungnn.tutor.java.tool.tcmbooktrans.service;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -21,7 +23,10 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
+import tungnn.tutor.java.infra.pipeline.MetricsInterceptor;
+import tungnn.tutor.java.infra.pipeline.Pipeline;
+import tungnn.tutor.java.infra.pipeline.PipelineContext;
+import tungnn.tutor.java.infra.pipeline.RetryInterceptor;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.ErrorUtils;
 import tungnn.tutor.java.ai.chat.ChatUsage;
@@ -36,27 +41,39 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.ocr.OcrCleanup;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.CheckDosesStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.ExportStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.TextCorrectStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.FormatTargetStepRunner;
+import tungnn.tutor.java.tool.tcmbooktrans.core.step.IngestDocumentStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.LoadStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.PolishTargetStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.ScanSourceStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.ScanTargetStepRunner;
-import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepOutcome;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.StepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.step.StructureSourceStepRunner;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownPolisher;
 import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
+import tungnn.tutor.java.tool.tcmbooktrans.core.check.DoseCheckUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.CheckpointInterceptor;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.FallbackInterceptor;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.GateInterceptor;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.RunnerStep;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.SkipInterceptor;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepCaching;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepRecorder;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepReportInterceptor;
+import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.TcmContextKeys;
+import tungnn.tutor.java.tool.tcmbooktrans.service.report.DoseCheckReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
 
 public class TcmBookTranslationService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TcmBookTranslationService.class);
+    private static final int RETRY_ATTEMPTS = 2;
+    private static final Duration RETRY_BACKOFF = Duration.ofMillis(500);
     private static final DateTimeFormatter RUN_DIR_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
     private final StepChats chats;
@@ -87,17 +104,17 @@ public class TcmBookTranslationService {
     }
 
     private static LlmMarkdownPolisher polisherFor(TcmBookTranslationRequest request, StepChats chats) {
-        if (!request.runs(Step.POLISH_TARGET)) {
+        if (!request.runs(Step.REFINE_TRANSLATION)) {
             return null;
         }
-        var chat = chats.forStep(Step.POLISH_TARGET);
+        var chat = chats.forStep(Step.REFINE_TRANSLATION);
         return chat.maxConcurrency() == null
                 ? new LlmMarkdownPolisher(chat.chat())
                 : new LlmMarkdownPolisher(chat.chat(), chat.maxConcurrency());
     }
 
     private static OcrCleanup ocrFor(StepChats chats) {
-        var chat = chats.forStep(Step.TEXT_CORRECT);
+        var chat = chats.forStep(Step.CLEAN_MARKDOWN);
         return chat.maxConcurrency() == null
                 ? new OcrCleanup(chat.chat())
                 : new OcrCleanup(chat.chat(), chat.maxConcurrency());
@@ -165,17 +182,12 @@ public class TcmBookTranslationService {
             throw setupFailure(request, runDir, e);
         }
         var gates = new ArrayList<GateResult>();
+        var context = new PipelineContext(runDir.getFileName().toString()).put(TcmContextKeys.STATE, state);
         try {
-            for (var step : Step.values()) {
-                var runner = runners.get(step);
-                if (runner != null) {
-                    runStep(runner, state, recorder, gates, stepCaching);
-                }
-            }
-        } catch (IOException | RuntimeException | Error e) {
+            pipelineFor(runners, recorder, stepCaching, gates, retryableSteps(request)).run(context);
+        } catch (Exception | Error e) {
             String failureReport = null;
             try {
-                recorder.fail(e);
                 var failure = ErrorUtils.describe(e) + cacheHint(request, e);
                 failureReport =
                         writeFailureReport(buildReport(
@@ -332,7 +344,25 @@ public class TcmBookTranslationService {
                 usageLines,
                 recorder.build(request.steps()),
                 chats.usageTotal(),
-                request.translateEngine());
+                request.translateEngine(),
+                doseCheck(request, state, failure));
+    }
+
+    private static DoseCheckReport doseCheck(TcmBookTranslationRequest request, PipelineState state, String failure) {
+        if (failure != null) {
+            return DoseCheckReport.notRun("the run failed");
+        }
+        if (request.targetLanguage() == LanguageCode.ZH) {
+            return DoseCheckReport.notRun("the target language is Chinese");
+        }
+        if (state.sourceForCheck() == null) {
+            return DoseCheckReport.notRun("no source text to compare with in this run");
+        }
+        try {
+            return DoseCheckReport.of(DoseCheckUtils.compare(state.sourceForCheck(), state.document()));
+        } catch (RuntimeException e) {
+            return DoseCheckReport.failed(ErrorUtils.describe(e));
+        }
     }
 
     private static GlossarySource glossarySourceFor(TcmBookTranslationRequest request) {
@@ -351,123 +381,69 @@ public class TcmBookTranslationService {
             TcmBookTranslators translators,
             LlmMarkdownPolisher polisher) {
         var runners = new EnumMap<Step, StepRunner>(Step.class);
-        runners.put(Step.LOAD, new LoadStepRunner(request.source()));
-        runners.put(Step.SCAN_SOURCE, new ScanSourceStepRunner());
-        runners.put(Step.SCAN_TARGET, new ScanTargetStepRunner());
-        if (request.runs(Step.CHECK_DOSES)) {
-            runners.put(Step.CHECK_DOSES, new CheckDosesStepRunner());
+        runners.put(Step.INGEST_DOCUMENT, new IngestDocumentStepRunner(request.source()));
+        runners.put(Step.CONVERT_TO_MARKDOWN, new LoadStepRunner(request.source()));
+        runners.put(Step.FLAG_SOURCE_ISSUES, new ScanSourceStepRunner());
+        runners.put(Step.RUN_AUTO_QA, new ScanTargetStepRunner());
+        if (request.runs(Step.CLEAN_MARKDOWN)) {
+            runners.put(Step.CLEAN_MARKDOWN, new TextCorrectStepRunner(() -> ocrFor(chats)));
         }
-        if (request.runs(Step.TEXT_CORRECT)) {
-            runners.put(Step.TEXT_CORRECT, new TextCorrectStepRunner(() -> ocrFor(chats)));
-        }
-        if (request.runs(Step.STRUCTURE_SOURCE)) {
-            runners.put(Step.STRUCTURE_SOURCE, new StructureSourceStepRunner());
+        if (request.runs(Step.REBUILD_STRUCTURE)) {
+            runners.put(Step.REBUILD_STRUCTURE, new StructureSourceStepRunner());
         }
         runners.put(
-                Step.GLOSSARY,
+                Step.LOAD_GLOSSARY,
                 translators.glossaryRunner(request.usesClaudeSkill() ? null : glossarySourceFor(request)));
-        if (request.runs(Step.TRANSLATE)) {
-            runners.put(Step.TRANSLATE, translators.translateRunner(chats));
+        if (request.runs(Step.TRANSLATE_SEGMENTS)) {
+            runners.put(Step.TRANSLATE_SEGMENTS, translators.translateRunner(chats));
         }
-        if (request.runs(Step.POLISH_TARGET)) {
-            runners.put(Step.POLISH_TARGET, new PolishTargetStepRunner(polisher));
+        if (request.runs(Step.REFINE_TRANSLATION)) {
+            runners.put(Step.REFINE_TRANSLATION, new PolishTargetStepRunner(polisher));
         }
-        if (request.runs(Step.FORMAT_TARGET)) {
+        if (request.runs(Step.FORMAT_TRANSLATION)) {
             runners.put(
-                    Step.FORMAT_TARGET,
+                    Step.FORMAT_TRANSLATION,
                     new FormatTargetStepRunner(
-                            () -> chats.forStep(Step.FORMAT_TARGET).chat(), new AtomicInteger()));
+                            () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()));
         }
-        if (request.runs(Step.EXPORT)) {
-            runners.put(Step.EXPORT, new ExportStepRunner());
+        if (request.runs(Step.CONVERT_FROM_MARKDOWN)) {
+            runners.put(Step.CONVERT_FROM_MARKDOWN, new ExportStepRunner());
         }
         return runners;
     }
 
-    private static void runStep(
-            StepRunner runner,
-            PipelineState state,
+    static Set<String> retryableSteps(TcmBookTranslationRequest request) {
+        // a retry is only free when the answers of the failed attempt come back from the LLM cache
+        return request.cacheMode() == CacheMode.ON && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
+                ? Set.of(Step.TRANSLATE_SEGMENTS.cliName())
+                : Set.of();
+    }
+
+    private static Pipeline pipelineFor(
+            Map<Step, StepRunner> runners,
             StepRecorder recorder,
+            StepCaching caching,
             List<GateResult> gates,
-            StepCaching caching)
-            throws IOException {
-        var step = runner.step();
-        var skipReason = runner.skipReason(state);
-        if (skipReason.isPresent()) {
-            var reason = skipReason.get();
-            if (step.selectable()) {
-                state.skipped().add(step.cliName() + ": " + reason);
-            }
-            recorder.skip(step, Character.toUpperCase(reason.charAt(0)) + reason.substring(1));
-            return;
-        }
-        LOGGER.info("[{}] {}", step.cliName(), runner.description(state));
-        recorder.begin(step.cliName(), step, state.document());
-        var key = caching.keyOf(runner, state);
-        var cached = key.flatMap(k -> caching.find(step, k));
-        StepOutcome outcome;
-        if (cached.isPresent()) {
-            LOGGER.info("[{}] Reusing the cached output", step.cliName());
-            outcome = runner.replay(state, cached.get());
-            recorder.cacheHit();
-        } else {
-            var skippedFrom = state.skipped().size();
-            outcome = runBestEffort(runner, state);
-            if (key.isPresent()) {
-                caching.save(runner, state, key.get(), outcome, skippedFrom);
+            Set<String> retryableSteps) {
+        var builder = Pipeline.builder()
+                .intercept(new SkipInterceptor(recorder))
+                .intercept(new MetricsInterceptor())
+                .intercept(new GateInterceptor(gates))
+                .intercept(new StepReportInterceptor(recorder))
+                .intercept(new CheckpointInterceptor(caching, recorder))
+                .intercept(new FallbackInterceptor())
+                .intercept(new RetryInterceptor(
+                        RETRY_ATTEMPTS,
+                        retryableSteps,
+                        e -> e instanceof IOException || e instanceof UncheckedIOException,
+                        RETRY_BACKOFF));
+        for (var step : Step.values()) {
+            var runner = runners.get(step);
+            if (runner != null) {
+                builder.step(new RunnerStep(runner));
             }
         }
-        check(
-                gates,
-                state.runDir(),
-                recorder.finish(outcome.gate(), outcome.document(), outcome.output(), outcome.details()));
-    }
-
-    private static StepOutcome runBestEffort(StepRunner runner, PipelineState state) throws IOException {
-        var step = runner.step();
-        if (!step.bestEffort()) {
-            return runner.run(state);
-        }
-        var documentBefore = state.document();
-        var fileBefore = state.current();
-        StepOutcome outcome;
-        try {
-            outcome = runner.run(state);
-        } catch (IOException | RuntimeException e) {
-            var reason = ErrorUtils.describe(e);
-            return discard(state, step, documentBefore, fileBefore, new GateResult(
-                            step.cliName(), List.of("the step failed: " + reason), List.of(), false), null, List.of());
-        }
-        if (outcome.gate() == null || outcome.gate().passed()) {
-            return outcome;
-        }
-        return discard(state, step, documentBefore, fileBefore, outcome.gate(), outcome.output(), outcome.details());
-    }
-
-    private static StepOutcome discard(
-            PipelineState state,
-            Step step,
-            MarkdownDocument documentBefore,
-            Path fileBefore,
-            GateResult gate,
-            Path output,
-            List<String> details) {
-        state.revertTo(documentBefore, fileBefore);
-        state.skipped()
-                .add(step.cliName() + ": output discarded, the previous result is kept ("
-                        + String.join("; ", gate.problems()) + ")");
-        LOGGER.warn("[{}] Output discarded, continuing with the previous result", step.cliName());
-        return new StepOutcome(gate.asWarning(), documentBefore, output, details);
-    }
-
-    private static void check(List<GateResult> gates, Path runDir, GateResult result) {
-        gates.add(result);
-        LOGGER.info("Gate {}", result.render());
-        if (result.warning()) {
-            LOGGER.warn("Gate {}", result.render());
-        } else if (!result.passed()) {
-            throw new QualityGateException(result, runDir);
-        }
+        return builder.build();
     }
 
     private static String writeFailureReport(TcmBookReport report, Throwable failure) {

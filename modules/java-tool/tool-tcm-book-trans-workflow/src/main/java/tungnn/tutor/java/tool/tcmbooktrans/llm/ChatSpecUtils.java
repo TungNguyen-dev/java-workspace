@@ -2,9 +2,10 @@ package tungnn.tutor.java.tool.tcmbooktrans.llm;
 
 import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -12,6 +13,14 @@ import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 
 public final class ChatSpecUtils {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
+    private static final Map<String, Step> RENAMED_ENV = Map.of(
+            "TEXT_CORRECT", Step.CLEAN_MARKDOWN,
+            "FIX_OCR", Step.CLEAN_MARKDOWN,
+            "TRANSLATE", Step.TRANSLATE_SEGMENTS,
+            "POLISH_TARGET", Step.REFINE_TRANSLATION,
+            "FORMAT_TARGET", Step.FORMAT_TRANSLATION);
 
     public static final String DEFAULT_KEY = "default";
     public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
@@ -37,6 +46,7 @@ public final class ChatSpecUtils {
 
     public static Map<Step, LlmSpec> resolve(Map<String, String> overrides, UnaryOperator<String> env) {
         overrides.forEach(ChatSpecUtils::checkOverride);
+        warnAboutRenamedVariables(env);
         var byName = canonicalKeys(overrides);
         var defaultSpec = LlmSpec.parse(firstNonBlank(
                 byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK));
@@ -45,14 +55,22 @@ public final class ChatSpecUtils {
             if (step.usesLlm()) {
                 var configured = firstNonBlank(
                         byName.get(step.cliName()),
-                        env.apply(ENV_STEP_PREFIX + step.envName()),
-                        step.aliasEnvName()
-                                .map(name -> env.apply(ENV_STEP_PREFIX + name))
-                                .orElse(null));
+                        env.apply(ENV_STEP_PREFIX + step.envName()));
                 specs.put(step, configured == null ? defaultSpec : LlmSpec.parse(configured));
             }
         }
         return specs;
+    }
+
+    private static void warnAboutRenamedVariables(UnaryOperator<String> env) {
+        RENAMED_ENV.forEach((old, step) -> {
+            if (firstNonBlank(env.apply(ENV_STEP_PREFIX + old)) != null) {
+                LOGGER.warn(
+                        "{} is ignored because the step was renamed, set {} instead",
+                        ENV_STEP_PREFIX + old,
+                        ENV_STEP_PREFIX + step.envName());
+            }
+        });
     }
 
     public static ConfiguredChat create(LlmSpec spec, UnaryOperator<String> env) {
@@ -73,13 +91,7 @@ public final class ChatSpecUtils {
                 result.put(key, value);
                 return;
             }
-            var name = Step.byCliName(key).cliName();
-            // the current name wins when the old alias is given as well
-            if (name.equals(key.strip().toLowerCase(Locale.ROOT))) {
-                result.put(name, value);
-            } else {
-                result.putIfAbsent(name, value);
-            }
+            result.put(Step.byCliName(key).cliName(), value);
         });
         return result;
     }

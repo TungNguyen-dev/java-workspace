@@ -53,7 +53,7 @@ public final class PipelineState {
     }
 
     public boolean needsChinese() {
-        return runs(Step.TEXT_CORRECT) || runs(Step.STRUCTURE_SOURCE) || runs(Step.TRANSLATE);
+        return runs(Step.CLEAN_MARKDOWN) || runs(Step.REBUILD_STRUCTURE) || runs(Step.TRANSLATE_SEGMENTS);
     }
 
     public Path runDir() {
@@ -137,6 +137,11 @@ public final class PipelineState {
     public void revertTo(MarkdownDocument previousDocument, Path previousFile) {
         document = previousDocument;
         current = previousFile;
+    }
+
+    public void use(MarkdownDocument result, Path file) {
+        document = result;
+        current = file;
     }
 
     public Path write(String fileName, MarkdownDocument result) throws IOException {

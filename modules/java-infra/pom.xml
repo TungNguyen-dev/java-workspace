@@ -45,6 +45,7 @@
         <module>java-docker</module>
         <module>java-claude-code</module>
         <module>java-embedding</module>
+        <module>java-pipeline</module>
 
     </modules>
 

@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.tcmbooktrans.service;
+package tungnn.tutor.java.tool.tcmbooktrans.service.pipeline;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -17,7 +17,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.StepStatus;
 
-final class StepRecorder {
+public final class StepRecorder {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StepRecorder.class);
 
@@ -29,11 +29,11 @@ final class StepRecorder {
     private long startNanos;
     private boolean cacheHit;
 
-    StepRecorder(StepChats chats) {
+    public StepRecorder(StepChats chats) {
         this.chats = chats;
     }
 
-    void begin(String name, Step step, MarkdownDocument before) {
+    public void begin(String name, Step step, MarkdownDocument before) {
         this.name = name;
         this.step = step;
         this.blocksBefore = before == null ? null : before.blocks().size();
@@ -41,11 +41,11 @@ final class StepRecorder {
         this.cacheHit = false;
     }
 
-    void cacheHit() {
+    public void cacheHit() {
         cacheHit = true;
     }
 
-    GateResult finish(GateResult gate, MarkdownDocument after, Path output, List<String> details) {
+    public GateResult finish(GateResult gate, MarkdownDocument after, Path output, List<String> details) {
         var status = gate == null || gate.passed()
                 ? StepStatus.DONE
                 : gate.warning() ? StepStatus.WARNING : StepStatus.FAILED;
@@ -58,28 +58,25 @@ final class StepRecorder {
         return gate;
     }
 
-    void fail(Throwable error) {
+    public void fail(Throwable error) {
         if (name == null) {
             return;
         }
         store(StepStatus.FAILED, null, null, null, List.of("Error: " + ErrorUtils.describe(error)));
     }
 
-    void skip(Step skipped, String reason) {
-        reports.put(
-                skipped.cliName(),
-                StepReport.without(skipped.cliName(), StepStatus.SKIPPED, skipped.usesLlm(), reason));
+    public void skip(Step skipped, String reason) {
+        reports.put(skipped.cliName(), StepReport.without(skipped, StepStatus.SKIPPED, reason));
     }
 
-    List<StepReport> build(Set<Step> selected) {
+    public List<StepReport> build(Set<Step> selected) {
         var result = new ArrayList<StepReport>();
         for (var s : Step.values()) {
             var report = reports.get(s.cliName());
             if (report == null) {
                 report = StepReport.without(
-                        s.cliName(),
+                        s,
                         selected.contains(s) || !s.selectable() ? StepStatus.NOT_RUN : StepStatus.NOT_SELECTED,
-                        s.usesLlm(),
                         null);
             }
             result.add(report);
@@ -98,6 +95,7 @@ final class StepRecorder {
                 name,
                 new StepReport(
                         name,
+                        step == null ? null : step.stage().text(),
                         status,
                         output,
                         blocksBefore,

@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.ChatSpecUtils;
 
 class TcmBookTransAppTest {
 
@@ -23,10 +22,10 @@ class TcmBookTransAppTest {
     @Test
     void shouldReadTheSelectedSteps() {
         var request = TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "fix-ocr,translate", "--lang", "en"})
+                        new String[] {"book.md", "--steps", "clean-markdown,translate-segments", "--lang", "en"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TEXT_CORRECT, Step.TRANSLATE);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS);
         assertThat(request.targetLanguage()).isEqualTo(LanguageCode.EN);
     }
 
@@ -36,15 +35,15 @@ class TcmBookTransAppTest {
                 .request();
 
         assertThat(request.steps())
-                .containsExactlyInAnyOrder(Step.TEXT_CORRECT, Step.TRANSLATE, Step.CHECK_DOSES, Step.EXPORT);
+                .containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
     }
 
     @Test
-    void shouldParseThePolishTargetStep() {
-        var request = TcmBookTransApp.parse(new String[] {"book.md", "--steps", "translate,polish-target"})
+    void shouldParseTheRefineTranslationStep() {
+        var request = TcmBookTransApp.parse(new String[] {"book.md", "--steps", "translate-segments,refine-translation"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE, Step.POLISH_TARGET);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
     }
 
     @Test
@@ -68,7 +67,7 @@ class TcmBookTransAppTest {
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--lang", "xx"}))
                 .hasMessageContaining("Unsupported language");
         assertThatThrownBy(() -> TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "structure-source", "--no-refine"}))
+                        new String[] {"book.md", "--steps", "rebuild-structure", "--no-refine"}))
                 .hasMessageContaining("no step");
     }
 
@@ -79,44 +78,42 @@ class TcmBookTransAppTest {
             "--llm",
             "default=deepseek",
             "--llm",
-            "translate=claude-cli:opus",
+            "translate-segments=claude-cli:opus",
             "--llm",
-            "polish-target=ollama:qwen3:8b"
+            "refine-translation=ollama:qwen3:8b"
         });
 
         assertThat(args.llm())
                 .containsEntry("default", "deepseek")
-                .containsEntry("translate", "claude-cli:opus")
-                .containsEntry("polish-target", "ollama:qwen3:8b");
+                .containsEntry("translate-segments", "claude-cli:opus")
+                .containsEntry("refine-translation", "ollama:qwen3:8b");
     }
 
     @Test
     void shouldRejectBadLlmOptions() {
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "foo=deepseek"}))
                 .hasMessageContaining("Unknown step");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments"}))
                 .hasMessageContaining("<step>=<spec>");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "export=deepseek"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "convert-from-markdown=deepseek"}))
                 .hasMessageContaining("does not use an LLM");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "fix-ocr=nope"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "clean-markdown=nope"}))
                 .hasMessageContaining("Unknown LLM provider");
     }
 
     @Test
-    void shouldStillAcceptTheOldNameForTheLlmOfTheCorrectionStep() {
-        var args = TcmBookTransApp.parse(new String[] {"book.md", "--llm", "fix-ocr=anthropic"});
-
-        assertThat(ChatSpecUtils.resolve(args.llm(), key -> null).get(Step.TEXT_CORRECT))
-                .hasToString("anthropic");
+    void shouldRejectTheOldNameForTheLlmOfTheCorrectionStep() {
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "fix-ocr=anthropic"}))
+                .hasMessageContaining("Unknown step 'fix-ocr'");
     }
 
     @Test
     void shouldTreatEveryLeadingArgumentAsAnInput() {
-        var args = TcmBookTransApp.parse(new String[] {"a.md", "b.docx", "--steps", "translate"});
+        var args = TcmBookTransApp.parse(new String[] {"a.md", "b.docx", "--steps", "translate-segments"});
 
         assertThat(args.sources()).containsExactly(Path.of("a.md"), Path.of("b.docx"));
         assertThat(args.request().source()).isEqualTo(Path.of("a.md"));
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"--steps", "translate"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"--steps", "translate-segments"}))
                 .hasMessageContaining("Missing input file");
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"a.md", "-lang", "EN"}))
                 .hasMessageContaining("Unknown option: -lang");

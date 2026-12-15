@@ -10,7 +10,7 @@ public final class ScanTargetStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.SCAN_TARGET;
+        return Step.RUN_AUTO_QA;
     }
 
     @Override
@@ -21,7 +21,7 @@ public final class ScanTargetStepRunner implements StepRunner {
     @Override
     public Optional<String> skipReason(PipelineState state) {
         var translated =
-                state.runs(Step.TRANSLATE) || state.runs(Step.POLISH_TARGET) || state.runs(Step.FORMAT_TARGET);
+                state.runs(Step.TRANSLATE_SEGMENTS) || state.runs(Step.REFINE_TRANSLATION) || state.runs(Step.FORMAT_TRANSLATION);
         return translated ? Optional.empty() : Optional.of("no translation in this run");
     }
 

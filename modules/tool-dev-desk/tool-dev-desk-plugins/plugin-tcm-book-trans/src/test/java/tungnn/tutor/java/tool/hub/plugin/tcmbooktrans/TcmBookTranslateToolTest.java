@@ -60,13 +60,13 @@ class TcmBookTranslateToolTest {
                         "targetLang",
                         "provider",
                         "translateEngine",
-                        "step-translate",
-                        "step-export",
-                        "llm-translate",
-                        "llm-format-target",
+                        "step-translate-segments",
+                        "step-convert-from-markdown",
+                        "llm-translate-segments",
+                        "llm-format-translation",
                         "zipOutputs")
                 .doesNotContain(
-                        "model", "steps", "llm", "refineVietnamese", "step-load", "step-glossary", "llm-export");
+                        "model", "steps", "llm", "refineVietnamese", "step-convert-to-markdown", "step-load-glossary", "llm-convert-from-markdown", "step-translate", "llm-translate");
     }
 
     @Test
@@ -84,9 +84,9 @@ class TcmBookTranslateToolTest {
     void shouldRejectInvalidStepLlm() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate", "nope:x")))
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate-segments", "nope:x")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("translate");
+                .hasMessageContaining("translate-segments");
     }
 
     @Test
@@ -153,7 +153,7 @@ class TcmBookTranslateToolTest {
         // only the export step, so no LLM is called
         var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "provider", "claude-cli"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
-        in.put("step-export", true);
+        in.put("step-convert-from-markdown", true);
 
         var all = tool.execute(context(dir), in);
         in.put("zipOutputs", false);
@@ -231,7 +231,7 @@ class TcmBookTranslateToolTest {
                 null,
                 finalFile,
                 runDir,
-                Set.of(Step.CHECK_DOSES),
+                Set.of(Step.CONVERT_FROM_MARKDOWN),
                 null,
                 List.of(),
                 0,
@@ -248,16 +248,16 @@ class TcmBookTranslateToolTest {
 
     @Test
     void shouldPrefixTheMessageWithWarningsWhenAGateWarned() {
-        var warn = new GateResult("check-doses", List.of("1 section differs"), List.of(), false);
+        var warn = new GateResult("format-target", List.of("1 section differs"), List.of(), false);
 
         var message = TcmBookTranslateTool.resultMessage(report(List.of(warn)));
 
-        assertThat(message).startsWith("WARNING: WARN check-doses").contains("# Translation report: book");
+        assertThat(message).startsWith("WARNING: WARN format-target").contains("# Translation report: book");
     }
 
     @Test
     void shouldLeaveTheMessageUntouchedWithoutWarnings() {
-        var pass = new GateResult("check-doses", List.of(), List.of(), false);
+        var pass = new GateResult("format-target", List.of(), List.of(), false);
         var report = report(List.of(pass));
 
         assertThat(TcmBookTranslateTool.resultMessage(report)).isEqualTo(report.render());
@@ -265,7 +265,7 @@ class TcmBookTranslateToolTest {
 
     @Test
     void shouldFallBackToTheSingleFileWhenZippingFails(@TempDir Path dir) throws Exception {
-        var last = dir.resolve("06_translate.md");
+        var last = dir.resolve("06_translate_segments.md");
         Files.writeString(last, "# xin chao");
         var report = report(List.of(), last, dir.resolve("missing-run-dir"));
 
@@ -273,22 +273,22 @@ class TcmBookTranslateToolTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.message()).startsWith("done").contains("NOTE: packaging as a zip failed");
-        assertThat(((ToolFile) result.data()).filename()).isEqualTo("06_translate.md");
+        assertThat(((ToolFile) result.data()).filename()).isEqualTo("06_translate_segments.md");
     }
 
     @Test
     void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
         Map<String, String> env = Map.of(
                 "DOCTRANS_LLM_DEFAULT", "deepseek",
-                "DOCTRANS_LLM_POLISH_TARGET", "gemini",
-                "DOCTRANS_LLM_FIX_OCR", "deepseek");
+                "DOCTRANS_LLM_REFINE_TRANSLATION", "gemini",
+                "DOCTRANS_LLM_CLEAN_MARKDOWN", "deepseek");
 
         var specs = ChatSpecUtils.resolve(
-                TcmBookTranslateTool.llmOverrides("openai", Map.of("llm-translate", "anthropic")), env::get);
+                TcmBookTranslateTool.llmOverrides("openai", Map.of("llm-translate-segments", "anthropic")), env::get);
 
-        assertThat(specs.get(Step.TRANSLATE)).hasToString("anthropic");
-        assertThat(specs.get(Step.TEXT_CORRECT)).hasToString("openai");
-        assertThat(specs.get(Step.POLISH_TARGET)).hasToString("openai");
-        assertThat(specs.get(Step.FORMAT_TARGET)).hasToString("openai");
+        assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).hasToString("anthropic");
+        assertThat(specs.get(Step.CLEAN_MARKDOWN)).hasToString("openai");
+        assertThat(specs.get(Step.REFINE_TRANSLATION)).hasToString("openai");
+        assertThat(specs.get(Step.FORMAT_TRANSLATION)).hasToString("openai");
     }
 }

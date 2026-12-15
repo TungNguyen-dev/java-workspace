@@ -10,7 +10,7 @@ public final class ScanSourceStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.SCAN_SOURCE;
+        return Step.FLAG_SOURCE_ISSUES;
     }
 
     @Override

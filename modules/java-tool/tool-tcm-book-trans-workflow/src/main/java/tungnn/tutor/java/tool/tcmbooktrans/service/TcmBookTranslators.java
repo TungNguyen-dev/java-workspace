@@ -49,11 +49,11 @@ final class TcmBookTranslators implements AutoCloseable {
         var dropped = EnumSet.noneOf(Step.class);
         if (request.usesClaudeSkill()) {
             // the skill repairs the OCR errors and its translation needs no polishing
-            dropped.add(Step.TEXT_CORRECT);
-            dropped.add(Step.POLISH_TARGET);
-        } else if (request.runs(Step.POLISH_TARGET)
-                && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE))) {
-            dropped.add(Step.POLISH_TARGET);
+            dropped.add(Step.CLEAN_MARKDOWN);
+            dropped.add(Step.REFINE_TRANSLATION);
+        } else if (request.runs(Step.REFINE_TRANSLATION)
+                && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE_SEGMENTS))) {
+            dropped.add(Step.REFINE_TRANSLATION);
         }
         dropped.retainAll(request.steps());
         return new Rules(dropped, skipReason(request));
@@ -73,7 +73,7 @@ final class TcmBookTranslators implements AutoCloseable {
 
     static boolean cachesLlmAnswers(TcmBookTranslationRequest request, Step step) {
         return step.usesLlm()
-                && !(step == Step.TRANSLATE && (request.usesClaudeSkill() || request.usesClaudeSession()));
+                && !(step == Step.TRANSLATE_SEGMENTS && (request.usesClaudeSkill() || request.usesClaudeSession()));
     }
 
     StepRunner glossaryRunner(GlossarySource source) {
@@ -95,7 +95,7 @@ final class TcmBookTranslators implements AutoCloseable {
         if (skillUsage.get() != null) {
             return skillUsage.get();
         }
-        return sessionUsage.calls() == 0 ? null : sessionUsage.render("translate (Claude session)");
+        return sessionUsage.calls() == 0 ? null : sessionUsage.render(Step.TRANSLATE_SEGMENTS.cliName() + " (Claude session)");
     }
 
     @Override
@@ -113,7 +113,7 @@ final class TcmBookTranslators implements AutoCloseable {
     }
 
     private static LlmMarkdownTranslator llmTranslator(StepChats chats) {
-        var chat = chats.forStep(Step.TRANSLATE);
+        var chat = chats.forStep(Step.TRANSLATE_SEGMENTS);
         return chat.maxConcurrency() == null
                 ? new LlmMarkdownTranslator(chat.chat())
                 : LlmMarkdownTranslator.of(chat.chat(), chat.maxConcurrency());

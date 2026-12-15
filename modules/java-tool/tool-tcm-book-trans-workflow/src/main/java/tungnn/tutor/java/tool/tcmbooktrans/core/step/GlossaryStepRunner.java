@@ -24,7 +24,7 @@ public final class GlossaryStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.GLOSSARY;
+        return Step.LOAD_GLOSSARY;
     }
 
     @Override
@@ -37,7 +37,7 @@ public final class GlossaryStepRunner implements StepRunner {
         if (disabledReason != null) {
             return Optional.of(disabledReason);
         }
-        if (!state.runs(Step.TRANSLATE)) {
+        if (!state.runs(Step.TRANSLATE_SEGMENTS)) {
             return Optional.of("the translate step is not selected");
         }
         if (state.target() == LanguageCode.ZH) {

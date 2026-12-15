@@ -3,10 +3,12 @@ package tungnn.tutor.java.tool.tcmbooktrans.service.report;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 
 public record StepReport(
         String name,
+        String stage,
         StepStatus status,
         String outputFile,
         Integer blocksBefore,
@@ -22,9 +24,10 @@ public record StepReport(
         details = List.copyOf(details);
     }
 
-    public static StepReport without(String name, StepStatus status, boolean usesLlm, String reason) {
+    public static StepReport without(Step step, StepStatus status, String reason) {
         return new StepReport(
-                name,
+                step.cliName(),
+                step.stage().text(),
                 status,
                 null,
                 null,
@@ -32,7 +35,7 @@ public record StepReport(
                 null,
                 null,
                 reason == null ? List.of() : List.of(reason),
-                usesLlm,
+                step.usesLlm(),
                 null,
                 null);
     }
@@ -41,8 +44,11 @@ public record StepReport(
         var sb = new StringBuilder("### ")
                 .append(index)
                 .append(". ")
-                .append(name)
-                .append(" — ");
+                .append(name);
+        if (stage != null) {
+            sb.append(" (").append(stage).append(')');
+        }
+        sb.append(" — ");
         sb.append(status.text());
         if (elapsed != null) {
             sb.append(String.format(Locale.ROOT, " (%.1f s)", elapsed.toMillis() / 1000.0));

@@ -8,10 +8,9 @@ public record GatePolicy(
         double minBlockRatio,
         double maxBlockRatio,
         double maxUntranslatedRatio,
-        int maxFormatTargetLlmFailures,
-        int maxDoseMismatches) {
+        int maxFormatTargetLlmFailures) {
 
     public static GatePolicy defaults() {
-        return new GatePolicy(1, 0.95, 0.80, 0, 0.8, 1.25, 0.05, 0, 0);
+        return new GatePolicy(1, 0.95, 0.80, 0, 0.8, 1.25, 0.05, 0);
     }
 }

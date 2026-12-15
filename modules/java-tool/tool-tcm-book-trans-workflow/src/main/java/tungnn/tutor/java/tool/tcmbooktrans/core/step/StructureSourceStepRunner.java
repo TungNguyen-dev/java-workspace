@@ -11,7 +11,7 @@ public final class StructureSourceStepRunner implements StepRunner {
 
     @Override
     public Step step() {
-        return Step.STRUCTURE_SOURCE;
+        return Step.REBUILD_STRUCTURE;
     }
 
     @Override

@@ -39,8 +39,8 @@ class FileStepCacheTest {
                 List.of(new CorrectionFix(0, "a", "b")));
         var cache = new FileStepCache(dir);
 
-        cache.save(Step.TRANSLATE, "key", entry);
-        var restored = cache.find(Step.TRANSLATE, "key").orElseThrow();
+        cache.save(Step.TRANSLATE_SEGMENTS, "key", entry);
+        var restored = cache.find(Step.TRANSLATE_SEGMENTS, "key").orElseThrow();
 
         assertThat(restored).isEqualTo(entry);
         assertThat(restored.blocks().stream().map(CachedBlock::toBlock).toList()).isEqualTo(blocks);
@@ -48,10 +48,10 @@ class FileStepCacheTest {
 
     @Test
     void shouldIgnoreABrokenEntry() throws IOException {
-        var file = dir.resolve(Step.TRANSLATE.cliName()).resolve("key.json");
+        var file = dir.resolve(Step.TRANSLATE_SEGMENTS.cliName()).resolve("key.json");
         Files.createDirectories(file.getParent());
         Files.writeString(file, "not json");
 
-        assertThat(new FileStepCache(dir).find(Step.TRANSLATE, "key")).isEmpty();
+        assertThat(new FileStepCache(dir).find(Step.TRANSLATE_SEGMENTS, "key")).isEmpty();
     }
 }

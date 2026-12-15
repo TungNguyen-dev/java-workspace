@@ -156,7 +156,7 @@ public final class StepChats {
         return cached.computeIfAbsent(
                 step,
                 s -> new ConfiguredChat(
-                        new CachingTextChat(chat.chat(), cache, cacheMode, s.cliName(), modelKey),
+                        new CachingTextChat(chat.chat(), cache, cacheMode, s.cacheNamespace(), modelKey),
                         chat.maxConcurrency(),
                         chat.claude(),
                         chat.label()));
