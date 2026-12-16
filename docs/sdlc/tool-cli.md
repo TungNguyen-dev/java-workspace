@@ -4,7 +4,7 @@
 
 ## Phạm vi
 
-Module trong `tool-core` chạy như một dòng lệnh: `tool-todo-core`, `tool-ai-usage-core`, `tool-ai-history-core`, `tool-finance-sync-core`, `tool-citation-check-core`, `tool-tcm-book-trans-workflow`. Hai dạng: `-core` làm một việc và tái sử dụng được; `-workflow` ghép nhiều core thành quy trình nhiều bước có tri thức miền. Một số core (`tool-doc-trans-core`, `tool-text-correction-core`, `tool-crawler-core`) chỉ là thư viện cho tool khác và Dev Desk, không có jar chạy riêng.
+Module trong `tool-core` chạy như một dòng lệnh: `tool-todo-core`, `tool-ai-usage-core`, `tool-ai-history-core`, `tool-finance-sync-core`, `tool-citation-check-core`, `tool-doc-trans-tcm-core`. Hai dạng: `-core` làm một việc và tái sử dụng được; `-workflow` ghép nhiều core thành quy trình nhiều bước có tri thức miền. Một số core (`tool-doc-trans-core`, `tool-text-correction-core`, `tool-crawler-core`) chỉ là thư viện cho tool khác và Dev Desk, không có jar chạy riêng.
 
 ## Các pha
 

@@ -45,7 +45,7 @@ flowchart TD
     subgraph core[tool-core]
         dt[tool-doc-trans-core]
         tc[tool-text-correction-core]
-        med[tool-tcm-book-trans-workflow]
+        med[tool-doc-trans-tcm-core]
         cit[tool-citation-check-core]
         cr[tool-crawler-core]
         fin[tool-finance-sync-core]
@@ -107,7 +107,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core và workflow cũng chạy độc lập như CLI: `tool-tcm-book-trans-workflow`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 

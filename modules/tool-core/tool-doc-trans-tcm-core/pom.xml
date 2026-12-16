@@ -11,13 +11,13 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>tool-tcm-book-trans-workflow</artifactId>
+    <artifactId>tool-doc-trans-tcm-core</artifactId>
 
     <properties>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
     </properties>
 
-    <name>tool-tcm-book-trans-workflow</name>
+    <name>tool-doc-trans-tcm-core</name>
     <description>Workflow that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks</description>
     <dependencies>
         <dependency>

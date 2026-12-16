@@ -33,14 +33,14 @@ The `DEV_DESK_*` variables and their defaults are listed in [tool-dev-desk-app](
 
 Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings: [modules/tool-dev-desk/README.md](../modules/tool-dev-desk/README.md).
 
-## Run tool-tcm-book-trans-workflow
+## Run tool-doc-trans-tcm-core
 
 ```bash
-mvn -pl modules/tool-core/tool-tcm-book-trans-workflow -am clean package -DskipTests
+mvn -pl modules/tool-core/tool-doc-trans-tcm-core -am clean package -DskipTests
 
-cp modules/tool-core/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar tools/bin/
+cp modules/tool-core/tool-doc-trans-tcm-core/target/tool-doc-trans-tcm-core-0.0.1-SNAPSHOT-all.jar tools/bin/
 
-tools/run-jar.sh tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all "<path/file.docx>"
+tools/run-jar.sh tool-doc-trans-tcm-core-0.0.1-SNAPSHOT-all "<path/file.docx>"
 ```
 
 Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake during a long run. The result goes to `<out>/<yyyyMMdd_HHmmss>/` (next to the input file without `--out`).
@@ -57,7 +57,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 | `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model spec `provider:model[:effort]` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
-Details of each step: [modules/tool-core/tool-tcm-book-trans-workflow/README.md](../modules/tool-core/tool-tcm-book-trans-workflow/README.md).
+Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../modules/tool-core/tool-doc-trans-tcm-core/README.md).
 
 ## Other executable jars
 

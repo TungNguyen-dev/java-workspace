@@ -33,7 +33,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | Application | What it does | Details |
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI at http://127.0.0.1:8080 hosting the plugins: Base64, Citation Checker, Web Crawler, document converter, document translation, TCM textbook translation, text correction | [tool-dev-desk](modules/tool-dev-desk/README.md) |
-| `tool-tcm-book-trans-workflow` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/tool-core/tool-tcm-book-trans-workflow/README.md) |
+| `tool-doc-trans-tcm-core` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/tool-core/tool-doc-trans-tcm-core/README.md) |
 | `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/tool-core/tool-citation-check-core/README.md) |
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/tool-core/tool-ai-usage-core/README.md) |
 | `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/tool-core/tool-ai-history-core/README.md) |
@@ -42,4 +42,4 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## Run
 
-Building and running jars (`tools/run-jar.sh`, `dev.env`, Dev Desk startup, `Run tool-tcm-book-trans-workflow`) and building portable apps without a JDK are described in [tools/README.md](tools/README.md).
+Building and running jars (`tools/run-jar.sh`, `dev.env`, Dev Desk startup, `Run tool-doc-trans-tcm-core`) and building portable apps without a JDK are described in [tools/README.md](tools/README.md).

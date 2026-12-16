@@ -12,7 +12,7 @@ Rule: a module here depends only on `java-core`, `java-infra` and other modules 
 | [`tool-crawler-core`](tool-crawler-core/README.md) | Selenium web crawlers that write Markdown | `CrawlerApp` |
 | [`tool-doc-trans-core`](tool-doc-trans-core/README.md) | Text and document (Word/Excel/PowerPoint/Markdown) translation | no |
 | [`tool-text-correction-core`](tool-text-correction-core/README.md) | LLM spelling and OCR correction of Markdown | no |
-| [`tool-tcm-book-trans-workflow`](tool-tcm-book-trans-workflow/README.md) | Traditional Chinese Medicine textbook translation workflow | yes |
+| [`tool-doc-trans-tcm-core`](tool-doc-trans-tcm-core/README.md) | Traditional Chinese Medicine textbook translation workflow | yes |
 | [`tool-finance-sync-core`](tool-finance-sync-core/README.md) | Personal finance transactions sync | yes |
 | [`tool-todo-core`](tool-todo-core/README.md) | Todo tasks in an Obsidian vault | yes |
 

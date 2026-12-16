@@ -1,4 +1,4 @@
-# tool-tcm-book-trans-workflow
+# tool-doc-trans-tcm-core
 
 A workflow (not a core library): it chains several tool cores into a multi-step process for Traditional Chinese Medicine textbooks. Its environment variables use the prefix `TCM_`: `TCM_LLM_*` choose the LLM per step and `TCM_CLAUDE_SKILL*` configure the claude-skill engine.
 
@@ -285,7 +285,7 @@ DEEPSEEK_API_KEY=...
 **2. Build once** (and again after you change another module), from the repo root. This installs the modules that this one depends on:
 
 ```
-mvn -DskipTests install -pl modules/tool-core/tool-tcm-book-trans-workflow -am
+mvn -DskipTests install -pl modules/tool-core/tool-doc-trans-tcm-core -am
 ```
 
 **3. Run** from the repo root. Load the env file into the shell first, then start the app with `exec:exec` (the app's `main` is not public, so `exec:java` cannot start it):
@@ -293,7 +293,7 @@ mvn -DskipTests install -pl modules/tool-core/tool-tcm-book-trans-workflow -am
 ```
 set -a; source dev.env; set +a
 
-mvn -q -pl modules/tool-core/tool-tcm-book-trans-workflow compile exec:exec \
+mvn -q -pl modules/tool-core/tool-doc-trans-tcm-core compile exec:exec \
   -Dexec.executable=java -Dexec.workingdir="$PWD" \
   -Dexec.args="-cp %classpath tungnn.tutor.java.tool.tcmbooktrans.TcmBookTransApp \"storage/book/Chương 3.docx\" --lang VI --out storage/book/out"
 ```
@@ -301,15 +301,15 @@ mvn -q -pl modules/tool-core/tool-tcm-book-trans-workflow compile exec:exec \
 **Or run the jar.** Build the self-contained jar, from the repo root:
 
 ```
-mvn -DskipTests package -pl modules/tool-core/tool-tcm-book-trans-workflow -am
+mvn -DskipTests package -pl modules/tool-core/tool-doc-trans-tcm-core -am
 ```
 
-This writes `modules/tool-core/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar`. Run it from the repo root, after loading the env file:
+This writes `modules/tool-core/tool-doc-trans-tcm-core/target/tool-doc-trans-tcm-core-0.0.1-SNAPSHOT-all.jar`. Run it from the repo root, after loading the env file:
 
 ```
 set -a; source dev.env; set +a
 
-java -jar modules/tool-core/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar \
+java -jar modules/tool-core/tool-doc-trans-tcm-core/target/tool-doc-trans-tcm-core-0.0.1-SNAPSHOT-all.jar \
   "storage/book/Chương 3.docx" --lang VI --out storage/book/out
 ```
 
@@ -425,7 +425,7 @@ Each LLM step has its own client, and you choose the backend and the model of ea
 `translate-segments`, and the default, also take the engine specs `claude-skill:model[:effort]` and `claude-session:model[:effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine spec in the default applies to `translate-segments`, and every other LLM step without its own spec gets the plain `claude:<model>:<effort>`. Any other step rejects an engine spec.
 
 ```
-java -jar tool-tcm-book-trans-workflow-*-all.jar book.docx \
+java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
     --llm default=deepseek:deepseek-flash --llm translate-segments=claude:sonnet:medium --llm refine-translation=google-genai:gemini-3.8-flash
 TCM_LLM_TRANSLATE_SEGMENTS=claude:sonnet java -jar ... book.md --steps translate-segments,convert-from-markdown
 ```

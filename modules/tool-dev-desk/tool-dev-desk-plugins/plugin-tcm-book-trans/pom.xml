@@ -10,10 +10,10 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>plugin-tcm-book-trans</artifactId>
-    <description>Plugin that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks with an LLM, using tool-tcm-book-trans-workflow</description>
+    <description>Plugin that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks with an LLM, using tool-doc-trans-tcm-core</description>
     <properties>
         <doctrans-core.version>0.0.1-SNAPSHOT</doctrans-core.version>
-        <tcm-book-trans-workflow.version>0.0.1-SNAPSHOT</tcm-book-trans-workflow.version>
+        <doc-trans-tcm-core.version>0.0.1-SNAPSHOT</doc-trans-tcm-core.version>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
         <guava.version>33.4.0-jre</guava.version>
     </properties>
@@ -78,8 +78,8 @@
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
-            <artifactId>tool-tcm-book-trans-workflow</artifactId>
-            <version>${tcm-book-trans-workflow.version}</version>
+            <artifactId>tool-doc-trans-tcm-core</artifactId>
+            <version>${doc-trans-tcm-core.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>

@@ -1,6 +1,6 @@
 # Dịch văn bản và tài liệu
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-tcm-book-trans-workflow`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-doc-trans-tcm-core`
 
 `tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/tool-core/tool-doc-trans-core/README.md).
 
@@ -8,9 +8,9 @@
 | --- | --- |
 | `translateText` (tra translation memory trước, chỉ gọi `TextTranslator` khi miss) | `TextTranslateTool` của `doc-trans` |
 | `translateDocument` (chọn translator theo `DocumentFormat`, Tika chỉ là fallback) | `DocumentTranslateTool` của `doc-trans` |
-| `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateSegmentsStep` của `tool-tcm-book-trans-workflow` |
+| `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateSegmentsStep` của `tool-doc-trans-tcm-core` |
 
-`tool-tcm-book-trans-workflow` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool-core/tool-tcm-book-trans-workflow/README.md).
+`tool-doc-trans-tcm-core` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md).
 
 ## Hai tầng trừu tượng
 
@@ -61,7 +61,7 @@ Cả hai nơi dưới đây dùng cùng `LlmProvider` của `java-ai`, nhưng c�
 | Nơi dùng | Chọn provider ở đâu |
 | --- | --- |
 | `plugin-doc-trans` | Trường `model` trên form (spec `provider:model[:effort]`); mặc định `DEV_DESK_DEFAULT_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Model là bắt buộc trong spec. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill:model[:effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
-| `tool-tcm-book-trans-workflow` | `ChatSpecUtils`: `--llm`, rồi `TCM_LLM_<STEP>`, rồi `TCM_LLM_DEFAULT`, rồi `DEV_DESK_DEFAULT_MODEL` (không có mặc định, thiếu cả bốn thì báo lỗi) |
+| `tool-doc-trans-tcm-core` | `ChatSpecUtils`: `--llm`, rồi `TCM_LLM_<STEP>`, rồi `TCM_LLM_DEFAULT`, rồi `DEV_DESK_DEFAULT_MODEL` (không có mặc định, thiếu cả bốn thì báo lỗi) |
 
 Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`HUGGING_FACE`). Translator riêng `HuggingFaceTextTranslator` từng có rồi đã được gộp vào `LlmTextTranslator` (commit `af1797b`); plan cũ: [../plans/2026-10-24-huggingface-text-translator.md](../plans/2026-10-24-huggingface-text-translator.md).
 

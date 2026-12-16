@@ -23,4 +23,4 @@ pipeline.run(new PipelineContext(UUID.randomUUID().toString()));
 
 Register `MetricsInterceptor` before `RetryInterceptor` so the recorded time covers every attempt.
 
-Used by [`tool-tcm-book-trans-workflow`](../../tool-core/tool-tcm-book-trans-workflow/README.md).
+Used by [`tool-doc-trans-tcm-core`](../../tool-core/tool-doc-trans-tcm-core/README.md).
