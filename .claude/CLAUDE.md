@@ -49,3 +49,5 @@ Running jars and packaging: [tools/README.md](../tools/README.md).
 ## Git
 
 Conventional Commits: `feat(ai): ...`, `build: ...`, `refactor(logging): ...`.
+
+Do not create or check out a new branch: commit directly on `master`.
