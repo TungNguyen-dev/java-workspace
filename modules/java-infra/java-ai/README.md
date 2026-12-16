@@ -70,7 +70,7 @@ Limits: the CLI has no temperature, topP or maxTokens flags (they are ignored), 
 
 ## Provider usage
 
-Package `tungnn.tutor.java.ai.usage` reads usage, balance and cost of AI APIs from the provider side and merges them into one report. The table rows and the command line app are in [tool-ai-usage-core](../../java-tool/tool-ai-usage-core/README.md). Adding a provider (Vietnamese): [docs/guides/add-usage-provider.md](../../../docs/guides/add-usage-provider.md).
+Package `tungnn.tutor.java.ai.usage` reads usage, balance and cost of AI APIs from the provider side and merges them into one report. The table rows and the command line app are in [tool-ai-usage-core](../../tool-core/tool-ai-usage-core/README.md). Adding a provider (Vietnamese): [docs/guides/add-usage-provider.md](../../../docs/guides/add-usage-provider.md).
 
 | Package | Content |
 | --- | --- |

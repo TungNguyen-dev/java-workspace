@@ -11,8 +11,8 @@ Report of usage, balance and cost of AI provider accounts. The providers live in
 ## Run
 
 ```bash
-mvn -pl modules/java-tool/tool-ai-usage-core -am clean package -DskipTests
-cp modules/java-tool/tool-ai-usage-core/target/tool-ai-usage-core-0.0.1-SNAPSHOT-all.jar tools/bin/
+mvn -pl modules/tool-core/tool-ai-usage-core -am clean package -DskipTests
+cp modules/tool-core/tool-ai-usage-core/target/tool-ai-usage-core-0.0.1-SNAPSHOT-all.jar tools/bin/
 tools/run-jar.sh tool-ai-usage-core-0.0.1-SNAPSHOT-all --days 30
 ```
 

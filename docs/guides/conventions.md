@@ -1,6 +1,6 @@
 # Quy ước code và đặt tên
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
 
 Đây là các quy ước của repo, đúc kết từ code hiện có và cấu hình build. Phần lớn code mới tuân theo chúng, nhưng code cũ có thể lệch; khi sửa code cũ không cần dọn hàng loạt.
 
@@ -22,8 +22,8 @@
 | Loại | Quy ước | Ví dụ |
 | --- | --- | --- |
 | Package root | `tungnn.tutor.java.<khu vực>` | `tungnn.tutor.java.ai`, `tungnn.tutor.java.tool.hub` |
-| Core của tool | module `tool-<tên>-core` trong `java-tool`: một việc, tái sử dụng được | `tool-text-correction-core` |
-| Workflow | module `tool-<tên>-workflow` trong `java-tool`: ghép nhiều core thành quy trình nhiều bước có tri thức miền | `tool-tcm-book-trans-workflow` |
+| Core của tool | module `tool-<tên>-core` trong `tool-core`: một việc, tái sử dụng được | `tool-text-correction-core` |
+| Workflow | module `tool-<tên>-workflow` trong `tool-core`: ghép nhiều core thành quy trình nhiều bước có tri thức miền | `tool-tcm-book-trans-workflow` |
 | Ứng dụng | module `tool-<tên>` chứa `tool-<tên>-app` | `tool-dev-desk/tool-dev-desk-app` |
 | Plugin Dev Desk | module `plugin-<tên>`, `plugin.id` là `<tên>` | `plugin-base64` có id `base64` |
 | Thư viện bao quanh bên thứ ba | `java-<tên>` trong `java-infra` | `java-selenium` |

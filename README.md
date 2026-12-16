@@ -20,7 +20,7 @@ mvn clean install -DskipTests
 | `modules/java-core` | Language samples, utilities, design patterns, algorithms, architecture | [README](modules/java-core/README.md) |
 | `modules/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java-infra/README.md) |
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
-| `modules/java-tool` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage | [README](modules/java-tool/README.md) |
+| `modules/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage | [README](modules/tool-core/README.md) |
 | `modules/spring` | Spring Boot demos, one runnable app per Spring project | [README](modules/spring/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
 
@@ -31,12 +31,12 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | Application | What it does | Details |
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI at http://127.0.0.1:8080 hosting the plugins: Base64, Citation Checker, Web Crawler, document converter, document translation, TCM textbook translation, text correction | [tool-dev-desk](modules/tool-dev-desk/README.md) |
-| `tool-tcm-book-trans-workflow` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
-| `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/java-tool/tool-citation-check-core/README.md) |
-| `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/java-tool/tool-ai-usage-core/README.md) |
-| `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/java-tool/tool-ai-history-core/README.md) |
-| `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/java-tool/tool-todo-core/README.md) |
-| `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/java-tool/tool-finance-sync-core/README.md) |
+| `tool-tcm-book-trans-workflow` | CLI that corrects, translates and refines Traditional Chinese Medicine documents | [README](modules/tool-core/tool-tcm-book-trans-workflow/README.md) |
+| `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/tool-core/tool-citation-check-core/README.md) |
+| `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/tool-core/tool-ai-usage-core/README.md) |
+| `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/tool-core/tool-ai-history-core/README.md) |
+| `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/tool-core/tool-todo-core/README.md) |
+| `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/tool-core/tool-finance-sync-core/README.md) |
 
 ## Run
 

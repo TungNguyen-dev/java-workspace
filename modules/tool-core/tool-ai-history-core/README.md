@@ -12,8 +12,8 @@ Reads the history that AI coding tools keep on this machine and turns it into wo
 ## Run
 
 ```bash
-mvn -pl modules/java-tool/tool-ai-history-core -am clean package -DskipTests
-cp modules/java-tool/tool-ai-history-core/target/tool-ai-history-core-0.0.1-SNAPSHOT-all.jar tools/bin/
+mvn -pl modules/tool-core/tool-ai-history-core -am clean package -DskipTests
+cp modules/tool-core/tool-ai-history-core/target/tool-ai-history-core-0.0.1-SNAPSHOT-all.jar tools/bin/
 tools/run-jar.sh tool-ai-history-core-0.0.1-SNAPSHOT-all --date 2026-12-08
 ```
 
