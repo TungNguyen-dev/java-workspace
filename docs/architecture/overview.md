@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-15 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -11,7 +11,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 | Nền | `java-logging` | Backend Log4j2 và `log4j2.xml` dùng chung, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
 | Nền | `java-testing` | Test dependencies, test config và helper dùng chung (`StubServer`, `FixtureUtils`), xem [ADR 0005](../decisions/0005-shared-testing-module.md) |
 | Thư viện | `java-core/*`, `java-infra/*` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba. Mỗi submodule của `java-infra` là một thư viện độc lập |
-| Core và workflow của tool | `java-tool/*` | Logic của từng tool: `-core` làm một việc, `-workflow` ghép nhiều core. Một số chạy được như jar (`-all` shaded jar) |
+| Core và workflow của tool | `tool-core/*` | Logic của từng tool: `-core` làm một việc, `-workflow` ghép nhiều core. Một số chạy được như jar (`-all` shaded jar). Chỉ phụ thuộc `java-core`/`java-infra`, không phụ thuộc `tool-dev-desk` hay ứng dụng nào |
 | Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
 
@@ -42,7 +42,7 @@ flowchart TD
     obs --> jackson
     aws --> ini
 
-    subgraph core[java-tool]
+    subgraph core[tool-core]
         dt[tool-doc-trans-core]
         tc[tool-text-correction-core]
         med[tool-tcm-book-trans-workflow]

@@ -19,28 +19,47 @@ class TranslatorFactoryTest {
     void shouldKeepTheSkillOutOfTheTextProviders() {
         var factory = new TranslatorFactory(dir);
 
-        assertThat(TranslatorFactory.PROVIDERS).doesNotContain(TranslatorFactory.CLAUDE_CLI_SKILL);
-        assertThat(TranslatorFactory.DOCUMENT_PROVIDERS).contains(TranslatorFactory.CLAUDE_CLI_SKILL);
-        assertThatCode(factory::defaultProvider).doesNotThrowAnyException();
+        assertThatCode(factory::defaultModel).doesNotThrowAnyException();
+        assertThatThrownBy(() -> factory.create("claude-skill:opus"))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("whole documents only");
     }
 
     @Test
-    void shouldCreateADocumentTranslatorOnlyForTheSkillProvider() throws ToolException {
+    void shouldCreateADocumentTranslatorOnlyForTheSkillSpec() throws ToolException {
         var factory = new TranslatorFactory(dir);
 
-        assertThat(factory.documentTranslator("claude-cli-skill", null, DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator("claude-skill:opus", DocumentFormat.MARKDOWN))
                 .isPresent();
-        assertThat(factory.documentTranslator("claude-cli-skill", "opus", DocumentFormat.DOCX))
+        assertThat(factory.documentTranslator("claude-skill:opus-5.5:high", DocumentFormat.DOCX))
                 .isPresent();
-        assertThat(factory.documentTranslator("claude-cli", null, DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator("claude:opus", DocumentFormat.MARKDOWN))
                 .isEmpty();
+    }
+
+    @Test
+    void shouldRejectABadSkillEffort() {
+        var factory = new TranslatorFactory(dir);
+
+        assertThatThrownBy(() -> factory.documentTranslator("claude-skill:opus:turbo", DocumentFormat.MARKDOWN))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("Invalid Claude skill model");
+    }
+
+    @Test
+    void shouldRejectASkillWithoutAModel() {
+        var factory = new TranslatorFactory(dir);
+
+        assertThatThrownBy(() -> factory.documentTranslator("claude-skill", DocumentFormat.MARKDOWN))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("needs a model");
     }
 
     @Test
     void shouldRejectFormatsWithoutASkill() {
         var factory = new TranslatorFactory(dir);
 
-        assertThatThrownBy(() -> factory.documentTranslator("claude-cli-skill", null, DocumentFormat.XLSX))
+        assertThatThrownBy(() -> factory.documentTranslator("claude-skill:opus", DocumentFormat.XLSX))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("supports only");
     }

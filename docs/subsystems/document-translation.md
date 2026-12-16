@@ -1,8 +1,8 @@
 # Dịch văn bản và tài liệu
 
-> Trạng thái: Active · Cập nhật: 2026-12-15 · Module: `modules/java-tool/tool-doc-trans-core`, `plugin-doc-trans`, `tool-tcm-book-trans-workflow`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-tcm-book-trans-workflow`
 
-`tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/java-tool/tool-doc-trans-core/README.md).
+`tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/tool-core/tool-doc-trans-core/README.md).
 
 | Hàm | Dùng bởi |
 | --- | --- |
@@ -10,7 +10,7 @@
 | `translateDocument` (chọn translator theo `DocumentFormat`, Tika chỉ là fallback) | `DocumentTranslateTool` của `doc-trans` |
 | `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateSegmentsStep` của `tool-tcm-book-trans-workflow` |
 
-`tool-tcm-book-trans-workflow` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md).
+`tool-tcm-book-trans-workflow` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool-core/tool-tcm-book-trans-workflow/README.md).
 
 ## Hai tầng trừu tượng
 
@@ -60,13 +60,13 @@ Cả hai nơi dưới đây dùng cùng `LlmProvider` của `java-ai`, nhưng c�
 
 | Nơi dùng | Chọn provider ở đâu |
 | --- | --- |
-| `plugin-doc-trans` | Trường provider trên form; mặc định `DOCTRANS_TRANSLATOR_PROVIDER`, nếu thiếu thì provider đầu tiên có API key. `TranslatorFactory.PROVIDERS` thêm giá trị `dummy`. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Provider `claude-cli-skill` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
-| `tool-tcm-book-trans-workflow` | `ChatSpecUtils`: `--llm`, rồi `DOCTRANS_LLM_<STEP>`, rồi `DOCTRANS_LLM_DEFAULT`, rồi `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định `deepseek`) |
+| `plugin-doc-trans` | Trường `model` trên form (spec `provider:model[:effort]`); mặc định `DEV_DESK_DEFAULT_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Model là bắt buộc trong spec. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill:model[:effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
+| `tool-tcm-book-trans-workflow` | `ChatSpecUtils`: `--llm`, rồi `TCM_LLM_<STEP>`, rồi `TCM_LLM_DEFAULT`, rồi `DEV_DESK_DEFAULT_MODEL` (không có mặc định, thiếu cả bốn thì báo lỗi) |
 
 Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`HUGGING_FACE`). Translator riêng `HuggingFaceTextTranslator` từng có rồi đã được gộp vào `LlmTextTranslator` (commit `af1797b`); plan cũ: [../plans/2026-10-24-huggingface-text-translator.md](../plans/2026-10-24-huggingface-text-translator.md).
 
 ## Bẫy thường gặp
 
 - Prompt hệ thống không gắn lĩnh vực nào. Muốn dịch tài liệu Đông y như trước, đặt `DOCTRANS_PROMPT_DIR` trỏ tới [../prompts/doctrans-dongy](../prompts/doctrans-dongy/dongy.md). Translation memory chỉ khoá theo ngôn ngữ đích và câu nguồn, nên đổi prompt không dịch lại các câu đã cache.
-- `TranslatorFactory.PROVIDERS` là danh sách viết tay, có thể lệch với `LlmEnvConfig.PROVIDERS`. Khi thêm provider, xem [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
+- Khi thêm provider, xem [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
 - Cache dịch phân vùng theo ngôn ngữ đích; đổi ngôn ngữ không dùng lại bản dịch của ngôn ngữ khác.

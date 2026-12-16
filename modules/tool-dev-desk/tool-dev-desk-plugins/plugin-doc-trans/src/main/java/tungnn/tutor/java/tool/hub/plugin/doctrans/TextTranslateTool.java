@@ -43,14 +43,7 @@ public class TextTranslateTool implements ToolExtension {
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(null));
         return List.of(
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
-                new ParamSpec(
-                        "provider",
-                        TranslatorFactory.providerParamType(),
-                        true,
-                        "LLM provider",
-                        f.defaultProvider(),
-                        TranslatorFactory.PROVIDER_HINT),
-                new ParamSpec("model", "string", false, "Model", null, TranslatorFactory.MODEL_HINT),
+                new ParamSpec("model", "string", true, "LLM model", f.defaultModel(), TranslatorFactory.MODEL_HINT),
                 new ParamSpec(
                         "useMemory",
                         "boolean",
@@ -66,8 +59,10 @@ public class TextTranslateTool implements ToolExtension {
     public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
         String text = in.get("text").toString();
         LanguageCode target = TransSupport.language(in.get("targetLang"));
-        String provider = TransSupport.str(in.get("provider"));
-        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(provider);
+        String model = in.get("model") == null || in.get("model").toString().isBlank()
+                ? null
+                : in.get("model").toString().strip();
+        boolean dummy = TranslatorFactory.DUMMY.equalsIgnoreCase(model);
         var options = dummy ? TranslationOptions.NONE : TransSupport.options(in.get("instructions"));
         boolean useMemory = Boolean.TRUE.equals(in.get("useMemory")) && !dummy;
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(ctx));
@@ -76,7 +71,7 @@ public class TextTranslateTool implements ToolExtension {
             // Created on first use, so a memory hit works even when the provider is not configured.
             TextTranslator translator = request -> {
                 try {
-                    return f.create(provider, TransSupport.str(in.get("model"))).translate(request);
+                    return f.create(model).translate(request);
                 } catch (ToolException e) {
                     throw new CompletionException(e);
                 }

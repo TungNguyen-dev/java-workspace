@@ -7,29 +7,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class LlmEnvConfig {
+    private static final Logger LOGGER = LoggerFactory.getLogger(LlmEnvConfig.class);
 
     public static final String CONFIG_FILE = "llm.properties";
-
-    public static final List<String> PROVIDERS = List.of(
-            "deepseek",
-            "google-genai",
-            "openai",
-            "anthropic",
-            "mistral-ai",
-            "groq",
-            "openrouter",
-            "hugging-face",
-            "ollama-openai",
-            "ollama",
-            "lm-studio",
-            "claude-cli");
 
     private final List<Path> configFiles;
     private final UnaryOperator<String> environment;
@@ -75,19 +64,23 @@ public final class LlmEnvConfig {
         };
     }
 
-    public String defaultProvider(String defaultProviderKey) {
+    public String defaultSpec(String defaultKey, List<String> ignoredKeys, Predicate<String> valid) {
         var lookup = lookup();
-        var configured = lookup.apply(defaultProviderKey);
-        if (configured != null && PROVIDERS.contains(configured.toLowerCase(Locale.ROOT))) {
-            return configured.toLowerCase(Locale.ROOT);
-        }
-        for (var provider : PROVIDERS) {
-            var keyEnv = LlmProvider.from(provider).apiKeyEnv();
-            if (keyEnv.isPresent() && lookup.apply(keyEnv.get()) != null) {
-                return provider;
+        for (var ignoredKey : ignoredKeys) {
+            if (lookup.apply(ignoredKey) != null) {
+                LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignoredKey, defaultKey);
             }
         }
-        return PROVIDERS.getFirst();
+        var configured = lookup.apply(defaultKey);
+        return configured != null && isValid(valid, configured) ? configured : null;
+    }
+
+    private static boolean isValid(Predicate<String> valid, String spec) {
+        try {
+            return valid.test(spec);
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public String configHint() {

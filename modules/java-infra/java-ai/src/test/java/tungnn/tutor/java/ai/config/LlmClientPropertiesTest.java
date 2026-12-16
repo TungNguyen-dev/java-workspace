@@ -11,6 +11,7 @@ class LlmClientPropertiesTest {
     @Test
     void shouldApplyProviderDefaults() {
         var props = LlmClientProperties.builder(LlmProvider.DEEPSEEK)
+                .model(" deepseek-flash ")
                 .apiKey(" key ")
                 .build();
         assertThat(props.baseUrl()).hasValue("https://api.deepseek.com");
@@ -29,12 +30,13 @@ class LlmClientPropertiesTest {
     }
 
     @Test
-    void shouldFailWhenModelHasNoDefault() {
-        assertThatThrownBy(() -> LlmClientProperties.builder(LlmProvider.HUGGING_FACE)
+    void shouldFailWhenModelIsMissing() {
+        assertThatThrownBy(() -> LlmClientProperties.builder(LlmProvider.DEEPSEEK)
                         .apiKey("k")
                         .build())
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("HF_MODEL");
+                .hasMessageContaining("model must not be blank")
+                .hasMessageContaining("deepseek:<model>");
     }
 
     @Test
@@ -48,7 +50,9 @@ class LlmClientPropertiesTest {
 
     @Test
     void openAiCompatibleWithoutKeyShouldUsePlaceholder() {
-        var props = LlmClientProperties.builder(LlmProvider.OLLAMA_OPENAI).build();
+        var props = LlmClientProperties.builder(LlmProvider.OLLAMA_OPENAI)
+                .model("qwen2.5:3b")
+                .build();
         assertThat(props.apiKey()).hasValue(LlmClientProperties.NO_API_KEY);
         assertThat(props.baseUrl()).hasValue("http://localhost:11434/v1");
     }
@@ -56,6 +60,7 @@ class LlmClientPropertiesTest {
     @Test
     void googleGenAiOnVertexShouldNotRequireApiKey() {
         var props = LlmClientProperties.builder(LlmProvider.GOOGLE_GENAI)
+                .model("gemini-3.8-flash")
                 .extra(LlmClientProperties.EXTRA_PROJECT, "my-project")
                 .build();
         assertThat(props.apiKey()).isEmpty();
@@ -74,6 +79,7 @@ class LlmClientPropertiesTest {
     @Test
     void toStringShouldMaskApiKey() {
         var props = LlmClientProperties.builder(LlmProvider.GROQ)
+                .model("llama-3.3-70b-versatile")
                 .apiKey("secret-key")
                 .build();
         assertThat(props.toString()).doesNotContain("secret-key").contains("apiKey=***");
@@ -83,9 +89,9 @@ class LlmClientPropertiesTest {
     void fromEnvShouldReadProviderVariables() {
         var env = Map.of(
                 "HF_TOKEN", "hf_xxx",
-                "HF_MODEL", "Qwen/Qwen3-8B",
+                "HF_MODEL", "ignored",
                 "HF_BASE_URL", "https://example.test/v1");
-        var props = LlmClientProperties.fromEnv(LlmProvider.HUGGING_FACE, env::get);
+        var props = LlmClientProperties.fromEnv(LlmProvider.HUGGING_FACE, "Qwen/Qwen3-8B", env::get);
         assertThat(props.apiKey()).hasValue("hf_xxx");
         assertThat(props.model()).isEqualTo("Qwen/Qwen3-8B");
         assertThat(props.baseUrl()).hasValue("https://example.test/v1");
@@ -106,15 +112,15 @@ class LlmClientPropertiesTest {
         var env = Map.of(
                 "GEMINI_API_KEY", "key",
                 "GOOGLE_CLOUD_PROJECT", "my-project");
-        var props = LlmClientProperties.fromEnv(LlmProvider.GOOGLE_GENAI, env::get);
+        var props = LlmClientProperties.fromEnv(LlmProvider.GOOGLE_GENAI, "gemini-3.8-flash", env::get);
         assertThat(props.apiKey()).hasValue("key");
         assertThat(props.vertexAi()).isFalse();
     }
 
     @Test
     void fromEnvShouldReadProviderExtras() {
-        var env = Map.of("AWS_REGION", "eu-west-1", "BEDROCK_MODEL", "m");
-        var props = LlmClientProperties.fromEnv(LlmProvider.BEDROCK_CONVERSE, env::get);
+        var env = Map.of("AWS_REGION", "eu-west-1");
+        var props = LlmClientProperties.fromEnv(LlmProvider.BEDROCK_CONVERSE, "m", env::get);
         assertThat(props.extra(LlmClientProperties.EXTRA_REGION)).isEqualTo("eu-west-1");
     }
 

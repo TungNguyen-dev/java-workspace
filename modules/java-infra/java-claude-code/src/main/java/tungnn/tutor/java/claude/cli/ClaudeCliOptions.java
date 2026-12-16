@@ -11,13 +11,11 @@ import tungnn.tutor.java.claude.support.ClaudeException;
 public record ClaudeCliOptions(
         String executable, String model, String effort, Duration timeout, Path workDir, Integer maxTurns) {
     public static final String PATH_ENV = "CLAUDE_CLI_PATH";
-    public static final String MODEL_ENV = "CLAUDE_CLI_MODEL";
     public static final String EFFORT_ENV = "CLAUDE_CLI_EFFORT";
     public static final String TIMEOUT_SECONDS_ENV = "CLAUDE_CLI_TIMEOUT_SECONDS";
     public static final String MAX_TURNS_ENV = "CLAUDE_CLI_MAX_TURNS";
 
     private static final String DEFAULT_EXECUTABLE = "claude";
-    private static final String DEFAULT_MODEL = "sonnet";
     private static final String DEFAULT_EFFORT = "medium";
     private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10);
 
@@ -40,22 +38,22 @@ public record ClaudeCliOptions(
         this(executable, model, effort, timeout, workDir, null);
     }
 
-    public static ClaudeCliOptions defaults() {
-        return new ClaudeCliOptions(DEFAULT_EXECUTABLE, DEFAULT_MODEL, DEFAULT_EFFORT, DEFAULT_TIMEOUT, null);
+    public static ClaudeCliOptions defaults(String model) {
+        return new ClaudeCliOptions(DEFAULT_EXECUTABLE, model, DEFAULT_EFFORT, DEFAULT_TIMEOUT, null);
     }
 
-    public static ClaudeCliOptions fromEnv() {
-        return fromEnv(System.getenv());
+    public static ClaudeCliOptions fromEnv(String model) {
+        return fromEnv(System.getenv(), model);
     }
 
-    public static ClaudeCliOptions fromEnv(Map<String, String> env) {
-        return fromEnv(env::get);
+    public static ClaudeCliOptions fromEnv(Map<String, String> env, String model) {
+        return fromEnv(env::get, model);
     }
 
-    public static ClaudeCliOptions fromEnv(UnaryOperator<String> env) {
+    public static ClaudeCliOptions fromEnv(UnaryOperator<String> env, String model) {
         return new ClaudeCliOptions(
                 value(env, PATH_ENV, DEFAULT_EXECUTABLE),
-                value(env, MODEL_ENV, DEFAULT_MODEL),
+                model,
                 value(env, EFFORT_ENV, DEFAULT_EFFORT),
                 Duration.ofSeconds(seconds(env)),
                 null,

@@ -15,8 +15,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -33,15 +31,15 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.llm.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.ClaudeEngineSettings;
+import tungnn.tutor.java.tool.tcmbooktrans.service.StepChats;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookRunException;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationRequest;
 import tungnn.tutor.java.tool.tcmbooktrans.service.TcmBookTranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ErrorUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 @Extension
 public class TcmBookTranslateTool implements ToolExtension {
@@ -52,7 +50,6 @@ public class TcmBookTranslateTool implements ToolExtension {
     private static final String LANGUAGE_TYPE = languageType();
     private static final String STEP_PREFIX = "step-";
     private static final String LLM_PREFIX = "llm-";
-    private static final String CLAUDE_SKILL_MODEL = "claudeSkillModel";
 
     private volatile TcmLlmClientFactory factory;
 
@@ -147,9 +144,16 @@ public class TcmBookTranslateTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
-    private static final String LLM_STEP_HINT = "Empty = use the provider above.\n"
-            + "Format: provider[:model], or claude-cli[:model][@effort] (effort: low, medium, high, xhigh, max)\n"
-            + "Examples: deepseek | deepseek:deepseek-v4-pro | anthropic:claude-sonnet-5-5 | claude-cli:opus@high";
+    private static final String MODEL_FORMAT =
+            "Format: provider:model[:effort], the model is required. The effort (low, medium, high, xhigh, max)"
+                    + " is only for claude.\n"
+                    + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high\n"
+                    + "translate-segments also takes claude-skill:model[:effort] (the Claude CLI skill ("
+                    + ClaudeSkillTranslator.SKILL_ENV + ") on the whole file, clean-markdown and refine-translation"
+                    + " are skipped) and claude-session:model[:effort] (sections"
+                    + " sent one after another in a single Claude CLI session,"
+                    + " refine-translation is skipped).";
+    private static final String LLM_STEP_HINT = "Empty = use the model above.\n" + MODEL_FORMAT;
 
     private static String stepHint(Step step) {
         return switch (step) {
@@ -169,36 +173,13 @@ public class TcmBookTranslateTool implements ToolExtension {
         var params = new ArrayList<ParamSpec>();
         params.add(new ParamSpec("file", "files", true, "Documents").withMcpHint("One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
-        params.add(new ParamSpec(
-                        "provider",
-                        TcmLlmClientFactory.providerParamType(),
-                        true,
-                        "LLM provider",
-                        factory().defaultProvider())
-                .withMcpHint("Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
-                        + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
-                        + "claude-cli needs no key, it uses the local Claude Code login.\n"
-                        + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
+        params.add(new ParamSpec("model", "string", true, "LLM model", factory().defaultModel())
+                .withMcpHint("Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
+                        + "claude needs no key, it uses the local Claude Code login.\n"
+                        + MODEL_FORMAT + "\n"
+                        + "Used by every step without its own LLM under Advanced; TCM_LLM_<STEP> variables"
                         + " do not apply here.\n"
                         + factory().configHint()));
-        params.add(new ParamSpec(
-                        "translateEngine",
-                        "enum:LLM|CLAUDE_SKILL|CLAUDE_SESSION",
-                        false,
-                        "Translate engine",
-                        defaultEngineName())
-                .withMcpHint("Default: " + TranslateEngine.ENV + ", else LLM. The choice here always wins.\n"
-                        + "LLM translates in chunks with the LLM settings of this form.\n"
-                        + "CLAUDE_SKILL runs the Claude CLI skill (" + ClaudeSkillTranslator.SKILL_ENV
-                        + ") on the whole file; clean-markdown and refine-translation are skipped.\n"
-                        + "CLAUDE_SESSION translates in sections like LLM, but sends them one after another in a"
-                        + " single Claude CLI session so the context is kept; refine-translation is skipped."));
-        params.add(new ParamSpec(
-                        CLAUDE_SKILL_MODEL, "string", false, "Claude skill model", null, null, ParamSpec.ADVANCED)
-                .withMcpHint("Used when the engine is CLAUDE_SKILL or CLAUDE_SESSION. Format: model[@effort],"
-                        + " e.g. opus@high.\n"
-                        + "Empty = " + ClaudeSkillTranslator.MODEL_ENV + " / " + ClaudeSkillTranslator.EFFORT_ENV
-                        + ", then CLAUDE_CLI_MODEL / CLAUDE_CLI_EFFORT."));
         for (Step step : Step.values()) {
             if (step.selectable()) {
                 params.add(new ParamSpec(
@@ -230,17 +211,21 @@ public class TcmBookTranslateTool implements ToolExtension {
         return params;
     }
 
-    static Map<String, String> llmOverrides(String provider, Map<String, Object> in) throws ToolException {
+    static Map<String, String> llmOverrides(String model, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
-        overrides.put(ChatSpecUtils.DEFAULT_KEY, provider);
+        overrides.put(ChatSpecUtils.DEFAULT_KEY, model);
+        // an engine spec such as claude-session:opus-5.5 is for translate-segments, the other steps get the same claude
+        var plainModel = TranslateEngine.isEngineSpec(model)
+                ? TranslateEngine.claudeSpec(model).toString()
+                : model;
         for (Step step : Step.values()) {
             if (!step.usesLlm()) {
                 continue;
             }
-            // every step gets an override, so a DOCTRANS_LLM_<STEP> variable cannot replace what the form shows
+            // every step gets an override, so a TCM_LLM_<STEP> variable cannot replace what the form shows
             var spec = in.get(LLM_PREFIX + step.cliName()) instanceof String raw && !raw.isBlank()
                     ? raw.strip()
-                    : provider;
+                    : step == Step.TRANSLATE_SEGMENTS ? model : plainModel;
             try {
                 ChatSpecUtils.checkOverride(step.cliName(), spec);
             } catch (IllegalArgumentException e) {
@@ -379,39 +364,6 @@ public class TcmBookTranslateTool implements ToolExtension {
         }
     }
 
-    private String defaultEngineName() {
-        try {
-            return factory().defaultEngine().name();
-        } catch (IllegalArgumentException e) {
-            // a bad env value must not break the form, execute reports it when the field is left blank
-            return TranslateEngine.LLM.name();
-        }
-    }
-
-    private TranslateEngine translateEngine(Object value) throws ToolException {
-        try {
-            return value == null || value.toString().isBlank()
-                    ? factory().defaultEngine()
-                    : TranslateEngine.parse(value.toString());
-        } catch (IllegalArgumentException e) {
-            throw new ToolException(e.getMessage(), e);
-        }
-    }
-
-    static LlmSpec claudeSkillSpec(Object value) throws ToolException {
-        if (value == null || value.toString().isBlank()) {
-            return null;
-        }
-        var raw = value.toString().strip();
-        var prefix = LlmProvider.CLAUDE_CLI.cliName();
-        var spec = raw.startsWith(prefix + ":") || raw.startsWith(prefix + "@") ? raw : prefix + ":" + raw;
-        try {
-            return LlmSpec.parse(spec);
-        } catch (IllegalArgumentException e) {
-            throw new ToolException("Invalid Claude skill model: " + e.getMessage(), e);
-        }
-    }
-
     private static Set<Step> selectedSteps(Map<String, Object> in) throws ToolException {
         Set<Step> steps = EnumSet.noneOf(Step.class);
         for (Step step : Step.values()) {
@@ -434,13 +386,15 @@ public class TcmBookTranslateTool implements ToolExtension {
         } catch (IllegalArgumentException e) {
             throw new ToolException("Unsupported language: " + in.get("targetLang"), e);
         }
-        String provider = in.get("provider") == null
-                ? factory().defaultProvider()
-                : in.get("provider").toString();
+        String model = in.get("model") == null || in.get("model").toString().isBlank()
+                ? factory().defaultModel()
+                : in.get("model").toString().strip();
+        if (model == null) {
+            throw new ToolException("Choose an LLM model as provider:model[:effort], or set DEV_DESK_DEFAULT_MODEL. "
+                    + factory().configHint());
+        }
         Set<Step> steps = selectedSteps(in);
         CacheMode cache = cacheMode(in.get("cache"));
-        TranslateEngine engine = translateEngine(in.get("translateEngine"));
-        var skillSpec = claudeSkillSpec(in.get(CLAUDE_SKILL_MODEL));
 
         Path data = dataDir(ctx);
         Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -450,16 +404,14 @@ public class TcmBookTranslateTool implements ToolExtension {
         try {
             var inputs = writeInputs(jobDir, files);
             var lookup = factory().lookup();
-            var specs = ChatSpecUtils.resolve(llmOverrides(provider, in), lookup);
-            var skillModel = skillSpec == null ? null : skillSpec.model();
-            var skillEffort = skillSpec == null ? null : skillSpec.effort();
+            var models = ChatSpecUtils.models(llmOverrides(model, in), lookup);
             var service = new TcmBookTranslationService(
-                    StepChats.of(specs, lookup),
+                    StepChats.of(models.specs(), lookup),
                     GatePolicy.defaults(),
-                    ClaudeEngineSettings.fromEnv(lookup, skillModel, skillEffort));
+                    ClaudeEngineSettings.fromEnv(lookup, models.translateSpec()));
             var request = new TcmBookTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withCache(cache, data.resolve("cache"))
-                    .withTranslateEngine(engine);
+                    .withTranslateEngine(models.engine());
             boolean zip = !Boolean.FALSE.equals(in.get("zipOutputs"));
             if (inputs.size() > 1) {
                 return batchResult(service.runAll(inputs, request), zip);

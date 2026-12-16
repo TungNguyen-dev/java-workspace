@@ -50,14 +50,13 @@ public record LlmClientProperties(
         return new Builder(provider);
     }
 
-    public static LlmClientProperties fromEnv(LlmProvider provider) {
-        return fromEnv(provider, System::getenv);
+    public static LlmClientProperties fromEnv(LlmProvider provider, String model) {
+        return fromEnv(provider, model, System::getenv);
     }
 
-    public static LlmClientProperties fromEnv(LlmProvider provider, UnaryOperator<String> env) {
-        var builder = builder(provider);
+    public static LlmClientProperties fromEnv(LlmProvider provider, String model, UnaryOperator<String> env) {
+        var builder = builder(provider).model(model);
         provider.apiKeyEnv().map(env).ifPresent(builder::apiKey);
-        provider.modelEnv().map(env).ifPresent(builder::model);
         provider.baseUrlEnv().map(env).ifPresent(builder::baseUrl);
         provider.extraEnv().forEach((key, envVar) -> builder.extra(key, env.apply(envVar)));
         return builder.build();
@@ -105,10 +104,8 @@ public record LlmClientProperties(
         return Optional.ofNullable(model)
                 .filter(StringUtils::isNotBlank)
                 .map(String::trim)
-                .or(provider::defaultModel)
-                .orElseThrow(() -> new IllegalArgumentException(provider
-                        + ": model must not be blank"
-                        + envHint(provider.modelEnv().orElse(null))));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        provider + ": model must not be blank, use the spec " + provider.specName() + ":<model>"));
     }
 
     private static boolean isVertexAi(LlmProvider provider, boolean hasApiKey, Map<String, String> extra) {

@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-10 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -35,7 +35,7 @@ flowchart LR
 | `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`), mức song song và cờ Claude, dùng làm khóa cache và báo cáo; `LlmChatUtils.specKey` dựng phần khóa spec + endpoint |
 | `ClaudeCliSessionChat` | Hội thoại nhiều lượt trong một phiên Claude CLI, báo chi phí từng lượt (CLI chỉ trả tổng phiên) |
 | `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
-| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; giữ tên biến `DOCTRANS_CLAUDE_CLI_CONCURRENCY` |
+| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
 
 Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi provider, nên không cộng thêm lần nữa (commit `449dd6c` sửa lỗi đếm trùng).
 
@@ -48,6 +48,18 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 - Câu trả lời mà sau khi `LlmOutputUtils.clean` chỉ còn rỗng thì không được lưu.
 - `FileChatCache` lưu mỗi câu trả lời thành một file `<namespace>/<2 ký tự đầu của khóa>/<khóa>.txt`, ghi qua file tạm rồi move để tránh file dở. Lỗi cache chỉ log cảnh báo, không làm hỏng lần chạy.
 
+## Model spec
+
+Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[:effort]`.
+
+- `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude` là Claude CLI (`LlmProvider.CLAUDE_CLI`); `claude-cli` vẫn đọc được.
+- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude` không có model bị từ chối, không có model mặc định.
+- `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude`, nằm ở đoạn cuối: `claude:opus:high`, `claude:high`. Dạng cũ `claude-cli:opus@high` bị từ chối.
+- Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
+- `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
+
+Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/tool-core/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step).
+
 ## Claude
 
 Hai đường riêng cho Claude:
@@ -56,7 +68,7 @@ Hai đường riêng cho Claude:
 - `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
-  - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `MEDDOC_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
+  - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
   - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `MeteredChatException` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
   - Trong vòng tool, response cuối (hoặc `MeteredChatException` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
   - Phiên nhiều lượt: `ClaudeCliSessionChat` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.

@@ -17,27 +17,19 @@ public final class LlmClientUtils {
         return of(ChatModelUtils.create(properties), properties.provider());
     }
 
-    public static LlmClient create(LlmProvider provider, String modelOverride, UnaryOperator<String> env) {
-        return create(new LlmSpec(provider, modelOverride, null), env);
+    public static LlmClient create(LlmProvider provider, String model, UnaryOperator<String> env) {
+        return create(new LlmSpec(provider, model, null), env);
     }
 
     public static LlmClient create(LlmSpec spec, UnaryOperator<String> env) {
         var provider = spec.provider();
         UnaryOperator<String> overlay = key -> {
-            if (spec.model() != null && provider.modelEnv().filter(key::equals).isPresent()) {
-                return spec.model();
-            }
-            if (spec.effort() != null
-                    && key.equals(provider.extraEnv().get(LlmClientProperties.EXTRA_EFFORT))) {
+            if (spec.effort() != null && key.equals(provider.extraEnv().get(LlmClientProperties.EXTRA_EFFORT))) {
                 return spec.effort();
             }
             return env.apply(key);
         };
-        return create(LlmClientProperties.fromEnv(provider, overlay));
-    }
-
-    public static LlmClient fromEnv(LlmProvider provider) {
-        return create(LlmClientProperties.fromEnv(provider));
+        return create(LlmClientProperties.fromEnv(provider, spec.model(), overlay));
     }
 
     public static LlmClient of(ChatModel chatModel, LlmProvider provider) {

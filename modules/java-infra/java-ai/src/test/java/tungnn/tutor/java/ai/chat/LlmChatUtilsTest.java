@@ -19,6 +19,14 @@ class LlmChatUtilsTest {
     }
 
     @Test
+    void shouldReadTheConcurrencyFromTheNewNameOnly() {
+        assertThat(LlmChatUtils.claudeCliConcurrency(Map.of("CLAUDE_CLI_CONCURRENCY", "4")::get))
+                .isEqualTo(4);
+        assertThat(LlmChatUtils.claudeCliConcurrency(Map.of("DOCTRANS_CLAUDE_CLI_CONCURRENCY", "4")::get))
+                .isEqualTo(LlmChatUtils.DEFAULT_CLAUDE_CLI_CONCURRENCY);
+    }
+
+    @Test
     void shouldKeepTheCacheKeyAsSpecThenEndpoint() {
         var spec = LlmSpec.parse("deepseek:deepseek-chat");
 

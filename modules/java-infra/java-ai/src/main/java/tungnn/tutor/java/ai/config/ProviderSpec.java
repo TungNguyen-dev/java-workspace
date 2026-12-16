@@ -7,10 +7,8 @@ import java.util.Optional;
 record ProviderSpec(
         boolean openAiCompatible,
         Optional<String> defaultBaseUrl,
-        Optional<String> defaultModel,
         boolean apiKeyRequired,
         Optional<String> apiKeyEnv,
-        Optional<String> modelEnv,
         Optional<String> baseUrlEnv,
         Map<String, String> extraEnv) {
 
@@ -30,90 +28,33 @@ record ProviderSpec(
         return new ProviderSpec(
                 openAiCompatible,
                 Optional.empty(),
-                Optional.empty(),
                 true,
                 Optional.of(prefix + "_API_KEY"),
-                Optional.of(prefix + "_MODEL"),
                 Optional.of(prefix + "_BASE_URL"),
                 Map.of());
     }
 
     ProviderSpec baseUrl(String value) {
-        return new ProviderSpec(
-                openAiCompatible,
-                Optional.of(value),
-                defaultModel,
-                apiKeyRequired,
-                apiKeyEnv,
-                modelEnv,
-                baseUrlEnv,
-                extraEnv);
-    }
-
-    ProviderSpec model(String value) {
-        return new ProviderSpec(
-                openAiCompatible,
-                defaultBaseUrl,
-                Optional.of(value),
-                apiKeyRequired,
-                apiKeyEnv,
-                modelEnv,
-                baseUrlEnv,
-                extraEnv);
+        return new ProviderSpec(openAiCompatible, Optional.of(value), apiKeyRequired, apiKeyEnv, baseUrlEnv, extraEnv);
     }
 
     ProviderSpec apiKeyOptional() {
-        return new ProviderSpec(
-                openAiCompatible, defaultBaseUrl, defaultModel, false, apiKeyEnv, modelEnv, baseUrlEnv, extraEnv);
+        return new ProviderSpec(openAiCompatible, defaultBaseUrl, false, apiKeyEnv, baseUrlEnv, extraEnv);
     }
 
     ProviderSpec apiKeyEnv(String name) {
         return new ProviderSpec(
-                openAiCompatible,
-                defaultBaseUrl,
-                defaultModel,
-                apiKeyRequired,
-                Optional.ofNullable(name),
-                modelEnv,
-                baseUrlEnv,
-                extraEnv);
-    }
-
-    ProviderSpec modelEnv(String name) {
-        return new ProviderSpec(
-                openAiCompatible,
-                defaultBaseUrl,
-                defaultModel,
-                apiKeyRequired,
-                apiKeyEnv,
-                Optional.ofNullable(name),
-                baseUrlEnv,
-                extraEnv);
+                openAiCompatible, defaultBaseUrl, apiKeyRequired, Optional.ofNullable(name), baseUrlEnv, extraEnv);
     }
 
     ProviderSpec baseUrlEnv(String name) {
         return new ProviderSpec(
-                openAiCompatible,
-                defaultBaseUrl,
-                defaultModel,
-                apiKeyRequired,
-                apiKeyEnv,
-                modelEnv,
-                Optional.ofNullable(name),
-                extraEnv);
+                openAiCompatible, defaultBaseUrl, apiKeyRequired, apiKeyEnv, Optional.ofNullable(name), extraEnv);
     }
 
     ProviderSpec extraEnv(String key, String envVar) {
         var merged = new LinkedHashMap<>(extraEnv);
         merged.put(key, envVar);
-        return new ProviderSpec(
-                openAiCompatible,
-                defaultBaseUrl,
-                defaultModel,
-                apiKeyRequired,
-                apiKeyEnv,
-                modelEnv,
-                baseUrlEnv,
-                merged);
+        return new ProviderSpec(openAiCompatible, defaultBaseUrl, apiKeyRequired, apiKeyEnv, baseUrlEnv, merged);
     }
 }

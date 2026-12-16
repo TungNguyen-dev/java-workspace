@@ -36,9 +36,9 @@ Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings:
 ## Run tool-tcm-book-trans-workflow
 
 ```bash
-mvn -pl modules/java-tool/tool-tcm-book-trans-workflow -am clean package -DskipTests
+mvn -pl modules/tool-core/tool-tcm-book-trans-workflow -am clean package -DskipTests
 
-cp modules/java-tool/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar tools/bin/
+cp modules/tool-core/tool-tcm-book-trans-workflow/target/tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all.jar tools/bin/
 
 tools/run-jar.sh tool-tcm-book-trans-workflow-0.0.1-SNAPSHOT-all "<path/file.docx>"
 ```
@@ -54,19 +54,19 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DOCTRANS_TRANSLATOR_PROVIDER` | `deepseek` | LLM provider |
+| `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model spec `provider:model[:effort]` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
-Details of each step: [modules/java-tool/tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md).
+Details of each step: [modules/tool-core/tool-tcm-book-trans-workflow/README.md](../modules/tool-core/tool-tcm-book-trans-workflow/README.md).
 
 ## Other executable jars
 
 | Module | Build | Run | Details |
 | --- | --- | --- | --- |
-| `tool-todo-core` | `mvn -pl modules/java-tool/tool-todo-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/java-tool/tool-todo-core/README.md) |
-| `tool-ai-usage-core` | `mvn -pl modules/java-tool/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/java-tool/tool-ai-usage-core/README.md) |
-| `tool-ai-history-core` | `mvn -pl modules/java-tool/tool-ai-history-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/java-tool/tool-ai-history-core/README.md) |
-| `tool-finance-sync-core` | `mvn -pl modules/java-tool/tool-finance-sync-core -am clean package -DskipTests` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/java-tool/tool-finance-sync-core/README.md) |
+| `tool-todo-core` | `mvn -pl modules/tool-core/tool-todo-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/tool-core/tool-todo-core/README.md) |
+| `tool-ai-usage-core` | `mvn -pl modules/tool-core/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/tool-core/tool-ai-usage-core/README.md) |
+| `tool-ai-history-core` | `mvn -pl modules/tool-core/tool-ai-history-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool-core/tool-ai-history-core/README.md) |
+| `tool-finance-sync-core` | `mvn -pl modules/tool-core/tool-finance-sync-core -am clean package -DskipTests` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool-core/tool-finance-sync-core/README.md) |
 
 Copy the built jar from the module's `target/` to `tools/bin/` first, as in the sections above.
 

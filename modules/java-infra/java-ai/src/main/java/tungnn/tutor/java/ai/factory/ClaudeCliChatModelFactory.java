@@ -12,7 +12,7 @@ public final class ClaudeCliChatModelFactory implements ChatModelFactory {
 
     @Override
     public ChatModel create(LlmClientProperties properties) {
-        var defaults = ClaudeCliOptions.defaults();
+        var defaults = ClaudeCliOptions.defaults(properties.model());
         var executable = orDefault(properties.extra(LlmClientProperties.EXTRA_EXECUTABLE), defaults.executable());
         var effort = orDefault(properties.extra(LlmClientProperties.EXTRA_EFFORT), defaults.effort());
         var options = new ClaudeCliOptions(executable, properties.model(), effort, timeout(properties, defaults), null)

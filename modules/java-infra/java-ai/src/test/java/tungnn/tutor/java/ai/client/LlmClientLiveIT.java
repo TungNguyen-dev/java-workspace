@@ -5,44 +5,45 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.ai.util.LlmOutputUtils;
 
 @EnabledIfEnvironmentVariable(named = "LLM_LIVE_TEST", matches = "true")
 class LlmClientLiveIT {
-    private static void assertAnswers(LlmProvider provider) {
-        var answer = LlmClientUtils.fromEnv(provider).chat("Reply with exactly one word: pong");
+    private static void assertAnswers(String spec) {
+        var answer = LlmClientUtils.create(LlmSpec.parse(spec), System::getenv).chat("Reply with exactly one word: pong");
         assertThat(LlmOutputUtils.clean(answer)).isNotBlank();
     }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+")
     void googleGenAi() {
-        assertAnswers(LlmProvider.GOOGLE_GENAI);
+        assertAnswers("google-genai:gemini-3.8-flash");
     }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "OPENAI_API_KEY", matches = ".+")
     void openAi() {
-        assertAnswers(LlmProvider.OPENAI);
+        assertAnswers("openai:gpt-4o-mini");
     }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
     void anthropic() {
-        assertAnswers(LlmProvider.ANTHROPIC);
+        assertAnswers("anthropic:claude-sonnet-5-5");
     }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "DEEPSEEK_API_KEY", matches = ".+")
     void deepSeek() {
-        assertAnswers(LlmProvider.DEEPSEEK);
+        assertAnswers("deepseek:deepseek-flash");
     }
 
     @Test
-    @EnabledIfEnvironmentVariable(named = "OLLAMA_MODEL", matches = ".+")
+    @EnabledIfEnvironmentVariable(named = "OLLAMA_NATIVE_BASE_URL", matches = ".+")
     void ollama() {
-        assertAnswers(LlmProvider.OLLAMA);
+        assertAnswers("ollama:qwen2.5:3b");
     }
 
     @Test

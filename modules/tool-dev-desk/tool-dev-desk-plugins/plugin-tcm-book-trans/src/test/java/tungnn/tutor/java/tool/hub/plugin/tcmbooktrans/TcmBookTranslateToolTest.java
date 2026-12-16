@@ -26,7 +26,7 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GateResult;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
-import tungnn.tutor.java.tool.tcmbooktrans.utils.ChatSpecUtils;
+import tungnn.tutor.java.tool.tcmbooktrans.util.ChatSpecUtils;
 
 class TcmBookTranslateToolTest {
 
@@ -42,13 +42,7 @@ class TcmBookTranslateToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("provider[:model]");
-        assertThat(params)
-                .filteredOn(p -> p.name().equals("claudeSkillModel"))
-                .singleElement()
-                .extracting(p -> p.mcpHint())
-                .asString()
-                .contains("model[@effort]");
+                .contains("provider:model[:effort]", "claude-session");
     }
 
     @Test
@@ -58,15 +52,16 @@ class TcmBookTranslateToolTest {
                 .contains(
                         "file",
                         "targetLang",
-                        "provider",
-                        "translateEngine",
+                        "model",
                         "step-translate-segments",
                         "step-convert-from-markdown",
                         "llm-translate-segments",
                         "llm-format-translation",
                         "zipOutputs")
                 .doesNotContain(
-                        "model",
+                        "provider",
+                        "translateEngine",
+                        "claudeSkillModel",
                         "steps",
                         "llm",
                         "refineVietnamese",
@@ -80,7 +75,7 @@ class TcmBookTranslateToolTest {
     @Test
     void shouldRejectWhenNoStepIsSelected() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
-        var in = new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI"));
+        var in = new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI", "model", "deepseek:deepseek-flash"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
 
         assertThatThrownBy(() -> tool.execute(null, in))
@@ -93,39 +88,47 @@ class TcmBookTranslateToolTest {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
         assertThatThrownBy(() ->
-                        tool.execute(null, Map.of("file", md, "targetLang", "VI", "llm-translate-segments", "nope:x")))
+                        tool.execute(
+                        null,
+                        Map.of(
+                                "file",
+                                md,
+                                "targetLang",
+                                "VI",
+                                "model",
+                                "deepseek:deepseek-flash",
+                                "llm-translate-segments",
+                                "nope:x")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("translate-segments");
     }
 
     @Test
-    void shouldRejectAnUnknownTranslateEngine() {
+    void shouldRejectAnEngineSpecForAnotherStep() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", md, "targetLang", "VI", "translateEngine", "x")))
+        assertThatThrownBy(() -> tool.execute(
+                        null,
+                        Map.of(
+                                "file",
+                                md,
+                                "targetLang",
+                                "VI",
+                                "model",
+                                "deepseek:deepseek-flash",
+                                "llm-clean-markdown",
+                                "claude-session:opus")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Unknown translate engine");
+                .hasMessageContaining("only for translate-segments");
     }
 
     @Test
-    void shouldParseTheClaudeSkillModelWithOrWithoutTheBackendPrefix() throws ToolException {
-        assertThat(TcmBookTranslateTool.claudeSkillSpec(null)).isNull();
-        assertThat(TcmBookTranslateTool.claudeSkillSpec(" ")).isNull();
-        var plain = TcmBookTranslateTool.claudeSkillSpec("opus@high");
-        var prefixed = TcmBookTranslateTool.claudeSkillSpec("claude-cli:opus@high");
-        assertThat(plain.model()).isEqualTo("opus");
-        assertThat(plain.effort()).isEqualTo("high");
-        assertThat(prefixed).isEqualTo(plain);
-    }
+    void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
+        var overrides = TcmBookTranslateTool.llmOverrides("claude-session:opus-5.5:high", Map.of());
 
-    @Test
-    void shouldRejectAnInvalidClaudeSkillModel() {
-        var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
-
-        assertThatThrownBy(() ->
-                        tool.execute(null, Map.of("file", md, "targetLang", "VI", "claudeSkillModel", "opus@turbo")))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Invalid Claude skill model");
+        assertThat(overrides)
+                .containsEntry("translate-segments", "claude-session:opus-5.5:high")
+                .containsEntry("clean-markdown", "claude:claude-opus-5-5:high");
     }
 
     @Test
@@ -160,7 +163,7 @@ class TcmBookTranslateToolTest {
                 new ToolFile("book.md", "text/markdown", "# a\n\ntext\n".getBytes()),
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
-        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "provider", "claude-cli"));
+        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude:sonnet"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-convert-from-markdown", true);
 
@@ -288,16 +291,18 @@ class TcmBookTranslateToolTest {
     @Test
     void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
         Map<String, String> env = Map.of(
-                "DOCTRANS_LLM_DEFAULT", "deepseek",
-                "DOCTRANS_LLM_REFINE_TRANSLATION", "gemini",
-                "DOCTRANS_LLM_CLEAN_MARKDOWN", "deepseek");
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_REFINE_TRANSLATION", "gemini:gemini-3.8-flash",
+                "TCM_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash");
 
         var specs = ChatSpecUtils.resolve(
-                TcmBookTranslateTool.llmOverrides("openai", Map.of("llm-translate-segments", "anthropic")), env::get);
+                TcmBookTranslateTool.llmOverrides(
+                        "openai:gpt-4o-mini", Map.of("llm-translate-segments", "anthropic:claude-sonnet-5-5")),
+                env::get);
 
-        assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).hasToString("anthropic");
-        assertThat(specs.get(Step.CLEAN_MARKDOWN)).hasToString("openai");
-        assertThat(specs.get(Step.REFINE_TRANSLATION)).hasToString("openai");
-        assertThat(specs.get(Step.FORMAT_TRANSLATION)).hasToString("openai");
+        assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).hasToString("anthropic:claude-sonnet-5-5");
+        assertThat(specs.get(Step.CLEAN_MARKDOWN)).hasToString("openai:gpt-4o-mini");
+        assertThat(specs.get(Step.REFINE_TRANSLATION)).hasToString("openai:gpt-4o-mini");
+        assertThat(specs.get(Step.FORMAT_TRANSLATION)).hasToString("openai:gpt-4o-mini");
     }
 }
