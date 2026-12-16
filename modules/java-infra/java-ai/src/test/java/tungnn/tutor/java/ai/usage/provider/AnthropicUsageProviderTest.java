@@ -24,8 +24,10 @@ class AnthropicUsageProviderTest {
 
     private static UsageContext context(String baseUrl) {
         var env = Map.of(
-                AnthropicUsageProvider.ENV_ADMIN_KEY, "sk-ant-admin-test",
-                AnthropicUsageProvider.ENV_BASE_URL, baseUrl);
+                AnthropicUsageProvider.ENV_ADMIN_KEY,
+                "sk-ant-admin-test",
+                AnthropicUsageProvider.ENV_BASE_URL,
+                baseUrl);
         return new UsageContext(env::get, UsageContext.DEFAULT_TIMEOUT, CLOCK);
     }
 
@@ -40,8 +42,7 @@ class AnthropicUsageProviderTest {
             }
             return Reply.ok(FixtureUtils.read("anthropic/cost.json"));
         })) {
-            var snapshot = new AnthropicUsageProvider()
-                    .fetch(UsageQuery.lastDays(7, CLOCK), context(server.baseUrl()));
+            var snapshot = new AnthropicUsageProvider().fetch(UsageQuery.lastDays(7, CLOCK), context(server.baseUrl()));
 
             assertThat(snapshot.tokens()).hasSize(2);
             var first = snapshot.tokens().getFirst();

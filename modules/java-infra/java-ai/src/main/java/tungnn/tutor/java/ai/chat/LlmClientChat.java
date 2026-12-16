@@ -7,7 +7,6 @@ import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.ai.util.ChatUsageUtils;
 
 public final class LlmClientChat implements TextChat, MeteredChat {
 

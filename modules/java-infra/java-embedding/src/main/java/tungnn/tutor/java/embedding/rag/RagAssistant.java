@@ -21,8 +21,9 @@ public final class RagAssistant {
                 .topK(topK)
                 .similarityThreshold(similarityThreshold)
                 .build();
-        this.advisor =
-                RetrievalAugmentationAdvisor.builder().documentRetriever(retriever).build();
+        this.advisor = RetrievalAugmentationAdvisor.builder()
+                .documentRetriever(retriever)
+                .build();
     }
 
     @SuppressWarnings("unchecked")

@@ -2,8 +2,8 @@ package tungnn.tutor.java.ai.chat.cache;
 
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
+import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
 
 public final class CachingTextChat implements TextChat {
 

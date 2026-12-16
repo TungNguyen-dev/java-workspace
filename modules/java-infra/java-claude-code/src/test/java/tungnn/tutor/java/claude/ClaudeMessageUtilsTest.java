@@ -12,7 +12,6 @@ import tungnn.tutor.java.claude.client.ClaudeClientFactory;
 import tungnn.tutor.java.claude.config.ChatOptions;
 import tungnn.tutor.java.claude.config.ClaudeModels;
 import tungnn.tutor.java.claude.message.ClaudeMessageUtils;
-import tungnn.tutor.java.claude.support.ClaudeException;
 
 class ClaudeMessageUtilsTest {
     private static Message message(String text, StopReason reason) {

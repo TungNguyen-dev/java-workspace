@@ -38,7 +38,7 @@ Package root: `tungnn.tutor.java.claude`.
 | `structured.ClaudeStructuredUtils` | Maps the response onto a record or POJO |
 | `tool.ClaudeToolUtils` | Runs a tool loop over `Supplier<String>` tool classes |
 | `token.ClaudeTokenUtils` | Counts input tokens before sending |
-| `support.ClaudeException` | Unchecked error for refusals and truncated responses |
+| `ClaudeException` | Unchecked error for refusals and truncated responses |
 
 ## Usage
 

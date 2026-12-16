@@ -5,7 +5,6 @@ import org.springframework.ai.mistralai.MistralAiChatModel;
 import org.springframework.ai.mistralai.MistralAiChatOptions;
 import org.springframework.ai.mistralai.api.MistralAiApi;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.util.HttpUtils;
 
 public final class MistralAiChatModelFactory implements ChatModelFactory {
     @Override

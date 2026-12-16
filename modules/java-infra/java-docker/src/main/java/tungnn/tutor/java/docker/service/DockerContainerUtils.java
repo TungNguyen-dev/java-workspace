@@ -18,7 +18,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.docker.model.ContainerSpec;
-import tungnn.tutor.java.docker.support.DockerAwait;
 
 public final class DockerContainerUtils {
     private DockerContainerUtils() {

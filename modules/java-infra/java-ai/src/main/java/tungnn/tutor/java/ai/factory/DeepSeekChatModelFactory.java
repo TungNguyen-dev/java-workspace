@@ -5,7 +5,6 @@ import org.springframework.ai.deepseek.DeepSeekChatModel;
 import org.springframework.ai.deepseek.DeepSeekChatOptions;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.util.HttpUtils;
 
 public final class DeepSeekChatModelFactory implements ChatModelFactory {
     @Override

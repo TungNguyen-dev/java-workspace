@@ -21,7 +21,6 @@ import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.provider.gemini.GeminiUsageProvider;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
-import tungnn.tutor.java.ai.usage.util.UsageHttpUtils;
 import tungnn.tutor.java.testing.FixtureUtils;
 import tungnn.tutor.java.testing.StubServer;
 import tungnn.tutor.java.testing.StubServer.Reply;

@@ -24,7 +24,12 @@ public final class MarkdownPipeline {
             int before = doc.blocks().size();
             doc = step.action().apply(doc);
             LOGGER.info(
-                    "[{}/{}] {} blocks: {} -> {}", i++, steps.size(), step.name(), before, doc.blocks().size());
+                    "[{}/{}] {} blocks: {} -> {}",
+                    i++,
+                    steps.size(),
+                    step.name(),
+                    before,
+                    doc.blocks().size());
         }
         return doc;
     }

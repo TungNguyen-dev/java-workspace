@@ -7,11 +7,11 @@ import tungnn.tutor.java.ai.usage.model.Balance;
 import tungnn.tutor.java.ai.usage.model.Money;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.model.UsageSnapshot;
+import tungnn.tutor.java.ai.usage.provider.UsageHttpUtils;
 import tungnn.tutor.java.ai.usage.spi.UsageCapability;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
 import tungnn.tutor.java.ai.usage.spi.UsageProvider;
-import tungnn.tutor.java.ai.usage.util.UsageHttpUtils;
 
 public final class DeepSeekUsageProvider implements UsageProvider {
 
@@ -50,10 +50,7 @@ public final class DeepSeekUsageProvider implements UsageProvider {
         if (key == null) {
             throw new UsageException(configHint());
         }
-        var base = LlmProvider.DEEPSEEK
-                .baseUrlEnv()
-                .map(ctx::value)
-                .orElse(null);
+        var base = LlmProvider.DEEPSEEK.baseUrlEnv().map(ctx::value).orElse(null);
         var url = UsageHttpUtils.joinUrl(
                 base != null ? base : LlmProvider.DEEPSEEK.defaultBaseUrl().orElse(FALLBACK_BASE_URL), BALANCE_PATH);
         var client = UsageHttpUtils.newClient(ctx.timeout());
@@ -75,7 +72,8 @@ public final class DeepSeekUsageProvider implements UsageProvider {
                     money(info, "topped_up_balance", currency),
                     available));
         }
-        snapshot.warning("DeepSeek API exposes the balance only; see the platform Usage page for daily tokens and cost");
+        snapshot.warning(
+                "DeepSeek API exposes the balance only; see the platform Usage page for daily tokens and cost");
         return snapshot.build();
     }
 

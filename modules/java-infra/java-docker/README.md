@@ -5,6 +5,5 @@ docker-java wrappers for the Docker daemon. Root package: `tungnn.tutor.java.doc
 | Package | Content |
 | --- | --- |
 | `client` | `DockerClientFactory`, `DockerClientUtils` |
-| `service` | Static utils for containers, images, volumes, networks, logs, exec and events |
+| `service` | Static utils for containers, images, volumes, networks, logs, exec and events, plus `DockerAwait`, `FrameCollector`, `DockerOperationException` |
 | `model` | `ContainerSpec`, `ExecResult` |
-| `support` | `DockerAwait`, `FrameCollector`, `DockerOperationException` |

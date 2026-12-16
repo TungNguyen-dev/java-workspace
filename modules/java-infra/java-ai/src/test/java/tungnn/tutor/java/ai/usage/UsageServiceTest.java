@@ -78,7 +78,8 @@ class UsageServiceTest {
         var report = service.fetch(UsageQuery.lastDays(1, CLOCK), context(Duration.ofSeconds(5)), Set.of());
 
         assertThat(report.results()).extracting(ProviderResult::providerId).containsExactly("a-down", "b-off", "c-ok");
-        assertThat(report.results()).extracting(ProviderResult::status)
+        assertThat(report.results())
+                .extracting(ProviderResult::status)
                 .containsExactly(Status.ERROR, Status.NOT_CONFIGURED, Status.OK);
         assertThat(report.results().getFirst().error()).isEqualTo("HTTP 500");
         assertThat(report.results().get(1).error()).isEqualTo("set b-off");
@@ -87,8 +88,8 @@ class UsageServiceTest {
 
     @Test
     void shouldFilterByProviderId() {
-        var service = new UsageService(List.of(
-                new Fake("one", true, () -> empty("one")), new Fake("two", true, () -> empty("two"))));
+        var service = new UsageService(
+                List.of(new Fake("one", true, () -> empty("one")), new Fake("two", true, () -> empty("two"))));
 
         var report = service.fetch(UsageQuery.lastDays(1, CLOCK), context(Duration.ofSeconds(5)), Set.of("TWO"));
 
@@ -99,11 +100,14 @@ class UsageServiceTest {
     void shouldReportUnknownProviderIds() {
         var service = new UsageService(List.of(new Fake("one", true, () -> empty("one"))));
 
-        var report = service.fetch(UsageQuery.lastDays(1, CLOCK), context(Duration.ofSeconds(5)), Set.of("ONE", "typo"));
+        var report =
+                service.fetch(UsageQuery.lastDays(1, CLOCK), context(Duration.ofSeconds(5)), Set.of("ONE", "typo"));
 
         assertThat(report.results()).extracting(ProviderResult::providerId).containsExactly("one", "typo");
         assertThat(report.results().get(1).status()).isEqualTo(Status.ERROR);
-        assertThat(report.results().get(1).error()).contains("Unknown provider 'typo'").contains("one");
+        assertThat(report.results().get(1).error())
+                .contains("Unknown provider 'typo'")
+                .contains("one");
     }
 
     @Test

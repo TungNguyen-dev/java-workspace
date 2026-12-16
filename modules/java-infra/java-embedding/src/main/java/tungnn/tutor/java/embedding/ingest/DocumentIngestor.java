@@ -78,7 +78,8 @@ public final class DocumentIngestor {
         var name = file.getFileName().toString();
         var dot = name.lastIndexOf('.');
         return name.startsWith(".")
-                || dot >= 0 && SKIPPED_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+                || dot >= 0
+                        && SKIPPED_EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
     }
 
     private static List<Path> listFiles(Path root) {

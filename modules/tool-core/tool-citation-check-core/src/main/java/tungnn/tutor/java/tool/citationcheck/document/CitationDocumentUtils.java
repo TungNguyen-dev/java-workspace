@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFHyperlinkRun;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
-import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
+import tungnn.tutor.java.infra.document.adapter.office.OfficeContentCollectorUtils;
 import tungnn.tutor.java.tool.citationcheck.model.DocParagraph;
 
 public final class CitationDocumentUtils {

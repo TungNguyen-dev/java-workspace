@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFTextRun;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
-import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
+import tungnn.tutor.java.infra.document.adapter.office.OfficeContentCollectorUtils;
 
 public final class PowerPointUtils {
     private PowerPointUtils() {}
@@ -34,7 +34,9 @@ public final class PowerPointUtils {
                 for (var run : paragraph.getTextRuns()) {
                     var text = normalize(run.getRawText());
                     if (textPredicate.test(text)) {
-                        textToRuns.computeIfAbsent(text, ignored -> new ArrayList<>()).add(run);
+                        textToRuns
+                                .computeIfAbsent(text, ignored -> new ArrayList<>())
+                                .add(run);
                     }
                 }
             }

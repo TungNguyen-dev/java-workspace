@@ -24,11 +24,11 @@ import tungnn.tutor.java.ai.usage.model.RequestCount;
 import tungnn.tutor.java.ai.usage.model.TokenUsage;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.model.UsageSnapshot;
+import tungnn.tutor.java.ai.usage.provider.UsageHttpUtils;
 import tungnn.tutor.java.ai.usage.spi.UsageCapability;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
 import tungnn.tutor.java.ai.usage.spi.UsageProvider;
-import tungnn.tutor.java.ai.usage.util.UsageHttpUtils;
 
 public final class GeminiUsageProvider implements UsageProvider {
 
@@ -43,7 +43,8 @@ public final class GeminiUsageProvider implements UsageProvider {
 
     static final String SERVICE_NAME = "generativelanguage.googleapis.com";
     static final String REQUEST_METRIC = "serviceruntime.googleapis.com/api/request_count";
-    static final String OUTPUT_TOKEN_METRIC = "generativelanguage.googleapis.com/generate_content_usage_output_token_count";
+    static final String OUTPUT_TOKEN_METRIC =
+            "generativelanguage.googleapis.com/generate_content_usage_output_token_count";
 
     private static final Pattern TABLE = Pattern.compile("[\\w-]+\\.[\\w-]+\\.[\\w-]+");
     private static final long DAY_SECONDS = Duration.ofDays(1).toSeconds();
@@ -112,11 +113,18 @@ public final class GeminiUsageProvider implements UsageProvider {
             snapshot.warning("Cost skipped: " + ENV_BILLING_TABLE + " is not set (Cloud Billing BigQuery export)");
         } else {
             // UsageService gives the whole provider ctx.timeout(), so cost must give up first to keep the rest
-            var budget = ctx.timeout()
-                    .minus(ctx.timeout().dividedBy(10))
-                    .minusNanos(System.nanoTime() - started);
+            var budget = ctx.timeout().minus(ctx.timeout().dividedBy(10)).minusNanos(System.nanoTime() - started);
             if (budget.isPositive()) {
-                readCost(client, ctx.value(ENV_BIGQUERY_URL, DEFAULT_BIGQUERY_URL), project, table, query, headers, budget, ctx, snapshot);
+                readCost(
+                        client,
+                        ctx.value(ENV_BIGQUERY_URL, DEFAULT_BIGQUERY_URL),
+                        project,
+                        table,
+                        query,
+                        headers,
+                        budget,
+                        ctx,
+                        snapshot);
             } else {
                 snapshot.warning("Cost skipped: no time left after the monitoring queries");
             }
@@ -136,7 +144,15 @@ public final class GeminiUsageProvider implements UsageProvider {
         var filter = "metric.type=\"" + REQUEST_METRIC + "\" AND resource.type=\"consumed_api\""
                 + " AND resource.labels.service=\"" + SERVICE_NAME + "\"";
         var series = timeSeries(
-                client, base, project, filter, "resource.labels.method", "metric.labels.response_code", query, headers, ctx);
+                client,
+                base,
+                project,
+                filter,
+                "resource.labels.method",
+                "metric.labels.response_code",
+                query,
+                headers,
+                ctx);
         var counts = new LinkedHashMap<String, long[]>();
         for (var s : series) {
             var method = label(s.path("resource"), "method");
@@ -169,7 +185,15 @@ public final class GeminiUsageProvider implements UsageProvider {
         List<JsonNode> series;
         try {
             series = timeSeries(
-                    client, base, project, "metric.type=\"" + OUTPUT_TOKEN_METRIC + "\"", "metric.labels.model", null, query, headers, ctx);
+                    client,
+                    base,
+                    project,
+                    "metric.type=\"" + OUTPUT_TOKEN_METRIC + "\"",
+                    "metric.labels.model",
+                    null,
+                    query,
+                    headers,
+                    ctx);
         } catch (UsageException e) {
             snapshot.warning("Output token metric unavailable: " + e.getMessage());
             return;
@@ -181,7 +205,8 @@ public final class GeminiUsageProvider implements UsageProvider {
             var model = label(s.path("metric"), "model");
             for (var point : s.path("points")) {
                 var day = UsageHttpUtils.dayOf(UsageHttpUtils.text(point.path("interval"), "startTime"));
-                snapshot.tokens(new TokenUsage(model, day, 0, 0, 0, UsageHttpUtils.number(point.path("value"), "int64Value")));
+                snapshot.tokens(
+                        new TokenUsage(model, day, 0, 0, 0, UsageHttpUtils.number(point.path("value"), "int64Value")));
             }
         }
     }
@@ -211,13 +236,20 @@ public final class GeminiUsageProvider implements UsageProvider {
         String pageToken = null;
         for (int i = 0; i < MAX_PAGES; i++) {
             var params = new ArrayList<String>(List.of(
-                    "filter", filter,
-                    "interval.startTime", utcDayStart(query.from()).toString(),
-                    "interval.endTime", utcDayEnd(query.to()).toString(),
-                    "aggregation.alignmentPeriod", DAY_SECONDS + "s",
-                    "aggregation.perSeriesAligner", "ALIGN_SUM",
-                    "aggregation.crossSeriesReducer", "REDUCE_SUM",
-                    "aggregation.groupByFields", groupBy1));
+                    "filter",
+                    filter,
+                    "interval.startTime",
+                    utcDayStart(query.from()).toString(),
+                    "interval.endTime",
+                    utcDayEnd(query.to()).toString(),
+                    "aggregation.alignmentPeriod",
+                    DAY_SECONDS + "s",
+                    "aggregation.perSeriesAligner",
+                    "ALIGN_SUM",
+                    "aggregation.crossSeriesReducer",
+                    "REDUCE_SUM",
+                    "aggregation.groupByFields",
+                    groupBy1));
             if (groupBy2 != null) {
                 params.addAll(List.of("aggregation.groupByFields", groupBy2));
             }
@@ -311,6 +343,8 @@ public final class GeminiUsageProvider implements UsageProvider {
     }
 
     private static String projectEnv() {
-        return LlmProvider.GOOGLE_GENAI.extraEnv().getOrDefault(LlmClientProperties.EXTRA_PROJECT, "GOOGLE_CLOUD_PROJECT");
+        return LlmProvider.GOOGLE_GENAI
+                .extraEnv()
+                .getOrDefault(LlmClientProperties.EXTRA_PROJECT, "GOOGLE_CLOUD_PROJECT");
     }
 }

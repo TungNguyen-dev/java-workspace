@@ -3,9 +3,9 @@ package tungnn.tutor.java.aws.demo;
 import java.util.Scanner;
 import software.amazon.awssdk.services.iam.IamClient;
 import software.amazon.awssdk.services.sts.StsClient;
+import tungnn.tutor.java.aws.client.AwsCredentialsUtils;
 import tungnn.tutor.java.aws.client.AwsDefaultClientFactory;
 import tungnn.tutor.java.aws.client.profile.AwsProfileRegistry;
-import tungnn.tutor.java.aws.client.support.AwsCredentialsUtils;
 import tungnn.tutor.java.aws.service.iam.IamRoleUtils;
 
 public class DemoAssumeRole {

@@ -88,8 +88,8 @@ class CachingTextChatTest {
 
     @Test
     void shouldNotStoreAnAnswerThatCleansToNothing() {
-        var thinking = new CachingTextChat(
-                (s, u) -> "<think>out of tokens", new FileChatCache(dir), CacheMode.ON, "n", "a");
+        var thinking =
+                new CachingTextChat((s, u) -> "<think>out of tokens", new FileChatCache(dir), CacheMode.ON, "n", "a");
         thinking.chat("s", "u");
 
         thinking.chat("s", "u");

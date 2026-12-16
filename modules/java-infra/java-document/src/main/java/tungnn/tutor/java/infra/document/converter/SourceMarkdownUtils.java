@@ -5,7 +5,6 @@ import java.nio.file.Path;
 import java.util.Locale;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
-import tungnn.tutor.java.infra.document.converter.DocxMarkdownConverterUtils;
 
 public final class SourceMarkdownUtils {
 
@@ -21,7 +20,8 @@ public final class SourceMarkdownUtils {
         if (name.endsWith(".md") || name.endsWith(".markdown") || name.endsWith(".txt")) {
             return MarkdownDocumentUtils.readDocument(source);
         }
-        throw new IllegalArgumentException("Unsupported source format (expected .docx, .md, .markdown or .txt): " + source);
+        throw new IllegalArgumentException(
+                "Unsupported source format (expected .docx, .md, .markdown or .txt): " + source);
     }
 
     public static String baseName(Path source) {

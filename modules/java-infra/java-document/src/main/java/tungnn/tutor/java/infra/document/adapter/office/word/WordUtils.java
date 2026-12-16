@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
-import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
+import tungnn.tutor.java.infra.document.adapter.office.OfficeContentCollectorUtils;
 
 public final class WordUtils {
     private WordUtils() {}

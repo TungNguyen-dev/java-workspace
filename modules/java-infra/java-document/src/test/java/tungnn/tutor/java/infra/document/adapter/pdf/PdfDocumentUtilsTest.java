@@ -59,7 +59,9 @@ class PdfDocumentUtilsTest {
         try (var document = PdfDocumentUtils.readDocument(new ByteArrayInputStream(pdfWithPages("alpha", "beta")))) {
             var chunks = PdfDocumentUtils.extractTextChunk(document, new PositionAwareStripper());
 
-            var text = chunks.stream().map(PositionAwareStripper.TextChunk::text).collect(java.util.stream.Collectors.joining());
+            var text = chunks.stream()
+                    .map(PositionAwareStripper.TextChunk::text)
+                    .collect(java.util.stream.Collectors.joining());
             assertThat(text).contains("alpha").contains("beta");
         }
     }

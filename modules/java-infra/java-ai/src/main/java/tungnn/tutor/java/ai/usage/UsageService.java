@@ -48,12 +48,15 @@ public final class UsageService {
     public UsageReport fetch(UsageQuery query, UsageContext ctx, Set<String> providerIds) {
         var wanted = providerIds == null
                 ? Set.<String>of()
-                : providerIds.stream().map(id -> id.toLowerCase(Locale.ROOT)).collect(java.util.stream.Collectors.toSet());
+                : providerIds.stream()
+                        .map(id -> id.toLowerCase(Locale.ROOT))
+                        .collect(java.util.stream.Collectors.toSet());
         var selected = providers.stream()
                 .filter(p -> wanted.isEmpty() || wanted.contains(p.id().toLowerCase(Locale.ROOT)))
                 .toList();
         var unknown = wanted.stream()
-                .filter(id -> providers.stream().noneMatch(p -> p.id().toLowerCase(Locale.ROOT).equals(id)))
+                .filter(id -> providers.stream()
+                        .noneMatch(p -> p.id().toLowerCase(Locale.ROOT).equals(id)))
                 .sorted()
                 .toList();
         var contextLoader = Thread.currentThread().getContextClassLoader();
@@ -71,7 +74,11 @@ public final class UsageService {
             }
             for (var id : unknown) {
                 results.add(new ProviderResult(
-                        id, Status.ERROR, null, "Unknown provider '%s' (installed: %s)".formatted(id, providerIds()), Duration.ZERO));
+                        id,
+                        Status.ERROR,
+                        null,
+                        "Unknown provider '%s' (installed: %s)".formatted(id, providerIds()),
+                        Duration.ZERO));
             }
             return new UsageReport(query, results);
         }
@@ -98,7 +105,11 @@ public final class UsageService {
         } catch (TimeoutException e) {
             future.cancel(true);
             return new ProviderResult(
-                    provider.id(), Status.ERROR, null, "Timed out after " + timeout.toSeconds() + "s", elapsed(started));
+                    provider.id(),
+                    Status.ERROR,
+                    null,
+                    "Timed out after " + timeout.toSeconds() + "s",
+                    elapsed(started));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             future.cancel(true);

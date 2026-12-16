@@ -2,25 +2,24 @@ package tungnn.tutor.java.embedding.cli;
 
 import java.io.PrintStream;
 import java.nio.file.Path;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.embedding.config.ChunkingProperties;
+import tungnn.tutor.java.embedding.factory.EmbeddingModelUtils;
+import tungnn.tutor.java.embedding.factory.VectorStoreUtils;
 import tungnn.tutor.java.embedding.ingest.DocumentIngestor;
 import tungnn.tutor.java.embedding.ingest.DocumentLoader;
 import tungnn.tutor.java.embedding.rag.RagAssistant;
 import tungnn.tutor.java.embedding.search.SemanticSearch;
-import tungnn.tutor.java.embedding.util.EmbeddingModelUtils;
-import tungnn.tutor.java.embedding.util.VectorStoreUtils;
 
 public final class EmbeddingCli {
-    private static final String USAGE =
-            """
-            Usage:
-              ingest <path>
-              search "<query>" [--top-k N]
-              ask "<question>" [--llm provider:model[:effort]] [--top-k N]
-            """;
+    private static final String USAGE = """
+        Usage:
+          ingest <path>
+          search "<query>" [--top-k N]
+          ask "<question>" [--llm provider:model[:effort]] [--top-k N]
+        """;
 
     private EmbeddingCli() {}
 
@@ -44,9 +43,10 @@ public final class EmbeddingCli {
                             "Ingested %d files (%d chunks), skipped %d%n",
                             result.files(), result.chunks(), result.skipped());
                 }
-                case "search" -> new SemanticSearch(index.store())
-                        .search(args[1], topK, 0.0, null)
-                        .forEach(hit -> out.printf("[%.3f] %s%n%s%n%n", hit.score(), hit.source(), hit.content()));
+                case "search" ->
+                    new SemanticSearch(index.store())
+                            .search(args[1], topK, 0.0, null)
+                            .forEach(hit -> out.printf("[%.3f] %s%n%s%n%n", hit.score(), hit.source(), hit.content()));
                 case "ask" -> {
                     var spec = LlmSpec.parse(stringOption(args, "--llm", LlmProvider.OLLAMA.cliName()));
                     var llm = LlmClientUtils.create(spec, System::getenv);

@@ -3,8 +3,8 @@ package tungnn.tutor.java.claude.structured;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.models.messages.MessageCreateParams;
 import java.util.Objects;
+import tungnn.tutor.java.claude.ClaudeException;
 import tungnn.tutor.java.claude.config.ChatOptions;
-import tungnn.tutor.java.claude.support.ClaudeException;
 
 public final class ClaudeStructuredUtils {
     private ClaudeStructuredUtils() {

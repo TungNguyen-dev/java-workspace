@@ -7,11 +7,11 @@ import tungnn.tutor.java.ai.chat.ChatReply;
 import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.claude.ClaudeException;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.claude.cli.ClaudeCliSession;
-import tungnn.tutor.java.claude.support.ClaudeException;
 
 public final class ClaudeCliSessionChat implements TextChat, MeteredChat, AutoCloseable {
     private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliSessionChat.class);

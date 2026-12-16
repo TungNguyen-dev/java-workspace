@@ -18,7 +18,7 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
+import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownSectionUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;

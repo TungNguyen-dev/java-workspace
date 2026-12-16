@@ -5,9 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
@@ -22,9 +22,8 @@ import org.springframework.ai.tool.definition.ToolDefinition;
 import reactor.core.publisher.Flux;
 import reactor.core.scheduler.Schedulers;
 import tungnn.tutor.java.ai.chat.ChatReply;
+import tungnn.tutor.java.ai.chat.ChatUsageUtils;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
-import tungnn.tutor.java.ai.util.ChatUsageUtils;
-import tungnn.tutor.java.ai.util.ClaudeCliPromptUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliRequest;
@@ -149,7 +148,9 @@ public final class ClaudeCliChatModel implements ChatModel {
 
     private static List<ToolDefinition> toolsOf(Prompt prompt) {
         if (prompt.getOptions() instanceof ToolCallingChatOptions tooling && tooling.getToolCallbacks() != null) {
-            return tooling.getToolCallbacks().stream().map(ToolCallback::getToolDefinition).toList();
+            return tooling.getToolCallbacks().stream()
+                    .map(ToolCallback::getToolDefinition)
+                    .toList();
         }
         return List.of();
     }

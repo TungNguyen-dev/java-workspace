@@ -18,7 +18,7 @@ import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
+import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;

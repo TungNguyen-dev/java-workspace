@@ -11,11 +11,11 @@ import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.embedding.config.ChunkingProperties;
 import tungnn.tutor.java.embedding.config.EmbeddingProperties;
 import tungnn.tutor.java.embedding.config.VectorStoreProperties;
+import tungnn.tutor.java.embedding.factory.EmbeddingModelUtils;
+import tungnn.tutor.java.embedding.factory.VectorStoreUtils;
 import tungnn.tutor.java.embedding.ingest.DocumentIngestor;
 import tungnn.tutor.java.embedding.ingest.DocumentLoader;
 import tungnn.tutor.java.embedding.search.SemanticSearch;
-import tungnn.tutor.java.embedding.util.EmbeddingModelUtils;
-import tungnn.tutor.java.embedding.util.VectorStoreUtils;
 
 @EnabledIfEnvironmentVariable(named = "EMBEDDING_LIVE_TEST", matches = "true")
 class EmbeddingLiveIT {

@@ -8,10 +8,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
+import tungnn.tutor.java.embedding.FakeEmbeddingModel;
 import tungnn.tutor.java.embedding.config.ChunkingProperties;
 import tungnn.tutor.java.embedding.factory.VectorIndex;
 import tungnn.tutor.java.embedding.search.SemanticSearch;
-import tungnn.tutor.java.embedding.support.FakeEmbeddingModel;
 
 class DocumentIngestorSearchTest {
     @TempDir

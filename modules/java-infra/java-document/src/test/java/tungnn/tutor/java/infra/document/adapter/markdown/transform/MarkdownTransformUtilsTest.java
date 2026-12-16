@@ -12,13 +12,15 @@ import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.M
 
 class MarkdownTransformUtilsTest {
 
-    private static MarkdownDocument doc(tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock... blocks) {
+    private static MarkdownDocument doc(
+            tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock... blocks) {
         return new MarkdownDocument(List.of(blocks));
     }
 
     @Test
     void shouldMergeBlocksIntoOneParagraph() {
-        var result = MarkdownTransformUtils.mergeToParagraph(0, 2, " ").apply(doc(new Paragraph("a"), new Paragraph("b")));
+        var result =
+                MarkdownTransformUtils.mergeToParagraph(0, 2, " ").apply(doc(new Paragraph("a"), new Paragraph("b")));
 
         assertThat(result.blocks()).containsExactly(new Paragraph("a b"));
     }
@@ -48,10 +50,12 @@ class MarkdownTransformUtilsTest {
     @Test
     void shouldTransformOnlyTheContentOfTheNamedSection() {
         var result = MarkdownTransformUtils.transformSection("Body", 1, String::toUpperCase)
-                .apply(doc(new Heading(1, "Body"), new Paragraph("text"), new Heading(1, "Other"), new Paragraph("keep")));
+                .apply(doc(
+                        new Heading(1, "Body"), new Paragraph("text"), new Heading(1, "Other"), new Paragraph("keep")));
 
         assertThat(result.blocks())
-                .containsExactly(new Heading(1, "Body"), new Paragraph("TEXT"), new Heading(1, "Other"), new Paragraph("keep"));
+                .containsExactly(
+                        new Heading(1, "Body"), new Paragraph("TEXT"), new Heading(1, "Other"), new Paragraph("keep"));
     }
 
     @Test

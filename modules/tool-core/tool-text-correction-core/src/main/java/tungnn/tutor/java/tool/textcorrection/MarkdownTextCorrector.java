@@ -11,7 +11,7 @@ import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
+import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;

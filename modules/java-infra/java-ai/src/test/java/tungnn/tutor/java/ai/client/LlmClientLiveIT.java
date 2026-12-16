@@ -4,15 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
-import tungnn.tutor.java.ai.util.LlmOutputUtils;
 
 @EnabledIfEnvironmentVariable(named = "LLM_LIVE_TEST", matches = "true")
 class LlmClientLiveIT {
     private static void assertAnswers(String spec) {
-        var answer = LlmClientUtils.create(LlmSpec.parse(spec), System::getenv).chat("Reply with exactly one word: pong");
+        var answer =
+                LlmClientUtils.create(LlmSpec.parse(spec), System::getenv).chat("Reply with exactly one word: pong");
         assertThat(LlmOutputUtils.clean(answer)).isNotBlank();
     }
 
@@ -48,9 +48,9 @@ class LlmClientLiveIT {
 
     @Test
     void claudeCliRemembersEarlierTurns() {
-        var chat = tungnn.tutor.java.ai.util.SessionUtils.chat(
+        var chat = tungnn.tutor.java.ai.session.SessionUtils.chat(
                 LlmClientUtils.create(LlmProvider.CLAUDE_CLI, "haiku", System::getenv),
-                tungnn.tutor.java.ai.util.SessionUtils.inMemoryService(),
+                tungnn.tutor.java.ai.session.SessionUtils.inMemoryService(),
                 "live-cli");
 
         chat.chat("My name is Zorblax. Reply with one word: ok");
@@ -63,7 +63,9 @@ class LlmClientLiveIT {
     void claudeCliStreamsText() {
         var client = LlmClientUtils.create(LlmProvider.CLAUDE_CLI, "haiku", System::getenv);
 
-        var chunks = client.stream(null, "Count from 1 to 5 separated by spaces").collectList().block();
+        var chunks = client.stream(null, "Count from 1 to 5 separated by spaces")
+                .collectList()
+                .block();
 
         assertThat(chunks).isNotEmpty();
         assertThat(String.join("", chunks)).contains("5");

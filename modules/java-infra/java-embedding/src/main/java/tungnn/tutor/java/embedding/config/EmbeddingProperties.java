@@ -42,7 +42,6 @@ public record EmbeddingProperties(
         var dimensions = StringUtils.isBlank(env.apply("EMBEDDING_DIMENSIONS"))
                 ? null
                 : Integer.valueOf(env.apply("EMBEDDING_DIMENSIONS").strip());
-        return new EmbeddingProperties(
-                provider, baseUrl, env.apply("EMBEDDING_MODEL"), dimensions, null);
+        return new EmbeddingProperties(provider, baseUrl, env.apply("EMBEDDING_MODEL"), dimensions, null);
     }
 }

@@ -17,8 +17,8 @@ import tungnn.tutor.java.docker.model.ContainerSpec;
 import tungnn.tutor.java.docker.model.ExecResult;
 import tungnn.tutor.java.docker.service.DockerContainerUtils;
 import tungnn.tutor.java.docker.service.DockerExecUtils;
-import tungnn.tutor.java.docker.support.DockerOperationException;
-import tungnn.tutor.java.docker.support.FrameCollector;
+import tungnn.tutor.java.docker.service.DockerOperationException;
+import tungnn.tutor.java.docker.service.FrameCollector;
 
 class DockerUnitTest {
 

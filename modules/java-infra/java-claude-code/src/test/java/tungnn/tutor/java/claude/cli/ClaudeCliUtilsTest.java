@@ -12,7 +12,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.claude.support.ClaudeException;
+import tungnn.tutor.java.claude.ClaudeException;
 
 class ClaudeCliUtilsTest {
 
@@ -150,11 +150,10 @@ class ClaudeCliUtilsTest {
         var json = "{\"subtype\":\"success\",\"is_error\":false,\"result\":\"cut\",\"stop_reason\":\"max_tokens\","
                 + "\"total_cost_usd\":0.02,\"usage\":{\"input_tokens\":10,\"output_tokens\":300}}";
 
-        assertThatThrownBy(() -> ClaudeCliUtils.parse(json))
-                .isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
-                    assertThat(e.partialResult().outputTokens()).isEqualTo(300);
-                    assertThat(e.partialResult().costUsd()).isEqualTo(0.02);
-                });
+        assertThatThrownBy(() -> ClaudeCliUtils.parse(json)).isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
+            assertThat(e.partialResult().outputTokens()).isEqualTo(300);
+            assertThat(e.partialResult().costUsd()).isEqualTo(0.02);
+        });
     }
 
     @Test
@@ -224,8 +223,12 @@ class ClaudeCliUtilsTest {
 
         var first = Files.readAllLines(dir.resolve("args-0.txt"));
         var second = Files.readAllLines(dir.resolve("args-1.txt"));
-        assertThat(first).containsSubsequence("--session-id", id).doesNotContain("--resume", "--no-session-persistence");
-        assertThat(second).containsSubsequence("--resume", id).doesNotContain("--session-id", "--no-session-persistence");
+        assertThat(first)
+                .containsSubsequence("--session-id", id)
+                .doesNotContain("--resume", "--no-session-persistence");
+        assertThat(second)
+                .containsSubsequence("--resume", id)
+                .doesNotContain("--session-id", "--no-session-persistence");
     }
 
     @Test

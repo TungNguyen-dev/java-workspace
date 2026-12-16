@@ -6,7 +6,6 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.util.HttpUtils;
 
 public final class GoogleGenAiChatModelFactory implements ChatModelFactory {
     private static Client createClient(LlmClientProperties properties) {

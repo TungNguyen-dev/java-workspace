@@ -4,7 +4,6 @@ import software.amazon.awssdk.awscore.AwsClient;
 import software.amazon.awssdk.awscore.client.builder.AwsClientBuilder;
 import software.amazon.awssdk.core.client.config.ClientOverrideConfiguration;
 import software.amazon.awssdk.profiles.Profile;
-import tungnn.tutor.java.aws.client.support.AwsClientUtils;
 
 public class AwsDefaultClientFactory extends AwsAbstractClientFactory {
     private static final boolean METRICS_ENABLED = Boolean.parseBoolean(System.getenv("AWS_SDK_ENABLE_METRICS"));

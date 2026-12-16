@@ -45,8 +45,7 @@ class ExcelEditorUtilsTest {
         try (var workbook = new XSSFWorkbook()) {
             var sheet = sheetWithRows(workbook, "r0", null, "r2", "r3");
 
-            assertThatThrownBy(() -> ExcelEditorUtils.insertRow(sheet, 1))
-                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ExcelEditorUtils.insertRow(sheet, 1)).isInstanceOf(IllegalArgumentException.class);
 
             assertThat(column(sheet)).containsExactly("r0", "-", "r2", "r3");
         }
@@ -127,7 +126,8 @@ class ExcelEditorUtilsTest {
 
             var clone = ExcelEditorUtils.cloneRow(sheet, 1, 0);
 
-            assertThat(clone.getCell(0).getCellComment().getString().getString()).isEqualTo("note");
+            assertThat(clone.getCell(0).getCellComment().getString().getString())
+                    .isEqualTo("note");
         }
     }
 

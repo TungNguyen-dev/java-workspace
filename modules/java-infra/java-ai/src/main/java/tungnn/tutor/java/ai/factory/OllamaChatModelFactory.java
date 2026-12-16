@@ -5,7 +5,6 @@ import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.util.HttpUtils;
 
 public final class OllamaChatModelFactory implements ChatModelFactory {
     @Override

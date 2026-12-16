@@ -1,7 +1,7 @@
 package tungnn.tutor.java.ai.usage.provider;
 
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.time.Clock;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,9 @@ class UsageProviderLiveIT {
 
         // An empty export is reported as a warning, a wrong table fails the query instead
         assertThat(!snapshot.costs().isEmpty()
-                        || snapshot.warnings().stream().anyMatch(w -> w.startsWith("No billing rows") || w.startsWith("Billing query did not finish")))
+                        || snapshot.warnings().stream()
+                                .anyMatch(w -> w.startsWith("No billing rows")
+                                        || w.startsWith("Billing query did not finish")))
                 .as("cost lines, or an empty-export or query-timeout warning: %s", snapshot.warnings())
                 .isTrue();
     }

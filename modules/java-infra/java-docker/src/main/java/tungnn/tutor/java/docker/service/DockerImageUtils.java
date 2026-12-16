@@ -16,7 +16,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import tungnn.tutor.java.docker.support.DockerAwait;
 
 public final class DockerImageUtils {
     private DockerImageUtils() {

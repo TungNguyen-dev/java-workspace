@@ -5,9 +5,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
 
 public final class LlmChatUtils {
 
@@ -59,8 +59,7 @@ public final class LlmChatUtils {
     public static int claudeCliConcurrency(UnaryOperator<String> env) {
         var legacy = env.apply(LEGACY_CLAUDE_CLI_CONCURRENCY_ENV);
         if (legacy != null && !legacy.isBlank()) {
-            LOGGER.warn(
-                    "{} is ignored, set {} instead", LEGACY_CLAUDE_CLI_CONCURRENCY_ENV, CLAUDE_CLI_CONCURRENCY_ENV);
+            LOGGER.warn("{} is ignored, set {} instead", LEGACY_CLAUDE_CLI_CONCURRENCY_ENV, CLAUDE_CLI_CONCURRENCY_ENV);
         }
         var raw = env.apply(CLAUDE_CLI_CONCURRENCY_ENV);
         if (raw == null || raw.isBlank()) {

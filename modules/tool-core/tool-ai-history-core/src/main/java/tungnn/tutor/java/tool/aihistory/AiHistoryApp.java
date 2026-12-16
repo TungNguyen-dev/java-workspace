@@ -18,7 +18,7 @@ import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.tool.aihistory.config.AiHistoryConfig;
 import tungnn.tutor.java.tool.aihistory.core.aggregate.TimeWindow;
 import tungnn.tutor.java.tool.aihistory.core.model.ToolKind;

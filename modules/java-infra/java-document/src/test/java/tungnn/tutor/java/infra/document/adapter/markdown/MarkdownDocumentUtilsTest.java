@@ -1,14 +1,14 @@
 package tungnn.tutor.java.infra.document.adapter.markdown;
 
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement;
-import java.util.ArrayList;
-import java.io.IOException;
-import java.nio.file.Path;
-import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement;
 
 class MarkdownDocumentUtilsTest {
 
@@ -48,8 +48,7 @@ class MarkdownDocumentUtilsTest {
     }
 
     @Test
-    void readWithoutListsShouldKeepNumberedParagraphs(@TempDir Path dir)
-            throws IOException {
+    void readWithoutListsShouldKeepNumberedParagraphs(@TempDir Path dir) throws IOException {
         var document = MarkdownDocumentUtils.parse("# title\n\nbody");
         var blocks = new ArrayList<>(document.blocks());
         blocks.add(new MarkdownBlock.Paragraph("1. first"));
@@ -60,7 +59,6 @@ class MarkdownDocumentUtilsTest {
 
         MarkdownDocumentUtils.writeDocument(written, file);
 
-        assertThat(MarkdownDocumentUtils.readDocumentWithoutLists(file))
-                .isEqualTo(written);
+        assertThat(MarkdownDocumentUtils.readDocumentWithoutLists(file)).isEqualTo(written);
     }
 }

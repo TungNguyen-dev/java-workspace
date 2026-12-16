@@ -1,6 +1,6 @@
 package tungnn.tutor.java.claude.cli;
 
-import tungnn.tutor.java.claude.support.ClaudeException;
+import tungnn.tutor.java.claude.ClaudeException;
 
 public class ClaudeCliFailure extends ClaudeException {
 

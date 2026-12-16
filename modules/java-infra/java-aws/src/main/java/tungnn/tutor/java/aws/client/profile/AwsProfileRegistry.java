@@ -6,7 +6,6 @@ import java.util.function.Supplier;
 import software.amazon.awssdk.profiles.Profile;
 import software.amazon.awssdk.profiles.ProfileFile;
 import tungnn.tutor.java.aws.client.AwsClientFactory;
-import tungnn.tutor.java.aws.client.support.AwsProfileUtils;
 
 public final class AwsProfileRegistry {
     private final Supplier<ProfileFile> profileFileSupplier;

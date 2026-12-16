@@ -4,7 +4,6 @@ import java.net.URI;
 import software.amazon.awssdk.awscore.AwsClient;
 import software.amazon.awssdk.awscore.client.builder.AwsClientBuilder;
 import software.amazon.awssdk.profiles.Profile;
-import tungnn.tutor.java.aws.client.support.AwsClientUtils;
 
 public class AwsLocalStackClientFactory extends AwsDefaultClientFactory {
     private static final URI LOCALSTACK_ENDPOINT = URI.create("http://localhost:4566");

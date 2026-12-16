@@ -5,7 +5,7 @@ import java.util.Map;
 import org.springframework.ai.chroma.vectorstore.ChromaApi;
 import org.springframework.ai.chroma.vectorstore.ChromaVectorStore;
 import org.springframework.ai.embedding.EmbeddingModel;
-import tungnn.tutor.java.ai.util.HttpUtils;
+import tungnn.tutor.java.ai.factory.HttpUtils;
 import tungnn.tutor.java.embedding.config.VectorStoreProperties;
 import tungnn.tutor.java.embedding.ingest.DocumentLoader;
 

@@ -4,10 +4,9 @@ import com.anthropic.client.AnthropicClient;
 import com.anthropic.helpers.BetaToolRunner;
 import com.anthropic.models.beta.messages.BetaMessage;
 import com.anthropic.models.beta.messages.MessageCreateParams;
-import tungnn.tutor.java.claude.config.ChatOptions;
-
 import java.util.Objects;
 import java.util.function.Supplier;
+import tungnn.tutor.java.claude.config.ChatOptions;
 
 public final class ClaudeToolUtils {
     private ClaudeToolUtils() {

@@ -8,7 +8,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.config.LlmSpec;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.mail.AppleMailUtils;
 import tungnn.tutor.java.tool.financesync.config.FinanceConfig;
 import tungnn.tutor.java.tool.financesync.core.categorize.Categorizer;

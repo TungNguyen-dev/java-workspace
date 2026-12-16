@@ -9,7 +9,7 @@ import java.util.List;
 import org.apache.poi.xslf.usermodel.XMLSlideShow;
 import org.apache.poi.xslf.usermodel.XSLFTableCell;
 import org.apache.poi.xslf.usermodel.XSLFTextShape;
-import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
+import tungnn.tutor.java.infra.document.adapter.office.OfficeContentCollectorUtils;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.AbstractDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentText;

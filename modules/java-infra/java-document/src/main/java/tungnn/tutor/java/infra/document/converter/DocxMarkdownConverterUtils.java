@@ -14,9 +14,9 @@ import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
 import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.apache.poi.xwpf.usermodel.XWPFSDT;
-import org.apache.poi.xwpf.usermodel.XWPFTableCell;
-import tungnn.tutor.java.infra.document.utils.OfficeContentCollectorUtils;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
+import org.apache.poi.xwpf.usermodel.XWPFTableCell;
+import tungnn.tutor.java.infra.document.adapter.office.OfficeContentCollectorUtils;
 
 public final class DocxMarkdownConverterUtils {
 
@@ -213,7 +213,8 @@ public final class DocxMarkdownConverterUtils {
             var rowCells = new ArrayList<String>();
             for (var cell : cells) {
                 var rawText = cellText(cell);
-                var cellText = rawText != null ? rawText.strip().replace("\n", " ").replace("|", "\\|") : "";
+                var cellText =
+                        rawText != null ? rawText.strip().replace("\n", " ").replace("|", "\\|") : "";
                 rowCells.add(cellText);
             }
             parsedRows.add(rowCells);

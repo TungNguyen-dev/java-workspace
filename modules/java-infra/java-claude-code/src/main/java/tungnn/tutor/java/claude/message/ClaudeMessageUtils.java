@@ -10,8 +10,8 @@ import com.anthropic.models.messages.TextBlockParam;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import tungnn.tutor.java.claude.ClaudeException;
 import tungnn.tutor.java.claude.config.ChatOptions;
-import tungnn.tutor.java.claude.support.ClaudeException;
 
 public final class ClaudeMessageUtils {
     private ClaudeMessageUtils() {

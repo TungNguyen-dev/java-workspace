@@ -18,13 +18,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.tool.annotation.Tool;
+import tungnn.tutor.java.ai.chat.ChatUsageUtils;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.ai.util.ChatModelUtils;
-import tungnn.tutor.java.ai.util.ChatUsageUtils;
-import tungnn.tutor.java.ai.util.LlmClientUtils;
-import tungnn.tutor.java.ai.util.SessionUtils;
+import tungnn.tutor.java.ai.factory.ChatModelUtils;
+import tungnn.tutor.java.ai.session.SessionUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 
 class ClaudeCliChatModelTest {
@@ -182,11 +181,7 @@ class ClaudeCliChatModelTest {
             fi
             """), LlmProvider.CLAUDE_CLI);
 
-        var responses = client.chatClient()
-                .prompt()
-                .user("2+3?")
-                .tools(new Calculator())
-                .stream()
+        var responses = client.chatClient().prompt().user("2+3?").tools(new Calculator()).stream()
                 .chatResponse()
                 .collectList()
                 .block();
@@ -229,7 +224,9 @@ class ClaudeCliChatModelTest {
         assertThat(responses.get(2).getResult().getOutput().getText()).isEmpty();
         assertThat(responses.get(2).getMetadata().getUsage().getCompletionTokens())
                 .isEqualTo(4);
-        assertThat(responses.stream().map(r -> r.getResult().getOutput().getText()).collect(java.util.stream.Collectors.joining()))
+        assertThat(responses.stream()
+                        .map(r -> r.getResult().getOutput().getText())
+                        .collect(java.util.stream.Collectors.joining()))
                 .isEqualTo("1 2 3");
         assertThat(file("args-1.txt")).contains("stream-json").contains("--include-partial-messages");
     }
@@ -316,7 +313,12 @@ class ClaudeCliChatModelTest {
             """);
         var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CLI);
 
-        var text = client.chatClient().prompt().user("2+3?").tools(new Calculator()).call().content();
+        var text = client.chatClient()
+                .prompt()
+                .user("2+3?")
+                .tools(new Calculator())
+                .call()
+                .content();
 
         assertThat(text).isEqualTo("done");
     }

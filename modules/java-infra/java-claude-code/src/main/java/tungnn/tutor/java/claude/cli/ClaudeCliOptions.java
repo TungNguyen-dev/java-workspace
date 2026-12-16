@@ -6,7 +6,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.claude.support.ClaudeException;
+import tungnn.tutor.java.claude.ClaudeException;
 
 public record ClaudeCliOptions(
         String executable, String model, String effort, Duration timeout, Path workDir, Integer maxTurns) {

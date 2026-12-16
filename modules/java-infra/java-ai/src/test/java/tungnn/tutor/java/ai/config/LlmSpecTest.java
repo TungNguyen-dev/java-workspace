@@ -99,9 +99,11 @@ class LlmSpecTest {
 
     @org.junit.jupiter.api.Test
     void shouldParseProviderNamesWrittenInUpperCase() {
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK:deepseek-flash").provider())
+        org.assertj.core.api.Assertions.assertThat(
+                        LlmSpec.parse("DEEPSEEK:deepseek-flash").provider())
                 .isEqualTo(LlmProvider.DEEPSEEK);
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI:opus:high").effort())
+        org.assertj.core.api.Assertions.assertThat(
+                        LlmSpec.parse("CLAUDE_CLI:opus:high").effort())
                 .isEqualTo("high");
     }
 

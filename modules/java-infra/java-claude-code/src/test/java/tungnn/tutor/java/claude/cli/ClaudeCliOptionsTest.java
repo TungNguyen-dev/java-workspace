@@ -22,7 +22,8 @@ class ClaudeCliOptionsTest {
 
     @Test
     void shouldReadEveryVariable() {
-        var options = ClaudeCliOptions.fromEnv(Map.of(
+        var options = ClaudeCliOptions.fromEnv(
+                Map.of(
                         "CLAUDE_CLI_PATH", "/opt/claude",
                         "CLAUDE_CLI_EFFORT", "low",
                         "CLAUDE_CLI_TIMEOUT_SECONDS", "30"),
