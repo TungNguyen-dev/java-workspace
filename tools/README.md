@@ -54,7 +54,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DOCTRANS_TRANSLATOR_PROVIDER` | `deepseek` | LLM provider |
+| `DOCTRANS_TRANSLATOR_MODEL` | none (required) | LLM model spec `provider:model[:effort]` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
 Details of each step: [modules/java-tool/tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md).

@@ -60,13 +60,13 @@ Cả hai nơi dưới đây dùng cùng `LlmProvider` của `java-ai`, nhưng c�
 
 | Nơi dùng | Chọn provider ở đâu |
 | --- | --- |
-| `plugin-doc-trans` | Trường `model` trên form (spec `provider[:model][:effort]`); mặc định `DOCTRANS_TRANSLATOR_PROVIDER`, nếu thiếu thì provider đầu tiên có API key. `TranslatorFactory.PROVIDERS` thêm giá trị `dummy`. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill[:model][:effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
-| `tool-tcm-book-trans-workflow` | `ChatSpecUtils`: `--llm`, rồi `DOCTRANS_LLM_<STEP>`, rồi `DOCTRANS_LLM_DEFAULT`, rồi `DOCTRANS_TRANSLATOR_PROVIDER` (mặc định `deepseek`) |
+| `plugin-doc-trans` | Trường `model` trên form (spec `provider:model[:effort]`); mặc định `DOCTRANS_TRANSLATOR_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Model là bắt buộc trong spec. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill:model[:effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
+| `tool-tcm-book-trans-workflow` | `ChatSpecUtils`: `--llm`, rồi `DOCTRANS_LLM_<STEP>`, rồi `DOCTRANS_LLM_DEFAULT`, rồi `DOCTRANS_TRANSLATOR_MODEL` (không có mặc định, thiếu cả bốn thì báo lỗi) |
 
 Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`HUGGING_FACE`). Translator riêng `HuggingFaceTextTranslator` từng có rồi đã được gộp vào `LlmTextTranslator` (commit `af1797b`); plan cũ: [../plans/2026-10-24-huggingface-text-translator.md](../plans/2026-10-24-huggingface-text-translator.md).
 
 ## Bẫy thường gặp
 
 - Prompt hệ thống không gắn lĩnh vực nào. Muốn dịch tài liệu Đông y như trước, đặt `DOCTRANS_PROMPT_DIR` trỏ tới [../prompts/doctrans-dongy](../prompts/doctrans-dongy/dongy.md). Translation memory chỉ khoá theo ngôn ngữ đích và câu nguồn, nên đổi prompt không dịch lại các câu đã cache.
-- `TranslatorFactory.PROVIDERS` là danh sách viết tay, có thể lệch với `LlmEnvConfig.PROVIDERS`. Khi thêm provider, xem [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
+- Khi thêm provider, xem [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
 - Cache dịch phân vùng theo ngôn ngữ đích; đổi ngôn ngữ không dùng lại bản dịch của ngôn ngữ khác.

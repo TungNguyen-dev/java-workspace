@@ -50,13 +50,13 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 
 ## Model spec
 
-Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_PROVIDER`, `DOCTRANS_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider[:model][:effort]`.
+Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `DOCTRANS_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[:effort]`.
 
 - `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude` là Claude CLI (`LlmProvider.CLAUDE_CLI`); `claude-cli` vẫn đọc được.
-- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bỏ trống = model mặc định của provider.
+- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude` không có model bị từ chối, không có model mặc định.
 - `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude`, nằm ở đoạn cuối: `claude:opus:high`, `claude:high`. Dạng cũ `claude-cli:opus@high` bị từ chối.
 - Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
-- `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), nếu không hợp lệ thì lấy provider đầu tiên có API key.
+- `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
 
 Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step).
 

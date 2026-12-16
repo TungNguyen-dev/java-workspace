@@ -15,7 +15,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 
 ## Configuration
 
-Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_MODEL`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. See `dev.env` for the full list of names.
+Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never an environment variable: every spec is `provider:model[:effort]`. See `.env.example` for the list of names.
 
 `LlmEnvConfig.lookup()` reads each name from the environment, then from HashiCorp Vault when `VAULT_ADDR` is set, then from `llm.properties`. Vault is a KV v2 secret whose keys are the variable names:
 

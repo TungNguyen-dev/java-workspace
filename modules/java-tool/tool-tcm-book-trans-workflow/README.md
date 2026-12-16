@@ -275,10 +275,10 @@ Stored in `src/main/resources/prompts/`.
 
 You need Java 25, Maven, and an API key for the LLM provider in an env file.
 
-**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app uses `deepseek` unless `DOCTRANS_TRANSLATOR_PROVIDER` says otherwise:
+**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DOCTRANS_TRANSLATOR_MODEL` (or `DOCTRANS_LLM_DEFAULT`, or pass `--llm`) to a `provider:model` spec:
 
 ```
-DOCTRANS_TRANSLATOR_PROVIDER=deepseek
+DOCTRANS_TRANSLATOR_MODEL=deepseek:deepseek-flash
 DEEPSEEK_API_KEY=...
 ```
 
@@ -381,7 +381,7 @@ The app reads the provider from the environment:
 
 | Variable | Purpose |
 | --- | --- |
-| `DOCTRANS_TRANSLATOR_PROVIDER` | LLM provider name. Defaults to `deepseek` when unset |
+| `DOCTRANS_TRANSLATOR_MODEL` | LLM model spec `provider:model[:effort]`. The model is required. Replaces `DOCTRANS_TRANSLATOR_PROVIDER`, which is ignored with a warning. No default: a step without any spec fails |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | API key for the chosen provider |
 
 See `.env.example` at the repo root for the provider options.
@@ -398,7 +398,7 @@ For an LLM-based step, use `TcmMarkdownActions.llmSection(headingText, level, ll
 
 ## Claude skill engine
 
-The spec `claude-skill[:model][:effort]` for `translate-segments` (CLI: `--llm translate-segments=claude-skill:opus-5.5:high`, dev-desk: the **LLM model** field or **LLM: translate-segments**, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without such a spec the engine is `llm`. The model and effort come from the spec; unset = `CLAUDE_CLI_MODEL` / `CLAUDE_CLI_EFFORT`.
+The spec `claude-skill:model[:effort]` for `translate-segments` (CLI: `--llm translate-segments=claude-skill:opus-5.5:high`, dev-desk: the **LLM model** field or **LLM: translate-segments**, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without such a spec the engine is `llm`. The model is required in the spec; the effort comes from the spec, or `CLAUDE_CLI_EFFORT` when the spec has none.
 
 - `clean-markdown`, `refine-translation` and `load-glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `clean-markdown` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped. The other selected steps run as usual, and `format-translation` still uses the LLM chosen for it.
 - The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
@@ -414,23 +414,23 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 | `MEDDOC_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `MEDDOC_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
-| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_MODEL`, `CLAUDE_CLI_EFFORT` | `claude`, `sonnet`, `medium` | CLI used for the run and fallback model/effort; `--llm translate-segments=...` does not apply |
+| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` | `claude`, `medium` | CLI used for the run and fallback effort; `--llm translate-segments=...` does not apply |
 
 The old variables `MEDDOC_TRANSLATE_ENGINE`, `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT`, `MEDDOC_CLAUDE_SESSION_MODEL` and `MEDDOC_CLAUDE_SESSION_EFFORT` and the CLI flag `--translate-engine` are gone: the CLI logs a warning for each old variable that is set and ignores it. Write the engine, model and effort in the spec instead, e.g. `DOCTRANS_LLM_TRANSLATE_SEGMENTS=claude-skill:opus-5.5:high`. In dev-desk the `DOCTRANS_LLM_*` variables do not apply, the form fields do.
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose the backend and the model of each one. The spec is `<backend>[:<model>][:<effort>]`, where the backend is `claude` (the `claude -p` command line, which uses a Claude Code login and no API key; `claude-cli` is still read) or a `java-ai` provider such as `deepseek`, `anthropic`, `openai` or `ollama`. The model is everything after the first `:`, so `ollama:qwen3:8b` is the model `qwen3:8b`. Without a model, the default of the backend is used. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude` only) is the last part, so `claude:sonnet:low` and `claude:low` set the effort of one step and win over `CLAUDE_CLI_EFFORT`. The old `@effort` form is rejected. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept.
+Each LLM step has its own client, and you choose the backend and the model of each one. The spec is `<backend>:<model>[:<effort>]`, where the backend is `claude` (the `claude -p` command line, which uses a Claude Code login and no API key; `claude-cli` is still read) or a `java-ai` provider such as `deepseek`, `anthropic`, `openai` or `ollama`. The model is everything after the first `:`, so `ollama:qwen3:8b` is the model `qwen3:8b`. The model is required, there is no default model: `deepseek` alone is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude` only) is the last part, so `claude:sonnet:low` sets the effort of one step and win over `CLAUDE_CLI_EFFORT`. The old `@effort` form is rejected. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept.
 
-`translate-segments`, and the default, also take the engine specs `claude-skill[:model][:effort]` and `claude-session[:model][:effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine spec in the default applies to `translate-segments`, and every other LLM step without its own spec gets the plain `claude:<model>:<effort>`. Any other step rejects an engine spec.
+`translate-segments`, and the default, also take the engine specs `claude-skill:model[:effort]` and `claude-session:model[:effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine spec in the default applies to `translate-segments`, and every other LLM step without its own spec gets the plain `claude:<model>:<effort>`. Any other step rejects an engine spec.
 
 ```
 java -jar tool-tcm-book-trans-workflow-*-all.jar book.docx \
-    --llm default=deepseek --llm translate-segments=claude:sonnet:medium --llm refine-translation=gemini
+    --llm default=deepseek:deepseek-flash --llm translate-segments=claude:sonnet:medium --llm refine-translation=google-genai:gemini-3.8-flash
 DOCTRANS_LLM_TRANSLATE_SEGMENTS=claude:sonnet java -jar ... book.md --steps translate-segments,convert-from-markdown
 ```
 
-Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`CLEAN_MARKDOWN`, `TRANSLATE_SEGMENTS`, `REFINE_TRANSLATION`, `FORMAT_TRANSLATION`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_PROVIDER`, then `deepseek`. `rebuild-structure`, `load-glossary` and `convert-from-markdown` do not use an LLM and cannot be configured.
+Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`CLEAN_MARKDOWN`, `TRANSLATE_SEGMENTS`, `REFINE_TRANSLATION`, `FORMAT_TRANSLATION`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_MODEL`. With none of them, a step without its own spec fails. `rebuild-structure`, `load-glossary` and `convert-from-markdown` do not use an LLM and cannot be configured.
 
 The dev-desk tool differs: each step uses its `llm-<step>` field, else the **LLM model** chosen on the form. `DOCTRANS_LLM_DEFAULT` and `DOCTRANS_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
@@ -443,7 +443,6 @@ Claude CLI calls run in an empty working directory with no tools, MCP servers, s
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CLAUDE_CLI_PATH` | `claude` | Path of the executable, needed when it is not on the `PATH` (IDE launches on macOS) |
-| `CLAUDE_CLI_MODEL` | `sonnet` | Model when the spec has none |
 | `CLAUDE_CLI_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `CLAUDE_CLI_TIMEOUT_SECONDS` | `600` | Timeout of one call, the process is killed after it |
 | `CLAUDE_CLI_MAX_TURNS` | none | `--max-turns` of one call |

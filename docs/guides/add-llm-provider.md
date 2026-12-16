@@ -21,15 +21,14 @@ HUGGING_FACE(ProviderSpec.openAiCompatible("HF")
         .apiKeyEnv("HF_TOKEN")),
 ```
 
-`ProviderSpec` cho phép đặt: `baseUrl`, `model` (model mặc định), `apiKeyEnv`, `modelEnv`, `baseUrlEnv`, `apiKeyOptional()` (provider chạy cục bộ không cần key), `extraEnv`. Tên biến mặc định suy ra từ prefix (`<PREFIX>_API_KEY`, `<PREFIX>_MODEL`, `<PREFIX>_BASE_URL`); chỉ ghi đè khi provider dùng tên khác.
+`ProviderSpec` cho phép đặt: `baseUrl`, `apiKeyEnv`, `baseUrlEnv`, `apiKeyOptional()` (provider chạy cục bộ không cần key), `extraEnv`. Tên biến mặc định suy ra từ prefix (`<PREFIX>_API_KEY`, `<PREFIX>_BASE_URL`); chỉ ghi đè khi provider dùng tên khác.
 
 Sau đó:
 
 1. Thêm hằng số mới vào nhánh `OPENAI, HUGGING_FACE, ... -> OPENAI_COMPATIBLE` của `ChatModelUtils.factoryFor`. Đây là `switch` đầy đủ trên enum, nên quên bước này thì compile lỗi.
 2. Nếu muốn dùng alias trong cấu hình (như `HF` cho `HUGGING_FACE`), thêm vào `switch` của `LlmProvider.from`.
-3. Nếu muốn provider được tự chọn làm mặc định khi thấy API key, thêm tên kebab-case (`LlmProvider.cliName()`) vào `LlmEnvConfig.PROVIDERS`. Thứ tự trong danh sách là thứ tự ưu tiên.
-4. Nếu muốn nó xuất hiện trong dropdown của plugin dịch, thêm vào `TranslatorFactory.PROVIDERS` (`plugin-doc-trans`). Danh sách này viết tay nên dễ lệch với `LlmEnvConfig.PROVIDERS`.
-5. Thêm tên biến vào `.env.example`, và ghi vào [README java-ai](../../modules/java-infra/java-ai/README.md) nếu có lưu ý riêng.
+3. Provider không có model mặc định: người dùng luôn ghi model trong spec (`provider:model[:effort]`).
+4. Thêm tên biến vào `.env.example`, và ghi vào [README java-ai](../../modules/java-infra/java-ai/README.md) nếu có lưu ý riêng.
 
 ## B. API riêng
 
