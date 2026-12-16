@@ -1,6 +1,7 @@
 package tungnn.tutor.java.tool.tcmbooktrans.core;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.ai.config.LlmProvider;
@@ -23,8 +24,9 @@ class TranslateEngineTest {
     void shouldTakeTheModelAndEffortOfAnEngineSpecAsAClaudeSpec() {
         assertThat(TranslateEngine.claudeSpec("claude-session:opus-5.5:high"))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
-        assertThat(TranslateEngine.claudeSpec("claude-skill"))
-                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null, null));
+        assertThat(TranslateEngine.claudeSpec("claude-skill:sonnet"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "sonnet", null));
+        assertThatThrownBy(() -> TranslateEngine.claudeSpec("claude-skill")).hasMessageContaining("needs a model");
         assertThat(TranslateEngine.claudeSpec("deepseek:deepseek-flash"))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }

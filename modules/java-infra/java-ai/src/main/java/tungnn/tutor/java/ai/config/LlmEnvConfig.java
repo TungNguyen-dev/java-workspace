@@ -12,24 +12,13 @@ import java.util.Properties;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class LlmEnvConfig {
+    private static final Logger LOGGER = LoggerFactory.getLogger(LlmEnvConfig.class);
 
     public static final String CONFIG_FILE = "llm.properties";
-
-    public static final List<String> PROVIDERS = List.of(
-            "deepseek",
-            "google-genai",
-            "openai",
-            "anthropic",
-            "mistral-ai",
-            "groq",
-            "openrouter",
-            "hugging-face",
-            "ollama-openai",
-            "ollama",
-            "lm-studio",
-            "claude");
 
     private final List<Path> configFiles;
     private final UnaryOperator<String> environment;
@@ -75,23 +64,13 @@ public final class LlmEnvConfig {
         };
     }
 
-    public String defaultProvider(String defaultProviderKey) {
-        return defaultSpec(defaultProviderKey, spec -> LlmSpec.parse(spec) != null);
-    }
-
-    public String defaultSpec(String defaultProviderKey, Predicate<String> valid) {
+    public String defaultSpec(String defaultKey, String ignoredKey, Predicate<String> valid) {
         var lookup = lookup();
-        var configured = lookup.apply(defaultProviderKey);
-        if (configured != null && isValid(valid, configured)) {
-            return configured;
+        if (ignoredKey != null && lookup.apply(ignoredKey) != null) {
+            LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignoredKey, defaultKey);
         }
-        for (var provider : PROVIDERS) {
-            var keyEnv = LlmProvider.from(provider).apiKeyEnv();
-            if (keyEnv.isPresent() && lookup.apply(keyEnv.get()) != null) {
-                return provider;
-            }
-        }
-        return PROVIDERS.getFirst();
+        var configured = lookup.apply(defaultKey);
+        return configured != null && isValid(valid, configured) ? configured : null;
     }
 
     private static boolean isValid(Predicate<String> valid, String spec) {

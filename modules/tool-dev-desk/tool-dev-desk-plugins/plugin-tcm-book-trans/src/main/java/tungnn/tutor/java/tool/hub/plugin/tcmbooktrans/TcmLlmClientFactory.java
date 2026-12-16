@@ -7,7 +7,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 
 final class TcmLlmClientFactory {
 
-    private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    private static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
+    private static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
 
     private final LlmEnvConfig config;
 
@@ -16,7 +17,8 @@ final class TcmLlmClientFactory {
     }
 
     String defaultModel() {
-        return config.defaultSpec(ENV_DEFAULT_PROVIDER, spec -> TranslateEngine.claudeSpec(spec) != null);
+        return config.defaultSpec(
+                ENV_DEFAULT_MODEL, ENV_LEGACY_PROVIDER, spec -> TranslateEngine.claudeSpec(spec) != null);
     }
 
     String configHint() {

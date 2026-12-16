@@ -145,12 +145,12 @@ public class TcmBookTranslateTool implements ToolExtension {
     }
 
     private static final String MODEL_FORMAT =
-            "Format: provider[:model][:effort]. The effort (low, medium, high, xhigh, max) is only for claude.\n"
-                    + "Examples: deepseek | deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 |"
-                    + " claude:opus-5.5:high\n"
-                    + "translate-segments also takes claude-skill[:model][:effort] (the Claude CLI skill ("
+            "Format: provider:model[:effort], the model is required. The effort (low, medium, high, xhigh, max)"
+                    + " is only for claude.\n"
+                    + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high\n"
+                    + "translate-segments also takes claude-skill:model[:effort] (the Claude CLI skill ("
                     + ClaudeSkillTranslator.SKILL_ENV + ") on the whole file, clean-markdown and refine-translation"
-                    + " are skipped) and claude-session[:model][:effort] (sections"
+                    + " are skipped) and claude-session:model[:effort] (sections"
                     + " sent one after another in a single Claude CLI session,"
                     + " refine-translation is skipped).";
     private static final String LLM_STEP_HINT = "Empty = use the model above.\n" + MODEL_FORMAT;
@@ -174,8 +174,7 @@ public class TcmBookTranslateTool implements ToolExtension {
         params.add(new ParamSpec("file", "files", true, "Documents").withMcpHint("One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
         params.add(new ParamSpec("model", "string", true, "LLM model", factory().defaultModel())
-                .withMcpHint("Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
-                        + " (e.g. DEEPSEEK_API_KEY, ANTHROPIC_API_KEY).\n"
+                .withMcpHint("Default of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
                         + "claude needs no key, it uses the local Claude Code login.\n"
                         + MODEL_FORMAT + "\n"
                         + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
@@ -390,6 +389,10 @@ public class TcmBookTranslateTool implements ToolExtension {
         String model = in.get("model") == null || in.get("model").toString().isBlank()
                 ? factory().defaultModel()
                 : in.get("model").toString().strip();
+        if (model == null) {
+            throw new ToolException("Choose an LLM model as provider:model[:effort], or set DOCTRANS_TRANSLATOR_MODEL. "
+                    + factory().configHint());
+        }
         Set<Step> steps = selectedSteps(in);
         CacheMode cache = cacheMode(in.get("cache"));
 

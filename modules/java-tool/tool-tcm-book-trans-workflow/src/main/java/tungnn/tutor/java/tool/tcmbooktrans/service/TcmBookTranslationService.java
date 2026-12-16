@@ -75,7 +75,7 @@ public class TcmBookTranslationService {
     }
 
     public TcmBookTranslationService(StepChats chats, GatePolicy gatePolicy) {
-        this(chats, gatePolicy, () -> ClaudeSkillTranslator.fromEnv(System::getenv));
+        this(chats, gatePolicy, ClaudeEngineSettings.fromEnv(System::getenv, null));
     }
 
     public TcmBookTranslationService(StepChats chats, Supplier<ClaudeSkillTranslator> skillTranslator) {

@@ -236,8 +236,7 @@ class ClaudeCliChatModelTest {
 
     @Test
     void shouldBuildTheModelFromProviderPropertiesWithEffort() {
-        var properties = LlmClientProperties.fromEnv(LlmProvider.CLAUDE_CLI, key -> switch (key) {
-            case "CLAUDE_CLI_MODEL" -> "opus";
+        var properties = LlmClientProperties.fromEnv(LlmProvider.CLAUDE_CLI, "opus", key -> switch (key) {
             case "CLAUDE_CLI_EFFORT" -> "low";
             default -> null;
         });
@@ -252,7 +251,7 @@ class ClaudeCliChatModelTest {
     @Test
     void shouldReadTheToolRoundLimitFromTheEnvironment() {
         var properties = LlmClientProperties.fromEnv(
-                LlmProvider.CLAUDE_CLI, key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? "3" : null);
+                LlmProvider.CLAUDE_CLI, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? "3" : null);
 
         var model = (ClaudeCliChatModel) ChatModelUtils.create(properties);
 
@@ -263,7 +262,7 @@ class ClaudeCliChatModelTest {
     void shouldRejectAnInvalidToolRoundLimit() {
         for (var raw : List.of("0", "abc")) {
             var properties = LlmClientProperties.fromEnv(
-                    LlmProvider.CLAUDE_CLI, key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? raw : null);
+                    LlmProvider.CLAUDE_CLI, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? raw : null);
 
             assertThatThrownBy(() -> ChatModelUtils.create(properties))
                     .isInstanceOf(IllegalArgumentException.class)

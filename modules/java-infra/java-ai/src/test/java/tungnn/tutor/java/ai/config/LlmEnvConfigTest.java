@@ -106,6 +106,26 @@ class LlmEnvConfigTest {
     }
 
     @Test
+    void shouldReadTheDefaultSpecOfTheNewKeyOnly() {
+        var env = Map.of("NEW_KEY", "deepseek:deepseek-chat", "OLD_KEY", "anthropic:claude-sonnet-5-5");
+        var config = LlmEnvConfig.of(env::get, dir);
+
+        assertThat(config.defaultSpec("NEW_KEY", "OLD_KEY", spec -> LlmSpec.parse(spec) != null))
+                .isEqualTo("deepseek:deepseek-chat");
+    }
+
+    @Test
+    void shouldIgnoreTheOldKeyAndAnInvalidSpec() {
+        var config = LlmEnvConfig.of(Map.of("OLD_KEY", "anthropic")::get, dir);
+        var invalid = LlmEnvConfig.of(Map.of("NEW_KEY", "deepseek")::get, dir);
+
+        assertThat(config.defaultSpec("NEW_KEY", "OLD_KEY", spec -> LlmSpec.parse(spec) != null))
+                .isNull();
+        assertThat(invalid.defaultSpec("NEW_KEY", "OLD_KEY", spec -> LlmSpec.parse(spec) != null))
+                .isNull();
+    }
+
+    @Test
     void shouldKeepTheOldHintWithoutVault() {
         var config = LlmEnvConfig.of(Map.<String, String>of()::get, dir);
 

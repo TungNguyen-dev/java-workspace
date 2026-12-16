@@ -44,15 +44,8 @@ public final class ClaudeSkillTranslator implements TcmBookTranslator {
         this.modelKey = Objects.requireNonNull(modelKey, "modelKey must not be null");
     }
 
-    public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env) {
-        return fromEnv(env, null, null);
-    }
-
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
-        // the model and effort come from the spec, the old MEDDOC_CLAUDE_SKILL_MODEL and _EFFORT are ignored
-        UnaryOperator<String> specOnly = name ->
-                (ENV_PREFIX + "_MODEL").equals(name) || (ENV_PREFIX + "_EFFORT").equals(name) ? null : env.apply(name);
-        var options = ClaudeSkillDocumentTranslator.options(specOnly, ENV_PREFIX, model, effort);
+        var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, options),
                 "claude-skill|" + options.model() + ":" + options.effort());

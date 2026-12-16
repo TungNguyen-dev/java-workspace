@@ -77,15 +77,16 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     }
 
     public static ClaudeCliOptions options(UnaryOperator<String> env, String prefix, String model, String effort) {
+        if (model == null || model.isBlank()) {
+            throw new IllegalArgumentException("claude-skill needs a model: claude-skill:<model>[:<effort>]");
+        }
         var effortEnv = prefix + "_EFFORT";
         LlmSpec.checkEffort(effortEnv, env.apply(effortEnv));
         LlmSpec.checkEffort("effort", effort);
         var maxTurnsEnv = prefix + "_MAX_TURNS";
         // the generic turn limit is meant for single answers and would cut a skill run short
-        return ClaudeCliOptions.fromEnv(name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name))
-                .withModel(env.apply(prefix + "_MODEL"))
+        return ClaudeCliOptions.fromEnv(name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name), model)
                 .withEffort(env.apply(effortEnv))
-                .withModel(model)
                 .withEffort(effort)
                 .withTimeout(timeout(env, prefix + "_TIMEOUT_SECONDS"))
                 .withMaxTurns(ClaudeCliOptions.parseMaxTurns(maxTurnsEnv, env.apply(maxTurnsEnv)));

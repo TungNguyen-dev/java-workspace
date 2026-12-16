@@ -11,12 +11,16 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
 
     public LlmSpec {
         Objects.requireNonNull(provider, "provider must not be null");
-        model = model == null || model.isBlank() ? null : model.strip();
+        if (model == null || model.isBlank()) {
+            throw new IllegalArgumentException("LLM spec needs a model: " + provider.specName() + ":<model>"
+                    + (provider == LlmProvider.CLAUDE_CLI ? "[:<effort>]" : ""));
+        }
+        model = model.strip();
         effort = effort == null || effort.isBlank() ? null : effort.strip().toLowerCase(Locale.ROOT);
         if (effort != null && provider != LlmProvider.CLAUDE_CLI) {
             throw new IllegalArgumentException("Only claude takes an effort, got '" + effort + "' for " + provider);
         }
-        if (model != null && provider.isClaude()) {
+        if (provider.isClaude()) {
             model = normalizeClaudeModel(model);
         }
     }
@@ -41,15 +45,16 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
             return withTail(provider, tail, text);
         }
         if (text.indexOf('@') >= 0) {
-            throw new IllegalArgumentException("Write the effort of '" + text + "' as claude[:model][:effort], e.g."
+            throw new IllegalArgumentException("Write the effort of '" + text + "' as claude:model[:effort], e.g."
                     + " claude:opus:high, without '@'");
         }
         return withTail(provider, tail, text);
     }
 
     private static LlmSpec withTail(LlmProvider provider, String tail, String text) {
-        if (tail == null) {
-            return new LlmSpec(provider, null, null);
+        if (tail == null || tail.isBlank()) {
+            throw new IllegalArgumentException("LLM spec '" + text + "' needs a model: " + provider.specName()
+                    + ":<model>" + (provider == LlmProvider.CLAUDE_CLI ? "[:<effort>]" : ""));
         }
         var last = tail.lastIndexOf(':');
         var lastPart = tail.substring(last + 1).strip().toLowerCase(Locale.ROOT);

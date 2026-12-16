@@ -76,7 +76,7 @@ class TcmBookTransAppTest {
         var args = TcmBookTransApp.parse(new String[] {
             "book.md",
             "--llm",
-            "default=deepseek",
+            "default=deepseek:deepseek-flash",
             "--llm",
             "translate-segments=claude:opus",
             "--llm",
@@ -84,7 +84,7 @@ class TcmBookTransAppTest {
         });
 
         assertThat(args.llm())
-                .containsEntry("default", "deepseek")
+                .containsEntry("default", "deepseek:deepseek-flash")
                 .containsEntry("translate-segments", "claude:opus")
                 .containsEntry("refine-translation", "ollama:qwen3:8b");
     }

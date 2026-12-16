@@ -48,7 +48,7 @@ class StepChatsTest {
     void shouldKnowIfAStepUsesClaudeWithoutCreatingItsClient() {
         var created = new AtomicInteger();
         var specs = Map.of(
-                Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek"));
+                Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude:sonnet"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek:deepseek-flash"));
         var fromSpecs = StepChats.of(specs, key -> null);
 
         assertThat(fromSpecs.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();

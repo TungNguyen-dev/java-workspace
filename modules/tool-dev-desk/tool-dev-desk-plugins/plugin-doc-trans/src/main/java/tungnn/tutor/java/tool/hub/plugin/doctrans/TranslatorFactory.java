@@ -6,13 +6,13 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
@@ -28,32 +28,17 @@ import tungnn.tutor.java.tool.hub.api.ToolException;
 final class TranslatorFactory {
 
     static final String DUMMY = "dummy";
-    static final List<String> PROVIDERS = List.of(
-            DUMMY,
-            "google-genai",
-            "openai",
-            "anthropic",
-            "deepseek",
-            "mistral-ai",
-            "groq",
-            "openrouter",
-            "hugging-face",
-            "ollama-openai",
-            "ollama",
-            "lm-studio",
-            "claude");
     static final String CLAUDE_SKILL = "claude-skill";
     static final String CONFIG_FILE = "llm.properties";
-    static final String MODEL_HINT = "Format: provider[:model][:effort]. Empty model = provider default."
+    static final String MODEL_HINT = "Format: provider:model[:effort]. The model is required, there is no default."
             + " The effort (low, medium, high, xhigh, max) is only for claude.\n"
-            + "Examples: deepseek | deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high"
-            + " | google-genai:gemini-3.8-flash | openai:gpt-4o-mini\n"
-            + "Default: DOCTRANS_TRANSLATOR_PROVIDER, else the first provider whose API key is set"
-            + " (e.g. DEEPSEEK_API_KEY).\n"
+            + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high"
+            + " | google-genai:gemini-3.8-flash | openai:gpt-4o-mini | ollama:qwen3:8b\n"
+            + "Default of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
             + "dummy = no LLM call, for trying the tool. claude needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill[:model][:effort] = a Claude Code skill translates the whole file"
+            + "\nclaude-skill:model[:effort] = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
 
     private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
@@ -62,7 +47,9 @@ final class TranslatorFactory {
     private static final String DEFAULT_MARKDOWN_SKILL = "dich-giao-trinh-markdown";
     private static final String DEFAULT_DOCX_SKILL = "dich-giao-trinh-docx";
 
-    private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    private static final Logger LOGGER = LoggerFactory.getLogger(TranslatorFactory.class);
+    private static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
+    private static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
     private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
     private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
     private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
@@ -92,28 +79,20 @@ final class TranslatorFactory {
 
     String defaultModel() {
         UnaryOperator<String> lookup = lookup();
-        String configured = blankToNull(lookup.apply(ENV_DEFAULT_PROVIDER));
-        if (configured != null && isSpec(configured)) {
-            return configured;
+        if (blankToNull(lookup.apply(ENV_LEGACY_PROVIDER)) != null) {
+            LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ENV_LEGACY_PROVIDER, ENV_DEFAULT_MODEL);
         }
-        for (String p : PROVIDERS) {
-            if (DUMMY.equals(p)) {
-                continue;
-            }
-            var keyEnv = LlmProvider.from(p).apiKeyEnv();
-            if (keyEnv.isPresent() && blankToNull(lookup.apply(keyEnv.get())) != null) {
-                return p;
-            }
-        }
-        return DUMMY;
+        String configured = blankToNull(lookup.apply(ENV_DEFAULT_MODEL));
+        return configured != null && isSpec(configured) ? configured : DUMMY;
     }
 
     private static boolean isSpec(String spec) {
-        if (DUMMY.equalsIgnoreCase(spec) || isSkill(spec)) {
+        if (DUMMY.equalsIgnoreCase(spec)) {
             return true;
         }
         try {
-            return LlmSpec.parse(spec) != null;
+            return LlmSpec.parse(isSkill(spec) ? "claude" + spec.strip().substring(CLAUDE_SKILL.length()) : spec)
+                    != null;
         } catch (IllegalArgumentException e) {
             return false;
         }

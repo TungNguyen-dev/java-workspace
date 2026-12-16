@@ -34,7 +34,7 @@ class TextCorrectionToolTest {
     void shouldReturnTheCorrectedMarkdown() throws ToolException {
         var tool = toolWith((system, user) -> user.replace("teh", "the"));
 
-        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek"));
+        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek:deepseek-flash"));
 
         var file = (ToolFile) result.data();
         assertThat(file.filename()).isEqualTo("book.corrected.md");
@@ -47,7 +47,7 @@ class TextCorrectionToolTest {
         var tool = toolWith((system, user) -> user.replace("teh", "the"));
 
         var result = tool.execute(
-                null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek", "includeReport", true));
+                null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek:deepseek-flash", "includeReport", true));
 
         var names = new ArrayList<String>();
         try (var zip = new ZipInputStream(new ByteArrayInputStream(((ToolFile) result.data()).content()))) {
@@ -64,7 +64,7 @@ class TextCorrectionToolTest {
             throw new IllegalStateException("no key");
         });
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "model", "deepseek")))
+        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "model", "deepseek:deepseek-flash")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("Every LLM call failed: no key");
     }
@@ -77,7 +77,7 @@ class TextCorrectionToolTest {
             return user;
         });
         var ctx = new FixedToolContext(dir);
-        Map<String, Object> input = Map.of("file", DOCUMENT, "model", "deepseek");
+        Map<String, Object> input = Map.of("file", DOCUMENT, "model", "deepseek:deepseek-flash");
 
         tool.execute(ctx, input);
         tool.execute(ctx, input);

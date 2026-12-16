@@ -7,34 +7,24 @@ import java.util.Optional;
 
 public enum LlmProvider {
     // ===== Native Spring AI chat models =====
-    OPENAI(ProviderSpec.nativeApi("OPENAI").baseUrl("https://api.openai.com/v1").model("gpt-4o-mini")),
-    ANTHROPIC(ProviderSpec.nativeApi("ANTHROPIC")
-            .baseUrl("https://api.anthropic.com")
-            .model("claude-sonnet-5-5")),
+    OPENAI(ProviderSpec.nativeApi("OPENAI").baseUrl("https://api.openai.com/v1")),
+    ANTHROPIC(ProviderSpec.nativeApi("ANTHROPIC").baseUrl("https://api.anthropic.com")),
     GOOGLE_GENAI(ProviderSpec.nativeApi("GEMINI")
-            .model("gemini-3.8-flash")
-            .modelEnv("GEMINI_LLM_MODEL")
             .extraEnv(LlmClientProperties.EXTRA_PROJECT, "GOOGLE_CLOUD_PROJECT")
             .extraEnv(LlmClientProperties.EXTRA_LOCATION, "GOOGLE_CLOUD_LOCATION")),
     OLLAMA(ProviderSpec.nativeApi("OLLAMA")
             .baseUrl("http://localhost:11434")
-            .model("qwen2.5:3b")
             .apiKeyOptional()
             .apiKeyEnv(null)
             .baseUrlEnv("OLLAMA_NATIVE_BASE_URL")),
-    DEEPSEEK(ProviderSpec.nativeApi("DEEPSEEK")
-            .baseUrl("https://api.deepseek.com")
-            .model("deepseek-flash")),
-    MISTRAL_AI(ProviderSpec.nativeApi("MISTRAL_AI")
-            .baseUrl("https://api.mistral.ai")
-            .model("mistral-small-latest")),
+    DEEPSEEK(ProviderSpec.nativeApi("DEEPSEEK").baseUrl("https://api.deepseek.com")),
+    MISTRAL_AI(ProviderSpec.nativeApi("MISTRAL_AI").baseUrl("https://api.mistral.ai")),
     BEDROCK_CONVERSE(ProviderSpec.nativeApi("BEDROCK")
             .apiKeyOptional()
             .apiKeyEnv(null)
             .baseUrlEnv(null)
             .extraEnv(LlmClientProperties.EXTRA_REGION, "AWS_REGION")),
     CLAUDE_CLI(ProviderSpec.nativeApi("CLAUDE_CLI")
-            .model("sonnet")
             .apiKeyOptional()
             .apiKeyEnv(null)
             .baseUrlEnv(null)
@@ -49,18 +39,13 @@ public enum LlmProvider {
             .apiKeyEnv("HF_TOKEN")),
     OLLAMA_OPENAI(ProviderSpec.openAiCompatible("OLLAMA")
             .baseUrl("http://localhost:11434/v1")
-            .model("qwen2.5:3b")
             .apiKeyOptional()
             .apiKeyEnv("OLLAMA_TOKEN")),
-    GROQ(ProviderSpec.openAiCompatible("GROQ")
-            .baseUrl("https://api.groq.com/openai/v1")
-            .model("llama-3.3-70b-versatile")),
+    GROQ(ProviderSpec.openAiCompatible("GROQ").baseUrl("https://api.groq.com/openai/v1")),
     OPENROUTER(ProviderSpec.openAiCompatible("OPENROUTER").baseUrl("https://openrouter.ai/api/v1")),
     TOGETHER_AI(ProviderSpec.openAiCompatible("TOGETHER").baseUrl("https://api.together.xyz/v1")),
     NVIDIA_NIM(ProviderSpec.openAiCompatible("NVIDIA").baseUrl("https://integrate.api.nvidia.com/v1")),
-    PERPLEXITY(ProviderSpec.openAiCompatible("PERPLEXITY")
-            .baseUrl("https://api.perplexity.ai")
-            .model("sonar")),
+    PERPLEXITY(ProviderSpec.openAiCompatible("PERPLEXITY").baseUrl("https://api.perplexity.ai")),
     XAI_GROK(ProviderSpec.openAiCompatible("XAI").baseUrl("https://api.x.ai/v1")),
     LM_STUDIO(ProviderSpec.openAiCompatible("LM_STUDIO")
             .baseUrl("http://localhost:1234/v1")
@@ -119,10 +104,6 @@ public enum LlmProvider {
         return spec.defaultBaseUrl();
     }
 
-    public Optional<String> defaultModel() {
-        return spec.defaultModel();
-    }
-
     public boolean apiKeyRequired() {
         return spec.apiKeyRequired();
     }
@@ -133,10 +114,6 @@ public enum LlmProvider {
 
     public Optional<String> apiKeyEnv() {
         return spec.apiKeyEnv();
-    }
-
-    public Optional<String> modelEnv() {
-        return spec.modelEnv();
     }
 
     public Optional<String> baseUrlEnv() {

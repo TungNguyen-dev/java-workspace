@@ -8,12 +8,23 @@ import org.junit.jupiter.api.Test;
 class LlmSpecTest {
 
     @Test
-    void shouldParseBackendAndOptionalModel() {
-        assertThat(LlmSpec.parse("claude")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null));
+    void shouldParseProviderAndModel() {
         assertThat(LlmSpec.parse("Claude-CLI:opus")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
         assertThat(LlmSpec.parse("deepseek:deepseek-flash"))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
-        assertThat(LlmSpec.parse("deepseek:")).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, null));
+    }
+
+    @Test
+    void shouldRequireAModel() {
+        for (var text : new String[] {"claude", "deepseek", "deepseek:", "claude:high", "claude:HIGH", "claude:"}) {
+            assertThatThrownBy(() -> LlmSpec.parse(text))
+                    .as(text)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("needs a model");
+        }
+        assertThatThrownBy(() -> new LlmSpec(LlmProvider.OPENAI, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("needs a model");
     }
 
     @Test
@@ -28,19 +39,18 @@ class LlmSpecTest {
 
     @Test
     void shouldTellWhichBackendsAreClaude() {
-        assertThat(LlmSpec.parse("claude-cli").isClaude()).isTrue();
+        assertThat(LlmSpec.parse("claude-cli:sonnet").isClaude()).isTrue();
         assertThat(LlmSpec.parse("claude-cli:opus").isClaude()).isTrue();
         assertThat(LlmSpec.parse("anthropic:claude-sonnet-5-5").isClaude()).isTrue();
-        assertThat(LlmSpec.parse("deepseek").isClaude()).isFalse();
+        assertThat(LlmSpec.parse("deepseek:deepseek-flash").isClaude()).isFalse();
         assertThat(LlmSpec.parse("ollama:qwen3:8b").isClaude()).isFalse();
     }
 
     @Test
     void shouldParseTheEffortOfClaude() {
         assertThat(LlmSpec.parse("claude:opus:low")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "low"));
-        assertThat(LlmSpec.parse("claude:HIGH")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, null, "high"));
+        assertThat(LlmSpec.parse("claude:opus:HIGH")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "high"));
         assertThat(LlmSpec.parse("claude:sonnet:medium")).hasToString("claude:sonnet:medium");
-        assertThat(LlmSpec.parse("claude:high")).hasToString("claude:high");
         assertThat(LlmSpec.parse("claude:opus").effort()).isNull();
         assertThat(LlmSpec.parse("claude-cli:opus:max").provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
     }
@@ -89,11 +99,9 @@ class LlmSpecTest {
 
     @org.junit.jupiter.api.Test
     void shouldParseProviderNamesWrittenInUpperCase() {
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK").provider())
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("DEEPSEEK:deepseek-flash").provider())
                 .isEqualTo(LlmProvider.DEEPSEEK);
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI").provider())
-                .isEqualTo(LlmProvider.CLAUDE_CLI);
-        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("claude:high").effort())
+        org.assertj.core.api.Assertions.assertThat(LlmSpec.parse("CLAUDE_CLI:opus:high").effort())
                 .isEqualTo("high");
     }
 

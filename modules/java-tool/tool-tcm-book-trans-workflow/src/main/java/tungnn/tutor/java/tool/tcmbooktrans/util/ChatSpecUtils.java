@@ -19,6 +19,7 @@ public final class ChatSpecUtils {
     public static final String DEFAULT_KEY = "default";
     public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
     public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
+    public static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
     public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
     private static final Map<String, Step> RENAMED_ENV = Map.of(
@@ -33,7 +34,8 @@ public final class ChatSpecUtils {
             "MEDDOC_CLAUDE_SKILL_EFFORT",
             "MEDDOC_CLAUDE_SESSION_MODEL",
             "MEDDOC_CLAUDE_SESSION_EFFORT");
-    private static final String FALLBACK = "deepseek";
+    private static final List<String> REMOVED_ENV =
+            List.of(ENV_LEGACY_PROVIDER, "CLAUDE_CLI_MODEL", "DOCTRANS_CLAUDE_SKILL_MODEL");
 
     private ChatSpecUtils() {
         throw new UnsupportedOperationException("Utility class");
@@ -58,9 +60,8 @@ public final class ChatSpecUtils {
         overrides.forEach(ChatSpecUtils::checkOverride);
         warnAboutRenamedVariables(env);
         var byName = canonicalKeys(overrides);
-        var defaultRaw = firstNonBlank(
-                byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_LEGACY_PROVIDER), FALLBACK);
-        var defaultSpec = TranslateEngine.claudeSpec(defaultRaw);
+        var defaultRaw =
+                firstNonBlank(byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_DEFAULT_MODEL));
         var specs = new EnumMap<Step, LlmSpec>(Step.class);
         var engine = TranslateEngine.LLM;
         for (var step : Step.values()) {
@@ -69,7 +70,7 @@ public final class ChatSpecUtils {
             }
             var configured = firstNonBlank(byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()));
             if (step == Step.TRANSLATE_SEGMENTS) {
-                var raw = configured == null ? defaultRaw : configured;
+                var raw = configured == null ? requireDefault(defaultRaw, step) : configured;
                 engine = TranslateEngine.ofSpec(raw);
                 specs.put(step, TranslateEngine.claudeSpec(raw));
                 continue;
@@ -78,12 +79,30 @@ public final class ChatSpecUtils {
                 throw new IllegalArgumentException(
                         ENV_STEP_PREFIX + step.envName() + "=" + configured + " is only for translate-segments");
             }
-            specs.put(step, configured == null ? defaultSpec : LlmSpec.parse(configured));
+            specs.put(
+                    step,
+                    configured == null
+                            ? TranslateEngine.claudeSpec(requireDefault(defaultRaw, step))
+                            : LlmSpec.parse(configured));
         }
         return new StepModels(specs, engine);
     }
 
+    private static String requireDefault(String defaultRaw, Step step) {
+        if (defaultRaw == null) {
+            throw new IllegalArgumentException("No LLM is configured for " + step.cliName() + ". Set "
+                    + ENV_STEP_PREFIX + step.envName() + " or " + ENV_DEFAULT_MODEL
+                    + " to <provider>:<model>[:<effort>], or pass --llm " + step.cliName() + "=<provider>:<model>");
+        }
+        return defaultRaw;
+    }
+
     private static void warnAboutRenamedVariables(UnaryOperator<String> env) {
+        for (var name : REMOVED_ENV) {
+            if (firstNonBlank(env.apply(name)) != null) {
+                LOGGER.warn("{} is ignored, write the model in the spec: {}=<provider>:<model>", name, ENV_DEFAULT_MODEL);
+            }
+        }
         RENAMED_ENV.forEach((old, step) -> {
             if (firstNonBlank(env.apply(ENV_STEP_PREFIX + old)) != null) {
                 LOGGER.warn(
@@ -95,7 +114,7 @@ public final class ChatSpecUtils {
         for (var name : ENGINE_ENV) {
             if (firstNonBlank(env.apply(name)) != null) {
                 LOGGER.warn(
-                        "{} is ignored, set {}=<claude-skill|claude-session>[:model][:effort] instead",
+                        "{} is ignored, set {}=<claude-skill|claude-session>:model[:effort] instead",
                         name,
                         ENV_STEP_PREFIX + Step.TRANSLATE_SEGMENTS.envName());
             }
@@ -107,7 +126,10 @@ public final class ChatSpecUtils {
     }
 
     public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, String model, String effort) {
-        return ClaudeCliOptions.fromEnv(env).withModel(model).withEffort(effort);
+        if (model == null || model.isBlank()) {
+            throw new IllegalArgumentException("claude-session needs a model: claude-session:<model>[:<effort>]");
+        }
+        return ClaudeCliOptions.fromEnv(env, model).withEffort(effort);
     }
 
     private static Map<String, String> canonicalKeys(Map<String, String> overrides) {

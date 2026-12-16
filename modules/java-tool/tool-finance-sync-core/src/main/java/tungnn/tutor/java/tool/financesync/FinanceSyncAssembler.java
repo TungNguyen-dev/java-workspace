@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.util.LlmClientUtils;
 import tungnn.tutor.java.mail.AppleMailUtils;
@@ -28,6 +30,7 @@ import tungnn.tutor.java.tool.financesync.service.DailyNoteService;
 import tungnn.tutor.java.tool.financesync.service.FinanceSyncService;
 
 public final class FinanceSyncAssembler {
+    private static final Logger LOGGER = LoggerFactory.getLogger(FinanceSyncAssembler.class);
 
     private FinanceSyncAssembler() {
         throw new UnsupportedOperationException("cannot instantiate utility class");
@@ -79,10 +82,11 @@ public final class FinanceSyncAssembler {
         }
         // TODO: register BankWebSource instances once a BankWebScraper exists for a concrete bank.
 
-        var providerName = env.get("FINANCE_LLM_PROVIDER");
-        var llm = providerName == null || providerName.isBlank()
-                ? null
-                : LlmClientUtils.create(LlmSpec.parse(providerName), System::getenv);
+        var modelSpec = firstNonBlank(env.get("FINANCE_LLM_MODEL"), null, null);
+        if (firstNonBlank(env.get("FINANCE_LLM_PROVIDER"), null, null) != null) {
+            LOGGER.warn("FINANCE_LLM_PROVIDER is ignored, set FINANCE_LLM_MODEL=<provider>:<model> instead");
+        }
+        var llm = modelSpec == null ? null : LlmClientUtils.create(LlmSpec.parse(modelSpec), System::getenv);
 
         var extractors = new ArrayList<TransactionExtractor>();
         extractors.add(new TabularStatementExtractor(tabular));

@@ -103,25 +103,29 @@ class ClaudeSkillTranslatorTest {
     void shouldRejectABadTimeout() {
         var env = Map.of(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV, "soon");
 
-        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get))
+        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(env::get, "opus", null))
                 .hasMessageContaining(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV);
     }
 
     @Test
-    void shouldTakeTheModelFromTheArgumentsThenTheCliEnvAndIgnoreTheOldSkillEnv() {
-        var cli = Map.of("CLAUDE_CLI_MODEL", "haiku", "CLAUDE_CLI_EFFORT", "low");
+    void shouldTakeTheModelFromTheSpecAndTheEffortFromTheSpecThenTheEnv() {
         var old = Map.of(
                 "CLAUDE_CLI_MODEL", "haiku",
                 "CLAUDE_CLI_EFFORT", "low",
                 "MEDDOC_CLAUDE_SKILL_MODEL", "sonnet",
                 "MEDDOC_CLAUDE_SKILL_EFFORT", "high");
 
-        assertThat(ClaudeSkillTranslator.fromEnv(cli::get).modelKey()).contains("claude-skill|haiku:low");
-        assertThat(ClaudeSkillTranslator.fromEnv(old::get).modelKey()).contains("claude-skill|haiku:low");
         assertThat(ClaudeSkillTranslator.fromEnv(old::get, "opus", null).modelKey())
-                .contains("claude-skill|opus:low");
+                .contains("claude-skill|opus:high");
         assertThat(ClaudeSkillTranslator.fromEnv(old::get, "opus", "max").modelKey())
                 .contains("claude-skill|opus:max");
+    }
+
+    @Test
+    void shouldRequireAModel() {
+        assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(Map.<String, String>of()::get, null, "low"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("claude-skill needs a model");
     }
 
     @Test
@@ -134,7 +138,7 @@ class ClaudeSkillTranslatorTest {
     void shouldIgnoreTheGenericTurnLimit() {
         var env = Map.of("CLAUDE_CLI_MAX_TURNS", "0");
 
-        assertThatCode(() -> ClaudeSkillTranslator.fromEnv(env::get)).doesNotThrowAnyException();
+        assertThatCode(() -> ClaudeSkillTranslator.fromEnv(env::get, "opus", null)).doesNotThrowAnyException();
     }
 
     @Test

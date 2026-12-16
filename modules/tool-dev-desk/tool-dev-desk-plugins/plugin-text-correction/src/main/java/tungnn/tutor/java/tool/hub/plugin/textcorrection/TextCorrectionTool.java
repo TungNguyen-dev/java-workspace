@@ -40,7 +40,8 @@ import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 @Extension
 public class TextCorrectionTool implements ToolExtension {
 
-    private static final String ENV_DEFAULT_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    private static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
+    private static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
     private static final String MARKDOWN_TYPE = "text/markdown";
     private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
@@ -91,10 +92,10 @@ public class TextCorrectionTool implements ToolExtension {
                         "string",
                         true,
                         "LLM model",
-                        config().defaultProvider(ENV_DEFAULT_PROVIDER),
-                        "Format: provider[:model][:effort], e.g. deepseek | deepseek:deepseek-flash |"
+                        defaultModel(),
+                        "Format: provider:model[:effort], the model is required, e.g. deepseek:deepseek-flash |"
                                 + " claude:opus-5.5:high. The effort (low, medium, high, xhigh, max) is only for"
-                                + " claude.\n"
+                                + " claude.\nDefault of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
                                 + config().configHint()),
                 new ParamSpec(
                         "cache",
@@ -180,9 +181,7 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private LlmSpec specOf(Map<String, Object> in) throws ToolException {
-        var model = in.get("model") == null || in.get("model").toString().isBlank()
-                ? config().defaultProvider(ENV_DEFAULT_PROVIDER)
-                : in.get("model").toString().strip();
+        var model = requiredModel(in.get("model"));
         try {
             return LlmSpec.parse(model);
         } catch (IllegalArgumentException e) {
@@ -242,6 +241,21 @@ public class TextCorrectionTool implements ToolExtension {
             }
         }
         return bytes.toByteArray();
+    }
+
+    private String defaultModel() {
+        return config().defaultSpec(ENV_DEFAULT_MODEL, ENV_LEGACY_PROVIDER, spec -> LlmSpec.parse(spec) != null);
+    }
+
+    private String requiredModel(Object requested) throws ToolException {
+        var model = requested == null || requested.toString().isBlank()
+                ? defaultModel()
+                : requested.toString().strip();
+        if (model == null) {
+            throw new ToolException("Choose an LLM model as provider:model[:effort], or set " + ENV_DEFAULT_MODEL + ". "
+                    + config().configHint());
+        }
+        return model;
     }
 
     private LlmEnvConfig config() {

@@ -19,7 +19,7 @@ public final class EmbeddingCli {
             Usage:
               ingest <path>
               search "<query>" [--top-k N]
-              ask "<question>" [--llm provider[:model][:effort]] [--top-k N]
+              ask "<question>" [--llm provider:model[:effort]] [--top-k N]
             """;
 
     private EmbeddingCli() {}

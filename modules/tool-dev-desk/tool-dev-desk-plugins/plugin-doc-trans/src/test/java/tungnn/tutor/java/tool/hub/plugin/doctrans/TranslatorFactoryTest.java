@@ -19,7 +19,6 @@ class TranslatorFactoryTest {
     void shouldKeepTheSkillOutOfTheTextProviders() {
         var factory = new TranslatorFactory(dir);
 
-        assertThat(TranslatorFactory.PROVIDERS).doesNotContain(TranslatorFactory.CLAUDE_SKILL);
         assertThatCode(factory::defaultModel).doesNotThrowAnyException();
         assertThatThrownBy(() -> factory.create("claude-skill:opus"))
                 .isInstanceOf(ToolException.class)
@@ -30,7 +29,7 @@ class TranslatorFactoryTest {
     void shouldCreateADocumentTranslatorOnlyForTheSkillSpec() throws ToolException {
         var factory = new TranslatorFactory(dir);
 
-        assertThat(factory.documentTranslator("claude-skill", DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator("claude-skill:opus", DocumentFormat.MARKDOWN))
                 .isPresent();
         assertThat(factory.documentTranslator("claude-skill:opus-5.5:high", DocumentFormat.DOCX))
                 .isPresent();
@@ -48,10 +47,19 @@ class TranslatorFactoryTest {
     }
 
     @Test
+    void shouldRejectASkillWithoutAModel() {
+        var factory = new TranslatorFactory(dir);
+
+        assertThatThrownBy(() -> factory.documentTranslator("claude-skill", DocumentFormat.MARKDOWN))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("needs a model");
+    }
+
+    @Test
     void shouldRejectFormatsWithoutASkill() {
         var factory = new TranslatorFactory(dir);
 
-        assertThatThrownBy(() -> factory.documentTranslator("claude-skill", DocumentFormat.XLSX))
+        assertThatThrownBy(() -> factory.documentTranslator("claude-skill:opus", DocumentFormat.XLSX))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("supports only");
     }
