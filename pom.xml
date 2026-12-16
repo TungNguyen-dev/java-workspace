@@ -40,7 +40,7 @@
         <module>modules/java-core</module>
         <module>modules/java-infra</module>
         <module>modules/java-benchmark</module>
-        <module>modules/java-tool</module>
+        <module>modules/tool-core</module>
         <module>modules/spring-core</module>
         <module>modules/spring-boot</module>
         <module>modules/spring-projects</module>

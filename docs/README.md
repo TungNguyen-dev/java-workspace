@@ -1,6 +1,6 @@
 # Docs kỹ thuật java-workspace
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
 
 `docs/` là nơi giữ kiến trúc, luồng xử lý, quy ước, hướng dẫn mở rộng và lý do thiết kế. README trong từng module vẫn là entry ngắn bằng tiếng Anh (mục đích, cách chạy, bảng class). Docs ở đây viết bằng tiếng Việt, giữ nguyên identifier, path và thuật ngữ kỹ thuật.
 
@@ -34,7 +34,7 @@ Mỗi loại thông tin chỉ được mô tả đầy đủ ở một file. Nơ
 | Biến môi trường của provider LLM | README [java-ai](../modules/java-infra/java-ai/README.md) và `LlmProvider` trong code |
 | Danh sách tên biến có thể đặt | `.env.example` ở root (chỉ tên, không có giá trị thật) |
 | Bảng class/package của module | README của module đó |
-| Workflow chi tiết của tcm-book-trans | [tool-tcm-book-trans-workflow/README.md](../modules/java-tool/tool-tcm-book-trans-workflow/README.md) |
+| Workflow chi tiết của tcm-book-trans | [tool-tcm-book-trans-workflow/README.md](../modules/tool-core/tool-tcm-book-trans-workflow/README.md) |
 | Kiến trúc, luồng xử lý, how-to mở rộng | `docs/` |
 | Pha, Definition of Done và khác biệt vòng đời theo loại project | [sdlc/](sdlc/README.md) |
 | Lý do thiết kế | [decisions/](decisions/README.md) |

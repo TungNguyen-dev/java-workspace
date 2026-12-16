@@ -6,37 +6,27 @@
 
     <parent>
         <groupId>tungnn.tutor.java.tool</groupId>
-        <artifactId>java-tool</artifactId>
+        <artifactId>tool-core</artifactId>
         <version>0.0.1-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>tool-tcm-book-trans-workflow</artifactId>
+    <artifactId>tool-finance-sync-core</artifactId>
 
     <properties>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
     </properties>
 
-    <name>tool-tcm-book-trans-workflow</name>
-    <description>Workflow that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks</description>
+    <name>tool-finance-sync-core</name>
+    <description>Reads personal finance data from several sources, normalizes it and writes it to a dedicated finance application</description>
     <dependencies>
         <dependency>
-            <groupId>tungnn.tutor.java.tool</groupId>
-            <artifactId>tool-doc-trans-core</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.tool</groupId>
-            <artifactId>tool-text-correction-core</artifactId>
-            <version>${project.version}</version>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-jackson</artifactId>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-ai</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-claude-code</artifactId>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
@@ -48,11 +38,11 @@
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-jackson</artifactId>
+            <artifactId>java-mail</artifactId>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-pipeline</artifactId>
+            <artifactId>java-selenium</artifactId>
         </dependency>
     </dependencies>
 
@@ -85,7 +75,7 @@
                             <transformers>
                                 <transformer
                                         implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>tungnn.tutor.java.tool.tcmbooktrans.TcmBookTransApp</mainClass>
+                                    <mainClass>tungnn.tutor.java.tool.financesync.FinanceSyncApp</mainClass>
                                     <manifestEntries>
                                         <Multi-Release>true</Multi-Release>
                                     </manifestEntries>

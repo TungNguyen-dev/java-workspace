@@ -6,26 +6,19 @@
 
     <parent>
         <groupId>tungnn.tutor.java.tool</groupId>
-        <artifactId>java-tool</artifactId>
+        <artifactId>tool-core</artifactId>
         <version>0.0.1-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>tool-ai-usage-core</artifactId>
+    <artifactId>tool-todo-core</artifactId>
 
     <properties>
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
     </properties>
 
-    <name>tool-ai-usage-core</name>
-    <description>Report of usage, balance and cost of AI provider accounts, with a command line app</description>
-
-    <dependencies>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-ai</artifactId>
-        </dependency>
-    </dependencies>
+    <name>tool-todo-core</name>
+    <description>Manages todo tasks stored as Obsidian Tasks style checkboxes in markdown notes</description>
 
     <build>
         <plugins>
@@ -43,20 +36,10 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <shadedArtifactAttached>true</shadedArtifactAttached>
                             <shadedClassifierName>all</shadedClassifierName>
-                            <filters>
-                                <filter>
-                                    <artifact>*:*</artifact>
-                                    <excludes>
-                                        <exclude>META-INF/*.SF</exclude>
-                                        <exclude>META-INF/*.DSA</exclude>
-                                        <exclude>META-INF/*.RSA</exclude>
-                                    </excludes>
-                                </filter>
-                            </filters>
                             <transformers>
                                 <transformer
                                         implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>tungnn.tutor.java.tool.aiusage.AiUsageApp</mainClass>
+                                    <mainClass>tungnn.tutor.java.tool.todo.TodoApp</mainClass>
                                     <manifestEntries>
                                         <Multi-Release>true</Multi-Release>
                                     </manifestEntries>
@@ -70,4 +53,5 @@
             </plugin>
         </plugins>
     </build>
+
 </project>

@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-15 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -58,7 +58,7 @@ Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk
 - Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
 - `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
 
-Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/java-tool/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step).
+Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/tool-core/tool-tcm-book-trans-workflow/README.md#choosing-the-llm-per-step).
 
 ## Claude
 

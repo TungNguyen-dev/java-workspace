@@ -15,4 +15,4 @@ Where new code goes:
 
 - Code other modules depend on belongs in `java-lib`.
 - Demo programs with a `main` method belong in `java-sample` or one of the topic modules, never in `java-lib`.
-- A module in `java-core` must not depend on `java-infra` or `java-tool`.
+- A module in `java-core` must not depend on `java-infra` or `tool-core`.

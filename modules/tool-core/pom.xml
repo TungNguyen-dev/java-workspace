@@ -11,11 +11,11 @@
     </parent>
 
     <groupId>tungnn.tutor.java.tool</groupId>
-    <artifactId>java-tool</artifactId>
+    <artifactId>tool-core</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>java-tool</name>
+    <name>tool-core</name>
     <description>Core libraries shared by the tool applications</description>
 
     <properties>

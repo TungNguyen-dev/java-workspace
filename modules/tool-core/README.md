@@ -1,6 +1,8 @@
-# java-tool
+# tool-core
 
 Libraries shared by the tool applications. A `-core` module does one reusable job; a `-workflow` module chains several cores into a multi-step process with domain knowledge. Several are also runnable jars (`-all` shaded jar) and are hosted as plugins by [tool-dev-desk](../tool-dev-desk/README.md).
+
+Rule: a module here depends only on `java-core`, `java-infra` and other modules of `tool-core`, never on `tool-dev-desk` or any application. Applications (Dev Desk plugins, CLI jars) depend on the cores, not the other way round.
 
 | Module | Content | Runnable |
 | --- | --- | --- |
