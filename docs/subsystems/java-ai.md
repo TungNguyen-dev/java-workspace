@@ -35,7 +35,7 @@ flowchart LR
 | `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`), mức song song và cờ Claude, dùng làm khóa cache và báo cáo; `LlmChatUtils.specKey` dựng phần khóa spec + endpoint |
 | `ClaudeCliSessionChat` | Hội thoại nhiều lượt trong một phiên Claude CLI, báo chi phí từng lượt (CLI chỉ trả tổng phiên) |
 | `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
-| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; giữ tên biến `DOCTRANS_CLAUDE_CLI_CONCURRENCY` |
+| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
 
 Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi provider, nên không cộng thêm lần nữa (commit `449dd6c` sửa lỗi đếm trùng).
 
@@ -50,7 +50,7 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 
 ## Model spec
 
-Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `DOCTRANS_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[:effort]`.
+Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[:effort]`.
 
 - `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude` là Claude CLI (`LlmProvider.CLAUDE_CLI`); `claude-cli` vẫn đọc được.
 - `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude` không có model bị từ chối, không có model mặc định.
@@ -68,7 +68,7 @@ Hai đường riêng cho Claude:
 - `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
-  - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `MEDDOC_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
+  - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
   - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `MeteredChatException` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
   - Trong vòng tool, response cuối (hoặc `MeteredChatException` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
   - Phiên nhiều lượt: `ClaudeCliSessionChat` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.

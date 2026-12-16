@@ -40,8 +40,8 @@ import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 @Extension
 public class TextCorrectionTool implements ToolExtension {
 
-    private static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
-    private static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    private static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
+    private static final List<String> IGNORED_ENV = List.of("DOCTRANS_TRANSLATOR_MODEL", "DOCTRANS_TRANSLATOR_PROVIDER");
     private static final String MARKDOWN_TYPE = "text/markdown";
     private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
@@ -95,7 +95,7 @@ public class TextCorrectionTool implements ToolExtension {
                         defaultModel(),
                         "Format: provider:model[:effort], the model is required, e.g. deepseek:deepseek-flash |"
                                 + " claude:opus-5.5:high. The effort (low, medium, high, xhigh, max) is only for"
-                                + " claude.\nDefault of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
+                                + " claude.\nDefault of this field: DEV_DESK_DEFAULT_MODEL.\n"
                                 + config().configHint()),
                 new ParamSpec(
                         "cache",
@@ -244,7 +244,7 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, ENV_LEGACY_PROVIDER, spec -> LlmSpec.parse(spec) != null);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, IGNORED_ENV, spec -> LlmSpec.parse(spec) != null);
     }
 
     private String requiredModel(Object requested) throws ToolException {

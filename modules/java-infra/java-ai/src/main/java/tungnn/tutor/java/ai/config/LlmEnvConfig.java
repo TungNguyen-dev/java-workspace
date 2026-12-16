@@ -64,10 +64,12 @@ public final class LlmEnvConfig {
         };
     }
 
-    public String defaultSpec(String defaultKey, String ignoredKey, Predicate<String> valid) {
+    public String defaultSpec(String defaultKey, List<String> ignoredKeys, Predicate<String> valid) {
         var lookup = lookup();
-        if (ignoredKey != null && lookup.apply(ignoredKey) != null) {
-            LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignoredKey, defaultKey);
+        for (var ignoredKey : ignoredKeys) {
+            if (lookup.apply(ignoredKey) != null) {
+                LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignoredKey, defaultKey);
+            }
         }
         var configured = lookup.apply(defaultKey);
         return configured != null && isValid(valid, configured) ? configured : null;

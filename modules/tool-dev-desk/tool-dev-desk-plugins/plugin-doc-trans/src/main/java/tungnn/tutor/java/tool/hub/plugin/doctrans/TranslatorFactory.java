@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -34,7 +35,7 @@ final class TranslatorFactory {
             + " The effort (low, medium, high, xhigh, max) is only for claude.\n"
             + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high"
             + " | google-genai:gemini-3.8-flash | openai:gpt-4o-mini | ollama:qwen3:8b\n"
-            + "Default of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
+            + "Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
             + "dummy = no LLM call, for trying the tool. claude needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
@@ -48,8 +49,8 @@ final class TranslatorFactory {
     private static final String DEFAULT_DOCX_SKILL = "dich-giao-trinh-docx";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(TranslatorFactory.class);
-    private static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
-    private static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    private static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
+    private static final List<String> IGNORED_ENV = List.of("DOCTRANS_TRANSLATOR_MODEL", "DOCTRANS_TRANSLATOR_PROVIDER");
     private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
     private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
     private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
@@ -79,8 +80,10 @@ final class TranslatorFactory {
 
     String defaultModel() {
         UnaryOperator<String> lookup = lookup();
-        if (blankToNull(lookup.apply(ENV_LEGACY_PROVIDER)) != null) {
-            LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ENV_LEGACY_PROVIDER, ENV_DEFAULT_MODEL);
+        for (var ignored : IGNORED_ENV) {
+            if (blankToNull(lookup.apply(ignored)) != null) {
+                LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignored, ENV_DEFAULT_MODEL);
+            }
         }
         String configured = blankToNull(lookup.apply(ENV_DEFAULT_MODEL));
         return configured != null && isSpec(configured) ? configured : DUMMY;

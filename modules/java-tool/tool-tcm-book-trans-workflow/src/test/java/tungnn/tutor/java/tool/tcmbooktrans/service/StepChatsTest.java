@@ -68,7 +68,7 @@ class StepChatsTest {
     void shouldBuildAClaudeCliChatFromASpecWithoutStartingAProcess() {
         var chats = StepChats.of(
                 Map.of(Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude:haiku")),
-                Map.of("DOCTRANS_CLAUDE_CLI_CONCURRENCY", "3")::get);
+                Map.of("CLAUDE_CLI_CONCURRENCY", "3")::get);
 
         var chat = chats.forStep(Step.TRANSLATE_SEGMENTS);
 

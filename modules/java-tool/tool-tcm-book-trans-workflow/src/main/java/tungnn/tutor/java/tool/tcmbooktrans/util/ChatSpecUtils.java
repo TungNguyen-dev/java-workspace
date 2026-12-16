@@ -17,10 +17,12 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.TranslateEngine;
 public final class ChatSpecUtils {
 
     public static final String DEFAULT_KEY = "default";
-    public static final String ENV_DEFAULT = "DOCTRANS_LLM_DEFAULT";
-    public static final String ENV_STEP_PREFIX = "DOCTRANS_LLM_";
-    public static final String ENV_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
+    public static final String ENV_DEFAULT = "TCM_LLM_DEFAULT";
+    public static final String ENV_STEP_PREFIX = "TCM_LLM_";
+    public static final String LEGACY_STEP_PREFIX = "DOCTRANS_LLM_";
+    public static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
     public static final String ENV_LEGACY_PROVIDER = "DOCTRANS_TRANSLATOR_PROVIDER";
+    public static final String LEGACY_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
     private static final Map<String, Step> RENAMED_ENV = Map.of(
             "TEXT_CORRECT", Step.CLEAN_MARKDOWN,
@@ -104,13 +106,27 @@ public final class ChatSpecUtils {
             }
         }
         RENAMED_ENV.forEach((old, step) -> {
-            if (firstNonBlank(env.apply(ENV_STEP_PREFIX + old)) != null) {
+            if (firstNonBlank(env.apply(LEGACY_STEP_PREFIX + old)) != null) {
                 LOGGER.warn(
                         "{} is ignored because the step was renamed, set {} instead",
-                        ENV_STEP_PREFIX + old,
+                        LEGACY_STEP_PREFIX + old,
                         ENV_STEP_PREFIX + step.envName());
             }
         });
+        if (firstNonBlank(env.apply(LEGACY_DEFAULT_MODEL)) != null) {
+            LOGGER.warn("{} is ignored, set {} instead", LEGACY_DEFAULT_MODEL, ENV_DEFAULT_MODEL);
+        }
+        if (firstNonBlank(env.apply(LEGACY_STEP_PREFIX + "DEFAULT")) != null) {
+            LOGGER.warn("{} is ignored, set {} instead", LEGACY_STEP_PREFIX + "DEFAULT", ENV_DEFAULT);
+        }
+        for (var step : Step.values()) {
+            if (step.usesLlm() && firstNonBlank(env.apply(LEGACY_STEP_PREFIX + step.envName())) != null) {
+                LOGGER.warn(
+                        "{} is ignored, set {} instead",
+                        LEGACY_STEP_PREFIX + step.envName(),
+                        ENV_STEP_PREFIX + step.envName());
+            }
+        }
         for (var name : ENGINE_ENV) {
             if (firstNonBlank(env.apply(name)) != null) {
                 LOGGER.warn(

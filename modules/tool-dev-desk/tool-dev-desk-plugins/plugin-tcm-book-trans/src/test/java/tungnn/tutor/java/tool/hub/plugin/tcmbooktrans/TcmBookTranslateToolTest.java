@@ -291,9 +291,9 @@ class TcmBookTranslateToolTest {
     @Test
     void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
         Map<String, String> env = Map.of(
-                "DOCTRANS_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "DOCTRANS_LLM_REFINE_TRANSLATION", "gemini:gemini-3.8-flash",
-                "DOCTRANS_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash");
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_REFINE_TRANSLATION", "gemini:gemini-3.8-flash",
+                "TCM_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash");
 
         var specs = ChatSpecUtils.resolve(
                 TcmBookTranslateTool.llmOverrides(

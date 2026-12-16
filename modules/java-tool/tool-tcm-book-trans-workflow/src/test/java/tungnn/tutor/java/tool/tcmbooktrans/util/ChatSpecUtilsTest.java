@@ -16,7 +16,7 @@ class ChatSpecUtilsTest {
     void shouldRequireAModelWhenNothingIsConfigured() {
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), key -> null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("DOCTRANS_TRANSLATOR_MODEL")
+                .hasMessageContaining("DEV_DESK_DEFAULT_MODEL")
                 .hasMessageContaining("<provider>:<model>");
     }
 
@@ -29,9 +29,20 @@ class ChatSpecUtilsTest {
     }
 
     @Test
-    void shouldReadTheDefaultFromTheModelVariable() {
+    void shouldIgnoreTheNamesFromBeforeTheRename() {
         var env = Map.of(
                 "DOCTRANS_TRANSLATOR_MODEL", "openai:gpt-4o-mini",
+                "DOCTRANS_LLM_DEFAULT", "openai:gpt-4o-mini",
+                "DOCTRANS_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini");
+
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
+                .hasMessageContaining("No LLM is configured");
+    }
+
+    @Test
+    void shouldReadTheDefaultFromTheModelVariable() {
+        var env = Map.of(
+                "DEV_DESK_DEFAULT_MODEL", "openai:gpt-4o-mini",
                 "DOCTRANS_TRANSLATOR_PROVIDER", "anthropic:claude-sonnet-5-5");
 
         var specs = ChatSpecUtils.resolve(Map.of(), env::get);
@@ -41,7 +52,7 @@ class ChatSpecUtilsTest {
 
     @Test
     void shouldRejectADefaultWithoutAModel() {
-        var env = Map.of("DOCTRANS_TRANSLATOR_MODEL", "openai");
+        var env = Map.of("DEV_DESK_DEFAULT_MODEL", "openai");
 
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get)).hasMessageContaining("needs a model");
     }
@@ -49,10 +60,10 @@ class ChatSpecUtilsTest {
     @Test
     void shouldNotNeedADefaultWhenEveryStepHasItsOwnLlm() {
         var env = Map.of(
-                "DOCTRANS_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash",
-                "DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
-                "DOCTRANS_LLM_REFINE_TRANSLATION", "deepseek:deepseek-flash",
-                "DOCTRANS_LLM_FORMAT_TRANSLATION", "deepseek:deepseek-flash");
+                "TCM_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash",
+                "TCM_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
+                "TCM_LLM_REFINE_TRANSLATION", "deepseek:deepseek-flash",
+                "TCM_LLM_FORMAT_TRANSLATION", "deepseek:deepseek-flash");
 
         assertThat(ChatSpecUtils.resolve(Map.of(), env::get)).hasSize(4);
     }
@@ -60,9 +71,9 @@ class ChatSpecUtilsTest {
     @Test
     void shouldApplyOptionsBeforeStepVariablesBeforeTheDefault() {
         var env = Map.of(
-                "DOCTRANS_LLM_DEFAULT", "ollama:qwen3:8b",
-                "DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
-                "DOCTRANS_LLM_FORMAT_TRANSLATION", "openai:gpt-4o-mini");
+                "TCM_LLM_DEFAULT", "ollama:qwen3:8b",
+                "TCM_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
+                "TCM_LLM_FORMAT_TRANSLATION", "openai:gpt-4o-mini");
 
         var specs = ChatSpecUtils.resolve(
                 Map.of("translate-segments", "claude:opus", "clean-markdown", "deepseek:deepseek-flash"), env::get);
@@ -84,9 +95,9 @@ class ChatSpecUtilsTest {
     @Test
     void shouldIgnoreTheEnvironmentVariablesOfTheOldStepNames() {
         Map<String, String> old = Map.of(
-                "DOCTRANS_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "DOCTRANS_LLM_FIX_OCR", "anthropic:claude-sonnet-5-5",
-                "DOCTRANS_LLM_TEXT_CORRECT", "openai:gpt-4o-mini");
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_FIX_OCR", "anthropic:claude-sonnet-5-5",
+                "TCM_LLM_TEXT_CORRECT", "openai:gpt-4o-mini");
 
         assertThat(ChatSpecUtils.resolve(Map.of(), old::get).get(Step.CLEAN_MARKDOWN))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
@@ -112,7 +123,7 @@ class ChatSpecUtilsTest {
 
     @Test
     void shouldReadTheEngineFromTheTranslateSegmentsSpec() {
-        var env = Map.of("DOCTRANS_LLM_TRANSLATE_SEGMENTS", "claude-skill:sonnet");
+        var env = Map.of("TCM_LLM_TRANSLATE_SEGMENTS", "claude-skill:sonnet");
 
         var models = ChatSpecUtils.models(Map.of("default", "deepseek:deepseek-flash"), env::get);
 
@@ -126,7 +137,7 @@ class ChatSpecUtilsTest {
     void shouldRejectAnEngineSpecForOtherSteps() {
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("clean-markdown", "claude-session:opus"), key -> null))
                 .hasMessageContaining("only for translate-segments");
-        var env = Map.of("DOCTRANS_LLM_CLEAN_MARKDOWN", "claude-skill:sonnet");
+        var env = Map.of("TCM_LLM_CLEAN_MARKDOWN", "claude-skill:sonnet");
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
                 .hasMessageContaining("only for translate-segments");
     }

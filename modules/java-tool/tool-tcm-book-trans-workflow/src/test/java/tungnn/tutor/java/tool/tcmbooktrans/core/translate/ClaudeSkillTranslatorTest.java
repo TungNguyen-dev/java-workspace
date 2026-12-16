@@ -100,6 +100,14 @@ class ClaudeSkillTranslatorTest {
     }
 
     @Test
+    void shouldIgnoreTheTimeoutOfTheOldName() {
+        var env = Map.of("MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS", "soon");
+
+        assertThat(ClaudeSkillTranslator.fromEnv(env::get, "opus", null).modelKey())
+                .contains("claude-skill|opus:medium");
+    }
+
+    @Test
     void shouldRejectABadTimeout() {
         var env = Map.of(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV, "soon");
 
@@ -113,7 +121,7 @@ class ClaudeSkillTranslatorTest {
                 "CLAUDE_CLI_MODEL", "haiku",
                 "CLAUDE_CLI_EFFORT", "low",
                 "MEDDOC_CLAUDE_SKILL_MODEL", "sonnet",
-                "MEDDOC_CLAUDE_SKILL_EFFORT", "high");
+                "TCM_CLAUDE_SKILL_EFFORT", "high");
 
         assertThat(ClaudeSkillTranslator.fromEnv(old::get, "opus", null).modelKey())
                 .contains("claude-skill|opus:high");

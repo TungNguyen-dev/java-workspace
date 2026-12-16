@@ -1,6 +1,6 @@
 # tool-tcm-book-trans-workflow
 
-A workflow (not a core library): it chains several tool cores into a multi-step process for Traditional Chinese Medicine textbooks. The `MEDDOC_*` environment variables keep the prefix of the former module name.
+A workflow (not a core library): it chains several tool cores into a multi-step process for Traditional Chinese Medicine textbooks. Its environment variables use the prefix `TCM_`: `TCM_LLM_*` choose the LLM per step and `TCM_CLAUDE_SKILL*` configure the claude-skill engine.
 
 Translates Traditional Chinese Medicine documents, such as textbooks scanned from print and OCR'd, from Chinese into a target language (Vietnamese by default). It writes a DOCX and a report that lists what was fixed, what was skipped and what still looks suspicious.
 
@@ -52,18 +52,18 @@ The dose check is not a step: it runs when the report is built (see [Dose check]
 | `format-translation` | Reformats the Vietnamese translation (target `VI` only) |
 | `convert-from-markdown` | Converts the last Markdown file to DOCX |
 
-Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables and the old dev-desk `step-*`/`llm-*` parameters are not rejected, they are ignored (the CLI logs a warning for each old variable that is set), so the step falls back to the default provider and an old `DOCTRANS_LLM_TRANSLATE=claude:sonnet` no longer applies. Rename them:
+Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables and the old dev-desk `step-*`/`llm-*` parameters are not rejected, they are ignored (the CLI logs a warning for each old variable that is set), so the step falls back to the default provider and an old `DOCTRANS_LLM_TRANSLATE=claude:sonnet` no longer applies. Rename them (the prefix `DOCTRANS_LLM_` itself is now `TCM_LLM_`, see below):
 
 | Old name | New name | Old variable | New variable |
 | --- | --- | --- | --- |
 | `load` | `convert-to-markdown` | | |
-| `text-correct`, `fix-ocr` | `clean-markdown` | `DOCTRANS_LLM_TEXT_CORRECT`, `DOCTRANS_LLM_FIX_OCR` | `DOCTRANS_LLM_CLEAN_MARKDOWN` |
+| `text-correct`, `fix-ocr` | `clean-markdown` | `DOCTRANS_LLM_TEXT_CORRECT`, `DOCTRANS_LLM_FIX_OCR` | `TCM_LLM_CLEAN_MARKDOWN` |
 | `scan-source` | `flag-source-issues` | | |
 | `structure-source` | `rebuild-structure` | | |
 | `glossary` | `load-glossary` | | |
-| `translate` | `translate-segments` | `DOCTRANS_LLM_TRANSLATE` | `DOCTRANS_LLM_TRANSLATE_SEGMENTS` |
-| `polish-target` | `refine-translation` | `DOCTRANS_LLM_POLISH_TARGET` | `DOCTRANS_LLM_REFINE_TRANSLATION` |
-| `format-target` | `format-translation` | `DOCTRANS_LLM_FORMAT_TARGET` | `DOCTRANS_LLM_FORMAT_TRANSLATION` |
+| `translate` | `translate-segments` | `DOCTRANS_LLM_TRANSLATE` | `TCM_LLM_TRANSLATE_SEGMENTS` |
+| `polish-target` | `refine-translation` | `DOCTRANS_LLM_POLISH_TARGET` | `TCM_LLM_REFINE_TRANSLATION` |
+| `format-target` | `format-translation` | `DOCTRANS_LLM_FORMAT_TARGET` | `TCM_LLM_FORMAT_TRANSLATION` |
 | `scan-target` | `run-auto-qa` | | |
 | `export` | `convert-from-markdown` | | |
 
@@ -116,7 +116,7 @@ The shared values of a run (`PipelineState`, the outcome of the current step) ar
 
 Not run when the translation uses the [Claude skill engine](#claude-skill-engine).
 
-The dev-desk parameters are `step-clean-markdown` and `llm-clean-markdown`; the environment variable is `DOCTRANS_LLM_CLEAN_MARKDOWN`.
+The dev-desk parameters are `step-clean-markdown` and `llm-clean-markdown`; the environment variable is `TCM_LLM_CLEAN_MARKDOWN`.
 
 `core.markdown.OcrCleanup.clean`:
 
@@ -275,10 +275,10 @@ Stored in `src/main/resources/prompts/`.
 
 You need Java 25, Maven, and an API key for the LLM provider in an env file.
 
-**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DOCTRANS_TRANSLATOR_MODEL` (or `DOCTRANS_LLM_DEFAULT`, or pass `--llm`) to a `provider:model` spec:
+**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DEV_DESK_DEFAULT_MODEL` (or `TCM_LLM_DEFAULT`, or pass `--llm`) to a `provider:model` spec:
 
 ```
-DOCTRANS_TRANSLATOR_MODEL=deepseek:deepseek-flash
+DEV_DESK_DEFAULT_MODEL=deepseek:deepseek-flash
 DEEPSEEK_API_KEY=...
 ```
 
@@ -381,7 +381,7 @@ The app reads the provider from the environment:
 
 | Variable | Purpose |
 | --- | --- |
-| `DOCTRANS_TRANSLATOR_MODEL` | LLM model spec `provider:model[:effort]`. The model is required. Replaces `DOCTRANS_TRANSLATOR_PROVIDER`, which is ignored with a warning. No default: a step without any spec fails |
+| `DEV_DESK_DEFAULT_MODEL` | LLM model spec `provider:model[:effort]`. The model is required. Replaces `DOCTRANS_TRANSLATOR_MODEL` and `DOCTRANS_TRANSLATOR_PROVIDER`, which are ignored with a warning. No default: a step without any spec fails |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | API key for the chosen provider |
 
 See `.env.example` at the repo root for the provider options.
@@ -410,13 +410,13 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `MEDDOC_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one |
-| `MEDDOC_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
-| `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
-| `MEDDOC_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
+| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one |
+| `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
+| `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
+| `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
 | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` | `claude`, `medium` | CLI used for the run and fallback effort; `--llm translate-segments=...` does not apply |
 
-The old variables `MEDDOC_TRANSLATE_ENGINE`, `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT`, `MEDDOC_CLAUDE_SESSION_MODEL` and `MEDDOC_CLAUDE_SESSION_EFFORT` and the CLI flag `--translate-engine` are gone: the CLI logs a warning for each old variable that is set and ignores it. Write the engine, model and effort in the spec instead, e.g. `DOCTRANS_LLM_TRANSLATE_SEGMENTS=claude-skill:opus-5.5:high`. In dev-desk the `DOCTRANS_LLM_*` variables do not apply, the form fields do.
+The old variables `MEDDOC_TRANSLATE_ENGINE`, `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDOC_CLAUDE_SKILL_EFFORT`, `MEDDOC_CLAUDE_SESSION_MODEL` and `MEDDOC_CLAUDE_SESSION_EFFORT` and the CLI flag `--translate-engine` are gone: the CLI logs a warning for each old variable that is set and ignores it. Write the engine, model and effort in the spec instead, e.g. `TCM_LLM_TRANSLATE_SEGMENTS=claude-skill:opus-5.5:high`. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do. The variables `MEDDOC_CLAUDE_SKILL`, `MEDDOC_CLAUDE_SKILL_FILE`, `MEDDOC_CLAUDE_SKILL_TIMEOUT_SECONDS` and `MEDDOC_CLAUDE_SKILL_MAX_TURNS` were renamed to `TCM_CLAUDE_SKILL*`, and `DOCTRANS_LLM_DEFAULT` / `DOCTRANS_LLM_<STEP>` to `TCM_LLM_DEFAULT` / `TCM_LLM_<STEP>`; the old names are ignored with a warning.
 
 ## Choosing the LLM per step
 
@@ -427,12 +427,12 @@ Each LLM step has its own client, and you choose the backend and the model of ea
 ```
 java -jar tool-tcm-book-trans-workflow-*-all.jar book.docx \
     --llm default=deepseek:deepseek-flash --llm translate-segments=claude:sonnet:medium --llm refine-translation=google-genai:gemini-3.8-flash
-DOCTRANS_LLM_TRANSLATE_SEGMENTS=claude:sonnet java -jar ... book.md --steps translate-segments,convert-from-markdown
+TCM_LLM_TRANSLATE_SEGMENTS=claude:sonnet java -jar ... book.md --steps translate-segments,convert-from-markdown
 ```
 
-Per step, the first value found wins: `--llm <step>=<spec>`, then `DOCTRANS_LLM_<STEP>` (`CLEAN_MARKDOWN`, `TRANSLATE_SEGMENTS`, `REFINE_TRANSLATION`, `FORMAT_TRANSLATION`), then the default. The default is `--llm default=<spec>`, then `DOCTRANS_LLM_DEFAULT`, then `DOCTRANS_TRANSLATOR_MODEL`. With none of them, a step without its own spec fails. `rebuild-structure`, `load-glossary` and `convert-from-markdown` do not use an LLM and cannot be configured.
+Per step, the first value found wins: `--llm <step>=<spec>`, then `TCM_LLM_<STEP>` (`CLEAN_MARKDOWN`, `TRANSLATE_SEGMENTS`, `REFINE_TRANSLATION`, `FORMAT_TRANSLATION`), then the default. The default is `--llm default=<spec>`, then `TCM_LLM_DEFAULT`, then `DEV_DESK_DEFAULT_MODEL`. With none of them, a step without its own spec fails. `rebuild-structure`, `load-glossary` and `convert-from-markdown` do not use an LLM and cannot be configured.
 
-The dev-desk tool differs: each step uses its `llm-<step>` field, else the **LLM model** chosen on the form. `DOCTRANS_LLM_DEFAULT` and `DOCTRANS_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
+The dev-desk tool differs: each step uses its `llm-<step>` field, else the **LLM model** chosen on the form. `TCM_LLM_DEFAULT` and `TCM_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
 When the `translate-segments` step uses Claude (`claude`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--llm refine-translation=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
@@ -446,7 +446,7 @@ Claude CLI calls run in an empty working directory with no tools, MCP servers, s
 | `CLAUDE_CLI_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `CLAUDE_CLI_TIMEOUT_SECONDS` | `600` | Timeout of one call, the process is killed after it |
 | `CLAUDE_CLI_MAX_TURNS` | none | `--max-turns` of one call |
-| `DOCTRANS_CLAUDE_CLI_CONCURRENCY` | `2` | Parallel Claude CLI calls; keep it low for subscription rate limits |
+| `CLAUDE_CLI_CONCURRENCY` | `2` | Parallel Claude CLI calls; keep it low for subscription rate limits |
 
 Each run lists the calls and tokens (input, cache, output, thinking) of every step that uses an LLM, with any backend, in its entry of the `## Steps` section and in the `## LLM usage` section of `report.md` (with a total), and in the log. The cost is only known for `claude`; other backends show `$n/a`, and a provider that returns no usage data shows `tokens not reported by provider`. `in` always includes the cached tokens, `cache` is the part of it that was read from the cache. A call that fails after the model ran (for example a `claude` answer cut at `max_tokens`) is counted as failed with its tokens and cost; a call that throws before any answer, or a backend API error, has no usage data. A step that fails still shows the usage of its calls. A real section measured on `sonnet` with `medium` effort costs about a third of `opus` with `high` effort and uses no thinking tokens.
 

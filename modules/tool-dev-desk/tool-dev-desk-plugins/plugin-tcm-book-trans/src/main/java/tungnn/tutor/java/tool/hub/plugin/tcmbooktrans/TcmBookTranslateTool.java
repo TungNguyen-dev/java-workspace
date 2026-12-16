@@ -174,10 +174,10 @@ public class TcmBookTranslateTool implements ToolExtension {
         params.add(new ParamSpec("file", "files", true, "Documents").withMcpHint("One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
         params.add(new ParamSpec("model", "string", true, "LLM model", factory().defaultModel())
-                .withMcpHint("Default of this field: DOCTRANS_TRANSLATOR_MODEL.\n"
+                .withMcpHint("Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
                         + "claude needs no key, it uses the local Claude Code login.\n"
                         + MODEL_FORMAT + "\n"
-                        + "Used by every step without its own LLM under Advanced; DOCTRANS_LLM_<STEP> variables"
+                        + "Used by every step without its own LLM under Advanced; TCM_LLM_<STEP> variables"
                         + " do not apply here.\n"
                         + factory().configHint()));
         for (Step step : Step.values()) {
@@ -222,7 +222,7 @@ public class TcmBookTranslateTool implements ToolExtension {
             if (!step.usesLlm()) {
                 continue;
             }
-            // every step gets an override, so a DOCTRANS_LLM_<STEP> variable cannot replace what the form shows
+            // every step gets an override, so a TCM_LLM_<STEP> variable cannot replace what the form shows
             var spec = in.get(LLM_PREFIX + step.cliName()) instanceof String raw && !raw.isBlank()
                     ? raw.strip()
                     : step == Step.TRANSLATE_SEGMENTS ? model : plainModel;
@@ -390,7 +390,7 @@ public class TcmBookTranslateTool implements ToolExtension {
                 ? factory().defaultModel()
                 : in.get("model").toString().strip();
         if (model == null) {
-            throw new ToolException("Choose an LLM model as provider:model[:effort], or set DOCTRANS_TRANSLATOR_MODEL. "
+            throw new ToolException("Choose an LLM model as provider:model[:effort], or set DEV_DESK_DEFAULT_MODEL. "
                     + factory().configHint());
         }
         Set<Step> steps = selectedSteps(in);
