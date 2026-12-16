@@ -1,6 +1,6 @@
 # Plan: Vault cho secrets của workspace
 
-> Trạng thái: Active · Cập nhật: 2026-12-10 · Module: `modules/java-infra/java-ai`, `modules/spring/spring-vault`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java-infra/java-ai`, `modules/spring-projects/spring-vault`
 
 ## Context
 
@@ -42,10 +42,10 @@ Một secret KV v2 dùng chung, mặc định `secret/java-workspace`, key là �
 
 ## Các bước
 
-1. Chạy Vault dev bằng `modules/spring/spring-vault/compose.yaml` (root token `dev-root-token`, port 8200).
+1. Chạy Vault dev bằng `modules/spring-projects/spring-vault/compose.yaml` (root token `dev-root-token`, port 8200).
 2. Nạp secret từ `dev.env` (bạn tự chạy để giá trị không đi qua chat hay log):
    ```bash
-   docker compose -f modules/spring/spring-vault/compose.yaml exec -e VAULT_TOKEN=dev-root-token -e VAULT_ADDR=http://127.0.0.1:8200 \
+   docker compose -f modules/spring-projects/spring-vault/compose.yaml exec -e VAULT_TOKEN=dev-root-token -e VAULT_ADDR=http://127.0.0.1:8200 \
      vault vault kv put secret/java-workspace DEEPSEEK_API_KEY=... GEMINI_API_KEY=...
    ```
 3. Chạy tool với `VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=dev-root-token` sau khi bỏ key khỏi env và `llm.properties`.

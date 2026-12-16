@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tungnn.tutor.java.spring</groupId>
+        <artifactId>spring-core</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../spring-core/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spring-boot</artifactId>
+    <packaging>pom</packaging>
+
+    <name>spring-boot</name>
+    <description>Spring Boot demos</description>
+
+    <modules>
+        <module>spring-boot-basics</module>
+        <module>spring-actuator</module>
+    </modules>
+</project>
