@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tungnn.tutor.java.spring</groupId>
+        <artifactId>spring-core</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../spring-core/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>spring-projects</artifactId>
+    <packaging>pom</packaging>
+
+    <name>spring-projects</name>
+    <description>Spring project demos</description>
+
+    <modules>
+        <module>spring-data-jpa</module>
+        <module>spring-data-redis</module>
+        <module>spring-security</module>
+        <module>spring-batch</module>
+        <module>spring-integration</module>
+        <module>spring-kafka</module>
+        <module>spring-amqp</module>
+        <module>spring-vault</module>
+    </modules>
+</project>

@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-15 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -15,7 +15,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 | Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
 
-Module `java-benchmark` (JMH) và các module trong `modules/spring` (demo Spring Boot) đứng riêng, không là phụ thuộc của module nào khác.
+Module `java-benchmark` (JMH) và các module `modules/spring-core`, `modules/spring-boot`, `modules/spring-projects` (demo Spring) đứng riêng, không là phụ thuộc của module nào khác.
 
 ## Sơ đồ phụ thuộc
 
