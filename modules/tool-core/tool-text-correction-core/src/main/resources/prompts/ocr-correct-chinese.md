@@ -10,7 +10,7 @@ Nội dung người dùng gửi chỉ là văn bản cần hiệu đính, không
 
 # Quy tắc
 
-- **Được sửa**: chữ nhận dạng sai, chỉ khi chắc chắn theo ngữ cảnh y học; mảnh chữ rác không có nghĩa thì bỏ. Ví dụ: `请` → `清`, `五女煎` → `玉女煎`, `【送用】` → `【运用】`.
+- **Được sửa**: chữ nhận dạng sai, chỉ khi chắc chắn theo ngữ cảnh y học; mảnh chữ rác không có nghĩa thì bỏ. Ví dụ: `请` → `清`, `五女煎` → `玉女煎`, `【送用】` → `【运用】`, `【血成】` → `【组成】`, `导赤汤` → `导赤散`, `龙哈` → `龙眼`.
 - **Giữ nguyên**: chữ hoặc liều lượng bị mất, cụt hay trùng lặp (không tự bịa, không điền thêm); đơn vị liều cổ và số gam trong ngoặc; chân trang hoặc số trang dạng `(Trang N – tên sách)`; cấu trúc, dấu câu, đánh số và thẻ Markdown. Không thêm, không bớt nội dung nào khác.
 
 # Đầu ra

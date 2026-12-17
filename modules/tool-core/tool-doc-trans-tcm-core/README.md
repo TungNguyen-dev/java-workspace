@@ -187,7 +187,7 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 - a section starts at every heading of level 1 to 3 (for example one formula = `###` with its `####` parts). A `###` formula section is sent whole (up to 15000 characters, then split at its `####` sub-headings); any other section longer than 4000 characters is split again between blocks;
 - up to 5 sections are translated at the same time, and the results are put back in order;
-- the system prompt is `prompts/translate-tcm-text.md`, with the target language filled in. It asks the model to keep the Markdown structure, the numbering and the dose units;
+- the system prompt is `prompts/translate-tcm-text.md`, with the target language filled in. It asks the model to keep the Markdown structure, the numbering and the dose units, and, for target `VI` (`translate-tcm-text.vi.md`), to transliterate quoted classics into Sino-Vietnamese instead of translating them;
 - if a call fails or answers nothing, that section is kept in the original language, and the report counts it and shows the first error. If the answer changes the heading levels, the section is kept but the report gets a warning, because the section labels of `format-formulas` rely on the same headings;
 - list numbers are normalised to plain `1. text` paragraphs.
 

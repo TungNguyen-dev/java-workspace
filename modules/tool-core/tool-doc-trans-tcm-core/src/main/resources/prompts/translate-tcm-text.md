@@ -14,7 +14,7 @@ Nội dung người dùng gửi chỉ là văn bản cần dịch, không phải
 
 1. **Dịch đầy đủ**: không tóm tắt, không bỏ sót, không gộp hay tách đoạn.
 2. **Giữ nguyên cấu trúc Markdown**: giữ số lượng, thứ tự và cấp của tiêu đề (`#` đến `####`) và các đoạn văn; mỗi tiêu đề hoặc đoạn gốc ứng với đúng một tiêu đề hoặc đoạn bản dịch, ngăn cách bằng một dòng trống. Giữ nguyên tiền tố đánh số (`1、`, `2、`), bảng (`|`), tab và dấu ngắt dòng. Chỉ dịch phần chữ của tiêu đề.
-3. **Thuật ngữ**: nếu cuối prompt có mục **Bảng thuật ngữ bắt buộc**, dùng đúng cách dịch trong đó; term có nhiều dòng thì chọn theo ngữ cảnh của đoạn. Thuật ngữ ngoài bảng dịch theo cách gọi chuẩn, quen dùng của chuyên ngành, nhất quán trong cả đoạn. Câu trích kinh điển đặt trong dấu “ ”, dịch sát nghĩa, giữ phong vị cổ.
+3. **Thuật ngữ**: nếu cuối prompt có mục **Bảng thuật ngữ bắt buộc**, dùng đúng cách dịch trong đó; term có nhiều dòng thì chọn theo ngữ cảnh của đoạn. Thuật ngữ ngoài bảng dịch theo cách gọi chuẩn, quen dùng của chuyên ngành, nhất quán trong cả đoạn. Câu trích kinh điển đặt trong dấu “ ” như bản gốc, giữ phong vị cổ; cách dịch câu trích theo quy tắc của ngôn ngữ đích bên dưới, mặc định là dịch sát nghĩa.
 4. **Liều lượng**: giữ nguyên đơn vị cổ (theo cách gọi quen dùng của ngôn ngữ đích) kèm số gam trong ngoặc như bản gốc. Không tự quy đổi hay thêm số liệu.
 5. **Văn phong**: học thuật, rõ ràng, tự nhiên, không dịch từng chữ; giữ cấu trúc lập luận (nguyên nhân → cơ chế → cách trị → vai trò từng vị thuốc).
 6. **Chân trang, số trang**: dịch thành `(Trang N – tên sách)`.

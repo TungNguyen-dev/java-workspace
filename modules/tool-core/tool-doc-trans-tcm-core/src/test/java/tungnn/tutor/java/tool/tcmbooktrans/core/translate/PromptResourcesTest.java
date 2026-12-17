@@ -36,7 +36,23 @@ class PromptResourcesTest {
 
     @Test
     void shouldKeepTheOcrExamples() {
-        assertThat(prompt("ocr-correct-chinese.md")).contains("`【送用】` → `【运用】`");
+        assertThat(prompt("ocr-correct-chinese.md"))
+                .contains("`【送用】` → `【运用】`", "`【血成】` → `【组成】`", "`导赤汤` → `导赤散`", "`龙哈` → `龙眼`");
+    }
+
+    @Test
+    void shouldMakeTheTranslationPromptFollowTheSkillForQuotedClassics() {
+        assertThat(prompt("translate-tcm-text.vi.md"))
+                .contains("phiên âm Hán-Việt sát nguyên văn")
+                .contains("hư tắc bổ chi");
+        assertThat(prompt("translate-tcm-text.md"))
+                .contains("theo quy tắc của ngôn ngữ đích")
+                .doesNotContain("dịch sát nghĩa, giữ phong vị cổ.");
+    }
+
+    @Test
+    void shouldKeepQuotedClassicsUntouchedInThePolishPrompt() {
+        assertThat(prompt("polish-vietnamese.md")).contains("Giữ nguyên câu trích").contains("phiên âm Hán-Việt");
     }
 
     @Test

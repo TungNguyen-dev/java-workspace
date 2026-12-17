@@ -30,6 +30,7 @@ class GlossarySourcesTest {
 
         assertThat(glossary.matching("正气")).extracting(GlossaryEntry::target).containsExactly("chính khí");
         assertThat(glossary.matching("攻补兼施")).extracting(GlossaryEntry::target).containsExactly("công bổ kiêm thi");
+        assertThat(glossary.matching("虚则补之")).extracting(GlossaryEntry::target).containsExactly("hư tắc bổ chi");
     }
 
     @Test
@@ -39,6 +40,17 @@ class GlossarySourcesTest {
         assertThat(glossary.matching("《太平惠民和剂局方》"))
                 .extracting(GlossaryEntry::target)
                 .containsExactly("Thái bình huệ dân hòa tễ cục phương");
+    }
+
+    @Test
+    void shouldKeepTheCommaOfAQuotedSentenceInsideOneTarget() throws IOException {
+        var glossary = ClasspathGlossarySource.defaults().load();
+
+        assertThat(glossary.matching("有形之血不能速生，无形之气所当急固"))
+                .singleElement()
+                .extracting(GlossaryEntry::target)
+                .asString()
+                .startsWith("hữu hình chi huyết bất năng tốc sinh, vô hình chi khí");
     }
 
     @Test
