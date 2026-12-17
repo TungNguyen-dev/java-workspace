@@ -44,9 +44,8 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.pipeline.StepReportIntercepto
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.DoseCheckReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
-import tungnn.tutor.java.tool.tcmbooktrans.step.CleanMarkdownStep;
-import tungnn.tutor.java.tool.tcmbooktrans.step.ConvertFromMarkdownStep;
-import tungnn.tutor.java.tool.tcmbooktrans.step.ConvertToMarkdownStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.CorrectTextStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ExportDocxStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.FlagSourceIssuesStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.FormatTranslationStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.IngestDocumentStep;
@@ -107,8 +106,7 @@ public class TcmBookTranslationService {
             TcmBookTranslationRequest request, StepChats chats, TcmBookTranslators translators) {
         return List.of(
                 new IngestDocumentStep(request.source()),
-                new ConvertToMarkdownStep(request.source()),
-                new CleanMarkdownStep(() -> OcrCleanup.of(chats.forStep(Step.CLEAN_MARKDOWN))),
+                new CorrectTextStep(request.source(), () -> OcrCleanup.of(chats.forStep(Step.CORRECT_TEXT))),
                 new FlagSourceIssuesStep(),
                 new RebuildStructureStep(),
                 new LoadGlossaryStep(request.glossarySource()),
@@ -117,7 +115,7 @@ public class TcmBookTranslationService {
                 new FormatTranslationStep(
                         () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
                 new RunAutoQaStep(),
-                new ConvertFromMarkdownStep());
+                new ExportDocxStep());
     }
 
     static Set<String> retryableSteps(TcmBookTranslationRequest request) {

@@ -43,7 +43,7 @@ record StepSelection(Set<Step> running, Map<Step, String> dropped, List<String> 
         var dropped = EnumSet.noneOf(Step.class);
         if (request.usesClaudeSkill()) {
             // the skill repairs the OCR errors and its translation needs no polishing
-            dropped.add(Step.CLEAN_MARKDOWN);
+            dropped.add(Step.CORRECT_TEXT);
             dropped.add(Step.REFINE_TRANSLATION);
         } else if (request.runs(Step.REFINE_TRANSLATION)
                 && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE_SEGMENTS))) {

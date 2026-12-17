@@ -36,7 +36,7 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
 
 3. **Code**: một class `extends org.pf4j.Plugin`, bên trong hoặc cạnh nó là một hoặc nhiều class `@Extension` cài `ToolExtension`:
    - `descriptor()` trả `ToolDescriptor(id, name, description, category, layout)`. `layout` là một trong `ToolLayout.AUTO | FORM | TRANSFORM | FILE | TABLE`.
-   - `params()` trả danh sách `ParamSpec(name, type, required, label, default, hint)` (`hint` hiện dưới ô nhập trên form; `withMcpHint(text)` thêm mô tả chỉ dành cho schema MCP, ghi đè `hint` ở đó). `type` là một chuỗi như `text`, `number`, `boolean`, `file`, `files`, `folder` hoặc `enum:a|b|c`.
+   - `params()` trả danh sách `ParamSpec(name, type, required, label, default, hint)` (`hint` hiện dưới ô nhập trên form; `withMcpHint(text)` thêm mô tả chỉ dành cho schema MCP, ghi đè `hint` ở đó; `withLocked()` hiện ô boolean ở trạng thái đã tick và bị khóa, dùng cho tùy chọn luôn bật; cả form lẫn MCP đều luôn gán `true` cho ô này dù trình duyệt không gửi gì). `type` là một chuỗi như `text`, `number`, `boolean`, `file`, `files`, `folder` hoặc `enum:a|b|c`.
    - `execute(ToolContext, Map<String,Object>)` trả `ToolResult.ok(data)` hoặc `ToolResult.fail(msg)`; `ToolResult.incomplete(data, msg)` cho kết quả một phần. Ném `ToolException` cho lỗi người dùng cần thấy.
    - `init(ToolContext)` và `destroy()` là tùy chọn. `ToolContext` có `logger()` và `dataDir()` (thư mục dữ liệu riêng của plugin).
    - Kiểu của `data` quyết định cách hiển thị: chuỗi/số → text, `Map` → bảng Key/Value, danh sách `Map` → bảng nhiều cột, `ToolFile` → nút tải về, kiểu khác → JSON. Xem `ResultViewFactory`.

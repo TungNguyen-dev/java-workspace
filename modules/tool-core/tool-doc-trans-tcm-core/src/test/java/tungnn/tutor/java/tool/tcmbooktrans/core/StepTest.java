@@ -10,8 +10,8 @@ class StepTest {
 
     @Test
     void shouldParseNamesIgnoringCaseAndSpaces() {
-        assertThat(Step.parse(" CLEAN-MARKDOWN, translate-segments ,Convert-From-Markdown"))
-                .containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
+        assertThat(Step.parse(" CORRECT-TEXT, translate-segments ,Export-Docx"))
+                .containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX);
     }
 
     @Test
@@ -19,9 +19,28 @@ class StepTest {
         assertThat(Step.parse("refine-translation")).containsExactly(Step.REFINE_TRANSLATION);
         assertThat(Step.all())
                 .doesNotContain(
-                        Step.INGEST_DOCUMENT, Step.CONVERT_TO_MARKDOWN, Step.FLAG_SOURCE_ISSUES, Step.RUN_AUTO_QA);
+                        Step.INGEST_DOCUMENT, Step.FLAG_SOURCE_ISSUES, Step.RUN_AUTO_QA);
         assertThat(Step.REFINE_TRANSLATION.ordinal()).isEqualTo(Step.TRANSLATE_SEGMENTS.ordinal() + 1);
         assertThat(Step.FORMAT_TRANSLATION.ordinal()).isEqualTo(Step.REFINE_TRANSLATION.ordinal() + 1);
+    }
+
+    @Test
+    void shouldOnlyLetTheUserSelectTheStepsThatCanBeLeftOut() {
+        assertThat(Step.all())
+                .containsExactlyInAnyOrder(
+                        Step.CORRECT_TEXT,
+                        Step.REBUILD_STRUCTURE,
+                        Step.TRANSLATE_SEGMENTS,
+                        Step.REFINE_TRANSLATION,
+                        Step.FORMAT_TRANSLATION,
+                        Step.EXPORT_DOCX);
+    }
+
+    @Test
+    void shouldRejectTheNamesWithMarkdownInThem() {
+        for (var old : List.of("clean-markdown", "convert-to-markdown", "convert-from-markdown")) {
+            assertThatThrownBy(() -> Step.parse(old)).isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Test
@@ -32,7 +51,7 @@ class StepTest {
 
     @Test
     void shouldRejectAnUnknownStepAndListTheValidOnes() {
-        assertThatThrownBy(() -> Step.parse("clean-markdown,dich"))
+        assertThatThrownBy(() -> Step.parse("correct-text,dich"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("'dich'")
                 .hasMessageContaining("rebuild-structure");
@@ -56,14 +75,14 @@ class StepTest {
     @Test
     void shouldNumberTheOutputFilesFromTheIngestStep() {
         assertThat(Step.INGEST_DOCUMENT.filePrefix()).isEqualTo("00_");
-        assertThat(Step.CONVERT_TO_MARKDOWN.outputName("md")).isEqualTo("01_convert_to_markdown.md");
-        assertThat(Step.TRANSLATE_SEGMENTS.outputName("md")).isEqualTo("06_translate_segments.md");
-        assertThat(Step.CONVERT_FROM_MARKDOWN.filePrefix()).isEqualTo("10_");
+        assertThat(Step.CORRECT_TEXT.outputName("md")).isEqualTo("01_correct_text.md");
+        assertThat(Step.TRANSLATE_SEGMENTS.outputName("md")).isEqualTo("05_translate_segments.md");
+        assertThat(Step.EXPORT_DOCX.filePrefix()).isEqualTo("09_");
     }
 
     @Test
     void shouldKeepTheCacheNamespaceOfTheLlmStepsFromBeforeTheRename() {
-        assertThat(Step.CLEAN_MARKDOWN.cacheNamespace()).isEqualTo("text-correct");
+        assertThat(Step.CORRECT_TEXT.cacheNamespace()).isEqualTo("text-correct");
         assertThat(Step.TRANSLATE_SEGMENTS.cacheNamespace()).isEqualTo("translate");
         assertThat(Step.REFINE_TRANSLATION.cacheNamespace()).isEqualTo("polish-target");
         assertThat(Step.FORMAT_TRANSLATION.cacheNamespace()).isEqualTo("format-target");
@@ -72,9 +91,9 @@ class StepTest {
     @Test
     void shouldGroupTheStepsIntoStages() {
         assertThat(Step.INGEST_DOCUMENT.stage()).isEqualTo(Stage.INTAKE);
-        assertThat(Step.CLEAN_MARKDOWN.stage()).isEqualTo(Stage.PREPROCESS);
+        assertThat(Step.CORRECT_TEXT.stage()).isEqualTo(Stage.PREPROCESS);
         assertThat(Step.TRANSLATE_SEGMENTS.stage()).isEqualTo(Stage.TRANSLATE);
         assertThat(Step.RUN_AUTO_QA.stage()).isEqualTo(Stage.QA);
-        assertThat(Step.CONVERT_FROM_MARKDOWN.stage()).isEqualTo(Stage.PUBLISH);
+        assertThat(Step.EXPORT_DOCX.stage()).isEqualTo(Stage.PUBLISH);
     }
 }

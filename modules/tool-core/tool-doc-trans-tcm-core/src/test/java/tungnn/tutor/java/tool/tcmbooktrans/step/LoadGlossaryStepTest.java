@@ -36,7 +36,7 @@ class LoadGlossaryStepTest {
 
     @Test
     void shouldSkipWithoutTheTranslateStep() {
-        var state = state(LanguageCode.VI, EnumSet.of(Step.CLEAN_MARKDOWN));
+        var state = state(LanguageCode.VI, EnumSet.of(Step.CORRECT_TEXT));
 
         assertThat(new LoadGlossaryStep(null).skipReason(state))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("translate step is not selected"));

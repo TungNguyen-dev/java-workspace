@@ -55,7 +55,7 @@ public final class PipelineState {
     }
 
     public boolean needsChinese() {
-        return runs(Step.CLEAN_MARKDOWN) || runs(Step.REBUILD_STRUCTURE) || runs(Step.TRANSLATE_SEGMENTS);
+        return runs(Step.CORRECT_TEXT) || runs(Step.REBUILD_STRUCTURE) || runs(Step.TRANSLATE_SEGMENTS);
     }
 
     public Path runDir() {

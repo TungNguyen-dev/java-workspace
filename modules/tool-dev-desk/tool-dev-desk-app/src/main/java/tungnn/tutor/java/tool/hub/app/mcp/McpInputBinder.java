@@ -31,7 +31,8 @@ public final class McpInputBinder {
             String name = field.name();
             Object arg = args.get(name);
             if (field.widget() == Widget.CHECKBOX) {
-                boolean on = arg == null ? isTruthy(field.defaultValue()) : isTruthy(String.valueOf(arg));
+                boolean on = field.locked()
+                        || (arg == null ? isTruthy(field.defaultValue()) : isTruthy(String.valueOf(arg)));
                 input.put(name, on);
                 values.put(name, String.valueOf(on));
             } else if (field.widget() == Widget.FILE) {

@@ -32,7 +32,7 @@
     <th:block th:switch="${f.widget.name()}">
         <label th:case="'CHECKBOX'" class="check" th:for="${fid}" th:title="${f.name}">
             <input type="checkbox" value="true" th:id="${fid}" th:name="${f.name}"
-                   th:checked="${val == 'true' or val == 'on'}"
+                   th:checked="${f.locked or val == 'true' or val == 'on'}" th:disabled="${f.locked}"
                    th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described}">
             <span th:text="${f.label}">label</span>
         </label>

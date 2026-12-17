@@ -49,6 +49,30 @@ class ParamBinderTest {
     }
 
     @Test
+    void lockedCheckboxIsAlwaysOnEvenWhenTheBrowserSendsNothing() {
+        var fields = FieldViewFactory.of(List.of(
+                new ParamSpec("on", "boolean", false, "On", "true").withLocked(),
+                new ParamSpec("free", "boolean", false, "Free", "true")));
+
+        var input = ParamBinder.bind(fields, Map.of(), Map.of()).input();
+
+        assertEquals(true, input.get("on"));
+        assertEquals(false, input.get("free"));
+    }
+
+    @Test
+    void lockedParamBecomesALockedField() {
+        var fields = FieldViewFactory.of(List.of(
+                new ParamSpec("on", "boolean", false, "On", "true").withLocked(),
+                new ParamSpec("free", "boolean", false, "Free", "true")));
+
+        assertTrue(fields.get(0).locked());
+        assertFalse(fields.get(1).locked());
+        assertTrue(FieldViewFactory.of(new ParamSpec("on", "boolean", false, "On").withLocked().withMcpHint("h"))
+                .locked());
+    }
+
+    @Test
     void folderFieldKeepsTheRelativePathsOfItsFiles() {
         var fields = FieldViewFactory.of(List.of(new ParamSpec("dir", "folder", true, "Dir")));
         var parts = List.of(upload("spec/a/b.txt", "b"), upload("spec/c.txt", "c"));

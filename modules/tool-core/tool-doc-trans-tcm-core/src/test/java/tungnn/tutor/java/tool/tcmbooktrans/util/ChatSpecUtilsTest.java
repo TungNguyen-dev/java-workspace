@@ -47,7 +47,7 @@ class ChatSpecUtilsTest {
 
         var specs = ChatSpecUtils.resolve(Map.of(), env::get);
 
-        assertThat(specs.get(Step.CLEAN_MARKDOWN)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
+        assertThat(specs.get(Step.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
     }
 
     @Test
@@ -60,7 +60,7 @@ class ChatSpecUtilsTest {
     @Test
     void shouldNotNeedADefaultWhenEveryStepHasItsOwnLlm() {
         var env = Map.of(
-                "TCM_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash",
+                "TCM_LLM_CORRECT_TEXT", "deepseek:deepseek-flash",
                 "TCM_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
                 "TCM_LLM_REFINE_TRANSLATION", "deepseek:deepseek-flash",
                 "TCM_LLM_FORMAT_TRANSLATION", "deepseek:deepseek-flash");
@@ -76,10 +76,10 @@ class ChatSpecUtilsTest {
                 "TCM_LLM_FORMAT_TRANSLATION", "openai:gpt-4o-mini");
 
         var specs = ChatSpecUtils.resolve(
-                Map.of("translate-segments", "claude:opus", "clean-markdown", "deepseek:deepseek-flash"), env::get);
+                Map.of("translate-segments", "claude:opus", "correct-text", "deepseek:deepseek-flash"), env::get);
 
         assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
-        assertThat(specs.get(Step.CLEAN_MARKDOWN)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+        assertThat(specs.get(Step.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
         assertThat(specs.get(Step.FORMAT_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
         assertThat(specs.get(Step.REFINE_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OLLAMA, "qwen3:8b"));
     }
@@ -99,8 +99,32 @@ class ChatSpecUtilsTest {
                 "TCM_LLM_FIX_OCR", "anthropic:claude-sonnet-5-5",
                 "TCM_LLM_TEXT_CORRECT", "openai:gpt-4o-mini");
 
-        assertThat(ChatSpecUtils.resolve(Map.of(), old::get).get(Step.CLEAN_MARKDOWN))
+        assertThat(ChatSpecUtils.resolve(Map.of(), old::get).get(Step.CORRECT_TEXT))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+    }
+
+    @Test
+    void shouldStillReadTheOldCleanMarkdownVariableAsTheCorrectTextLlm() {
+        Map<String, String> env = Map.of(
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini");
+
+        var specs = ChatSpecUtils.resolve(Map.of(), env::get);
+
+        assertThat(specs.get(Step.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
+        assertThat(specs.get(Step.TRANSLATE_SEGMENTS))
+                .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+    }
+
+    @Test
+    void shouldPreferTheNewVariableOverTheOldCleanMarkdownOne() {
+        Map<String, String> env = Map.of(
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini",
+                "TCM_LLM_CORRECT_TEXT", "ollama:qwen3");
+
+        assertThat(ChatSpecUtils.resolve(Map.of(), env::get).get(Step.CORRECT_TEXT).provider())
+                .isEqualTo(LlmProvider.OLLAMA);
     }
 
     @Test
@@ -117,7 +141,7 @@ class ChatSpecUtilsTest {
 
         assertThat(models.engine()).isEqualTo(TranslateEngine.CLAUDE_SESSION);
         assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
-        assertThat(models.specs().get(Step.CLEAN_MARKDOWN))
+        assertThat(models.specs().get(Step.CORRECT_TEXT))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
     }
 
@@ -129,15 +153,15 @@ class ChatSpecUtilsTest {
 
         assertThat(models.engine()).isEqualTo(TranslateEngine.CLAUDE_SKILL);
         assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "sonnet"));
-        assertThat(models.specs().get(Step.CLEAN_MARKDOWN))
+        assertThat(models.specs().get(Step.CORRECT_TEXT))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }
 
     @Test
     void shouldRejectAnEngineSpecForOtherSteps() {
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("clean-markdown", "claude-session:opus"), key -> null))
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("correct-text", "claude-session:opus"), key -> null))
                 .hasMessageContaining("only for translate-segments");
-        var env = Map.of("TCM_LLM_CLEAN_MARKDOWN", "claude-skill:sonnet");
+        var env = Map.of("TCM_LLM_CORRECT_TEXT", "claude-skill:sonnet");
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
                 .hasMessageContaining("only for translate-segments");
     }

@@ -22,10 +22,10 @@ class TcmBookTransAppTest {
     @Test
     void shouldReadTheSelectedSteps() {
         var request = TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "clean-markdown,translate-segments", "--lang", "en"})
+                        new String[] {"book.md", "--steps", "correct-text,translate-segments", "--lang", "en"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS);
         assertThat(request.targetLanguage()).isEqualTo(LanguageCode.EN);
     }
 
@@ -35,7 +35,7 @@ class TcmBookTransAppTest {
                 TcmBookTransApp.parse(new String[] {"book.md", "--no-refine"}).request();
 
         assertThat(request.steps())
-                .containsExactlyInAnyOrder(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
+                .containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX);
     }
 
     @Test
@@ -96,9 +96,9 @@ class TcmBookTransAppTest {
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments"}))
                 .hasMessageContaining("<step>=<spec>");
         assertThatThrownBy(() ->
-                        TcmBookTransApp.parse(new String[] {"book.md", "--llm", "convert-from-markdown=deepseek"}))
+                        TcmBookTransApp.parse(new String[] {"book.md", "--llm", "export-docx=deepseek"}))
                 .hasMessageContaining("does not use an LLM");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "clean-markdown=nope"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "correct-text=nope"}))
                 .hasMessageContaining("Unknown LLM provider");
     }
 

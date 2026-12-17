@@ -149,7 +149,7 @@ public class TcmBookTranslateTool implements ToolExtension {
                     + " is only for claude.\n"
                     + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high\n"
                     + "translate-segments also takes claude-skill:model[:effort] (the Claude CLI skill ("
-                    + ClaudeSkillTranslator.SKILL_ENV + ") on the whole file, clean-markdown and refine-translation"
+                    + ClaudeSkillTranslator.SKILL_ENV + ") on the whole file, correct-text and refine-translation"
                     + " are skipped) and claude-session:model[:effort] (sections"
                     + " sent one after another in a single Claude CLI session,"
                     + " refine-translation is skipped).";
@@ -157,13 +157,17 @@ public class TcmBookTranslateTool implements ToolExtension {
 
     private static String stepHint(Step step) {
         return switch (step) {
-            case CLEAN_MARKDOWN -> "Fix OCR and spelling errors in the source text";
+            case INGEST_DOCUMENT -> "Copy the source into the run folder (always runs)";
+            case CORRECT_TEXT -> "Read the source and fix OCR and spelling errors."
+                    + " Unchecked: the source is only read, not corrected";
+            case FLAG_SOURCE_ISSUES -> "Scan the source for suspicious text (always runs)";
             case REBUILD_STRUCTURE -> "Rebuild headings and structure of the source";
+            case LOAD_GLOSSARY -> "Load the glossary for the translation (always runs)";
             case TRANSLATE_SEGMENTS -> "Translate the document";
             case REFINE_TRANSLATION -> "Polish the translated text";
             case FORMAT_TRANSLATION -> "Normalize the formatting of the translation";
-            case CONVERT_FROM_MARKDOWN -> "Write the final output file";
-            default -> null;
+            case RUN_AUTO_QA -> "Scan the translation for suspicious text (always runs)";
+            case EXPORT_DOCX -> "Write the final .docx file";
         };
     }
 
@@ -181,11 +185,16 @@ public class TcmBookTranslateTool implements ToolExtension {
                         + " do not apply here.\n"
                         + factory().configHint()));
         for (Step step : Step.values()) {
-            if (step.selectable()) {
-                params.add(new ParamSpec(
-                                STEP_PREFIX + step.cliName(), "boolean", false, step.cliName(), "true", null, "Steps")
-                        .withMcpHint(stepHint(step)));
-            }
+            var param = new ParamSpec(
+                            STEP_PREFIX + step.cliName(),
+                            "boolean",
+                            false,
+                            "%02d %s".formatted(step.ordinal(), step.cliName()),
+                            "true",
+                            null,
+                            "Steps")
+                    .withMcpHint(stepHint(step));
+            params.add(step.selectable() ? param : param.withLocked());
         }
         boolean firstLlmStep = true;
         for (Step step : Step.values()) {

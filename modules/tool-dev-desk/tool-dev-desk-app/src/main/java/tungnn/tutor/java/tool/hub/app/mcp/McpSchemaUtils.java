@@ -80,6 +80,7 @@ public final class McpSchemaUtils {
         var hint = field.mcpHint() != null && !field.mcpHint().isBlank() ? field.mcpHint() : field.hint();
         if (hint != null && !hint.isBlank()) text.append(". ").append(hint);
         if (field.defaultValue() != null) text.append(". Default: ").append(field.defaultValue());
+        if (field.locked()) text.append(". Always on, cannot be changed");
         if (field.visibleWhen() != null) {
             text.append(". Only used when ")
                     .append(ParamSpec.controllerOf(field.visibleWhen()))

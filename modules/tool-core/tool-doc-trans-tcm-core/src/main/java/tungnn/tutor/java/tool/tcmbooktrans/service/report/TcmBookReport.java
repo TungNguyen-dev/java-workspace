@@ -139,7 +139,7 @@ public record TcmBookReport(
             sb.append('\n');
         }
         sb.append("- Text corrections: ")
-                .append(steps.contains(Step.CLEAN_MARKDOWN) ? textFixes.size() + " blocks changed" : "step not run")
+                .append(steps.contains(Step.CORRECT_TEXT) ? textFixes.size() + " blocks changed" : "step not run")
                 .append('\n');
         if (!skippedRefineSteps.isEmpty()) {
             sb.append("- Refine steps skipped or partly failed: ")

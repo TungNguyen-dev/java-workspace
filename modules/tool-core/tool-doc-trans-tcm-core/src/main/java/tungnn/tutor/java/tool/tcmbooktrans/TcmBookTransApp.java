@@ -29,7 +29,7 @@ public class TcmBookTransApp {
             "Usage: TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
                     + " [--cache on|off|refresh] [--llm"
-                    + " <clean-markdown|translate-segments|refine-translation|format-translation|default>=<provider:model[:effort]>]..."
+                    + " <correct-text|translate-segments|refine-translation|format-translation|default>=<provider:model[:effort]>]..."
                     + " (translate-segments and default also take claude-skill|claude-session:model[:effort])";
 
     static void main(String[] args) throws IOException {

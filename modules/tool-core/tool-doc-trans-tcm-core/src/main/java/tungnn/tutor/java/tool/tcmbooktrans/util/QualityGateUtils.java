@@ -38,7 +38,7 @@ public final class QualityGateUtils {
                     .formatted(policy.minSourceHan()));
         }
         return new GateResult(
-                Step.CONVERT_TO_MARKDOWN.cliName(), problems, List.of("text blocks: " + text, "Han: " + han));
+                Step.CORRECT_TEXT.cliName() + " (read)", problems, List.of("text blocks: " + text, "Han: " + han));
     }
 
     public static GateResult ingest(String copyName) {
@@ -74,7 +74,7 @@ public final class QualityGateUtils {
                     "Han retention %s is below %s".formatted(fmt(retention), fmt(policy.minTextCorrectHanRetention())));
         }
         return new GateResult(
-                Step.CLEAN_MARKDOWN.cliName(),
+                Step.CORRECT_TEXT.cliName(),
                 problems,
                 List.of("Han retention: " + fmt(retention), "text blocks: " + textAfter));
     }
@@ -199,7 +199,7 @@ public final class QualityGateUtils {
         } catch (IOException | RuntimeException e) {
             problems.add("the DOCX cannot be read back: " + e.getMessage());
         }
-        return new GateResult(Step.CONVERT_FROM_MARKDOWN.cliName(), problems, metrics);
+        return new GateResult(Step.EXPORT_DOCX.cliName(), problems, metrics);
     }
 
     public static int hanCount(MarkdownDocument doc) {

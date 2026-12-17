@@ -44,7 +44,8 @@ public final class FieldViewFactory {
                 lower.equals("files") || lower.equals("folder"),
                 lower.equals("folder"),
                 p.visibleWhen(),
-                p.mcpHint());
+                p.mcpHint(),
+                p.locked());
     }
 
     public static List<FieldView> of(List<ParamSpec> params) {

@@ -21,7 +21,8 @@ public final class ParamBinder {
             if (!isShown(f, fields, params)) continue;
             String name = f.name();
             if (f.widget() == Widget.CHECKBOX) {
-                input.put(name, isTruthy(params.get(name)));
+                // a locked checkbox is disabled in the form, so the browser sends nothing for it
+                input.put(name, f.locked() || isTruthy(params.get(name)));
                 continue;
             }
             if (f.widget() == Widget.FILE) {

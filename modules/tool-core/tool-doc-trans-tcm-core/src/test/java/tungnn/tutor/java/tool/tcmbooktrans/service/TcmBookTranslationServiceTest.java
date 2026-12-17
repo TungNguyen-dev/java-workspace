@@ -104,7 +104,7 @@ class TcmBookTranslationServiceTest {
         return request(
                         source,
                         LanguageCode.VI,
-                        EnumSet.of(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN))
+                        EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX))
                 .withCache(mode, dir.resolve("cache"));
     }
 
@@ -145,10 +145,10 @@ class TcmBookTranslationServiceTest {
                         source,
                         LanguageCode.VI,
                         EnumSet.of(
-                                Step.CLEAN_MARKDOWN,
+                                Step.CORRECT_TEXT,
                                 Step.TRANSLATE_SEGMENTS,
                                 Step.REFINE_TRANSLATION,
-                                Step.CONVERT_FROM_MARKDOWN))
+                                Step.EXPORT_DOCX))
                 .withCache(CacheMode.ON, dir.resolve("cache"))
                 .withTranslateEngine(TranslateEngine.CLAUDE_SKILL);
         request = new TcmBookTranslationRequest(
@@ -165,18 +165,19 @@ class TcmBookTranslationServiceTest {
         var second = service.run(request);
 
         assertThat(calls).hasValue(1);
-        assertThat(first.steps()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN);
+        assertThat(first.steps()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX);
         assertThat(first.render())
                 .contains(
-                        "### 6. load-glossary (preprocess) — skipped",
-                        "clean-markdown: " + TcmBookReport.CLAUDE_SKILL_SKIP,
+                        "### 2. correct-text (preprocess) — skipped",
+                        "### 5. load-glossary (preprocess) — skipped",
+                        "correct-text: " + TcmBookReport.CLAUDE_SKILL_SKIP,
                         "refine-translation: " + TcmBookReport.CLAUDE_SKILL_SKIP,
                         "- Translated by: Claude CLI skill",
                         "translate-segments (Claude skill): cost $0.2500");
         assertThat(first.runDir().resolve("claude_skill_report.md")).content().isEqualTo("short report");
-        assertThat(first.runDir().resolve("06_translate_segments.md")).content().contains("Bài thuốc thanh nhiệt");
-        assertThat(first.runDir().resolve("02_clean_markdown.md")).doesNotExist();
-        assertThat(first.runDir().resolve("05_load_glossary.md")).doesNotExist();
+        assertThat(first.runDir().resolve("05_translate_segments.md")).content().contains("Bài thuốc thanh nhiệt");
+        assertThat(first.runDir().resolve("01_correct_text.md")).exists();
+        assertThat(first.runDir().resolve("04_load_glossary.md")).doesNotExist();
         assertThat(second.render())
                 .contains("- Cache: step output reused")
                 .doesNotContain("translate-segments (Claude skill)", "claude_skill_report.md");
@@ -198,9 +199,51 @@ class TcmBookTranslationServiceTest {
         assertThat(second.translatedSections()).isEqualTo(first.translatedSections());
         assertThat(second.gates()).isEqualTo(first.gates());
         assertThat(second.render()).contains("- Cache: step output reused").doesNotContain("total: ");
-        assertThat(second.runDir().resolve("06_translate_segments.md"))
+        assertThat(second.runDir().resolve("05_translate_segments.md"))
                 .content()
-                .isEqualTo(Files.readString(first.runDir().resolve("06_translate_segments.md")));
+                .isEqualTo(Files.readString(first.runDir().resolve("05_translate_segments.md")));
+    }
+
+    @Test
+    void shouldNameTheReadGateAfterTheReadingPartOfCorrectText() throws IOException {
+        var source = dir.resolve("english.md");
+        Files.writeString(source, "# Chapter\n\nplain text\n");
+
+        assertThatThrownBy(() -> lenient(sampleLlm())
+                        .run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS))))
+                .isInstanceOf(QualityGateException.class)
+                .hasMessageContaining("'correct-text (read)'");
+    }
+
+    @Test
+    void shouldReplayTheCorrectTextStepFromTheStepCache() throws IOException {
+        var source = cacheSample();
+        var chat = counting(sampleLlm(), new AtomicInteger());
+        labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        var second = labelledLenient(chat).run(cachedRequest(source, CacheMode.ON));
+
+        var render = second.render();
+        var section = render.substring(
+                render.indexOf("### 2. correct-text"), render.indexOf("### 3. flag-source-issues"));
+        assertThat(section).contains("- Cache: step output reused");
+        assertThat(second.textFixes()).hasSize(1);
+    }
+
+    @Test
+    void shouldOnlyReadTheSourceWhenCorrectTextIsNotSelected() throws IOException {
+        var source = cacheSample();
+        var calls = new AtomicInteger();
+        var chat = counting(sampleLlm(), calls);
+
+        var report = labelledLenient(chat)
+                .run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX)));
+
+        assertThat(report.textFixes()).isEmpty();
+        assertThat(report.runDir().resolve("01_correct_text.md")).content().contains("请热剂");
+        assertThat(report.render())
+                .contains("### 2. correct-text (preprocess) — not selected")
+                .contains("Text correction: off");
     }
 
     @Test
@@ -247,7 +290,7 @@ class TcmBookTranslationServiceTest {
             }
             return text.replace("请热剂", "Bài thuốc thanh nhiệt").replace("本方用于气分热盛证。", "Dùng cho chứng nhiệt.");
         });
-        var template = request(bad, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN));
+        var template = request(bad, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX));
 
         var batch = service(chat).runAll(List.of(bad, good), template);
 
@@ -268,7 +311,7 @@ class TcmBookTranslationServiceTest {
     @Test
     void shouldReportOnlyItsOwnLlmCallsForEachBatchFile() throws IOException {
         var source = cacheSample();
-        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN))
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX))
                 .withCache(CacheMode.OFF, dir.resolve("cache"));
 
         var batch = lenient(sampleLlm()).runAll(List.of(source, source), template);
@@ -293,7 +336,7 @@ class TcmBookTranslationServiceTest {
 
         var batch = service.runAll(
                 List.of(source, source),
-                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN)));
+                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX)));
 
         assertThat(batch.failures())
                 .singleElement()
@@ -312,7 +355,7 @@ class TcmBookTranslationServiceTest {
             }
             return ConfiguredChat.of(sampleLlm());
         }));
-        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN))
+        var template = request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX))
                 .withCache(CacheMode.OFF, dir.resolve("cache"));
 
         assertThatThrownBy(() -> service.runAll(List.of(source, source, source), template))
@@ -369,44 +412,42 @@ class TcmBookTranslationServiceTest {
         var report = service.run(request(
                 source,
                 LanguageCode.VI,
-                EnumSet.of(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN)));
+                EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX)));
 
         var runDir = singleRunDir();
         assertThat(runDir.getFileName().toString()).matches("\\d{8}_\\d{6}(_\\d+)?");
         assertThat(report.runDir()).isEqualTo(runDir);
         assertThat(report.outputDocx())
-                .hasFileName("10_chuong1_tieng_Viet.docx")
+                .hasFileName("09_chuong1_tieng_Viet.docx")
                 .exists();
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "02_clean_markdown.md",
-                        "03_flag_source_issues.md",
-                        "05_load_glossary.md",
-                        "06_translate_segments.md",
-                        "09_run_auto_qa.md",
-                        "10_chuong1_tieng_Viet.docx",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "04_load_glossary.md",
+                        "05_translate_segments.md",
+                        "08_run_auto_qa.md",
+                        "09_chuong1_tieng_Viet.docx",
                         "report.md");
-        assertThat(runDir.resolve("02_clean_markdown.md")).content().contains("清热剂");
-        assertThat(runDir.resolve("06_translate_segments.md")).content().contains("Bài thuốc thanh nhiệt");
+        assertThat(runDir.resolve("01_correct_text.md")).content().contains("清热剂");
+        assertThat(runDir.resolve("05_translate_segments.md")).content().contains("Bài thuốc thanh nhiệt");
         assertThat(report.textFixes()).hasSize(1);
         assertThat(report.translatedSections()).isEqualTo(1);
         assertThat(report.failedSections()).isZero();
         assertThat(report.render())
                 .contains("Target language: Vietnamese")
-                .contains("Steps: clean-markdown, translate-segments, convert-from-markdown")
+                .contains("Steps: correct-text, translate-segments, export-docx")
                 .contains("Run folder: " + runDir)
                 .contains("## Steps")
                 .contains("### 1. ingest-document (intake) — done")
-                .contains("### 2. convert-to-markdown (intake) — done")
-                .contains("### 3. clean-markdown (preprocess) — done")
-                .contains("### 5. rebuild-structure (preprocess) — not selected")
-                .contains("### 7. translate-segments (translate) — done")
-                .contains("### 11. convert-from-markdown (publish) — done")
+                .contains("### 2. correct-text (preprocess) — done")
+                .contains("### 4. rebuild-structure (preprocess) — not selected")
+                .contains("### 6. translate-segments (translate) — done")
+                .contains("### 10. export-docx (publish) — done")
                 .contains("- LLM: not used")
                 .contains("## LLM usage")
-                .contains("clean-markdown: 2 calls, 0 failed, $n/a, tokens not reported by provider")
+                .contains("correct-text: 2 calls, 0 failed, $n/a, tokens not reported by provider")
                 .contains("total: 3 calls");
     }
 
@@ -424,22 +465,22 @@ class TcmBookTranslationServiceTest {
         service.run(request(source, LanguageCode.VI, EnumSet.copyOf(Step.all())));
 
         var runDir = singleRunDir();
-        assertThat(runDir.resolve("04_rebuild_structure.md"))
+        assertThat(runDir.resolve("03_rebuild_structure.md"))
                 .content()
                 .contains("# 第三章 和解剂")
                 .contains("### 小柴胡汤")
                 .contains("#### 组成");
-        assertThat(runDir.resolve("06_translate_segments.md"))
+        assertThat(runDir.resolve("05_translate_segments.md"))
                 .content()
                 .contains("## Đại cương")
                 .contains("### TIỂU SÀI HỒ THANG")
                 .contains("#### Thành phần\n")
                 .doesNotContain("Thành phần bài thuốc");
-        assertThat(runDir.resolve("07_refine_translation.md"))
+        assertThat(runDir.resolve("06_refine_translation.md"))
                 .content()
                 .contains("## Đại cương")
                 .contains("#### Thành phần\n");
-        assertThat(runDir.resolve("08_format_translation.md")).content().contains("#### Thành phần\n");
+        assertThat(runDir.resolve("07_format_translation.md")).content().contains("#### Thành phần\n");
     }
 
     @Test
@@ -464,21 +505,21 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "03_flag_source_issues.md",
-                        "05_load_glossary.md",
-                        "06_translate_segments.md",
-                        "07_refine_translation.md",
-                        "09_run_auto_qa.md",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "04_load_glossary.md",
+                        "05_translate_segments.md",
+                        "06_refine_translation.md",
+                        "08_run_auto_qa.md",
                         "report.md");
-        assertThat(runDir.resolve("07_refine_translation.md"))
+        assertThat(runDir.resolve("06_refine_translation.md"))
                 .content()
                 .contains("Bài thuốc thanh nhiệt (đã biên tập)");
-        assertThat(report.finalFile()).hasFileName("09_run_auto_qa.md");
-        assertThat(runDir.resolve("09_run_auto_qa.md"))
-                .hasSameTextualContentAs(runDir.resolve("07_refine_translation.md"));
-        assertThat(runDir.resolve("03_flag_source_issues.md"))
-                .hasSameTextualContentAs(runDir.resolve("01_convert_to_markdown.md"));
+        assertThat(report.finalFile()).hasFileName("08_run_auto_qa.md");
+        assertThat(runDir.resolve("08_run_auto_qa.md"))
+                .hasSameTextualContentAs(runDir.resolve("06_refine_translation.md"));
+        assertThat(runDir.resolve("02_flag_source_issues.md"))
+                .hasSameTextualContentAs(runDir.resolve("01_correct_text.md"));
         assertThat(report.render()).contains("PASS refine-translation");
     }
 
@@ -494,14 +535,14 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(singleRunDir()))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "03_flag_source_issues.md",
-                        "06_translate_segments.md",
-                        "09_run_auto_qa.md",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "05_translate_segments.md",
+                        "08_run_auto_qa.md",
                         "report.md");
         assertThat(report.skippedRefineSteps()).anyMatch(s -> s.startsWith("refine-translation: only available"));
         assertThat(report.render())
-                .contains("### 8. refine-translation (translate) — skipped")
+                .contains("### 7. refine-translation (translate) — skipped")
                 .contains("Only available for the target language VI");
     }
 
@@ -524,10 +565,10 @@ class TcmBookTranslationServiceTest {
         var report = service.run(request(
                 source,
                 LanguageCode.VI,
-                EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION, Step.CONVERT_FROM_MARKDOWN)));
+                EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION, Step.EXPORT_DOCX)));
 
         assertThat(report.outputDocx()).isNotNull().exists();
-        assertThat(report.finalFile().getFileName().toString()).isEqualTo("09_run_auto_qa.md");
+        assertThat(report.finalFile().getFileName().toString()).isEqualTo("08_run_auto_qa.md");
         assertThat(report.warnings())
                 .singleElement()
                 .satisfies(gate -> assertThat(gate.stage()).isEqualTo("refine-translation"));
@@ -565,14 +606,14 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "03_flag_source_issues.md",
-                        "05_load_glossary.md",
-                        "06_translate_segments.md",
-                        "09_run_auto_qa.md",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "04_load_glossary.md",
+                        "05_translate_segments.md",
+                        "08_run_auto_qa.md",
                         "report.md");
         assertThat(report.outputDocx()).isNull();
-        assertThat(report.finalFile()).hasFileName("09_run_auto_qa.md");
+        assertThat(report.finalFile()).hasFileName("08_run_auto_qa.md");
         assertThat(report.render()).contains("none (export not selected)").contains("Text corrections: step not run");
     }
 
@@ -583,15 +624,14 @@ class TcmBookTranslationServiceTest {
         var service = service(llm(text -> text.replace("请", "清"), text -> text));
 
         var report = service.run(
-                request(source, LanguageCode.VI, EnumSet.of(Step.CLEAN_MARKDOWN, Step.CONVERT_FROM_MARKDOWN)));
+                request(source, LanguageCode.VI, EnumSet.of(Step.CORRECT_TEXT, Step.EXPORT_DOCX)));
 
         assertThat(fileNames(singleRunDir()))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "02_clean_markdown.md",
-                        "03_flag_source_issues.md",
-                        "10_chuong4_tieng_Viet.docx",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "09_chuong4_tieng_Viet.docx",
                         "report.md");
         assertThat(report.outputDocx()).exists();
     }
@@ -604,7 +644,7 @@ class TcmBookTranslationServiceTest {
 
         var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.FORMAT_TRANSLATION)));
 
-        assertThat(fileNames(singleRunDir())).contains("08_format_translation.md");
+        assertThat(fileNames(singleRunDir())).contains("07_format_translation.md");
         assertThat(report.skippedRefineSteps()).noneMatch(s -> s.contains("no Chinese source"));
     }
 
@@ -616,9 +656,9 @@ class TcmBookTranslationServiceTest {
                 text -> text,
                 text -> text.replace("伤寒少阳证", "Chứng thiếu dương").replace("往来寒热", "Hàn nhiệt vãng lai")));
 
-        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS)));
+        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS)));
 
-        assertThat(singleRunDir().resolve("06_translate_segments.md"))
+        assertThat(singleRunDir().resolve("05_translate_segments.md"))
                 .content()
                 .contains("1. Chứng thiếu dương")
                 .contains("2. Hàn nhiệt vãng lai");
@@ -634,7 +674,7 @@ class TcmBookTranslationServiceTest {
 
         var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS)));
 
-        assertThat(singleRunDir().resolve("06_translate_segments.md")).content().contains("本方用于气分热盛证");
+        assertThat(singleRunDir().resolve("05_translate_segments.md")).content().contains("本方用于气分热盛证");
         assertThat(report.failedSections()).isEqualTo(1);
         assertThat(report.render()).contains("failed (kept as the original): 1").contains("boom");
     }
@@ -656,8 +696,8 @@ class TcmBookTranslationServiceTest {
                 .content()
                 .contains("Output: none (the run failed)")
                 .contains("Error: Unsupported source format")
-                .contains("### 2. convert-to-markdown (intake) — failed")
-                .contains("### 3. clean-markdown (preprocess) — not run (the run stopped earlier)");
+                .contains("### 2. correct-text (preprocess) — failed")
+                .contains("### 3. flag-source-issues (preprocess) — not run (the run stopped earlier)");
     }
 
     @Test
@@ -665,14 +705,14 @@ class TcmBookTranslationServiceTest {
         var source = dir.resolve("chuong9.md");
         Files.writeString(source, "本方用于气分热盛证。\n");
         var service = lenient(llm(text -> text, text -> text));
-        var request = request(source, LanguageCode.VI, EnumSet.of(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS));
+        var request = request(source, LanguageCode.VI, EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS));
 
         var first = service.run(request);
-        var firstCorrected = Files.readString(first.runDir().resolve("02_clean_markdown.md"));
+        var firstCorrected = Files.readString(first.runDir().resolve("01_correct_text.md"));
         var second = service.run(request);
 
         assertThat(second.runDir()).isNotEqualTo(first.runDir()).exists();
-        assertThat(first.runDir().resolve("02_clean_markdown.md")).content().isEqualTo(firstCorrected);
+        assertThat(first.runDir().resolve("01_correct_text.md")).content().isEqualTo(firstCorrected);
     }
 
     @Test
@@ -686,7 +726,7 @@ class TcmBookTranslationServiceTest {
         assertThatThrownBy(() -> service.run(request(
                         source,
                         LanguageCode.VI,
-                        EnumSet.of(Step.CLEAN_MARKDOWN, Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN))))
+                        EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX))))
                 .isInstanceOf(QualityGateException.class)
                 .hasMessageContaining("'translate-segments'");
 
@@ -694,16 +734,15 @@ class TcmBookTranslationServiceTest {
         assertThat(fileNames(runDir))
                 .containsExactlyInAnyOrder(
                         "00_source.md",
-                        "01_convert_to_markdown.md",
-                        "02_clean_markdown.md",
-                        "03_flag_source_issues.md",
-                        "05_load_glossary.md",
-                        "06_translate_segments.md",
+                        "01_correct_text.md",
+                        "02_flag_source_issues.md",
+                        "04_load_glossary.md",
+                        "05_translate_segments.md",
                         "report.md");
         assertThat(runDir.resolve("report.md"))
                 .content()
                 .contains("FAIL translate")
-                .contains("PASS clean-markdown");
+                .contains("PASS correct-text");
     }
 
     @Test
@@ -715,11 +754,10 @@ class TcmBookTranslationServiceTest {
 
         assertThatThrownBy(() -> service.run(request(source, LanguageCode.VI, EnumSet.copyOf(Step.all()))))
                 .isInstanceOf(QualityGateException.class)
-                .hasMessageContaining("'clean-markdown'");
+                .hasMessageContaining("'correct-text'");
 
         assertThat(fileNames(singleRunDir()))
-                .containsExactlyInAnyOrder(
-                        "00_source.md", "01_convert_to_markdown.md", "02_clean_markdown.md", "report.md");
+                .containsExactlyInAnyOrder("00_source.md", "01_correct_text.md", "report.md");
     }
 
     private Path singleRunDir() throws IOException {
@@ -760,7 +798,7 @@ class TcmBookTranslationServiceTest {
 
         var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS)));
 
-        assertThat(report.runDir().resolve("06_translate_segments.md")).exists();
+        assertThat(report.runDir().resolve("05_translate_segments.md")).exists();
         assertThat(requested).containsExactly(Step.TRANSLATE_SEGMENTS);
     }
 
@@ -795,7 +833,7 @@ class TcmBookTranslationServiceTest {
                 request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION)));
 
         assertThat(requested).containsExactly(Step.TRANSLATE_SEGMENTS);
-        assertThat(fileNames(singleRunDir())).doesNotContain("07_refine_translation.md");
+        assertThat(fileNames(singleRunDir())).doesNotContain("06_refine_translation.md");
         assertThat(report.skippedRefineSteps()).anyMatch(s -> s.contains("refine-translation: skipped"));
         assertThat(report.render()).contains("Steps: translate-segments").doesNotContain("refine-translation,");
     }
@@ -821,7 +859,7 @@ class TcmBookTranslationServiceTest {
         service.run(request(source, LanguageCode.VI, EnumSet.of(Step.REFINE_TRANSLATION)));
 
         assertThat(requested).contains(Step.REFINE_TRANSLATION);
-        assertThat(fileNames(singleRunDir())).contains("07_refine_translation.md");
+        assertThat(fileNames(singleRunDir())).contains("06_refine_translation.md");
     }
 
     @Test
@@ -853,8 +891,8 @@ class TcmBookTranslationServiceTest {
         assertThat(translatePrompts).anyMatch(p -> p.contains("- 知母 → Tri mẫu") && !p.contains("- 石膏 →"));
         assertThat(translatePrompts).noneMatch(p -> p.contains("- 甘草 →"));
         var run = singleRunDir();
-        assertThat(fileNames(run)).contains("05_load_glossary.md", "06_translate_segments.md");
-        assertThat(run.resolve("05_load_glossary.md")).content().contains("石膏").doesNotContain("甘草");
+        assertThat(fileNames(run)).contains("04_load_glossary.md", "05_translate_segments.md");
+        assertThat(run.resolve("04_load_glossary.md")).content().contains("石膏").doesNotContain("甘草");
     }
 
     @Test
@@ -865,7 +903,7 @@ class TcmBookTranslationServiceTest {
 
         service.run(request(source, LanguageCode.EN, EnumSet.of(Step.TRANSLATE_SEGMENTS)));
 
-        assertThat(fileNames(singleRunDir())).doesNotContain("05_load_glossary.md");
+        assertThat(fileNames(singleRunDir())).doesNotContain("04_load_glossary.md");
     }
 
     @Test
@@ -883,7 +921,7 @@ class TcmBookTranslationServiceTest {
 
         assertThat(prompts).anyMatch(p -> p.contains("- 石膏 → Thạch cao"));
         assertThat(prompts).anyMatch(p -> p.contains("Không dùng từ \"tễ\""));
-        assertThat(singleRunDir().resolve("05_load_glossary.md")).content().contains("石膏");
+        assertThat(singleRunDir().resolve("04_load_glossary.md")).content().contains("石膏");
     }
 
     @Test
@@ -925,7 +963,7 @@ class TcmBookTranslationServiceTest {
                         .replace("章", "Chương")));
 
         var report = service.run(
-                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.CONVERT_FROM_MARKDOWN)));
+                request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX)));
 
         assertThat(report.outputDocx()).isNotNull().exists();
         assertThat(report.warnings()).isEmpty();
@@ -1018,8 +1056,8 @@ class TcmBookTranslationServiceTest {
 
         var report = lenient(stepChats).run(request(source, LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS)));
 
-        assertThat(report.runDir().resolve("06_translate_segments.md")).exists();
-        assertThat(report.render()).contains("### 5. rebuild-structure (preprocess) — not selected");
+        assertThat(report.runDir().resolve("05_translate_segments.md")).exists();
+        assertThat(report.render()).contains("### 4. rebuild-structure (preprocess) — not selected");
     }
 
     @Test
@@ -1028,14 +1066,14 @@ class TcmBookTranslationServiceTest {
         Files.writeString(source, "# 章\n\n石膏30g\n");
         var service = lenient(llm(text -> text, text -> text));
 
-        var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.CONVERT_FROM_MARKDOWN)));
+        var report = service.run(request(source, LanguageCode.VI, EnumSet.of(Step.EXPORT_DOCX)));
 
         assertThat(fileNames(singleRunDir()))
                 .containsExactlyInAnyOrder(
-                        "00_source.md", "01_convert_to_markdown.md", "10_plain_tieng_Viet.docx", "report.md");
+                        "00_source.md", "01_correct_text.md", "09_plain_tieng_Viet.docx", "report.md");
         assertThat(report.outputDocx()).exists();
         assertThat(report.render())
-                .contains("### 2. convert-to-markdown (intake) — done")
+                .contains("### 2. correct-text (preprocess) — not selected")
                 .doesNotContain("Already Markdown");
     }
 
@@ -1045,9 +1083,9 @@ class TcmBookTranslationServiceTest {
         Files.writeString(source, "石膏30g\n");
         var service = lenient(llm(text -> text, text -> text));
 
-        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.CONVERT_FROM_MARKDOWN)));
+        service.run(request(source, LanguageCode.VI, EnumSet.of(Step.EXPORT_DOCX)));
 
-        assertThat(fileNames(singleRunDir())).contains("00_source.txt", "01_convert_to_markdown.md");
+        assertThat(fileNames(singleRunDir())).contains("00_source.txt", "01_correct_text.md");
     }
 
     @Test
@@ -1066,7 +1104,7 @@ class TcmBookTranslationServiceTest {
     @Test
     void shouldForgetTheOldResultWhenARefreshFails() throws IOException {
         var source = cacheSample();
-        var onlyTextCorrect = request(source, LanguageCode.VI, EnumSet.of(Step.CLEAN_MARKDOWN));
+        var onlyTextCorrect = request(source, LanguageCode.VI, EnumSet.of(Step.CORRECT_TEXT));
         var cached = onlyTextCorrect.withCache(CacheMode.ON, dir.resolve("cache"));
         var calls = new AtomicInteger();
         labelledLenient(counting(sampleLlm(), calls)).run(cached);

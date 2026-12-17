@@ -40,7 +40,7 @@ class StepChatsTest {
         var translate = chats.forStep(Step.TRANSLATE_SEGMENTS);
         assertThat(chats.forStep(Step.TRANSLATE_SEGMENTS)).isSameAs(translate);
         assertThat(created).hasValue(1);
-        assertThat(chats.forStep(Step.CLEAN_MARKDOWN)).isNotSameAs(translate);
+        assertThat(chats.forStep(Step.CORRECT_TEXT)).isNotSameAs(translate);
         assertThat(created).hasValue(2);
     }
 
@@ -53,7 +53,7 @@ class StepChatsTest {
 
         assertThat(fromSpecs.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();
         assertThat(fromSpecs.usesClaude(Step.REFINE_TRANSLATION)).isFalse();
-        assertThat(fromSpecs.usesClaude(Step.CLEAN_MARKDOWN)).isFalse();
+        assertThat(fromSpecs.usesClaude(Step.CORRECT_TEXT)).isFalse();
 
         var fromFactory = StepChats.of(step -> {
             created.incrementAndGet();
@@ -74,7 +74,7 @@ class StepChatsTest {
 
         assertThat(((MeteringChat) chat.chat()).delegate()).isInstanceOf(LlmClientChat.class);
         assertThat(chat.maxConcurrency()).isEqualTo(3);
-        assertThatThrownBy(() -> chats.forStep(Step.CLEAN_MARKDOWN)).hasMessageContaining("No LLM configured");
+        assertThatThrownBy(() -> chats.forStep(Step.CORRECT_TEXT)).hasMessageContaining("No LLM configured");
     }
 
     @Test
@@ -114,7 +114,7 @@ class StepChatsTest {
         var chats = StepChats.of(step -> new ConfiguredChat((system, user) -> "answer", null, false, "fake-model"))
                 .withCache(recording, CacheMode.ON);
 
-        chats.forStep(Step.CLEAN_MARKDOWN).chat().chat("system", "user");
+        chats.forStep(Step.CORRECT_TEXT).chat().chat("system", "user");
         chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("system", "user");
         chats.forStep(Step.REFINE_TRANSLATION).chat().chat("system", "user");
         chats.forStep(Step.FORMAT_TRANSLATION).chat().chat("system", "user");
@@ -127,11 +127,11 @@ class StepChatsTest {
         TextChat shared = (system, user) -> "ok";
         var chats = StepChats.of(step -> ConfiguredChat.of(shared));
 
-        chats.forStep(Step.CLEAN_MARKDOWN).chat().chat("s", "u");
+        chats.forStep(Step.CORRECT_TEXT).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
         chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
 
-        assertThat(chats.usageLine(Step.CLEAN_MARKDOWN))
+        assertThat(chats.usageLine(Step.CORRECT_TEXT))
                 .contains("1 calls")
                 .contains("tokens not reported by provider");
         assertThat(chats.usageLine(Step.TRANSLATE_SEGMENTS)).contains("2 calls");

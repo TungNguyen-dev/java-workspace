@@ -25,11 +25,13 @@ public final class ChatSpecUtils {
     public static final String LEGACY_DEFAULT_MODEL = "DOCTRANS_TRANSLATOR_MODEL";
     private static final Logger LOGGER = LoggerFactory.getLogger(ChatSpecUtils.class);
     private static final Map<String, Step> RENAMED_ENV = Map.of(
-            "TEXT_CORRECT", Step.CLEAN_MARKDOWN,
-            "FIX_OCR", Step.CLEAN_MARKDOWN,
+            "CLEAN_MARKDOWN", Step.CORRECT_TEXT,
+            "TEXT_CORRECT", Step.CORRECT_TEXT,
+            "FIX_OCR", Step.CORRECT_TEXT,
             "TRANSLATE", Step.TRANSLATE_SEGMENTS,
             "POLISH_TARGET", Step.REFINE_TRANSLATION,
             "FORMAT_TARGET", Step.FORMAT_TRANSLATION);
+    private static final Map<String, Step> ALIASED_ENV = Map.of("CLEAN_MARKDOWN", Step.CORRECT_TEXT);
     private static final List<String> ENGINE_ENV = List.of(
             "MEDDOC_TRANSLATE_ENGINE",
             "MEDDOC_CLAUDE_SKILL_MODEL",
@@ -70,7 +72,8 @@ public final class ChatSpecUtils {
             if (!step.usesLlm()) {
                 continue;
             }
-            var configured = firstNonBlank(byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()));
+            var configured = firstNonBlank(
+                    byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()), aliasedValue(step, env));
             if (step == Step.TRANSLATE_SEGMENTS) {
                 var raw = configured == null ? requireDefault(defaultRaw, step) : configured;
                 engine = TranslateEngine.ofSpec(raw);
@@ -90,6 +93,20 @@ public final class ChatSpecUtils {
         return new StepModels(specs, engine);
     }
 
+    private static String aliasedValue(Step step, UnaryOperator<String> env) {
+        for (var alias : ALIASED_ENV.entrySet()) {
+            var value = alias.getValue() == step ? firstNonBlank(env.apply(ENV_STEP_PREFIX + alias.getKey())) : null;
+            if (value != null) {
+                LOGGER.warn(
+                        "{} is deprecated, set {} instead",
+                        ENV_STEP_PREFIX + alias.getKey(),
+                        ENV_STEP_PREFIX + step.envName());
+                return value;
+            }
+        }
+        return null;
+    }
+
     private static String requireDefault(String defaultRaw, Step step) {
         if (defaultRaw == null) {
             throw new IllegalArgumentException("No LLM is configured for " + step.cliName() + ". Set "
@@ -106,11 +123,14 @@ public final class ChatSpecUtils {
             }
         }
         RENAMED_ENV.forEach((old, step) -> {
-            if (firstNonBlank(env.apply(LEGACY_STEP_PREFIX + old)) != null) {
-                LOGGER.warn(
-                        "{} is ignored because the step was renamed, set {} instead",
-                        LEGACY_STEP_PREFIX + old,
-                        ENV_STEP_PREFIX + step.envName());
+            for (var prefix : List.of(LEGACY_STEP_PREFIX, ENV_STEP_PREFIX)) {
+                var honoured = ENV_STEP_PREFIX.equals(prefix) && ALIASED_ENV.containsKey(old);
+                if (!honoured && firstNonBlank(env.apply(prefix + old)) != null) {
+                    LOGGER.warn(
+                            "{} is ignored because the step was renamed, set {} instead",
+                            prefix + old,
+                            ENV_STEP_PREFIX + step.envName());
+                }
             }
         });
         if (firstNonBlank(env.apply(LEGACY_DEFAULT_MODEL)) != null) {

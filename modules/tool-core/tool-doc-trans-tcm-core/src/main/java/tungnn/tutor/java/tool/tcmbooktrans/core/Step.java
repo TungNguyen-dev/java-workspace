@@ -8,8 +8,7 @@ import java.util.stream.Collectors;
 
 public enum Step {
     INGEST_DOCUMENT("ingest-document", Stage.INTAKE, "ingest-document", false),
-    CONVERT_TO_MARKDOWN("convert-to-markdown", Stage.INTAKE, "load", false),
-    CLEAN_MARKDOWN("clean-markdown", Stage.PREPROCESS, "text-correct", true),
+    CORRECT_TEXT("correct-text", Stage.PREPROCESS, "text-correct", true),
     FLAG_SOURCE_ISSUES("flag-source-issues", Stage.PREPROCESS, "scan-source", false),
     REBUILD_STRUCTURE("rebuild-structure", Stage.PREPROCESS, "structure-source", true),
     LOAD_GLOSSARY("load-glossary", Stage.PREPROCESS, "glossary", false),
@@ -17,7 +16,7 @@ public enum Step {
     REFINE_TRANSLATION("refine-translation", Stage.TRANSLATE, "polish-target", true),
     FORMAT_TRANSLATION("format-translation", Stage.TRANSLATE, "format-target", true),
     RUN_AUTO_QA("run-auto-qa", Stage.QA, "scan-target", false),
-    CONVERT_FROM_MARKDOWN("convert-from-markdown", Stage.PUBLISH, "export", true);
+    EXPORT_DOCX("export-docx", Stage.PUBLISH, "export", true);
 
     private final String cliName;
     private final Stage stage;
@@ -97,7 +96,7 @@ public enum Step {
     }
 
     public boolean usesLlm() {
-        return this == CLEAN_MARKDOWN
+        return this == CORRECT_TEXT
                 || this == TRANSLATE_SEGMENTS
                 || this == REFINE_TRANSLATION
                 || this == FORMAT_TRANSLATION;

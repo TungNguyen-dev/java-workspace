@@ -33,6 +33,21 @@ class TcmBookTranslateToolTest {
     private final TcmBookTranslateTool tool = new TcmBookTranslateTool();
 
     @Test
+    void shouldListEveryStepAndLockTheOnesThatAlwaysRun() {
+        var steps = tool.params().stream().filter(p -> p.name().startsWith("step-")).toList();
+
+        assertThat(steps).hasSize(Step.values().length);
+        assertThat(steps).extracting(p -> p.name()).contains("step-correct-text", "step-export-docx");
+        assertThat(steps).filteredOn(p -> p.locked()).extracting(p -> p.name())
+                .containsExactlyInAnyOrder(
+                        "step-ingest-document",
+                        "step-flag-source-issues",
+                        "step-load-glossary",
+                        "step-run-auto-qa");
+        assertThat(steps.get(1).description()).isEqualTo("01 correct-text");
+    }
+
+    @Test
     void shouldKeepTheFormFreeOfHintsButExplainTheFormatsToMcp() {
         var params = tool.params();
 
@@ -54,7 +69,8 @@ class TcmBookTranslateToolTest {
                         "targetLang",
                         "model",
                         "step-translate-segments",
-                        "step-convert-from-markdown",
+                        "step-export-docx",
+                        "step-load-glossary",
                         "llm-translate-segments",
                         "llm-format-translation",
                         "zipOutputs")
@@ -66,8 +82,8 @@ class TcmBookTranslateToolTest {
                         "llm",
                         "refineVietnamese",
                         "step-convert-to-markdown",
-                        "step-load-glossary",
-                        "llm-convert-from-markdown",
+                        "step-clean-markdown",
+                        "llm-export-docx",
                         "step-translate",
                         "llm-translate");
     }
@@ -116,7 +132,7 @@ class TcmBookTranslateToolTest {
                                 "VI",
                                 "model",
                                 "deepseek:deepseek-flash",
-                                "llm-clean-markdown",
+                                "llm-correct-text",
                                 "claude-session:opus")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("only for translate-segments");
@@ -128,7 +144,7 @@ class TcmBookTranslateToolTest {
 
         assertThat(overrides)
                 .containsEntry("translate-segments", "claude-session:opus-5.5:high")
-                .containsEntry("clean-markdown", "claude:claude-opus-5-5:high");
+                .containsEntry("correct-text", "claude:claude-opus-5-5:high");
     }
 
     @Test
@@ -165,7 +181,7 @@ class TcmBookTranslateToolTest {
         // only the export step, so no LLM is called
         var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude:sonnet"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
-        in.put("step-convert-from-markdown", true);
+        in.put("step-export-docx", true);
 
         var all = tool.execute(context(dir), in);
         in.put("zipOutputs", false);
@@ -243,7 +259,7 @@ class TcmBookTranslateToolTest {
                 null,
                 finalFile,
                 runDir,
-                Set.of(Step.CONVERT_FROM_MARKDOWN),
+                Set.of(Step.EXPORT_DOCX),
                 null,
                 List.of(),
                 0,
@@ -277,7 +293,7 @@ class TcmBookTranslateToolTest {
 
     @Test
     void shouldFallBackToTheSingleFileWhenZippingFails(@TempDir Path dir) throws Exception {
-        var last = dir.resolve("06_translate_segments.md");
+        var last = dir.resolve("05_translate_segments.md");
         Files.writeString(last, "# xin chao");
         var report = report(List.of(), last, dir.resolve("missing-run-dir"));
 
@@ -285,7 +301,7 @@ class TcmBookTranslateToolTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.message()).startsWith("done").contains("NOTE: packaging as a zip failed");
-        assertThat(((ToolFile) result.data()).filename()).isEqualTo("06_translate_segments.md");
+        assertThat(((ToolFile) result.data()).filename()).isEqualTo("05_translate_segments.md");
     }
 
     @Test
@@ -293,7 +309,7 @@ class TcmBookTranslateToolTest {
         Map<String, String> env = Map.of(
                 "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
                 "TCM_LLM_REFINE_TRANSLATION", "gemini:gemini-3.8-flash",
-                "TCM_LLM_CLEAN_MARKDOWN", "deepseek:deepseek-flash");
+                "TCM_LLM_CORRECT_TEXT", "deepseek:deepseek-flash");
 
         var specs = ChatSpecUtils.resolve(
                 TcmBookTranslateTool.llmOverrides(
@@ -301,7 +317,7 @@ class TcmBookTranslateToolTest {
                 env::get);
 
         assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).hasToString("anthropic:claude-sonnet-5-5");
-        assertThat(specs.get(Step.CLEAN_MARKDOWN)).hasToString("openai:gpt-4o-mini");
+        assertThat(specs.get(Step.CORRECT_TEXT)).hasToString("openai:gpt-4o-mini");
         assertThat(specs.get(Step.REFINE_TRANSLATION)).hasToString("openai:gpt-4o-mini");
         assertThat(specs.get(Step.FORMAT_TRANSLATION)).hasToString("openai:gpt-4o-mini");
     }

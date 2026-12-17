@@ -38,7 +38,7 @@ public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, Gate
                                     model,
                                     gatePolicy.toString(),
                                     fingerprint,
-                                    String.valueOf(state.document().blocks()))));
+                                    state.document() == null ? "" : String.valueOf(state.document().blocks()))));
         } catch (RuntimeException e) {
             // the step itself reports the problem, and may be allowed to fail without stopping the run
             LOGGER.warn("[{}] Running without the step cache: {}", step.cliName(), e.getMessage());

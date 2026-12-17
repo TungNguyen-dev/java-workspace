@@ -8,7 +8,7 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 
-public final class ConvertFromMarkdownStep implements WorkflowStep {
+public final class ExportDocxStep implements WorkflowStep {
 
     private static final Map<LanguageCode, String> LANGUAGE_SUFFIX = Map.of(
             LanguageCode.VI, "tieng_Viet",
@@ -18,7 +18,7 @@ public final class ConvertFromMarkdownStep implements WorkflowStep {
 
     @Override
     public Step step() {
-        return Step.CONVERT_FROM_MARKDOWN;
+        return Step.EXPORT_DOCX;
     }
 
     @Override
@@ -29,7 +29,7 @@ public final class ConvertFromMarkdownStep implements WorkflowStep {
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var docx = state.runDir()
-                .resolve(Step.CONVERT_FROM_MARKDOWN.filePrefix() + state.baseName() + "_"
+                .resolve(Step.EXPORT_DOCX.filePrefix() + state.baseName() + "_"
                         + LANGUAGE_SUFFIX.get(state.target()) + ".docx");
         MarkdownDocxConverterUtils.convertMarkdownToDocx(state.current(), docx);
         state.setDocx(docx);

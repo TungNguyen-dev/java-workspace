@@ -49,7 +49,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 | --- | --- | --- |
 | `--lang` | `VI` | Target language code (`VI`, `EN`, `JA`, `ZH`, ...) |
 | `--out` | folder of the input file | Directory that holds the run folders |
-| `--steps` | all steps | Comma separated: `clean-markdown,rebuild-structure,translate-segments,refine-translation,format-translation,convert-from-markdown` |
+| `--steps` | all steps | Comma separated: `correct-text,rebuild-structure,translate-segments,refine-translation,format-translation,export-docx` |
 | `--no-refine` | refine on | Removes `rebuild-structure`, `refine-translation` and `format-translation` |
 
 | Variable | Default | Meaning |
