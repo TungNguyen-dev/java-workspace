@@ -1,6 +1,6 @@
 # plugin-tcm-book-trans
 
-Dev Desk plugin `tcm-book-trans`, using [tool-doc-trans-tcm-core](../../../tool-core/tool-doc-trans-tcm-core/README.md): converts, OCR-cleans, translates and refines medical (Dong y) documents with an LLM (`TcmBookTranslateTool`). Each run is archived (`RunArchiveUtils`).
+Dev Desk plugin `tcm-book-trans`, using [tool-doc-trans-tcm-core](../../../tool-core/tool-doc-trans-tcm-core/README.md): converts, OCR-cleans, translates and refines medical (Dong y) documents with an LLM (`TcmDocTransTool`). Each run is archived (`RunArchiveUtils`).
 
 Needs the LLM variables of the chosen provider (`DEV_DESK_DEFAULT_MODEL`, `*_API_KEY`) and the `TCM_CLAUDE_SKILL*` variables for the translate engine (see `dev.env`). It is the second step of the sample pipeline `tcm-book-zh-vi` (see [pipelines](../../README.md#tool-pipelines)).
 

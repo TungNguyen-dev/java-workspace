@@ -43,7 +43,7 @@ Each step belongs to a `core.Stage` (`intake`, `preprocess`, `translate`, `qa`, 
 
 Every step has a single job and is listed in [Choosing the steps](#choosing-the-steps), including the ones that always run. `write-report` is not a step.
 
-`service.TcmBookTranslationService.run` runs the selected steps in order. Every run writes into its own folder, starts by copying the input there as `00_source.<ext>`, and every step writes a new numbered file, so a step never overwrites the result of an earlier one (see [Output files](#output-files)). `report.md` is always written.
+`service.TcmTranslationService.run` runs the selected steps in order. Every run writes into its own folder, starts by copying the input there as `00_source.<ext>`, and every step writes a new numbered file, so a step never overwrites the result of an earlier one (see [Output files](#output-files)). `report.md` is always written.
 
 ### Choosing the steps
 
@@ -105,11 +105,11 @@ After every step that has a gate, `utils.QualityGateUtils` checks the output of 
 | `format-formulas` | fewer headings of level 1-3, failed LLM calls, too many blocks still in Chinese | 0 failed calls |
 | `export-docx` | the DOCX is missing, empty or has no text when read back | none |
 
-A refine step that matches nothing is still only a warning in the report. Pass a custom policy through the Java API: `new TcmBookTranslationService(llmClient, new GatePolicy(...))`. From the command line a failed gate prints the report, then the reason, and exits with code 1.
+A refine step that matches nothing is still only a warning in the report. Pass a custom policy through the Java API: `new TcmTranslationService(llmClient, new GatePolicy(...))`. From the command line a failed gate prints the report, then the reason, and exits with code 1.
 
 ### Pipeline engine
 
-The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every step is wrapped by a chain of interceptors, registered from the outermost to the innermost in `TcmBookTranslationService.pipelineFor`:
+The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every step is wrapped by a chain of interceptors, registered from the outermost to the innermost in `TcmTranslationService.pipelineFor`:
 
 | Interceptor | Role |
 | --- | --- |
@@ -121,9 +121,9 @@ The steps run on `java-pipeline` (`tungnn.tutor.java.infra.pipeline`): every ste
 | `FallbackInterceptor` | For `refine-translation` and `format-formulas`: when the step fails or its gate fails, the previous result is kept and the gate becomes a warning |
 | `RetryInterceptor` (java-pipeline) | Runs `translate` again once, after 500 ms, when it fails with an I/O error; a gate failure or a bad setting is never retried. Only when the cache mode is `on` and the engine is `llm`, so the answers of the failed attempt come back from the cache; the Claude skill and session engines are never retried because a retry would pay for the whole translation again |
 
-The shared values of a run (`PipelineState`, the outcome of the current step) are in the `PipelineContext` under the keys of `step.TcmContextKeys`. Every `WorkflowStep` is a java-pipeline `PipelineStep`, so it is added to the `Pipeline` as is.
+The shared values of a run (`PipelineState`, the outcome of the current step) are in the `PipelineContext` under the keys of `step.StepContextKeys`. Every `WorkflowStep` is a java-pipeline `PipelineStep`, so it is added to the `Pipeline` as is.
 
-`TcmBookTranslationService` only declares the steps, in order, with `new <Name>Step(...)`: all 13 are always in the pipeline, and each `WorkflowStep` decides for itself whether it runs (`selected`) and why it skips (`skipReason`: target language, a missing translation, no glossary, no source to compare with). The one rule that depends on the engine lives in `service.StepSelection`: with the Claude skill `correct-text` and `refine-translation` are dropped, with the Claude session or a Claude chat for `translate` only `refine-translation` is. A dropped step is reported as skipped, and a request where nothing is left to run is rejected before a run folder is created. The LLM clients and translators of the steps are created lazily, and only for the steps that are selected (`WorkflowStep.prepare`, before the first step runs), so a step that is not selected never needs its API key or settings, while a selected step with a missing key stops the run before any step.
+`TcmTranslationService` only declares the steps, in order, with `new <Name>Step(...)`: all 13 are always in the pipeline, and each `WorkflowStep` decides for itself whether it runs (`selected`) and why it skips (`skipReason`: target language, a missing translation, no glossary, no source to compare with). The one rule that depends on the engine lives in `service.StepSelection`: with the Claude skill `correct-text` and `refine-translation` are dropped, with the Claude session or a Claude chat for `translate` only `refine-translation` is. A dropped step is reported as skipped, and a request where nothing is left to run is rejected before a run folder is created. The LLM clients and translators of the steps are created lazily, and only for the steps that are selected (`WorkflowStep.prepare`, before the first step runs), so a step that is not selected never needs its API key or settings, while a selected step with a missing key stops the run before any step.
 
 ### read-source
 
@@ -135,9 +135,9 @@ The cleanup is left out when `correct-text` is not selected or when the translat
 
 The dev-desk parameters are `step-correct-text` and `llm-correct-text`; the environment variable is `TCM_LLM_CORRECT_TEXT`.
 
-`core.markdown.OcrCleanup.clean`:
+`core.markdown.OcrCleaner.clean`:
 
-1. Normalizes the text with `TcmMarkdownRefiners.forSource()`.
+1. Normalizes the text with `MarkdownRefinerUtils.forSource()`.
 2. Turns ordered lists into plain paragraphs, keeping the numbers as `1、...`. A paragraph that starts with `1.` would be parsed back as a list; `1、` stays a paragraph, so the translation sees it as normal text. After the translation the numbers are restored to `1. ...`.
 3. Sends every non-empty heading and paragraph to the LLM through `MarkdownTextCorrector` (`tool-text-correction-core`) with the `ZH_OCR` prompt `prompts/ocr-correct-chinese.md`, up to 5 blocks at a time.
 4. Keeps the corrected blocks and records each changed block as a `CorrectionFix` (block index, before, after).
@@ -146,7 +146,7 @@ Then `utils.SuspiciousTextUtils.scanSource` flags stray characters left after cl
 
 ### rebuild-structure
 
-`core.markdown.TcmFormatPipelines.structureSource` works on the Chinese document, whose layout is stable and does not depend on the translation:
+`core.markdown.FormatPipelineUtils.rebuildStructure` works on the Chinese document, whose layout is stable and does not depend on the translation:
 
 - merges `第N章` and the next paragraph into the chapter title (`#`), only when that paragraph looks like a name (short, no punctuation or leading number);
 - removes the learning objectives under the chapter title: a run of short paragraphs numbered 1, 2, 3, ... Anything else (for example `3.5g ...`) is kept;
@@ -193,11 +193,11 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 ### localize-headings
 
-`core.markdown.TcmFormatPipelines.localizeHeadings` runs on the raw translation (target `VI` only, and only when `translate` and `rebuild-structure` ran in the same run). It always runs and cannot be selected, and there is no LLM call. It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
+`core.markdown.FormatPipelineUtils.localizeHeadings` runs on the raw translation (target `VI` only, and only when `translate` and `rebuild-structure` ran in the same run). It always runs and cannot be selected, and there is no LLM call. It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that:
 
 - set the section labels from a fixed dictionary, matching the k-th `####` heading of the translation to the k-th `####` heading of the Chinese source (`relabelHeadings`). If the number of `####` headings, overall or per section, differs, the step is skipped and the reason is reported;
 - add `## Đại cương`, turn ordered lists into paragraphs and upper-case the formula names;
-- normalize the text with `TcmMarkdownRefiners.defaultMedical()`.
+- normalize the text with `MarkdownRefinerUtils.defaultMedical()`.
 
 | Source label | Vietnamese label |
 | --- | --- |
@@ -215,7 +215,7 @@ This section describes the default `llm` engine; see [Claude skill engine](#clau
 
 ### format-formulas
 
-`core.markdown.TcmFormatPipelines.formatTarget` runs on the translated document (target `VI` only), after `localize-headings` and `refine-translation`. It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that use the LLM to turn `Thành phần` into a table, normalize `Phụ phương`, and rewrite `Cách dùng` as modern usage instructions. When one call fails, that formula is kept unchanged and the next one goes on; the failure is reported with the formula name. It then normalizes the text and turns the `Cách dùng` section into the line `* Lưu ý cách dùng: ...`.
+`core.markdown.FormatPipelineUtils.formatFormulas` runs on the translated document (target `VI` only), after `localize-headings` and `refine-translation`. It is a `core.markdown.MarkdownPipeline` of `core.markdown.MarkdownAction` steps that use the LLM to turn `Thành phần` into a table, normalize `Phụ phương`, and rewrite `Cách dùng` as modern usage instructions. When one call fails, that formula is kept unchanged and the next one goes on; the failure is reported with the formula name. It then normalizes the text and turns the `Cách dùng` section into the line `* Lưu ý cách dùng: ...`.
 
 ### scan-source and scan-translation
 
@@ -256,29 +256,30 @@ The numbers are fixed per step, so a step that did not run leaves a gap.
 
 ## Packages
 
-Root package: `tungnn.tutor.java.tool.tcmbooktrans`. The code is split into layers, and a layer only imports the layers below it (checked by `LayerDependencyTest`):
+Root package: `tungnn.tutor.java.tool.doctrans.tcm`. The code is split into layers, and a layer only imports the layers below it (checked by `LayerDependencyTest`):
 
 | Layer | May import |
 | --- | --- |
+| `util` | `util` |
 | `core` | `util` |
 | `step` | `core`, `util` |
 | `service` | `step`, `core`, `util` |
-| `util` | `core` |
-| root (`TcmBookTransApp`) | everything |
+| root (`TcmDocTransApp`) | everything |
 
 | Package | Purpose |
 | --- | --- |
-| `tcmbooktrans` | `TcmBookTransApp`, the command-line entry point |
-| `service` | The public API: `TcmBookTranslationService` (declares the steps and runs them), `TcmBookTranslationRequest`, `StepSelection` (steps dropped by the engine), `RunFailureUtils`, and `StepChats` (per-step LLM wiring; specs are resolved by `util.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude` provider live in java-ai |
-| `service.report` | `TcmBookReport`, `StepReport`, `StepStatus`: the content of `report.md` |
+| root | `TcmDocTransApp`, the command-line entry point |
+| `service` | The public API: `TcmTranslationService` (declares the steps and runs them), `TcmTranslationRequest`, `TcmTranslators`, `TcmRunException`, `StepSelection` (steps dropped by the engine), `RunFailureUtils`, and `StepChats` (per-step LLM wiring; specs are resolved by `core.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude` provider live in java-ai |
+| `service.report` | `TcmRunReport`, `TcmBatchReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `StepRecorder` and `StepCaching` |
-| `core` | The domain: `Step`, `Stage`, and the packages below |
-| `step` | One `WorkflowStep` per step (`ingest-document`, `read-source`, `correct-text`, `scan-source`, `rebuild-structure`, `load-glossary`, `translate`, `localize-headings`, `refine-translation`, `format-formulas`, `scan-translation`, `verify-doses`, `export-docx`), the shared `PipelineState` and `TcmContextKeys` |
-| `core.glossary` | `GlossarySource`, `FileGlossarySource` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
-| `core.translate` | The `TcmBookTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
-| `core.markdown` | `TcmMarkdownActions`, `TcmMarkdownRefiners`: medical/Vietnamese/Chinese Markdown rules. `OcrCleanup` (medical normalization, then LLM OCR correction from `tool-text-correction-core`) and `TcmFormatPipelines` (the structure recipe for the Chinese text and the refine recipe for Vietnamese) build on them. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
-| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage; `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check |
-| `util` | The `*Utils` classes: `ErrorUtils`, `ChatSpecUtils`, `DoseCheckUtils`, `SuspiciousTextUtils`, `GlossaryFormatUtils`, `GlossarySourceUtils`, `QualityGateUtils`, `SectionDetailsUtils`, `StepDetailsUtils`, `StepFilesUtils` |
+| `step` | One `WorkflowStep` per step (`ingest-document`, `read-source`, `correct-text`, `scan-source`, `rebuild-structure`, `load-glossary`, `translate`, `localize-headings`, `refine-translation`, `format-formulas`, `scan-translation`, `verify-doses`, `export-docx`), the shared `PipelineState` and `StepContextKeys` |
+| `core` | The domain: `StepId`, `Stage`, `TranslationEngine`, `StepModels`, `ChatSpecUtils`, and the packages below |
+| `core.cache` | `StepCache`, `FileStepCache`, `CachedStep`, `CachedBlock`, `StepSnapshot`: the per-step answers kept between runs |
+| `core.glossary` | `GlossarySource` and its sources (`ClasspathGlossarySource`, `FileGlossarySource`, `CompositeGlossarySource`), `GlossarySourceUtils`, `GlossaryFormatUtils` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
+| `core.translate` | The `TcmTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
+| `core.markdown` | `MarkdownActionUtils`, `MarkdownRefinerUtils`: medical/Vietnamese/Chinese Markdown rules. `OcrCleaner` (medical normalization, then LLM OCR correction from `tool-text-correction-core`) and `FormatPipelineUtils` (the structure recipe for the Chinese text and the refine recipe for Vietnamese) build on them. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
+| `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage; `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check; `QualityGateUtils`, `DoseCheckUtils`, `SuspiciousTextUtils` |
+| `util` | Helpers that know nothing about the domain: `ErrorUtils`, `SectionDetailsUtils`, `StepDetailsUtils`, `StepFilesUtils` |
 
 ## Prompts
 
@@ -286,12 +287,12 @@ Stored in `src/main/resources/prompts/`.
 
 | File | Used by |
 | --- | --- |
-| `ocr-correct-chinese.md` | `OcrCleanup` (`correct-text`) |
+| `ocr-correct-chinese.md` | `OcrCleaner` (`correct-text`) |
 | `translate-tcm-text.md` | `LlmMarkdownTranslator` (`translate`) |
 | `polish-vietnamese.md` | System prompt of the `refine-translation` step |
-| `format-ingredients-table.md` | `Thành phần` section of `TcmFormatPipelines` (`format-formulas`) |
-| `format-variant-formulas.md` | `Phụ phương` section of `TcmFormatPipelines` (`format-formulas`) |
-| `format-usage-instructions.md` | `Cách dùng` section of `TcmFormatPipelines` (`format-formulas`) |
+| `format-ingredients-table.md` | `Thành phần` section of `FormatPipelineUtils` (`format-formulas`) |
+| `format-variant-formulas.md` | `Phụ phương` section of `FormatPipelineUtils` (`format-formulas`) |
+| `format-usage-instructions.md` | `Cách dùng` section of `FormatPipelineUtils` (`format-formulas`) |
 
 ## Usage
 
@@ -319,7 +320,7 @@ set -a; source dev.env; set +a
 
 mvn -q -pl modules/tool-core/tool-doc-trans-tcm-core compile exec:exec \
   -Dexec.executable=java -Dexec.workingdir="$PWD" \
-  -Dexec.args="-cp %classpath tungnn.tutor.java.tool.tcmbooktrans.TcmBookTransApp \"storage/book/Chương 3.docx\" --lang VI --out storage/book/out"
+  -Dexec.args="-cp %classpath tungnn.tutor.java.tool.doctrans.tcm.TcmDocTransApp \"storage/book/Chương 3.docx\" --lang VI --out storage/book/out"
 ```
 
 **Or run the jar.** Build the self-contained jar, from the repo root:
@@ -341,19 +342,19 @@ The arguments are the same as in "Command line" below, written as normal shell a
 
 Notes:
 
-- Everything after `TcmBookTransApp` inside `-Dexec.args` is the application's own arguments (see the table below). Put a path with spaces in `\"...\"` as above.
+- Everything after `TcmDocTransApp` inside `-Dexec.args` is the application's own arguments (see the table below). Put a path with spaces in `\"...\"` as above.
 - `-Dexec.workingdir="$PWD"` makes relative paths (the input and `--out`) resolve from the repo root; without it they resolve from the module folder.
 - The result is in `<out>/<yyyyMMdd_HHmmss>/`; the report is also printed to the console. Without `--out`, the run folder goes next to the input file.
 - A real run makes billed LLM calls. To check the setup without any call, run only the `export-docx` step: `--steps export-docx`.
-- Alternatively, run `TcmBookTransApp` from the IDE with the same program arguments, and set the env variables of `dev.env` in the run configuration.
+- Alternatively, run `TcmDocTransApp` from the IDE with the same program arguments, and set the env variables of `dev.env` in the run configuration.
 - The same workflow is available in the dev-desk app as the "TCM Book Translator" tool (plugin `plugin-tcm-book-trans`); see "Run dev-desk" in the root `README.md`.
 
 ### Command line
 
-Arguments of `TcmBookTransApp`:
+Arguments of `TcmDocTransApp`:
 
 ```
-TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps correct-text,rebuild-structure,translate,refine-translation,format-formulas,export-docx] [--no-refine] [--glossary file.csv|tsv|md]
+TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps correct-text,rebuild-structure,translate,refine-translation,format-formulas,export-docx] [--no-refine] [--glossary file.csv|tsv|md]
 ```
 
 | Option | Default | Meaning |
@@ -365,7 +366,7 @@ TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps correct-
 
 Several inputs can be given before the first option. They run one after another into `<out>/batch_<timestamp>/NN-<name>/<timestamp>/`, with a `batch-report.md` in the batch folder. A failed file does not stop the others, and the exit code is 1 when any file failed. A step selection that cannot run is rejected before the batch starts. Running out of memory stops the batch, and `batch-report.md` then lists the files that did not run.
 
-Argument examples (put them after `TcmBookTransApp` in `-Dexec.args`, or after the jar path):
+Argument examples (put them after `TcmDocTransApp` in `-Dexec.args`, or after the jar path):
 
 ```
 # everything
@@ -389,15 +390,15 @@ A missing option value, an unknown language code or an unknown step prints the r
 ### Java API
 
 ```java
-var service = new TcmBookTranslationService(llmClient);
-var report = service.run(new TcmBookTranslationRequest(
-        Path.of("book.docx"), LanguageCode.VI, Path.of("out"), Step.all()));
+var service = new TcmTranslationService(llmClient);
+var report = service.run(new TcmTranslationRequest(
+        Path.of("book.docx"), LanguageCode.VI, Path.of("out"), StepId.all()));
 System.out.println(report.render());
 ```
 
-`TcmBookTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `export-docx` did not run, and `finalFile()` is the last file written. The same service is used by the `TcmBookTranslateTool` in `plugin-tcm-book-trans` (dev-desk): it has one boolean `step-<name>` parameter per step, locked on for the steps that always run (for example `step-translate=false`), and it writes the run folders under `<dataDir>/runs/` and keeps them. When `export-docx` is not selected it returns the last Markdown file instead of a DOCX.
+`TcmTranslationRequest` takes the set of steps (`null` means all of them). The report's `runDir()` is the folder of this run, `outputDocx()` is `null` when `export-docx` did not run, and `finalFile()` is the last file written. The same service is used by the `TcmDocTransTool` in `plugin-tcm-book-trans` (dev-desk): it has one boolean `step-<name>` parameter per step, locked on for the steps that always run (for example `step-translate=false`), and it writes the run folders under `<dataDir>/runs/` and keeps them. When `export-docx` is not selected it returns the last Markdown file instead of a DOCX.
 
-`service.runAll(sources, template)` runs one request per source, taking every other setting from the template, and returns a `TcmBookBatchReport`. In dev-desk, uploading more than one file uses it and returns a single zip.
+`service.runAll(sources, template)` runs one request per source, taking every other setting from the template, and returns a `TcmBatchReport`. In dev-desk, uploading more than one file uses it and returns a single zip.
 
 ## Configuration
 
@@ -412,17 +413,17 @@ See `.env.example` at the repo root for the provider options.
 
 ## Extending the refine pipeline
 
-Add a step in `TcmFormatPipelines.vietnamese`:
+Add a step in `FormatPipelineUtils.vietnamese`:
 
 ```java
 .step("Describe the step", safe(skipped, "short name", MarkdownTransformUtils.renameHeading(4, "Old", "New")))
 ```
 
-For an LLM-based step, use `TcmMarkdownActions.llmSection(headingText, level, llmClient, prompt, onError)` with a new prompt file in `prompts/`.
+For an LLM-based step, use `MarkdownActionUtils.llmSection(headingText, level, llmClient, prompt, onError)` with a new prompt file in `prompts/`.
 
 ## Claude skill engine
 
-The spec `claude-skill:model[:effort]` for `translate` (CLI: `--llm translate=claude-skill:opus-5.5:high`, dev-desk: the **LLM model** field or **LLM: translate**, Java: `request.withTranslateEngine(TranslateEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without such a spec the engine is `llm`. The model is required in the spec; the effort comes from the spec, or `CLAUDE_CLI_EFFORT` when the spec has none.
+The spec `claude-skill:model[:effort]` for `translate` (CLI: `--llm translate=claude-skill:opus-5.5:high`, dev-desk: the **LLM model** field or **LLM: translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without such a spec the engine is `llm`. The model is required in the spec; the effort comes from the spec, or `CLAUDE_CLI_EFFORT` when the spec has none.
 
 - `correct-text`, `refine-translation` and `load-glossary` are always skipped (`--glossary` is ignored, the skill gets no glossary). `correct-text` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped; `read-source` still reads the source. The other selected steps run as usual, and `format-formulas` still uses the LLM chosen for it.
 - The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
@@ -480,7 +481,7 @@ A failed call (usage limit, timeout, refusal, truncation at `max_tokens`) is a f
 
 A run reuses the work of earlier runs at two levels, both under `<outputDir>/.cache` (the dev-desk plugin uses `<dataDir>/cache`):
 
-- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers. The folder keeps the name the step had before it was renamed (`text-correct`, `translate`, `polish-target`, `format-target`, see `Step.cacheNamespace`), so the answers paid for earlier are still used.
+- `llm/<step>/`: one file per LLM answer, keyed by the model, the system prompt and the text sent. A run that failed halfway only asks for the missing answers. The folder keeps the name the step had before it was renamed (`text-correct`, `translate`, `polish-target`, `format-target`, see `StepId.cacheNamespace`), so the answers paid for earlier are still used.
 - `steps/<step>/`: the output of `correct-text`, `translate`, `refine-translation` and `format-formulas`, keyed by the input document, the model, the prompts, the glossary and the gate policy. It is stored only when the gate passed and no section failed.
 
 Choose the mode with `--cache on|off|refresh` (default `on`). `refresh` asks the LLM again and stores the new answers; use it when a cached answer is wrong, for example after a quality gate failed on LLM output. Steps whose model cannot be identified (a custom `StepChats` without labels) are not cached.
@@ -493,7 +494,7 @@ Known gaps and shortcuts, to be handled later. They are grouped by area, with th
 
 ### Claude session engine (`claude-session`)
 
-The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `ClaudeCliSessionChat` (java-ai), `LlmMarkdownTranslator.session`). `TcmBookTranslators` (package `service`) owns the choice of engine: the steps an engine drops, the translate step runner, the session lifecycle, the section counters and the usage line. Each translator builds its own step cache key (`cacheKey`); polishing is `LlmMarkdownPolisher`. `CLAUDE_CLI_MAX_TURNS` applies to this engine too: it limits each section call (not the whole session), and a section that hits it is kept untranslated while the session restarts.
+The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliUtils.converse`, `ClaudeCliSession`, `ClaudeCliSessionChat` (java-ai), `LlmMarkdownTranslator.session`). `TcmTranslators` (package `service`) owns the choice of engine: the steps an engine drops, the translate step runner, the session lifecycle, the section counters and the usage line. Each translator builds its own step cache key (`cacheKey`); polishing is `LlmMarkdownPolisher`. `CLAUDE_CLI_MAX_TURNS` applies to this engine too: it limits each section call (not the whole session), and a section that hits it is kept untranslated while the session restarts.
 
 - **Context limit is unverified.** It is not known whether `claude -p` compacts the context itself when a long document fills it, or fails. Only a 4-section file was tried. Today a failed turn restarts the session, so the remaining sections lose the earlier context, and the failed section is kept as the original. Try a large document, then decide between compacting, splitting the document or rotating the session at a size limit.
 - **A restart drops all context.** After a failure the new session starts empty, so terms chosen earlier can drift. Consider re-sending a short summary or the terms already used.
@@ -505,14 +506,14 @@ The engine translates section by section, one after another, in a single Claude 
 
 ### Reporting
 
-- The usage of the session is added to the report of each file, but not to the batch total of `TcmBookTranslationService.runAll`, which only sums the `StepChats` usage.
+- The usage of the session is added to the report of each file, but not to the batch total of `TcmTranslationService.runAll`, which only sums the `StepChats` usage.
 - In `report.md` the `translate` step shows "LLM: 0 calls" for the session engine, because its calls are metered outside `StepChats`. Only the "LLM usage" list has the real numbers.
 
 ### Code
 
-- `TcmBookTranslationService.run` is split in two overloads to close the session. The setup and run blocks inside would be easier to read if they were extracted into smaller methods.
+- `TcmTranslationService.run` is split in two overloads to close the session. The setup and run blocks inside would be easier to read if they were extracted into smaller methods.
 
 ### Tests
 
-- No automated test runs the session engine through `TcmBookTranslationService`: skipping `refine-translation`, one session per file in a batch, the cache key that tells `llm` and `claude-session` apart, and closing the session after a failed run.
+- No automated test runs the session engine through `TcmTranslationService`: skipping `refine-translation`, one session per file in a batch, the cache key that tells `llm` and `claude-session` apart, and closing the session after a failed run.
 - No automated test uses the real `claude` binary. The end-to-end check was done by hand with a 4-section file and the `haiku` model.

@@ -85,7 +85,7 @@
                             <transformers>
                                 <transformer
                                         implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                                    <mainClass>tungnn.tutor.java.tool.tcmbooktrans.TcmBookTransApp</mainClass>
+                                    <mainClass>tungnn.tutor.java.tool.doctrans.tcm.TcmDocTransApp</mainClass>
                                     <manifestEntries>
                                         <Multi-Release>true</Multi-Release>
                                     </manifestEntries>
