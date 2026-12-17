@@ -38,9 +38,9 @@ source,target,context
 用法,Cách dùng,tên mục cố định của một bài thuốc
 功用,Công dụng,tên mục cố định của một bài thuốc
 主治,Chủ trị,tên mục cố định của một bài thuốc
-方解,Giải phương,tên mục cố định của một bài thuốc
-运用,Vận dụng,tên mục cố định của một bài thuốc
-附方,Phụ phương,tên mục cố định của một bài thuốc
+方解,Giải nghĩa bài thuốc,tên mục cố định của một bài thuốc
+运用,Vận dụng lâm sàng,tên mục cố định của một bài thuốc
+附方,Các bài thuốc biến phương gia giảm,tên mục cố định của một bài thuốc
 本方的配伍特点,Đặc điểm phối ngũ của phương này,tên mục cố định
 方剂学,Phương thuốc học,"tên môn học/sách; không dịch là ""Phương tễ học"""
 方剂,bài thuốc,"không dùng ""phương tễ"""
@@ -57,3 +57,42 @@ source,target,context
 升,thăng,đơn vị liều cổ khi đứng sau số
 斗,đấu,đơn vị liều cổ khi đứng sau số
 合,hợp,đơn vị liều cổ khi đứng sau số
+正气,chính khí,thuật ngữ đã chốt
+邪气,tà khí,thuật ngữ đã chốt
+辨证,biện chứng,thuật ngữ đã chốt
+虚实,hư thực,thuật ngữ đã chốt
+标本,tiêu bản,thuật ngữ đã chốt
+治标,trị tiêu,thuật ngữ đã chốt
+治本,trị bản,thuật ngữ đã chốt
+脘,thượng vị,"thuật ngữ đã chốt; không dùng ""quản"" hay ""hoành cách"""
+肌热,cơ phu nóng,thuật ngữ đã chốt
+舌光,lưỡi bóng,thuật ngữ đã chốt
+虚羸,gầy yếu,thuật ngữ đã chốt
+淡渗,đạm thẩm,thuật ngữ đã chốt
+渗湿,thẩm thấp,thuật ngữ đã chốt
+糯米,nhu mễ,thuật ngữ đã chốt
+生晒参,sinh sái sâm,thuật ngữ đã chốt
+王焘,Vương Đào,thuật ngữ đã chốt
+温煦,ôn húc,thuật ngữ đã chốt
+表现,biểu hiện,"thuật ngữ đã chốt; không dùng ""hình tượng"""
+征象,biểu hiện,"thuật ngữ đã chốt; không dùng ""hình tượng"""
+按语,Án ngữ,tên mục cố định
+四君子汤,Tứ quân tử thang,
+归脾汤,Quy tỳ thang,
+太平惠民和剂局方,Thái bình huệ dân hòa tễ cục phương,"tên sách; giữ dấu 《》 như bản gốc; giữ chữ ""tễ"" trong tên sách này và ghi vào báo cáo"
+腠理不固,tấu lý bất cố,cụm Hán-Việt cố định; giữ nguyên
+封藏失职,phong tàng thất chức,cụm Hán-Việt cố định; giữ nguyên
+标本兼治,tiêu bản kiêm trị,cụm Hán-Việt cố định; giữ nguyên
+攻补兼施,công bổ kiêm thi,"cụm Hán-Việt cố định; giữ nguyên, lần đầu giải thích trong ngoặc: vừa công tà vừa bổ hư"
+培土生金,bồi thổ sinh kim,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+阳中求阴,dương trung cầu âm,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+佐金平木,tá kim bình mộc,"cụm Hán-Việt cố định; lần đầu giải thích trong ngoặc: dùng kim để chế mộc"
+扶土抑木,phù thổ ức mộc,"cụm Hán-Việt cố định; lần đầu giải thích trong ngoặc: bồi thổ để chế mộc"
+阴火,âm hỏa,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+补法,bổ pháp,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+八法,bát pháp,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+标本兼顾,chữa cả tiêu lẫn bản,nói rõ nghĩa thay vì dịch từng chữ
+照顾脾胃,chú ý bảo vệ tỳ vị,nói rõ nghĩa thay vì dịch từng chữ
+补其所生,bổ vào phần sinh ra nó (tức bổ tạng mẹ),nói rõ nghĩa thay vì dịch từng chữ
+收功,đạt công hiệu,nói rõ nghĩa thay vì dịch từng chữ
+奏效,đạt hiệu quả,nói rõ nghĩa thay vì dịch từng chữ

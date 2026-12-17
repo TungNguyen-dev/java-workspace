@@ -25,6 +25,34 @@ class GlossarySourcesTest {
     }
 
     @Test
+    void shouldLoadTheTermsOfTheDongYSkill() throws IOException {
+        var glossary = ClasspathGlossarySource.defaults().load();
+
+        assertThat(glossary.matching("正气")).extracting(GlossaryEntry::target).containsExactly("chính khí");
+        assertThat(glossary.matching("攻补兼施")).extracting(GlossaryEntry::target).containsExactly("công bổ kiêm thi");
+    }
+
+    @Test
+    void shouldKeepTheBookNameThatContainsTeInsteadOfTranslatingItAsMedicine() throws IOException {
+        var glossary = ClasspathGlossarySource.defaults().load();
+
+        assertThat(glossary.matching("《太平惠民和剂局方》"))
+                .extracting(GlossaryEntry::target)
+                .containsExactly("Thái bình huệ dân hòa tễ cục phương");
+    }
+
+    @Test
+    void shouldUseTheSectionLabelsThatTheLocalizeHeadingsStepWrites() throws IOException {
+        var glossary = ClasspathGlossarySource.defaults().load();
+
+        assertThat(glossary.matching("方解")).extracting(GlossaryEntry::target).containsExactly("Giải nghĩa bài thuốc");
+        assertThat(glossary.matching("运用")).extracting(GlossaryEntry::target).containsExactly("Vận dụng lâm sàng");
+        assertThat(glossary.matching("附方"))
+                .extracting(GlossaryEntry::target)
+                .containsExactly("Các bài thuốc biến phương gia giảm");
+    }
+
+    @Test
     void shouldFailOnAMissingResource() {
         assertThatThrownBy(() -> new ClasspathGlossarySource("glossary/none.csv").load())
                 .isInstanceOf(IllegalArgumentException.class)
