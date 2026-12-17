@@ -3,13 +3,13 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM of the dev-desk forms ---
-# A model spec provider:model[:effort]; the effort is only for claude. e.g. deepseek:deepseek-flash | claude:opus-5.5:high
+# A model spec provider:model[@effort]; the effort is only for claude. e.g. deepseek:deepseek-flash | claude:opus-5.5@high
 # Providers: deepseek | google-genai | openai | anthropic | mistral-ai | groq | openrouter | hugging-face | ollama-openai | ollama | lm-studio | claude
 DEV_DESK_DEFAULT_MODEL=deepseek:deepseek-flash
 DEEPSEEK_API_KEY=
 
 # --- TCM textbook translation ---
-# The engine is part of the "LLM model" field: claude-skill[:model][:effort] or claude-session[:model][:effort]
+# The engine is part of the "LLM model" field: claude-skill[:model][@effort] or claude-session[:model][@effort]
 # (TCM_LLM_* do not apply in dev-desk, use the form fields instead). Model and effort come from the spec,
 # empty = CLAUDE_CLI_EFFORT for the effort.
 TCM_CLAUDE_SKILL=dich-giao-trinh-markdown

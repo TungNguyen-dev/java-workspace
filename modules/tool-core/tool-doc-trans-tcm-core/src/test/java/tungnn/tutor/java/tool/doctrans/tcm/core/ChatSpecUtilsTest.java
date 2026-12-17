@@ -172,7 +172,7 @@ class ChatSpecUtilsTest {
 
     @Test
     void shouldApplyAClaudeEngineSpecOfTheDefaultToTranslateOnly() {
-        var models = ChatSpecUtils.models(Map.of("default", "claude-session:opus-5.5:high"), key -> null);
+        var models = ChatSpecUtils.models(Map.of("default", "claude-session:opus-5.5@high"), key -> null);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SESSION);
         assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));

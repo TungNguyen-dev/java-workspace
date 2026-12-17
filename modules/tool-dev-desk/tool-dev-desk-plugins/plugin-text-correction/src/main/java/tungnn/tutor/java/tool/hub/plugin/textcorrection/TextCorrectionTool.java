@@ -93,8 +93,8 @@ public class TextCorrectionTool implements ToolExtension {
                         true,
                         "LLM model",
                         defaultModel(),
-                        "Format: provider:model[:effort], the model is required, e.g. deepseek:deepseek-flash |"
-                                + " claude:opus-5.5:high. The effort (low, medium, high, xhigh, max) is only for"
+                        "Format: provider:model[@effort], the model is required, e.g. deepseek:deepseek-flash |"
+                                + " claude:opus-5.5@high. The effort (low, medium, high, xhigh, max) is only for"
                                 + " claude.\nDefault of this field: DEV_DESK_DEFAULT_MODEL.\n"
                                 + config().configHint()),
                 new ParamSpec(
@@ -252,7 +252,7 @@ public class TextCorrectionTool implements ToolExtension {
                 ? defaultModel()
                 : requested.toString().strip();
         if (model == null) {
-            throw new ToolException("Choose an LLM model as provider:model[:effort], or set " + ENV_DEFAULT_MODEL + ". "
+            throw new ToolException("Choose an LLM model as provider:model[@effort], or set " + ENV_DEFAULT_MODEL + ". "
                     + config().configHint());
         }
         return model;

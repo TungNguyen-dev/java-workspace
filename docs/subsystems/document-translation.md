@@ -60,7 +60,7 @@ Cả hai nơi dưới đây dùng cùng `LlmProvider` của `java-ai`, nhưng c�
 
 | Nơi dùng | Chọn provider ở đâu |
 | --- | --- |
-| `plugin-doc-trans` | Trường `model` trên form (spec `provider:model[:effort]`); mặc định `DEV_DESK_DEFAULT_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Model là bắt buộc trong spec. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill:model[:effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
+| `plugin-doc-trans` | Trường `model` trên form (spec `provider:model[@effort]`); mặc định `DEV_DESK_DEFAULT_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Model là bắt buộc trong spec. Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Spec `claude-skill:model[@effort]` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ `DOCTRANS_CLAUDE_SKILL_MARKDOWN`/`DOCTRANS_CLAUDE_SKILL_DOCX` |
 | `tool-doc-trans-tcm-core` | `ChatSpecUtils`: `--llm`, rồi `TCM_LLM_<STEP>`, rồi `TCM_LLM_DEFAULT`, rồi `DEV_DESK_DEFAULT_MODEL` (không có mặc định, thiếu cả bốn thì báo lỗi) |
 
 Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`HUGGING_FACE`). Translator riêng `HuggingFaceTextTranslator` từng có rồi đã được gộp vào `LlmTextTranslator` (commit `af1797b`); plan cũ: [../plans/2026-10-24-huggingface-text-translator.md](../plans/2026-10-24-huggingface-text-translator.md).

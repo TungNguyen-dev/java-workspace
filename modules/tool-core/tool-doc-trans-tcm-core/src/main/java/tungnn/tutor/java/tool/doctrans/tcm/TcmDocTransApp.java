@@ -29,8 +29,8 @@ public class TcmDocTransApp {
             "Usage: TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(StepId.validNames().replace(", ", ","))
                     + " [--cache on|off|refresh] [--llm"
-                    + " <correct-text|translate|refine-translation|format-formulas|default>=<provider:model[:effort]>]..."
-                    + " (translate and default also take claude-skill|claude-session:model[:effort])";
+                    + " <correct-text|translate|refine-translation|format-formulas|default>=<provider:model[@effort]>]..."
+                    + " (translate and default also take claude-skill|claude-session:model[@effort])";
 
     static void main(String[] args) throws IOException {
         Args parsed;

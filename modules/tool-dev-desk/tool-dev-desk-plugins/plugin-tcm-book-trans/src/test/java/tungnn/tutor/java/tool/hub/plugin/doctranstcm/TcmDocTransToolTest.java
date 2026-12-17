@@ -63,7 +63,7 @@ class TcmDocTransToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("provider:model[:effort]", "claude-session");
+                .contains("provider:model[@effort]", "claude-session");
     }
 
     @Test
@@ -148,11 +148,11 @@ class TcmDocTransToolTest {
 
     @Test
     void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
-        var overrides = TcmDocTransTool.llmOverrides("claude-session:opus-5.5:high", Map.of());
+        var overrides = TcmDocTransTool.llmOverrides("claude-session:opus-5.5@high", Map.of());
 
         assertThat(overrides)
-                .containsEntry("translate", "claude-session:opus-5.5:high")
-                .containsEntry("correct-text", "claude:claude-opus-5-5:high");
+                .containsEntry("translate", "claude-session:opus-5.5@high")
+                .containsEntry("correct-text", "claude:claude-opus-5-5@high");
     }
 
     @Test

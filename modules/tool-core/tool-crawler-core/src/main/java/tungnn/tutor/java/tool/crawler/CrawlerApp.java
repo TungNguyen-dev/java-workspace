@@ -28,7 +28,7 @@ public class CrawlerApp {
 
     private static final String USAGE =
             "Usage: CrawlerApp [<url>...] [--course file]... [--spec dir]... [--out dir] [--drivers n] [--vault"
-                    + " [--folder path] [--template name]] [--llm provider:model[:effort]]";
+                    + " [--folder path] [--template name]] [--llm provider:model[@effort]]";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-crawler-core");
     private static final int DEFAULT_DRIVERS = 2;
     private static final String DEFAULT_TEMPLATE = "Technical/Web Clip";

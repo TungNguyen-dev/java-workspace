@@ -1,6 +1,6 @@
 # Thêm một LLM provider vào `java-ai`
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `modules/java-infra/java-ai`
 
 Có hai trường hợp, chi phí rất khác nhau:
 
@@ -27,7 +27,7 @@ Sau đó:
 
 1. Thêm hằng số mới vào nhánh `OPENAI, HUGGING_FACE, ... -> OPENAI_COMPATIBLE` của `ChatModelUtils.factoryFor`. Đây là `switch` đầy đủ trên enum, nên quên bước này thì compile lỗi.
 2. Nếu muốn dùng alias trong cấu hình (như `HF` cho `HUGGING_FACE`), thêm vào `switch` của `LlmProvider.from`.
-3. Provider không có model mặc định: người dùng luôn ghi model trong spec (`provider:model[:effort]`).
+3. Provider không có model mặc định: người dùng luôn ghi model trong spec (`provider:model[@effort]`).
 4. Thêm tên biến vào `.env.example`, và ghi vào [README java-ai](../../modules/java-infra/java-ai/README.md) nếu có lưu ý riêng.
 
 ## B. API riêng

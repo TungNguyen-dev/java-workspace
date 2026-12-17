@@ -118,7 +118,7 @@ public final class ChatSpecUtils {
                     + step.envName()
                     + " or "
                     + ENV_DEFAULT_MODEL
-                    + " to <provider>:<model>[:<effort>], or pass --llm "
+                    + " to <provider>:<model>[@<effort>], or pass --llm "
                     + step.cliName()
                     + "=<provider>:<model>");
         }
@@ -161,7 +161,7 @@ public final class ChatSpecUtils {
         for (var name : ENGINE_ENV) {
             if (firstNonBlank(env.apply(name)) != null) {
                 LOGGER.warn(
-                        "{} is ignored, set {}=<claude-skill|claude-session>:model[:effort] instead",
+                        "{} is ignored, set {}=<claude-skill|claude-session>:model[@effort] instead",
                         name,
                         ENV_STEP_PREFIX + StepId.TRANSLATE.envName());
             }
@@ -174,7 +174,7 @@ public final class ChatSpecUtils {
 
     public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, String model, String effort) {
         if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("claude-session needs a model: claude-session:<model>[:<effort>]");
+            throw new IllegalArgumentException("claude-session needs a model: claude-session:<model>[@<effort>]");
         }
         return ClaudeCliOptions.fromEnv(env, model).withEffort(effort);
     }

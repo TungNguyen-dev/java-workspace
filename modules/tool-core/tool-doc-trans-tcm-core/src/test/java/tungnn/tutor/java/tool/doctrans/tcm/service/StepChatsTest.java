@@ -182,7 +182,7 @@ class StepChatsTest {
                         new IllegalStateException("truncated"), new ChatReply(null, 900L, 0L, 300L, 0L, 0.02));
             }
         }
-        var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude:sonnet:medium"));
+        var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude:sonnet@medium"));
         var chat = chats.forStep(StepId.TRANSLATE).chat();
 
         assertThatThrownBy(() -> chat.chat("s", "u"))
@@ -190,7 +190,7 @@ class StepChatsTest {
                 .hasMessage("truncated");
 
         assertThat(chats.usageLine(StepId.TRANSLATE))
-                .isEqualTo("translate (claude:sonnet:medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
+                .isEqualTo("translate (claude:sonnet@medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
                         + " out 300, thinking 0");
     }
 }

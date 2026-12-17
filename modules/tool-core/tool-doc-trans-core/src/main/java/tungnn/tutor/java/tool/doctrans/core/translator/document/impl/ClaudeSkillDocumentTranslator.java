@@ -78,7 +78,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public static ClaudeCliOptions options(UnaryOperator<String> env, String prefix, String model, String effort) {
         if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("claude-skill needs a model: claude-skill:<model>[:<effort>]");
+            throw new IllegalArgumentException("claude-skill needs a model: claude-skill:<model>[@<effort>]");
         }
         var effortEnv = prefix + "_EFFORT";
         LlmSpec.checkEffort(effortEnv, env.apply(effortEnv));

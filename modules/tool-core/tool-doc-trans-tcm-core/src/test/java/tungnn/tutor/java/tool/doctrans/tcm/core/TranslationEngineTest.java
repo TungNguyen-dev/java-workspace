@@ -12,7 +12,7 @@ class TranslationEngineTest {
     @Test
     void shouldReadTheEngineFromTheHeadOfTheSpec() {
         assertThat(TranslationEngine.ofSpec("claude-skill")).isEqualTo(TranslationEngine.CLAUDE_SKILL);
-        assertThat(TranslationEngine.ofSpec("Claude-Session:opus:high")).isEqualTo(TranslationEngine.CLAUDE_SESSION);
+        assertThat(TranslationEngine.ofSpec("Claude-Session:opus@high")).isEqualTo(TranslationEngine.CLAUDE_SESSION);
         assertThat(TranslationEngine.ofSpec("claude:opus")).isEqualTo(TranslationEngine.LLM);
         assertThat(TranslationEngine.ofSpec("deepseek")).isEqualTo(TranslationEngine.LLM);
         assertThat(TranslationEngine.ofSpec(null)).isEqualTo(TranslationEngine.LLM);
@@ -22,7 +22,7 @@ class TranslationEngineTest {
 
     @Test
     void shouldTakeTheModelAndEffortOfAnEngineSpecAsAClaudeSpec() {
-        assertThat(TranslationEngine.claudeSpec("claude-session:opus-5.5:high"))
+        assertThat(TranslationEngine.claudeSpec("claude-session:opus-5.5@high"))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
         assertThat(TranslationEngine.claudeSpec("claude-skill:sonnet"))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "sonnet", null));

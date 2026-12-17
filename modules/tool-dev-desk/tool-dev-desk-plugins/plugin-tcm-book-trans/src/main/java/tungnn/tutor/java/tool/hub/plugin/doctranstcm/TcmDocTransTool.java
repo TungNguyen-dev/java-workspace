@@ -146,13 +146,13 @@ public class TcmDocTransTool implements ToolExtension {
     }
 
     private static final String MODEL_FORMAT =
-            "Format: provider:model[:effort], the model is required. The effort (low, medium, high, xhigh, max)"
+            "Format: provider:model[@effort], the model is required. The effort (low, medium, high, xhigh, max)"
                     + " is only for claude.\n"
-                    + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high\n"
-                    + "translate also takes claude-skill:model[:effort] (the Claude CLI skill ("
+                    + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5@high\n"
+                    + "translate also takes claude-skill:model[@effort] (the Claude CLI skill ("
                     + ClaudeSkillTranslator.SKILL_ENV
                     + ") on the whole file, correct-text and refine-translation"
-                    + " are skipped) and claude-session:model[:effort] (sections"
+                    + " are skipped) and claude-session:model[@effort] (sections"
                     + " sent one after another in a single Claude CLI session,"
                     + " refine-translation is skipped).";
     private static final String LLM_STEP_HINT = "Empty = use the model above.\n" + MODEL_FORMAT;
@@ -418,7 +418,7 @@ public class TcmDocTransTool implements ToolExtension {
                 ? factory().defaultModel()
                 : in.get("model").toString().strip();
         if (model == null) {
-            throw new ToolException("Choose an LLM model as provider:model[:effort], or set DEV_DESK_DEFAULT_MODEL. "
+            throw new ToolException("Choose an LLM model as provider:model[@effort], or set DEV_DESK_DEFAULT_MODEL. "
                     + factory().configHint());
         }
         Set<StepId> steps = selectedSteps(in);

@@ -52,9 +52,9 @@ class TcmDocTransAppTest {
                 .isEqualTo(TranslationEngine.LLM);
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
                 .hasMessageContaining("Unknown option");
-        assertThat(TcmDocTransApp.parse(new String[] {"book.md", "--llm", "translate=claude-skill:opus:high"})
+        assertThat(TcmDocTransApp.parse(new String[] {"book.md", "--llm", "translate=claude-skill:opus@high"})
                         .llm())
-                .containsEntry("translate", "claude-skill:opus:high");
+                .containsEntry("translate", "claude-skill:opus@high");
     }
 
     @Test

@@ -31,15 +31,15 @@ final class TranslatorFactory {
     static final String DUMMY = "dummy";
     static final String CLAUDE_SKILL = "claude-skill";
     static final String CONFIG_FILE = "llm.properties";
-    static final String MODEL_HINT = "Format: provider:model[:effort]. The model is required, there is no default."
+    static final String MODEL_HINT = "Format: provider:model[@effort]. The model is required, there is no default."
             + " The effort (low, medium, high, xhigh, max) is only for claude.\n"
-            + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high"
+            + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5@high"
             + " | google-genai:gemini-3.8-flash | openai:gpt-4o-mini | ollama:qwen3:8b\n"
             + "Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
             + "dummy = no LLM call, for trying the tool. claude needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill:model[:effort] = a Claude Code skill translates the whole file"
+            + "\nclaude-skill:model[@effort] = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
 
     private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
