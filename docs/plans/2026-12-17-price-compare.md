@@ -1,0 +1,33 @@
+# Plan: So sánh giá sản phẩm theo tên (tool-price-compare-core)
+
+> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `modules/tool-core/tool-price-compare-core`
+
+## Context
+
+Cần một tool nhận tên sản phẩm, để AI chuẩn hoá tên, tự tìm link bán hàng trên mạng, crawl giá ở nhiều nơi rồi tính giá cuối thực trả (khuyến mãi trên trang cộng voucher, thẻ ngân hàng do user khai báo). Có hai cách chạy: CLI jar và plugin Dev Desk.
+
+## Hướng làm
+
+Module mới `tool-price-compare-core` dùng `tool-crawler-core` (Selenium pool, `DefaultWebCrawlService`) và `java-ai` (`LlmClient.chat(system, user, Class)`). Pipeline: tên → `ProductQuery` → trang search từng shop → link ứng viên → `OfferMatcher` → crawl trang sản phẩm → `Offer` → `PriceCalculator` → báo cáo Markdown/CSV. Mô tả đầy đủ ở [README module](../../modules/tool-core/tool-price-compare-core/README.md).
+
+Quyết định chính:
+
+- Không sửa `tool-crawler-core`. `AbstractWebCrawler` chuyển HTML sang Markdown nên mất JSON-LD và meta giá; module mới có `PriceWebCrawler` riêng giữ chúng lại và liệt kê link tuyệt đối (Markdown cũng bỏ link tương đối).
+- Giá trong JSON-LD thắng giá LLM trả về. Mọi số và URL do LLM trả về phải xuất hiện trong text đã crawl (`PriceGuard`).
+- `PriceCalculator` thuần deterministic, không dùng LLM.
+- Shopee và Lazada có `antiBot`: concurrency 1, bắt buộc trình duyệt có cửa sổ và có bước chờ đăng nhập. Nguồn generic dùng DuckDuckGo HTML, best effort.
+
+## Các bước
+
+1. Phase 1: core, calculator, extractor, matcher, search, service, report, CLI. Xong.
+2. Phase 2: Shopee, Lazada và nguồn generic. Đã có trong cấu hình mặc định, registry và CLI; chưa chạy thử trên trang thật.
+3. Phase 3: `plugin-price-compare`. Xong.
+
+## Verification
+
+- `mvn -pl modules/tool-core/tool-price-compare-core test` (46 test) và `mvn -pl modules/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare test` (5 test), không cần mạng hay key.
+- Còn lại: chạy tay với một link thật, ví dụ `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <spec> --sources tiki,tgdd`, đối chiếu giá cuối với trang; sau đó chạy Shopee/Lazada không headless và nạp zip plugin vào Dev Desk.
+
+## Kết quả
+
+Phase 1 và 3 đã có code và test pass. Chưa kiểm chứng với trang thật: URL search mặc định của từng shop (có thể đổi theo thời gian), selector không dùng nên không bị ảnh hưởng, nhưng nội dung trang tìm kiếm của Shopee/Lazada có thể bị chặn. Chưa commit.

@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -48,6 +48,7 @@ flowchart TD
         med[tool-doc-trans-tcm-core]
         cit[tool-citation-check-core]
         cr[tool-crawler-core]
+        pc[tool-price-compare-core]
         fin[tool-finance-sync-core]
         todo[tool-todo-core]
         usage[tool-ai-usage-core]
@@ -73,6 +74,10 @@ flowchart TD
     fin --> ai
     fin --> mail
     fin --> sel
+    pc --> cr
+    pc --> ai
+    pc --> jackson
+    pc --> csv
 
     subgraph desk[tool-dev-desk]
         api[tool-dev-desk-api]
@@ -90,6 +95,7 @@ flowchart TD
     plugins --> med
     plugins --> cit
     plugins --> cr
+    plugins --> pc
     plugins --> doc
     plugins --> sel
 ```
@@ -107,7 +113,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`, `tool-price-compare-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 

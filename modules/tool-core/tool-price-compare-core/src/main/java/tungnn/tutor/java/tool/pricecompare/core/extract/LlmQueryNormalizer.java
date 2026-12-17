@@ -1,0 +1,40 @@
+package tungnn.tutor.java.tool.pricecompare.core.extract;
+
+import java.util.Objects;
+import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
+import tungnn.tutor.java.tool.pricecompare.utils.PromptUtils;
+
+public final class LlmQueryNormalizer {
+
+    private static final System.Logger LOGGER = System.getLogger(LlmQueryNormalizer.class.getName());
+
+    private final LlmClient client;
+    private final String systemPrompt = PromptUtils.load("normalize-query.md");
+
+    public LlmQueryNormalizer(LlmClient client) {
+        this.client = Objects.requireNonNull(client, "client must not be null");
+    }
+
+    public ProductQuery normalize(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Product name must not be blank");
+        }
+        try {
+            var parsed = client.chat(systemPrompt, name.strip(), LlmQuery.class);
+            if (parsed == null || parsed.model() == null || parsed.model().isBlank()) {
+                return ProductQuery.raw(name.strip());
+            }
+            return new ProductQuery(
+                    name.strip(),
+                    parsed.brand(),
+                    parsed.model(),
+                    parsed.variant(),
+                    parsed.keywords(),
+                    parsed.excludeKeywords());
+        } catch (RuntimeException e) {
+            LOGGER.log(System.Logger.Level.WARNING, "Query normalization failed, using the raw name: " + name, e);
+            return ProductQuery.raw(name.strip());
+        }
+    }
+}

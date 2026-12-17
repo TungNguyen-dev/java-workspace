@@ -20,7 +20,7 @@ tools/run-jar.sh [-l] <jar-name[.jar]|path/to/file.jar> [args...]
 ## Run dev-desk
 
 ```bash
-mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-ai-usage,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-tcm-book-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
+mvn -pl modules/tool-dev-desk/tool-dev-desk-app,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-ai-usage,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-base64,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-citation-check,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-document-converter,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-tcm-book-trans,modules/tool-dev-desk/tool-dev-desk-plugins/plugin-text-correction -am clean package -DskipTests
 cp modules/tool-dev-desk/tool-dev-desk-app/target/tool-dev-desk-app-1.0-SNAPSHOT.jar tools/bin/
 mkdir -p tools/bin/plugins
 cp modules/tool-dev-desk/dist/plugins/*.zip tools/bin/plugins/
@@ -66,6 +66,7 @@ Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../m
 | `tool-todo-core` | `mvn -pl modules/tool-core/tool-todo-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/tool-core/tool-todo-core/README.md) |
 | `tool-ai-usage-core` | `mvn -pl modules/tool-core/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/tool-core/tool-ai-usage-core/README.md) |
 | `tool-ai-history-core` | `mvn -pl modules/tool-core/tool-ai-history-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool-core/tool-ai-history-core/README.md) |
+| `tool-price-compare-core` | `mvn -pl modules/tool-core/tool-price-compare-core -am clean package -DskipTests` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <provider:model>` | [README](../modules/tool-core/tool-price-compare-core/README.md) |
 | `tool-finance-sync-core` | `mvn -pl modules/tool-core/tool-finance-sync-core -am clean package -DskipTests` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool-core/tool-finance-sync-core/README.md) |
 
 Copy the built jar from the module's `target/` to `tools/bin/` first, as in the sections above.
