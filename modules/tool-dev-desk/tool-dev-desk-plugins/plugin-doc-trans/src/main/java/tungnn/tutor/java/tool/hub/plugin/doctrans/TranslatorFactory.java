@@ -6,6 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -14,6 +15,7 @@ import java.util.Properties;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
@@ -31,15 +33,12 @@ final class TranslatorFactory {
     static final String DUMMY = "dummy";
     static final String CLAUDE_SKILL = "claude-skill";
     static final String CONFIG_FILE = "llm.properties";
-    static final String MODEL_HINT = "Format: provider:model[@effort]. The model is required, there is no default."
-            + " The effort (low, medium, high, xhigh, max) is only for claude.\n"
-            + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5@high"
-            + " | google-genai:gemini-3.8-flash | openai:gpt-4o-mini | ollama:qwen3:8b\n"
-            + "Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
+    static final String MODEL_HINT = "Pick a model from the list; claude always runs with effort medium.\n"
+            + "Default of this field: DEV_DESK_DEFAULT_MODEL, when it is one of the listed models.\n"
             + "dummy = no LLM call, for trying the tool. claude needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill:model[@effort] = a Claude Code skill translates the whole file"
+            + "\nclaude-skill:model@medium = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
 
     private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
@@ -86,19 +85,16 @@ final class TranslatorFactory {
             }
         }
         String configured = blankToNull(lookup.apply(ENV_DEFAULT_MODEL));
-        return configured != null && isSpec(configured) ? configured : DUMMY;
+        return configured != null && modelOptions(true).contains(configured) ? configured : DUMMY;
     }
 
-    private static boolean isSpec(String spec) {
-        if (DUMMY.equalsIgnoreCase(spec)) {
-            return true;
+    static List<String> modelOptions(boolean withSkill) {
+        var options = new ArrayList<String>(LlmModel.specs());
+        if (withSkill) {
+            options.addAll(LlmModel.engineSpecs(CLAUDE_SKILL));
         }
-        try {
-            return LlmSpec.parse(isSkill(spec) ? "claude" + spec.strip().substring(CLAUDE_SKILL.length()) : spec)
-                    != null;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
+        options.add(DUMMY);
+        return List.copyOf(options);
     }
 
     static boolean isSkill(String spec) {

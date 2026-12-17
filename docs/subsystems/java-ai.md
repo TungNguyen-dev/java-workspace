@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -56,6 +56,7 @@ Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk
 - `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude` không có model bị từ chối, không có model mặc định.
 - `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude`, viết sau dấu `@` ở cuối model: `claude:opus@high`, `claude-skill:sonnet-5.5@medium`. Dạng cũ `claude:opus:high` bị từ chối.
 - Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
+- `LlmModel` là danh sách model khả dụng cho Dev Desk (Claude CLI, Anthropic, DeepSeek, Gemini, Ollama). `spec()` ghép sẵn spec, model `claude` luôn có `@medium`; `engineSpecs("claude-skill")` cho các spec engine. Các plugin Dev Desk đưa danh sách này vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` vẫn nhận spec tự do. Thêm model: thêm hằng vào `LlmModel`.
 - `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
 
 Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).

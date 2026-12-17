@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
@@ -145,17 +146,28 @@ public class TcmDocTransTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
-    private static final String MODEL_FORMAT =
-            "Format: provider:model[@effort], the model is required. The effort (low, medium, high, xhigh, max)"
-                    + " is only for claude.\n"
-                    + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5@high\n"
-                    + "translate also takes claude-skill:model[@effort] (the Claude CLI skill ("
-                    + ClaudeSkillTranslator.SKILL_ENV
-                    + ") on the whole file, correct-text and refine-translation"
-                    + " are skipped) and claude-session:model[@effort] (sections"
-                    + " sent one after another in a single Claude CLI session,"
-                    + " refine-translation is skipped).";
+    private static final List<String> PLAIN_MODELS = LlmModel.specs();
+    private static final List<String> TRANSLATE_MODELS = translateModels();
+    private static final String MODEL_FORMAT = "Pick a model from the list, claude always runs with effort medium.\n"
+            + "translate also takes claude-skill:model@medium (the Claude CLI skill ("
+            + ClaudeSkillTranslator.SKILL_ENV
+            + ") on the whole file, correct-text and refine-translation"
+            + " are skipped) and claude-session:model@medium (sections"
+            + " sent one after another in a single Claude CLI session,"
+            + " refine-translation is skipped).";
     private static final String LLM_STEP_HINT = "Empty = use the model above.\n" + MODEL_FORMAT;
+
+    private static List<String> translateModels() {
+        var options = new ArrayList<>(LlmModel.specs());
+        options.addAll(LlmModel.engineSpecs(TranslationEngine.CLAUDE_SKILL.cliName()));
+        options.addAll(LlmModel.engineSpecs(TranslationEngine.CLAUDE_SESSION.cliName()));
+        return List.copyOf(options);
+    }
+
+    private String defaultModel() {
+        var configured = factory().defaultModel();
+        return configured != null && TRANSLATE_MODELS.contains(configured) ? configured : null;
+    }
 
     private static String stepHint(StepId step) {
         return switch (step) {
@@ -183,7 +195,7 @@ public class TcmDocTransTool implements ToolExtension {
         var params = new ArrayList<ParamSpec>();
         params.add(new ParamSpec("file", "files", true, "Documents").withMcpHint("One or more .docx, .md, .txt files"));
         params.add(new ParamSpec("targetLang", LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()));
-        params.add(new ParamSpec("model", "string", true, "LLM model", factory().defaultModel())
+        params.add(new ParamSpec("model", LlmModel.typeOf(TRANSLATE_MODELS), true, "LLM model", defaultModel())
                 .withMcpHint("Default of this field: DEV_DESK_DEFAULT_MODEL.\n"
                         + "claude needs no key, it uses the local Claude Code login.\n"
                         + MODEL_FORMAT
@@ -208,7 +220,7 @@ public class TcmDocTransTool implements ToolExtension {
             if (step.usesLlm()) {
                 params.add(new ParamSpec(
                                 LLM_PREFIX + step.cliName(),
-                                "string",
+                                LlmModel.typeOf(step == StepId.TRANSLATE ? TRANSLATE_MODELS : PLAIN_MODELS),
                                 false,
                                 "LLM: " + step.cliName(),
                                 null,
@@ -415,10 +427,10 @@ public class TcmDocTransTool implements ToolExtension {
             throw new ToolException("Unsupported language: " + in.get("targetLang"), e);
         }
         String model = in.get("model") == null || in.get("model").toString().isBlank()
-                ? factory().defaultModel()
+                ? defaultModel()
                 : in.get("model").toString().strip();
         if (model == null) {
-            throw new ToolException("Choose an LLM model as provider:model[@effort], or set DEV_DESK_DEFAULT_MODEL. "
+            throw new ToolException("Choose an LLM model, or set DEV_DESK_DEFAULT_MODEL to one of the listed models. "
                     + factory().configHint());
         }
         Set<StepId> steps = selectedSteps(in);

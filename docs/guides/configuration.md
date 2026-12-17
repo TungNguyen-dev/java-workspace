@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. Danh sách đầy đủ tên biến nằm ở `.env.example` (root). Bảng giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -20,7 +20,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MAX_TOOL_ROUNDS` (model luôn nằm trong spec) |
 | `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
-| `DEV_DESK_DEFAULT_MODEL` (model spec mặc định, dạng `provider:model[@effort]`; tên cũ `DOCTRANS_TRANSLATOR_MODEL` và `DOCTRANS_TRANSLATOR_PROVIDER` không còn được đọc, chỉ cảnh báo) | `plugin-doc-trans`, `plugin-tcm-book-trans`, `plugin-text-correction`, CLI `tool-doc-trans-tcm-core` | `TranslatorFactory`, `TcmLlmClientFactory`, `TextCorrectionTool`, `ChatSpecUtils` (đọc qua `LlmEnvConfig`, không qua `application.yaml`) | Nếu thiếu: trường model để trống và người dùng phải nhập |
+| `DEV_DESK_DEFAULT_MODEL` (model spec mặc định, dạng `provider:model[@effort]`; tên cũ `DOCTRANS_TRANSLATOR_MODEL` và `DOCTRANS_TRANSLATOR_PROVIDER` không còn được đọc, chỉ cảnh báo) | `plugin-doc-trans`, `plugin-tcm-book-trans`, `plugin-text-correction`, CLI `tool-doc-trans-tcm-core` | `TranslatorFactory`, `TcmLlmClientFactory`, `TextCorrectionTool`, `ChatSpecUtils` (đọc qua `LlmEnvConfig`, không qua `application.yaml`) | Giá trị chỉ có hiệu lực khi là một spec trong `LlmModel` (hoặc `claude-skill:...@medium` / `dummy` ở `plugin-doc-trans`); nếu không thì bị bỏ qua. Nếu thiếu: dropdown model chọn mục đầu danh sách (`plugin-doc-trans` dùng `dummy`) |
 | `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>` (tên cũ `DOCTRANS_LLM_*` không còn được đọc) | `tool-doc-trans-tcm-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_SKILL_MARKDOWN`, `DOCTRANS_CLAUDE_SKILL_DOCX`, `DOCTRANS_CLAUDE_SKILL_FILE`, `DOCTRANS_CLAUDE_SKILL_EFFORT`, `DOCTRANS_CLAUDE_SKILL_TIMEOUT_SECONDS`, `DOCTRANS_CLAUDE_SKILL_MAX_TURNS` | `plugin-doc-trans` | `TranslatorFactory` | Chỉ dùng khi spec của trường `model` là `claude-skill`: tên skill theo loại file (`.md`/`.txt`, `.docx`), model, effort và giới hạn của một lần chạy |
 | `CLAUDE_CLI_CONCURRENCY` (tên cũ `DOCTRANS_CLAUDE_CLI_CONCURRENCY` không còn được đọc) | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |

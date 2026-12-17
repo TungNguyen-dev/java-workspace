@@ -63,7 +63,24 @@ class TcmDocTransToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("provider:model[@effort]", "claude-session");
+                .contains("effort medium", "claude-session");
+    }
+
+    @Test
+    void shouldOfferTheListedModelsAndTheEnginesOnlyForTranslate() {
+        var params = tool.params();
+        var model = params.stream().filter(p -> p.name().equals("model")).findFirst().orElseThrow();
+        var translate = params.stream().filter(p -> p.name().equals("llm-translate")).findFirst().orElseThrow();
+        var refine = params.stream()
+                .filter(p -> p.name().equals("llm-refine-translation"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(model.type()).startsWith("enum:").contains("claude:sonnet-5.5@medium");
+        assertThat(model.type()).contains("claude-skill:opus-5.5@medium", "claude-session:opus-5.5@medium");
+        assertThat(translate.type()).contains("claude-session:opus-5.5@medium");
+        assertThat(refine.type()).contains("claude:opus-5.5@medium").doesNotContain("claude-session", "claude-skill");
+        assertThat(refine.required()).isFalse();
     }
 
     @Test

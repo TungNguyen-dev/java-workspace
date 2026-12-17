@@ -100,4 +100,14 @@ class TextCorrectionToolTest {
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("Unsupported file");
     }
+
+    @Test
+    void shouldOfferTheListedModels() {
+        var model = new TextCorrectionTool().params().stream()
+                .filter(p -> p.name().equals("model"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(model.type()).startsWith("enum:").contains("claude:sonnet-5.5@medium", "deepseek:deepseek-flash");
+    }
 }

@@ -62,6 +62,20 @@ Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugi
 
 `.env.example` lists the exact variable names and default URLs.
 
+### Dev Desk model list
+
+The Dev Desk forms (document and text translation, TCM book translation, text correction) do not take a typed spec: the `model` field is a dropdown built from the enum `LlmModel` (`modules/java-infra/java-ai`). The form and MCP reject any other value. `claude` always runs with effort `medium`. `DEV_DESK_DEFAULT_MODEL` only preselects an entry when it is in the list. To offer another model, add a constant to `LlmModel`. The CLI (`--llm`, `TCM_LLM_*`) still takes any spec.
+
+| Spec | Where it is offered |
+| --- | --- |
+| `claude:opus-5.5@medium`, `claude:sonnet-5.5@medium`, `claude:haiku-5.5@medium`, `claude:fable-5.2@medium` | all forms |
+| `anthropic:claude-opus-5-5`, `anthropic:claude-sonnet-5-5`, `anthropic:claude-haiku-5-5`, `anthropic:claude-fable-5-2` | all forms |
+| `deepseek:deepseek-flash`, `google-genai:gemini-3.8-flash` | all forms |
+| `ollama:qwen3:8b`, `ollama-openai:qwen2.5:3b` | all forms |
+| `claude-skill:<claude model>@medium` | document translation, and `translate` of the TCM translation |
+| `claude-session:<claude model>@medium` | `translate` of the TCM translation only |
+| `dummy` (no LLM call) | document and text translation |
+
 ### Engine specs (custom, `claude-skill` and `claude-session`)
 
 These two are not `java-ai` providers. They take the model and effort of a plain `claude` spec, but run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill` in the document translation plugin.

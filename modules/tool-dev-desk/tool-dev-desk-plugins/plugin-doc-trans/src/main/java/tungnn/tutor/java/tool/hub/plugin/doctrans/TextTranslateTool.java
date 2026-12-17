@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletionException;
 import org.pf4j.Extension;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.NoOpTranslationCache;
@@ -43,7 +44,15 @@ public class TextTranslateTool implements ToolExtension {
         TranslatorFactory f = factory != null ? factory : new TranslatorFactory(TransSupport.dataDir(null));
         return List.of(
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
-                new ParamSpec("model", "string", true, "LLM model", f.defaultModel(), TranslatorFactory.MODEL_HINT),
+                new ParamSpec(
+                        "model",
+                        LlmModel.typeOf(TranslatorFactory.modelOptions(false)),
+                        true,
+                        "LLM model",
+                        TranslatorFactory.modelOptions(false).contains(f.defaultModel())
+                                ? f.defaultModel()
+                                : TranslatorFactory.DUMMY,
+                        TranslatorFactory.MODEL_HINT),
                 new ParamSpec(
                         "useMemory",
                         "boolean",

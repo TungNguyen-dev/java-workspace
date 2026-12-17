@@ -22,6 +22,7 @@ import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
@@ -89,13 +90,12 @@ public class TextCorrectionTool implements ToolExtension {
                         "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."),
                 new ParamSpec(
                         "model",
-                        "string",
+                        LlmModel.typeOf(LlmModel.specs()),
                         true,
                         "LLM model",
                         defaultModel(),
-                        "Format: provider:model[@effort], the model is required, e.g. deepseek:deepseek-flash |"
-                                + " claude:opus-5.5@high. The effort (low, medium, high, xhigh, max) is only for"
-                                + " claude.\nDefault of this field: DEV_DESK_DEFAULT_MODEL.\n"
+                        "Pick a model from the list, claude always runs with effort medium.\n"
+                                + "Default of this field: DEV_DESK_DEFAULT_MODEL, when it is one of the listed models.\n"
                                 + config().configHint()),
                 new ParamSpec(
                         "cache",
@@ -244,7 +244,7 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, IGNORED_ENV, spec -> LlmSpec.parse(spec) != null);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, IGNORED_ENV, LlmModel.specs()::contains);
     }
 
     private String requiredModel(Object requested) throws ToolException {
@@ -252,7 +252,7 @@ public class TextCorrectionTool implements ToolExtension {
                 ? defaultModel()
                 : requested.toString().strip();
         if (model == null) {
-            throw new ToolException("Choose an LLM model as provider:model[@effort], or set " + ENV_DEFAULT_MODEL + ". "
+            throw new ToolException("Choose an LLM model, or set " + ENV_DEFAULT_MODEL + " to one of the listed models. "
                     + config().configHint());
         }
         return model;

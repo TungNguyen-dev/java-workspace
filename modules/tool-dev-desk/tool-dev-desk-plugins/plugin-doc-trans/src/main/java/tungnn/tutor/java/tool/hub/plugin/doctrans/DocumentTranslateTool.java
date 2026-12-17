@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
@@ -145,7 +146,7 @@ public class DocumentTranslateTool implements ToolExtension {
                 new ParamSpec("targetLang", TransSupport.LANGUAGE_TYPE, true, "Translate to", LanguageCode.VI.name()),
                 new ParamSpec(
                         "model",
-                        "string",
+                        LlmModel.typeOf(TranslatorFactory.modelOptions(true)),
                         true,
                         "LLM model",
                         factory().defaultModel(),

@@ -40,4 +40,21 @@ class DocumentTranslateToolTest {
                 .endsWith("(report truncated)")
                 .hasSizeLessThan(DocumentTranslateTool.MAX_REPORT_CHARS + 200);
     }
+
+    @Test
+    void shouldOfferTheListedModelsAndTheSkillForDocuments() {
+        var model = new DocumentTranslateTool().params().stream()
+                .filter(p -> p.name().equals("model"))
+                .findFirst()
+                .orElseThrow();
+        var text = new TextTranslateTool().params().stream()
+                .filter(p -> p.name().equals("model"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(model.type())
+                .startsWith("enum:")
+                .contains("claude:sonnet-5.5@medium", "claude-skill:opus-5.5@medium", "dummy");
+        assertThat(text.type()).contains("claude:sonnet-5.5@medium", "dummy").doesNotContain("claude-skill");
+    }
 }

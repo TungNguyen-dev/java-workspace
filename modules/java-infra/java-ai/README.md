@@ -8,7 +8,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | --- | --- |
 | `client` | `LlmClient`, `SpringAiLlmClient`, `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChat` (multi-turn Claude CLI session with per-turn cost) |
 | `factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) |
-| `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSpec`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
+| `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSpec`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
 | `chat` | `TextChat`, `ConfiguredChat`, metering (`MeteredChat`, `ChatUsage`) |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
