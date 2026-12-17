@@ -21,13 +21,13 @@ class LoadGlossaryStepTest {
     void shouldRunForVietnameseWithTheBuiltInGlossary() {
         var step = new LoadGlossaryStep(null);
 
-        assertThat(step.skipReason(state(LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS))))
+        assertThat(step.skipReason(state(LanguageCode.VI, EnumSet.of(Step.TRANSLATE))))
                 .isEmpty();
     }
 
     @Test
     void shouldSkipWhenTheClaudeSkillTranslates() {
-        var state = state(LanguageCode.VI, EnumSet.of(Step.TRANSLATE_SEGMENTS));
+        var state = state(LanguageCode.VI, EnumSet.of(Step.TRANSLATE));
         state.setClaudeSkill(true);
 
         assertThat(new LoadGlossaryStep(null).skipReason(state))
@@ -44,7 +44,7 @@ class LoadGlossaryStepTest {
 
     @Test
     void shouldSkipWhenTheTargetIsChinese() {
-        var state = state(LanguageCode.ZH, EnumSet.of(Step.TRANSLATE_SEGMENTS));
+        var state = state(LanguageCode.ZH, EnumSet.of(Step.TRANSLATE));
 
         assertThat(new LoadGlossaryStep(null).skipReason(state))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("Chinese"));
@@ -52,7 +52,7 @@ class LoadGlossaryStepTest {
 
     @Test
     void shouldSkipForOtherTargetsWithoutAGlossaryFile() {
-        var state = state(LanguageCode.EN, EnumSet.of(Step.TRANSLATE_SEGMENTS));
+        var state = state(LanguageCode.EN, EnumSet.of(Step.TRANSLATE));
 
         assertThat(new LoadGlossaryStep(null).skipReason(state))
                 .hasValueSatisfying(reason -> assertThat(reason).contains("no glossary source"));

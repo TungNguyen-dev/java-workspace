@@ -41,10 +41,13 @@ class TcmBookTranslateToolTest {
         assertThat(steps).filteredOn(p -> p.locked()).extracting(p -> p.name())
                 .containsExactlyInAnyOrder(
                         "step-ingest-document",
-                        "step-flag-source-issues",
+                        "step-read-source",
+                        "step-scan-source",
                         "step-load-glossary",
-                        "step-run-auto-qa");
-        assertThat(steps.get(1).description()).isEqualTo("01 correct-text");
+                        "step-localize-headings",
+                        "step-scan-translation",
+                        "step-verify-doses");
+        assertThat(steps.get(1).description()).isEqualTo("01 read-source");
     }
 
     @Test
@@ -68,11 +71,11 @@ class TcmBookTranslateToolTest {
                         "file",
                         "targetLang",
                         "model",
-                        "step-translate-segments",
+                        "step-translate",
                         "step-export-docx",
                         "step-load-glossary",
-                        "llm-translate-segments",
-                        "llm-format-translation",
+                        "llm-translate",
+                        "llm-format-formulas",
                         "zipOutputs")
                 .doesNotContain(
                         "provider",
@@ -83,9 +86,11 @@ class TcmBookTranslateToolTest {
                         "refineVietnamese",
                         "step-convert-to-markdown",
                         "step-clean-markdown",
-                        "llm-export-docx",
-                        "step-translate",
-                        "llm-translate");
+                        "step-translate-segments",
+                        "llm-translate-segments",
+                        "step-format-translation",
+                        "llm-format-translation",
+                        "llm-export-docx");
     }
 
     @Test
@@ -113,10 +118,10 @@ class TcmBookTranslateToolTest {
                                 "VI",
                                 "model",
                                 "deepseek:deepseek-flash",
-                                "llm-translate-segments",
+                                "llm-translate",
                                 "nope:x")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("translate-segments");
+                .hasMessageContaining("translate");
     }
 
     @Test
@@ -135,7 +140,7 @@ class TcmBookTranslateToolTest {
                                 "llm-correct-text",
                                 "claude-session:opus")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("only for translate-segments");
+                .hasMessageContaining("only for translate");
     }
 
     @Test
@@ -143,7 +148,7 @@ class TcmBookTranslateToolTest {
         var overrides = TcmBookTranslateTool.llmOverrides("claude-session:opus-5.5:high", Map.of());
 
         assertThat(overrides)
-                .containsEntry("translate-segments", "claude-session:opus-5.5:high")
+                .containsEntry("translate", "claude-session:opus-5.5:high")
                 .containsEntry("correct-text", "claude:claude-opus-5-5:high");
     }
 
@@ -293,7 +298,7 @@ class TcmBookTranslateToolTest {
 
     @Test
     void shouldFallBackToTheSingleFileWhenZippingFails(@TempDir Path dir) throws Exception {
-        var last = dir.resolve("05_translate_segments.md");
+        var last = dir.resolve("05_translate.md");
         Files.writeString(last, "# xin chao");
         var report = report(List.of(), last, dir.resolve("missing-run-dir"));
 
@@ -301,7 +306,7 @@ class TcmBookTranslateToolTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.message()).startsWith("done").contains("NOTE: packaging as a zip failed");
-        assertThat(((ToolFile) result.data()).filename()).isEqualTo("05_translate_segments.md");
+        assertThat(((ToolFile) result.data()).filename()).isEqualTo("05_translate.md");
     }
 
     @Test
@@ -313,12 +318,12 @@ class TcmBookTranslateToolTest {
 
         var specs = ChatSpecUtils.resolve(
                 TcmBookTranslateTool.llmOverrides(
-                        "openai:gpt-4o-mini", Map.of("llm-translate-segments", "anthropic:claude-sonnet-5-5")),
+                        "openai:gpt-4o-mini", Map.of("llm-translate", "anthropic:claude-sonnet-5-5")),
                 env::get);
 
-        assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).hasToString("anthropic:claude-sonnet-5-5");
+        assertThat(specs.get(Step.TRANSLATE)).hasToString("anthropic:claude-sonnet-5-5");
         assertThat(specs.get(Step.CORRECT_TEXT)).hasToString("openai:gpt-4o-mini");
         assertThat(specs.get(Step.REFINE_TRANSLATION)).hasToString("openai:gpt-4o-mini");
-        assertThat(specs.get(Step.FORMAT_TRANSLATION)).hasToString("openai:gpt-4o-mini");
+        assertThat(specs.get(Step.FORMAT_FORMULAS)).hasToString("openai:gpt-4o-mini");
     }
 }

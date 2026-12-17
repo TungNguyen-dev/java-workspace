@@ -14,19 +14,19 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 
-public final class FormatTranslationStep implements WorkflowStep {
+public final class FormatFormulasStep implements WorkflowStep {
 
     private final Supplier<TextChat> chat;
     private final AtomicInteger failures;
 
-    public FormatTranslationStep(Supplier<TextChat> chat, AtomicInteger failures) {
+    public FormatFormulasStep(Supplier<TextChat> chat, AtomicInteger failures) {
         this.chat = chat;
         this.failures = failures;
     }
 
     @Override
     public Step step() {
-        return Step.FORMAT_TRANSLATION;
+        return Step.FORMAT_FORMULAS;
     }
 
     @Override

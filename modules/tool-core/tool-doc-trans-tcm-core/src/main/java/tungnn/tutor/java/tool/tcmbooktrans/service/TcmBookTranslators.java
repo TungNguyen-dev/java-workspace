@@ -9,7 +9,7 @@ import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.LlmMarkdownTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
-import tungnn.tutor.java.tool.tcmbooktrans.step.TranslateSegmentsStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.TranslateStep;
 
 public final class TcmBookTranslators implements AutoCloseable {
 
@@ -38,15 +38,15 @@ public final class TcmBookTranslators implements AutoCloseable {
 
     public static boolean cachesLlmAnswers(TcmBookTranslationRequest request, Step step) {
         return step.usesLlm()
-                && !(step == Step.TRANSLATE_SEGMENTS && (request.usesClaudeSkill() || request.usesClaudeSession()));
+                && !(step == Step.TRANSLATE && (request.usesClaudeSkill() || request.usesClaudeSession()));
     }
 
     private static LlmMarkdownTranslator llmTranslator(StepChats chats) {
-        return LlmMarkdownTranslator.of(chats.forStep(Step.TRANSLATE_SEGMENTS));
+        return LlmMarkdownTranslator.of(chats.forStep(Step.TRANSLATE));
     }
 
-    TranslateSegmentsStep translateStep(StepChats chats) {
-        return new TranslateSegmentsStep(translationService, () -> engine(chats), stats, skillUsage);
+    TranslateStep translateStep(StepChats chats) {
+        return new TranslateStep(translationService, () -> engine(chats), stats, skillUsage);
     }
 
     TranslationStats stats() {
@@ -59,7 +59,7 @@ public final class TcmBookTranslators implements AutoCloseable {
         }
         return sessionUsage.calls() == 0
                 ? null
-                : sessionUsage.render(Step.TRANSLATE_SEGMENTS.cliName() + " (Claude session)");
+                : sessionUsage.render(Step.TRANSLATE.cliName() + " (Claude session)");
     }
 
     @Override

@@ -286,7 +286,7 @@ class TcmFormatPipelinesTest {
                 new Heading(4, "Phụ phương")));
         var skipped = new ArrayList<String>();
 
-        var result = TcmFormatPipelines.finishTarget(skipped, source).run(translated);
+        var result = TcmFormatPipelines.localizeHeadings(skipped, source).run(translated);
 
         assertThat(skipped).isEmpty();
         assertThat(result.blocks())

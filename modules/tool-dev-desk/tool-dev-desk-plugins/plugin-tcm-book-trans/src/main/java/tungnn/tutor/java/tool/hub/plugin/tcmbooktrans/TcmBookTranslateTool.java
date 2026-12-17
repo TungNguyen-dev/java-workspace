@@ -148,7 +148,7 @@ public class TcmBookTranslateTool implements ToolExtension {
             "Format: provider:model[:effort], the model is required. The effort (low, medium, high, xhigh, max)"
                     + " is only for claude.\n"
                     + "Examples: deepseek:deepseek-flash | anthropic:claude-sonnet-5-5 | claude:opus-5.5:high\n"
-                    + "translate-segments also takes claude-skill:model[:effort] (the Claude CLI skill ("
+                    + "translate also takes claude-skill:model[:effort] (the Claude CLI skill ("
                     + ClaudeSkillTranslator.SKILL_ENV + ") on the whole file, correct-text and refine-translation"
                     + " are skipped) and claude-session:model[:effort] (sections"
                     + " sent one after another in a single Claude CLI session,"
@@ -158,15 +158,18 @@ public class TcmBookTranslateTool implements ToolExtension {
     private static String stepHint(Step step) {
         return switch (step) {
             case INGEST_DOCUMENT -> "Copy the source into the run folder (always runs)";
-            case CORRECT_TEXT -> "Read the source and fix OCR and spelling errors."
-                    + " Unchecked: the source is only read, not corrected";
-            case FLAG_SOURCE_ISSUES -> "Scan the source for suspicious text (always runs)";
+            case READ_SOURCE -> "Read the source (.docx, .md, .txt) as text (always runs)";
+            case CORRECT_TEXT -> "Fix OCR and spelling errors in the source text";
+            case SCAN_SOURCE -> "Scan the source for suspicious text (always runs)";
             case REBUILD_STRUCTURE -> "Rebuild headings and structure of the source";
             case LOAD_GLOSSARY -> "Load the glossary for the translation (always runs)";
-            case TRANSLATE_SEGMENTS -> "Translate the document";
+            case TRANSLATE -> "Translate the document";
+            case LOCALIZE_HEADINGS -> "Set the Vietnamese section labels from the Chinese headings"
+                    + " (always runs, target VI only)";
             case REFINE_TRANSLATION -> "Polish the translated text";
-            case FORMAT_TRANSLATION -> "Normalize the formatting of the translation";
-            case RUN_AUTO_QA -> "Scan the translation for suspicious text (always runs)";
+            case FORMAT_FORMULAS -> "Format the formula sections of the translation (target VI only)";
+            case SCAN_TRANSLATION -> "Scan the translation for suspicious text (always runs)";
+            case VERIFY_DOSES -> "Compare the doses of the translation with the source (always runs)";
             case EXPORT_DOCX -> "Write the final .docx file";
         };
     }
@@ -223,7 +226,7 @@ public class TcmBookTranslateTool implements ToolExtension {
     static Map<String, String> llmOverrides(String model, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
         overrides.put(ChatSpecUtils.DEFAULT_KEY, model);
-        // an engine spec such as claude-session:opus-5.5 is for translate-segments, the other steps get the same claude
+        // an engine spec such as claude-session:opus-5.5 is for translate, the other steps get the same claude
         var plainModel = TranslateEngine.isEngineSpec(model)
                 ? TranslateEngine.claudeSpec(model).toString()
                 : model;
@@ -234,7 +237,7 @@ public class TcmBookTranslateTool implements ToolExtension {
             // every step gets an override, so a TCM_LLM_<STEP> variable cannot replace what the form shows
             var spec = in.get(LLM_PREFIX + step.cliName()) instanceof String raw && !raw.isBlank()
                     ? raw.strip()
-                    : step == Step.TRANSLATE_SEGMENTS ? model : plainModel;
+                    : step == Step.TRANSLATE ? model : plainModel;
             try {
                 ChatSpecUtils.checkOverride(step.cliName(), spec);
             } catch (IllegalArgumentException e) {

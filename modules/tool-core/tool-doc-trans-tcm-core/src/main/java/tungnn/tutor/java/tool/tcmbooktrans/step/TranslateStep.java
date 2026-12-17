@@ -19,13 +19,11 @@ import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.CachedStep;
 import tungnn.tutor.java.tool.tcmbooktrans.core.cache.StepSnapshot;
-import tungnn.tutor.java.tool.tcmbooktrans.core.markdown.TcmFormatPipelines;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.ClaudeSkillTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.core.translate.TcmBookTranslator;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.util.StepDetailsUtils;
 
-public final class TranslateSegmentsStep implements WorkflowStep {
+public final class TranslateStep implements WorkflowStep {
 
     private static final String WORK_DIR = "claude-skill";
     private static final String SOURCE_FILE = "source.md";
@@ -37,7 +35,7 @@ public final class TranslateSegmentsStep implements WorkflowStep {
     private final AtomicReference<String> usage;
     private TcmBookTranslator translator;
 
-    public TranslateSegmentsStep(
+    public TranslateStep(
             TranslationService translationService,
             Supplier<TcmBookTranslator> translatorSource,
             AtomicReference<TranslationStats> stats,
@@ -64,7 +62,7 @@ public final class TranslateSegmentsStep implements WorkflowStep {
 
     @Override
     public Step step() {
-        return Step.TRANSLATE_SEGMENTS;
+        return Step.TRANSLATE;
     }
 
     @Override
@@ -100,26 +98,17 @@ public final class TranslateSegmentsStep implements WorkflowStep {
             state.writeArtifact(artifact.getKey(), artifact.getValue());
         }
         stats.set(translation.stats());
-        var finish = state.target() == LanguageCode.VI && state.chineseSource() != null;
-        // The gate runs on the raw translation: the finishing pass adds blocks and would skew the block ratio.
+        var relabelFollows = state.target() == LanguageCode.VI && state.chineseSource() != null;
         var gate = QualityGateUtils.translate(
                 before,
                 translated,
                 state.target(),
                 translation.stats().failed(),
                 translation.stats().warnings(),
-                finish,
+                relabelFollows,
                 state.gatePolicy());
-        var details = new ArrayList<>(translation.details());
-        var result = translated;
-        if (finish) {
-            var skippedFrom = state.skipped().size();
-            result = TcmFormatPipelines.finishTarget(state.skipped(), state.chineseSource())
-                    .run(translated);
-            StepDetailsUtils.skippedSince(state.skipped(), skippedFrom, details);
-        }
-        var file = state.write(step().outputName("md"), result);
-        return new StepOutcome(gate, result, file, details);
+        var file = state.write(step().outputName("md"), translated);
+        return new StepOutcome(gate, translated, file, new ArrayList<>(translation.details()));
     }
 
     @Override

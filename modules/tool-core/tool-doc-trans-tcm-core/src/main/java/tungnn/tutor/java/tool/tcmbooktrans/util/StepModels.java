@@ -12,6 +12,6 @@ public record StepModels(Map<Step, LlmSpec> specs, TranslateEngine engine) {
     }
 
     public LlmSpec translateSpec() {
-        return specs.get(Step.TRANSLATE_SEGMENTS);
+        return specs.get(Step.TRANSLATE);
     }
 }

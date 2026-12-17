@@ -93,7 +93,7 @@ public final class TcmFormatPipelines {
         return m.find() ? m.group(1) : null;
     }
 
-    public static MarkdownPipeline finishTarget(List<String> skipped, MarkdownDocument source) {
+    public static MarkdownPipeline localizeHeadings(List<String> skipped, MarkdownDocument source) {
         // Relabel must run first: it matches headings to the source by position, and later steps insert headings.
         return new MarkdownPipeline()
                 .step(

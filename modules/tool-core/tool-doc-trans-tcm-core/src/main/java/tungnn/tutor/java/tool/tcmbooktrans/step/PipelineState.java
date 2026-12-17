@@ -14,6 +14,7 @@ import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.tcmbooktrans.core.quality.Suspect;
+import tungnn.tutor.java.tool.tcmbooktrans.util.DoseCheckUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.util.StepFilesUtils;
 import tungnn.tutor.java.tool.textcorrection.CorrectionFix;
 
@@ -32,6 +33,8 @@ public final class PipelineState {
     private Path docx;
     private List<CorrectionFix> fixes = List.of();
     private MarkdownDocument sourceForCheck;
+    private DoseCheckUtils.Result doseCheck;
+    private String doseCheckError;
     private Glossary glossary;
     private boolean claudeSkill;
 
@@ -55,7 +58,7 @@ public final class PipelineState {
     }
 
     public boolean needsChinese() {
-        return runs(Step.CORRECT_TEXT) || runs(Step.REBUILD_STRUCTURE) || runs(Step.TRANSLATE_SEGMENTS);
+        return runs(Step.CORRECT_TEXT) || runs(Step.REBUILD_STRUCTURE) || runs(Step.TRANSLATE);
     }
 
     public Path runDir() {
@@ -124,6 +127,22 @@ public final class PipelineState {
 
     public void setSourceForCheck(MarkdownDocument sourceForCheck) {
         this.sourceForCheck = sourceForCheck;
+    }
+
+    public DoseCheckUtils.Result doseCheck() {
+        return doseCheck;
+    }
+
+    public void setDoseCheck(DoseCheckUtils.Result doseCheck) {
+        this.doseCheck = doseCheck;
+    }
+
+    public String doseCheckError() {
+        return doseCheckError;
+    }
+
+    public void setDoseCheckError(String doseCheckError) {
+        this.doseCheckError = doseCheckError;
     }
 
     public List<Suspect> suspects() {

@@ -29,8 +29,8 @@ public class TcmBookTransApp {
             "Usage: TcmBookTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
                             .formatted(Step.validNames().replace(", ", ","))
                     + " [--cache on|off|refresh] [--llm"
-                    + " <correct-text|translate-segments|refine-translation|format-translation|default>=<provider:model[:effort]>]..."
-                    + " (translate-segments and default also take claude-skill|claude-session:model[:effort])";
+                    + " <correct-text|translate|refine-translation|format-formulas|default>=<provider:model[:effort]>]..."
+                    + " (translate and default also take claude-skill|claude-session:model[:effort])";
 
     static void main(String[] args) throws IOException {
         Args parsed;
@@ -114,7 +114,7 @@ public class TcmBookTransApp {
         if (!refine) {
             steps.remove(Step.REBUILD_STRUCTURE);
             steps.remove(Step.REFINE_TRANSLATION);
-            steps.remove(Step.FORMAT_TRANSLATION);
+            steps.remove(Step.FORMAT_FORMULAS);
             if (steps.isEmpty()) {
                 throw new IllegalArgumentException("--no-refine leaves no step to run");
             }

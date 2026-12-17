@@ -8,14 +8,17 @@ import java.util.stream.Collectors;
 
 public enum Step {
     INGEST_DOCUMENT("ingest-document", Stage.INTAKE, "ingest-document", false),
+    READ_SOURCE("read-source", Stage.INTAKE, "read-source", false),
     CORRECT_TEXT("correct-text", Stage.PREPROCESS, "text-correct", true),
-    FLAG_SOURCE_ISSUES("flag-source-issues", Stage.PREPROCESS, "scan-source", false),
+    SCAN_SOURCE("scan-source", Stage.PREPROCESS, "scan-source", false),
     REBUILD_STRUCTURE("rebuild-structure", Stage.PREPROCESS, "structure-source", true),
     LOAD_GLOSSARY("load-glossary", Stage.PREPROCESS, "glossary", false),
-    TRANSLATE_SEGMENTS("translate-segments", Stage.TRANSLATE, "translate", true),
+    TRANSLATE("translate", Stage.TRANSLATE, "translate", true),
+    LOCALIZE_HEADINGS("localize-headings", Stage.TRANSLATE, "localize-headings", false),
     REFINE_TRANSLATION("refine-translation", Stage.TRANSLATE, "polish-target", true),
-    FORMAT_TRANSLATION("format-translation", Stage.TRANSLATE, "format-target", true),
-    RUN_AUTO_QA("run-auto-qa", Stage.QA, "scan-target", false),
+    FORMAT_FORMULAS("format-formulas", Stage.TRANSLATE, "format-target", true),
+    SCAN_TRANSLATION("scan-translation", Stage.QA, "scan-target", false),
+    VERIFY_DOSES("verify-doses", Stage.QA, "verify-doses", false),
     EXPORT_DOCX("export-docx", Stage.PUBLISH, "export", true);
 
     private final String cliName;
@@ -97,13 +100,13 @@ public enum Step {
 
     public boolean usesLlm() {
         return this == CORRECT_TEXT
-                || this == TRANSLATE_SEGMENTS
+                || this == TRANSLATE
                 || this == REFINE_TRANSLATION
-                || this == FORMAT_TRANSLATION;
+                || this == FORMAT_FORMULAS;
     }
 
     public boolean bestEffort() {
-        return this == REFINE_TRANSLATION || this == FORMAT_TRANSLATION;
+        return this == REFINE_TRANSLATION || this == FORMAT_FORMULAS;
     }
 
     public String envName() {

@@ -46,15 +46,18 @@ import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookBatchReport;
 import tungnn.tutor.java.tool.tcmbooktrans.service.report.TcmBookReport;
 import tungnn.tutor.java.tool.tcmbooktrans.step.CorrectTextStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.ExportDocxStep;
-import tungnn.tutor.java.tool.tcmbooktrans.step.FlagSourceIssuesStep;
-import tungnn.tutor.java.tool.tcmbooktrans.step.FormatTranslationStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.FormatFormulasStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.IngestDocumentStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.LoadGlossaryStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.LocalizeHeadingsStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ReadSourceStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RebuildStructureStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.RefineTranslationStep;
-import tungnn.tutor.java.tool.tcmbooktrans.step.RunAutoQaStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ScanSourceStep;
+import tungnn.tutor.java.tool.tcmbooktrans.step.ScanTranslationStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.TcmContextKeys;
+import tungnn.tutor.java.tool.tcmbooktrans.step.VerifyDosesStep;
 import tungnn.tutor.java.tool.tcmbooktrans.step.WorkflowStep;
 import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
@@ -106,23 +109,26 @@ public class TcmBookTranslationService {
             TcmBookTranslationRequest request, StepChats chats, TcmBookTranslators translators) {
         return List.of(
                 new IngestDocumentStep(request.source()),
-                new CorrectTextStep(request.source(), () -> OcrCleanup.of(chats.forStep(Step.CORRECT_TEXT))),
-                new FlagSourceIssuesStep(),
+                new ReadSourceStep(request.source()),
+                new CorrectTextStep(() -> OcrCleanup.of(chats.forStep(Step.CORRECT_TEXT))),
+                new ScanSourceStep(),
                 new RebuildStructureStep(),
                 new LoadGlossaryStep(request.glossarySource()),
                 translators.translateStep(chats),
+                new LocalizeHeadingsStep(),
                 new RefineTranslationStep(() -> LlmMarkdownPolisher.of(chats.forStep(Step.REFINE_TRANSLATION))),
-                new FormatTranslationStep(
-                        () -> chats.forStep(Step.FORMAT_TRANSLATION).chat(), new AtomicInteger()),
-                new RunAutoQaStep(),
+                new FormatFormulasStep(
+                        () -> chats.forStep(Step.FORMAT_FORMULAS).chat(), new AtomicInteger()),
+                new ScanTranslationStep(),
+                new VerifyDosesStep(),
                 new ExportDocxStep());
     }
 
     static Set<String> retryableSteps(TcmBookTranslationRequest request) {
         // a retry is only free when the answers of the failed attempt come back from the LLM cache
         return request.cacheMode() == CacheMode.ON
-                        && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE_SEGMENTS)
-                ? Set.of(Step.TRANSLATE_SEGMENTS.cliName())
+                        && TcmBookTranslators.cachesLlmAnswers(request, Step.TRANSLATE)
+                ? Set.of(Step.TRANSLATE.cliName())
                 : Set.of();
     }
 

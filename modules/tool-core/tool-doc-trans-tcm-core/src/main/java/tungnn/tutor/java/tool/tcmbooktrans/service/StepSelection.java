@@ -46,7 +46,7 @@ record StepSelection(Set<Step> running, Map<Step, String> dropped, List<String> 
             dropped.add(Step.CORRECT_TEXT);
             dropped.add(Step.REFINE_TRANSLATION);
         } else if (request.runs(Step.REFINE_TRANSLATION)
-                && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE_SEGMENTS))) {
+                && (request.usesClaudeSession() || chats.usesClaude(Step.TRANSLATE))) {
             dropped.add(Step.REFINE_TRANSLATION);
         }
         dropped.retainAll(request.steps());

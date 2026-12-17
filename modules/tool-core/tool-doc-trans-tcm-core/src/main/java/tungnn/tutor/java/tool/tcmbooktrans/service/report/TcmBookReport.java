@@ -121,9 +121,9 @@ public record TcmBookReport(
                     .append(" (the run continued, see the step output file)\n");
         }
         sb.append("- Run folder: ").append(runDir).append('\n');
-        if (steps.contains(Step.TRANSLATE_SEGMENTS) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
+        if (steps.contains(Step.TRANSLATE) && translateEngine == TranslateEngine.CLAUDE_SKILL) {
             sb.append("- Translated by: Claude CLI skill (whole document)\n");
-        } else if (steps.contains(Step.TRANSLATE_SEGMENTS)) {
+        } else if (steps.contains(Step.TRANSLATE)) {
             sb.append(
                             translateEngine == TranslateEngine.CLAUDE_SESSION
                                     ? "- Sections translated in one Claude CLI session: "

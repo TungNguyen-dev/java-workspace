@@ -8,7 +8,7 @@
 | --- | --- |
 | `translateText` (tra translation memory trước, chỉ gọi `TextTranslator` khi miss) | `TextTranslateTool` của `doc-trans` |
 | `translateDocument` (chọn translator theo `DocumentFormat`, Tika chỉ là fallback) | `DocumentTranslateTool` của `doc-trans` |
-| `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateSegmentsStep` của `tool-doc-trans-tcm-core` |
+| `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateStep` của `tool-doc-trans-tcm-core` |
 
 `tool-doc-trans-tcm-core` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md).
 

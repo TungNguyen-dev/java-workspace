@@ -29,7 +29,7 @@ class StepSelectionTest {
 
     @Test
     void shouldKeepEveryStepWhenTheTranslationDoesNotUseClaude() {
-        var steps = EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
+        var steps = EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE, Step.REFINE_TRANSLATION);
 
         var selection = StepSelection.of(request(steps), chats(false));
 
@@ -41,13 +41,13 @@ class StepSelectionTest {
     @Test
     void shouldDropCleaningAndRefiningWhenTheClaudeSkillTranslates() {
         var steps = EnumSet.of(
-                Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION, Step.EXPORT_DOCX);
+                Step.CORRECT_TEXT, Step.TRANSLATE, Step.REFINE_TRANSLATION, Step.EXPORT_DOCX);
         var request = request(steps).withTranslateEngine(TranslateEngine.CLAUDE_SKILL);
 
         var selection = StepSelection.of(request, chats(false));
 
         assertThat(selection.dropped()).containsOnlyKeys(Step.CORRECT_TEXT, Step.REFINE_TRANSLATION);
-        assertThat(selection.running()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX);
+        assertThat(selection.running()).containsExactlyInAnyOrder(Step.TRANSLATE, Step.EXPORT_DOCX);
         assertThat(selection.skipLines())
                 .anyMatch(line -> line.startsWith("correct-text: "))
                 .anyMatch(line -> line.startsWith("refine-translation: "));
@@ -56,7 +56,7 @@ class StepSelectionTest {
 
     @Test
     void shouldDropOnlyTheRefiningWhenTheClaudeSessionTranslates() {
-        var steps = EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
+        var steps = EnumSet.of(Step.CORRECT_TEXT, Step.TRANSLATE, Step.REFINE_TRANSLATION);
         var request = request(steps).withTranslateEngine(TranslateEngine.CLAUDE_SESSION);
 
         var selection = StepSelection.of(request, chats(false));
@@ -87,7 +87,7 @@ class StepSelectionTest {
 
     @Test
     void shouldReportTheDroppedStepsAsSkipped() {
-        var steps = EnumSet.of(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
+        var steps = EnumSet.of(Step.TRANSLATE, Step.REFINE_TRANSLATION);
         var request = request(steps).withTranslateEngine(TranslateEngine.CLAUDE_SESSION);
         var selection = StepSelection.of(request, chats(false));
         var recorder = new StepRecorder(chats(false));

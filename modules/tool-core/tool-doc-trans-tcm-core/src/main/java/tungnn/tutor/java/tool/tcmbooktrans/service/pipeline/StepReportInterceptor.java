@@ -28,8 +28,7 @@ public final class StepReportInterceptor implements StepInterceptor {
         var cliName = runnerStep.step().cliName();
         LOGGER.info("[{}] {}", cliName, runnerStep.description(state));
         ctx.remove(TcmContextKeys.OUTCOME);
-        var inactive = runnerStep.step().selectable() && !state.runs(runnerStep.step());
-        recorder.begin(cliName, runnerStep.step(), state.document(), inactive);
+        recorder.begin(cliName, runnerStep.step(), state.document());
         try {
             next.proceed();
         } catch (Exception | Error e) {

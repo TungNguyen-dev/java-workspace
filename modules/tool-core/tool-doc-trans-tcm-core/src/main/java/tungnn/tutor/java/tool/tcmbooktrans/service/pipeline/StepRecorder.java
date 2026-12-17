@@ -28,14 +28,12 @@ public final class StepRecorder {
     private Integer blocksBefore;
     private long startNanos;
     private boolean cacheHit;
-    private boolean inactive;
 
     public StepRecorder(StepChats chats) {
         this.chats = chats;
     }
 
-    public void begin(String name, Step step, MarkdownDocument before, boolean inactive) {
-        this.inactive = inactive;
+    public void begin(String name, Step step, MarkdownDocument before) {
         this.name = name;
         this.step = step;
         this.blocksBefore = before == null ? null : before.blocks().size();
@@ -87,17 +85,6 @@ public final class StepRecorder {
     }
 
     private void store(StepStatus status, String output, Integer after, GateResult gate, List<String> details) {
-        var previous = reports.get(name);
-        if (inactive && status == StepStatus.DONE) {
-            // the step only did its mandatory part (reading the source), its optional part did not run
-            var wasSkipped = previous != null && previous.status() == StepStatus.SKIPPED;
-            status = wasSkipped ? StepStatus.SKIPPED : StepStatus.NOT_SELECTED;
-            if (wasSkipped) {
-                var merged = new ArrayList<>(previous.details());
-                merged.addAll(details);
-                details = merged;
-            }
-        }
         var usage = step != null && step.usesLlm() ? chats.usageLine(step) : null;
         if (usage != null) {
             LOGGER.info("Usage {}", usage);

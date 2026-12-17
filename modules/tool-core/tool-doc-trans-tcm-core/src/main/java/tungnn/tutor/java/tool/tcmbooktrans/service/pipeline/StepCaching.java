@@ -20,7 +20,7 @@ public record StepCaching(StepCache cache, CacheMode mode, StepChats chats, Gate
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StepCaching.class);
 
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
 
     public Optional<String> keyOf(WorkflowStep runner, PipelineState state) {
         if (mode == CacheMode.OFF) {

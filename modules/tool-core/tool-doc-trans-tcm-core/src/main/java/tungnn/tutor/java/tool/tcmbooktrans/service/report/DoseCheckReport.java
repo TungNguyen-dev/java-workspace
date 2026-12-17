@@ -3,7 +3,6 @@ package tungnn.tutor.java.tool.tcmbooktrans.service.report;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.tcmbooktrans.step.PipelineState;
 import tungnn.tutor.java.tool.tcmbooktrans.util.DoseCheckUtils;
-import tungnn.tutor.java.tool.tcmbooktrans.util.ErrorUtils;
 
 public record DoseCheckReport(DoseCheckUtils.Result result, String note) {
 
@@ -20,20 +19,19 @@ public record DoseCheckReport(DoseCheckUtils.Result result, String note) {
     }
 
     public static DoseCheckReport from(LanguageCode target, PipelineState state, String failure) {
+        if (state.doseCheck() != null) {
+            return DoseCheckReport.of(state.doseCheck());
+        }
+        if (state.doseCheckError() != null) {
+            return DoseCheckReport.failed(state.doseCheckError());
+        }
         if (failure != null) {
             return DoseCheckReport.notRun("the run failed");
         }
         if (target == LanguageCode.ZH) {
             return DoseCheckReport.notRun("the target language is Chinese");
         }
-        if (state.sourceForCheck() == null) {
-            return DoseCheckReport.notRun("no source text to compare with in this run");
-        }
-        try {
-            return DoseCheckReport.of(DoseCheckUtils.compare(state.sourceForCheck(), state.document()));
-        } catch (RuntimeException e) {
-            return DoseCheckReport.failed(ErrorUtils.describe(e));
-        }
+        return DoseCheckReport.notRun("no source text to compare with in this run");
     }
 
     public int mismatches() {

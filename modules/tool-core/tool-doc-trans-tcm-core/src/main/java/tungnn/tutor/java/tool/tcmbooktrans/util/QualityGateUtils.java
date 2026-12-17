@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Locale;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
-import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Heading;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock.Paragraph;
+import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.converter.DocxMarkdownConverterUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -38,7 +38,7 @@ public final class QualityGateUtils {
                     .formatted(policy.minSourceHan()));
         }
         return new GateResult(
-                Step.CORRECT_TEXT.cliName() + " (read)", problems, List.of("text blocks: " + text, "Han: " + han));
+                Step.READ_SOURCE.cliName(), problems, List.of("text blocks: " + text, "Han: " + han));
     }
 
     public static GateResult ingest(String copyName) {
@@ -130,7 +130,22 @@ public final class QualityGateUtils {
             problems.add(
                     "heading levels changed, section labels cannot be matched: " + String.join(" | ", headingWarnings));
         }
-        return new GateResult(Step.TRANSLATE_SEGMENTS.cliName(), problems, metrics);
+        return new GateResult(Step.TRANSLATE.cliName(), problems, metrics);
+    }
+
+    public static GateResult localizeHeadings(MarkdownDocument before, MarkdownDocument after) {
+        var problems = new ArrayList<String>();
+        int headingsBefore = headingCount(before);
+        int headingsAfter = headingCount(after);
+        if (headingsAfter < headingsBefore) {
+            problems.add("headings of level 1-3 dropped from %d to %d".formatted(headingsBefore, headingsAfter));
+        }
+        return new GateResult(Step.LOCALIZE_HEADINGS.cliName(), problems, List.of("headings: " + headingsAfter));
+    }
+
+    public static GateResult verifyDoses(int mismatches) {
+        return new GateResult(
+                Step.VERIFY_DOSES.cliName(), List.of(), List.of("sections with different doses: " + mismatches));
     }
 
     public static GateResult polishTarget(
@@ -179,7 +194,7 @@ public final class QualityGateUtils {
         var metrics = new ArrayList<String>();
         metrics.add("headings: " + headingsAfter);
         untranslated(after, target, policy, problems, metrics);
-        return new GateResult(Step.FORMAT_TRANSLATION.cliName(), problems, metrics);
+        return new GateResult(Step.FORMAT_FORMULAS.cliName(), problems, metrics);
     }
 
     public static GateResult export(Path docx) {

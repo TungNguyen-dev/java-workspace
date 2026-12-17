@@ -61,9 +61,9 @@ class ChatSpecUtilsTest {
     void shouldNotNeedADefaultWhenEveryStepHasItsOwnLlm() {
         var env = Map.of(
                 "TCM_LLM_CORRECT_TEXT", "deepseek:deepseek-flash",
-                "TCM_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
+                "TCM_LLM_TRANSLATE", "claude:sonnet",
                 "TCM_LLM_REFINE_TRANSLATION", "deepseek:deepseek-flash",
-                "TCM_LLM_FORMAT_TRANSLATION", "deepseek:deepseek-flash");
+                "TCM_LLM_FORMAT_FORMULAS", "deepseek:deepseek-flash");
 
         assertThat(ChatSpecUtils.resolve(Map.of(), env::get)).hasSize(4);
     }
@@ -72,15 +72,15 @@ class ChatSpecUtilsTest {
     void shouldApplyOptionsBeforeStepVariablesBeforeTheDefault() {
         var env = Map.of(
                 "TCM_LLM_DEFAULT", "ollama:qwen3:8b",
-                "TCM_LLM_TRANSLATE_SEGMENTS", "claude:sonnet",
-                "TCM_LLM_FORMAT_TRANSLATION", "openai:gpt-4o-mini");
+                "TCM_LLM_TRANSLATE", "claude:sonnet",
+                "TCM_LLM_FORMAT_FORMULAS", "openai:gpt-4o-mini");
 
         var specs = ChatSpecUtils.resolve(
-                Map.of("translate-segments", "claude:opus", "correct-text", "deepseek:deepseek-flash"), env::get);
+                Map.of("translate", "claude:opus", "correct-text", "deepseek:deepseek-flash"), env::get);
 
-        assertThat(specs.get(Step.TRANSLATE_SEGMENTS)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
+        assertThat(specs.get(Step.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
         assertThat(specs.get(Step.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
-        assertThat(specs.get(Step.FORMAT_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
+        assertThat(specs.get(Step.FORMAT_FORMULAS)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
         assertThat(specs.get(Step.REFINE_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OLLAMA, "qwen3:8b"));
     }
 
@@ -112,7 +112,7 @@ class ChatSpecUtilsTest {
         var specs = ChatSpecUtils.resolve(Map.of(), env::get);
 
         assertThat(specs.get(Step.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
-        assertThat(specs.get(Step.TRANSLATE_SEGMENTS))
+        assertThat(specs.get(Step.TRANSLATE))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }
 
@@ -128,6 +128,38 @@ class ChatSpecUtilsTest {
     }
 
     @Test
+    void shouldStillReadTheVariablesOfTheRenamedStepsAsAliases() {
+        Map<String, String> env = Map.of(
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_TRANSLATE_SEGMENTS", "openai:gpt-4o-mini",
+                "TCM_LLM_FORMAT_TRANSLATION", "ollama:qwen3");
+
+        var specs = ChatSpecUtils.resolve(Map.of(), env::get);
+
+        assertThat(specs.get(Step.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
+        assertThat(specs.get(Step.FORMAT_FORMULAS).provider()).isEqualTo(LlmProvider.OLLAMA);
+    }
+
+    @Test
+    void shouldPreferTheNewVariablesOverTheAliasesOfTheRenamedSteps() {
+        Map<String, String> env = Map.of(
+                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
+                "TCM_LLM_TRANSLATE_SEGMENTS", "openai:gpt-4o-mini",
+                "TCM_LLM_TRANSLATE", "ollama:qwen3");
+
+        assertThat(ChatSpecUtils.resolve(Map.of(), env::get).get(Step.TRANSLATE).provider())
+                .isEqualTo(LlmProvider.OLLAMA);
+    }
+
+    @Test
+    void shouldRejectAnOverrideGivenUnderTheNameOfARenamedStep() {
+        for (var old : new String[] {"translate-segments", "format-translation"}) {
+            assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(old, "anthropic:claude-sonnet-5-5"), key -> null))
+                    .hasMessageContaining("Unknown step '" + old + "'");
+        }
+    }
+
+    @Test
     void shouldRejectAnOverrideGivenUnderAnOldStepName() {
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("fix-ocr", "anthropic:claude-sonnet-5-5"), key -> null))
                 .hasMessageContaining("Unknown step 'fix-ocr'");
@@ -136,7 +168,7 @@ class ChatSpecUtilsTest {
     }
 
     @Test
-    void shouldApplyAClaudeEngineSpecOfTheDefaultToTranslateSegmentsOnly() {
+    void shouldApplyAClaudeEngineSpecOfTheDefaultToTranslateOnly() {
         var models = ChatSpecUtils.models(Map.of("default", "claude-session:opus-5.5:high"), key -> null);
 
         assertThat(models.engine()).isEqualTo(TranslateEngine.CLAUDE_SESSION);
@@ -146,8 +178,8 @@ class ChatSpecUtilsTest {
     }
 
     @Test
-    void shouldReadTheEngineFromTheTranslateSegmentsSpec() {
-        var env = Map.of("TCM_LLM_TRANSLATE_SEGMENTS", "claude-skill:sonnet");
+    void shouldReadTheEngineFromTheTranslateSpec() {
+        var env = Map.of("TCM_LLM_TRANSLATE", "claude-skill:sonnet");
 
         var models = ChatSpecUtils.models(Map.of("default", "deepseek:deepseek-flash"), env::get);
 
@@ -160,9 +192,9 @@ class ChatSpecUtilsTest {
     @Test
     void shouldRejectAnEngineSpecForOtherSteps() {
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("correct-text", "claude-session:opus"), key -> null))
-                .hasMessageContaining("only for translate-segments");
+                .hasMessageContaining("only for translate");
         var env = Map.of("TCM_LLM_CORRECT_TEXT", "claude-skill:sonnet");
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
-                .hasMessageContaining("only for translate-segments");
+                .hasMessageContaining("only for translate");
     }
 }

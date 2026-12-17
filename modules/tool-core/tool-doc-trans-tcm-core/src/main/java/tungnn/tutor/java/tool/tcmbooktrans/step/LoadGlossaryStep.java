@@ -34,7 +34,7 @@ public final class LoadGlossaryStep implements WorkflowStep {
             // the skill gets no glossary, so loading one would only mislead the report
             return Optional.of("the translation uses the Claude skill");
         }
-        if (!state.runs(Step.TRANSLATE_SEGMENTS)) {
+        if (!state.runs(Step.TRANSLATE)) {
             return Optional.of("the translate step is not selected");
         }
         if (state.target() == LanguageCode.ZH) {

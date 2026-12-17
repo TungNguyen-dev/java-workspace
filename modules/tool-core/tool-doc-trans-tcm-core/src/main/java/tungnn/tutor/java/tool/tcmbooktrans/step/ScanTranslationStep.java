@@ -7,27 +7,31 @@ import tungnn.tutor.java.tool.tcmbooktrans.core.Step;
 import tungnn.tutor.java.tool.tcmbooktrans.util.QualityGateUtils;
 import tungnn.tutor.java.tool.tcmbooktrans.util.SuspiciousTextUtils;
 
-public final class FlagSourceIssuesStep implements WorkflowStep {
+public final class ScanTranslationStep implements WorkflowStep {
 
     @Override
     public Step step() {
-        return Step.FLAG_SOURCE_ISSUES;
+        return Step.SCAN_TRANSLATION;
     }
 
     @Override
     public String description(PipelineState state) {
-        return "Scanning the Chinese source for suspicious text";
+        return "Scanning the translation for suspicious text";
     }
 
     @Override
     public Optional<String> skipReason(PipelineState state) {
-        return state.needsChinese() ? Optional.empty() : Optional.of("no Chinese source in this run");
+        var translated = state.runs(Step.TRANSLATE)
+                || state.runs(Step.REFINE_TRANSLATION)
+                || state.runs(Step.FORMAT_FORMULAS);
+        return translated ? Optional.empty() : Optional.of("no translation in this run");
     }
 
     @Override
     public StepOutcome run(PipelineState state) throws IOException {
         var file = state.write(step().outputName("md"), state.document());
-        var found = SuspiciousTextUtils.tagged(SuspiciousTextUtils.scanSource(state.document()), state.current());
+        var found = SuspiciousTextUtils.tagged(
+                SuspiciousTextUtils.scanTranslation(state.document(), state.target()), state.current());
         state.suspects().addAll(found);
         return new StepOutcome(QualityGateUtils.scan(step(), found.size()), state.document(), file, List.of());
     }

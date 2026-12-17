@@ -37,8 +37,8 @@ class StepChatsTest {
         });
 
         assertThat(created).hasValue(0);
-        var translate = chats.forStep(Step.TRANSLATE_SEGMENTS);
-        assertThat(chats.forStep(Step.TRANSLATE_SEGMENTS)).isSameAs(translate);
+        var translate = chats.forStep(Step.TRANSLATE);
+        assertThat(chats.forStep(Step.TRANSLATE)).isSameAs(translate);
         assertThat(created).hasValue(1);
         assertThat(chats.forStep(Step.CORRECT_TEXT)).isNotSameAs(translate);
         assertThat(created).hasValue(2);
@@ -48,18 +48,18 @@ class StepChatsTest {
     void shouldKnowIfAStepUsesClaudeWithoutCreatingItsClient() {
         var created = new AtomicInteger();
         var specs = Map.of(
-                Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude:sonnet"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek:deepseek-flash"));
+                Step.TRANSLATE, LlmSpec.parse("claude:sonnet"), Step.REFINE_TRANSLATION, LlmSpec.parse("deepseek:deepseek-flash"));
         var fromSpecs = StepChats.of(specs, key -> null);
 
-        assertThat(fromSpecs.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();
+        assertThat(fromSpecs.usesClaude(Step.TRANSLATE)).isTrue();
         assertThat(fromSpecs.usesClaude(Step.REFINE_TRANSLATION)).isFalse();
         assertThat(fromSpecs.usesClaude(Step.CORRECT_TEXT)).isFalse();
 
         var fromFactory = StepChats.of(step -> {
             created.incrementAndGet();
-            return step == Step.TRANSLATE_SEGMENTS ? ConfiguredChat.of((system, user) -> user, true) : null;
+            return step == Step.TRANSLATE ? ConfiguredChat.of((system, user) -> user, true) : null;
         });
-        assertThat(fromFactory.usesClaude(Step.TRANSLATE_SEGMENTS)).isTrue();
+        assertThat(fromFactory.usesClaude(Step.TRANSLATE)).isTrue();
         assertThat(fromFactory.usesClaude(Step.REFINE_TRANSLATION)).isFalse();
         assertThat(created).hasValue(2);
     }
@@ -67,10 +67,10 @@ class StepChatsTest {
     @Test
     void shouldBuildAClaudeCliChatFromASpecWithoutStartingAProcess() {
         var chats = StepChats.of(
-                Map.of(Step.TRANSLATE_SEGMENTS, LlmSpec.parse("claude:haiku")),
+                Map.of(Step.TRANSLATE, LlmSpec.parse("claude:haiku")),
                 Map.of("CLAUDE_CLI_CONCURRENCY", "3")::get);
 
-        var chat = chats.forStep(Step.TRANSLATE_SEGMENTS);
+        var chat = chats.forStep(Step.TRANSLATE);
 
         assertThat(((MeteringChat) chat.chat()).delegate()).isInstanceOf(LlmClientChat.class);
         assertThat(chat.maxConcurrency()).isEqualTo(3);
@@ -84,10 +84,10 @@ class StepChatsTest {
         var chats = StepChats.of(step -> new ConfiguredChat(
                         (system, user) -> "answer " + calls.incrementAndGet(), null, false, "fake-model"))
                 .withCache(cache, CacheMode.ON);
-        chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("system", "user");
+        chats.forStep(Step.TRANSLATE).chat().chat("system", "user");
 
         var fresh = chats.withFreshUsage();
-        var answer = fresh.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("system", "user");
+        var answer = fresh.forStep(Step.TRANSLATE).chat().chat("system", "user");
 
         assertThat(answer).isEqualTo("answer 1");
         assertThat(calls).hasValue(1);
@@ -115,9 +115,9 @@ class StepChatsTest {
                 .withCache(recording, CacheMode.ON);
 
         chats.forStep(Step.CORRECT_TEXT).chat().chat("system", "user");
-        chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("system", "user");
+        chats.forStep(Step.TRANSLATE).chat().chat("system", "user");
         chats.forStep(Step.REFINE_TRANSLATION).chat().chat("system", "user");
-        chats.forStep(Step.FORMAT_TRANSLATION).chat().chat("system", "user");
+        chats.forStep(Step.FORMAT_FORMULAS).chat().chat("system", "user");
 
         assertThat(namespaces).containsExactly("text-correct", "translate", "polish-target", "format-target");
     }
@@ -128,13 +128,13 @@ class StepChatsTest {
         var chats = StepChats.of(step -> ConfiguredChat.of(shared));
 
         chats.forStep(Step.CORRECT_TEXT).chat().chat("s", "u");
-        chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
-        chats.forStep(Step.TRANSLATE_SEGMENTS).chat().chat("s", "u");
+        chats.forStep(Step.TRANSLATE).chat().chat("s", "u");
+        chats.forStep(Step.TRANSLATE).chat().chat("s", "u");
 
         assertThat(chats.usageLine(Step.CORRECT_TEXT))
                 .contains("1 calls")
                 .contains("tokens not reported by provider");
-        assertThat(chats.usageLine(Step.TRANSLATE_SEGMENTS)).contains("2 calls");
+        assertThat(chats.usageLine(Step.TRANSLATE)).contains("2 calls");
         assertThat(chats.usageLine(Step.REFINE_TRANSLATION)).isNull();
         assertThat(chats.usageTotal()).contains("3 calls");
     }
@@ -181,14 +181,14 @@ class StepChatsTest {
             }
         }
         var chats = StepChats.of(step -> new ConfiguredChat(new Failing(), null, false, "claude:sonnet:medium"));
-        var chat = chats.forStep(Step.TRANSLATE_SEGMENTS).chat();
+        var chat = chats.forStep(Step.TRANSLATE).chat();
 
         assertThatThrownBy(() -> chat.chat("s", "u"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("truncated");
 
-        assertThat(chats.usageLine(Step.TRANSLATE_SEGMENTS))
-                .isEqualTo("translate-segments (claude:sonnet:medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
+        assertThat(chats.usageLine(Step.TRANSLATE))
+                .isEqualTo("translate (claude:sonnet:medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
                         + " out 300, thinking 0");
     }
 }

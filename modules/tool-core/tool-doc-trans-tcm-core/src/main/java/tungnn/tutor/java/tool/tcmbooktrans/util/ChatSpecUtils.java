@@ -28,10 +28,15 @@ public final class ChatSpecUtils {
             "CLEAN_MARKDOWN", Step.CORRECT_TEXT,
             "TEXT_CORRECT", Step.CORRECT_TEXT,
             "FIX_OCR", Step.CORRECT_TEXT,
-            "TRANSLATE", Step.TRANSLATE_SEGMENTS,
+            "TRANSLATE", Step.TRANSLATE,
             "POLISH_TARGET", Step.REFINE_TRANSLATION,
-            "FORMAT_TARGET", Step.FORMAT_TRANSLATION);
-    private static final Map<String, Step> ALIASED_ENV = Map.of("CLEAN_MARKDOWN", Step.CORRECT_TEXT);
+            "FORMAT_TARGET", Step.FORMAT_FORMULAS,
+            "TRANSLATE_SEGMENTS", Step.TRANSLATE,
+            "FORMAT_TRANSLATION", Step.FORMAT_FORMULAS);
+    private static final Map<String, Step> ALIASED_ENV = Map.of(
+            "CLEAN_MARKDOWN", Step.CORRECT_TEXT,
+            "TRANSLATE_SEGMENTS", Step.TRANSLATE,
+            "FORMAT_TRANSLATION", Step.FORMAT_FORMULAS);
     private static final List<String> ENGINE_ENV = List.of(
             "MEDDOC_TRANSLATE_ENGINE",
             "MEDDOC_CLAUDE_SKILL_MODEL",
@@ -50,8 +55,8 @@ public final class ChatSpecUtils {
         if (step != null && !step.usesLlm()) {
             throw new IllegalArgumentException("Step '" + key + "' does not use an LLM");
         }
-        if (step != null && step != Step.TRANSLATE_SEGMENTS && TranslateEngine.isEngineSpec(spec)) {
-            throw new IllegalArgumentException("'" + spec + "' is only for " + Step.TRANSLATE_SEGMENTS.cliName());
+        if (step != null && step != Step.TRANSLATE && TranslateEngine.isEngineSpec(spec)) {
+            throw new IllegalArgumentException("'" + spec + "' is only for " + Step.TRANSLATE.cliName());
         }
         TranslateEngine.claudeSpec(spec);
     }
@@ -74,7 +79,7 @@ public final class ChatSpecUtils {
             }
             var configured = firstNonBlank(
                     byName.get(step.cliName()), env.apply(ENV_STEP_PREFIX + step.envName()), aliasedValue(step, env));
-            if (step == Step.TRANSLATE_SEGMENTS) {
+            if (step == Step.TRANSLATE) {
                 var raw = configured == null ? requireDefault(defaultRaw, step) : configured;
                 engine = TranslateEngine.ofSpec(raw);
                 specs.put(step, TranslateEngine.claudeSpec(raw));
@@ -82,7 +87,7 @@ public final class ChatSpecUtils {
             }
             if (configured != null && TranslateEngine.isEngineSpec(configured)) {
                 throw new IllegalArgumentException(
-                        ENV_STEP_PREFIX + step.envName() + "=" + configured + " is only for translate-segments");
+                        ENV_STEP_PREFIX + step.envName() + "=" + configured + " is only for translate");
             }
             specs.put(
                     step,
@@ -124,7 +129,8 @@ public final class ChatSpecUtils {
         }
         RENAMED_ENV.forEach((old, step) -> {
             for (var prefix : List.of(LEGACY_STEP_PREFIX, ENV_STEP_PREFIX)) {
-                var honoured = ENV_STEP_PREFIX.equals(prefix) && ALIASED_ENV.containsKey(old);
+                var honoured =
+                        ENV_STEP_PREFIX.equals(prefix) && (ALIASED_ENV.containsKey(old) || old.equals(step.envName()));
                 if (!honoured && firstNonBlank(env.apply(prefix + old)) != null) {
                     LOGGER.warn(
                             "{} is ignored because the step was renamed, set {} instead",
@@ -152,7 +158,7 @@ public final class ChatSpecUtils {
                 LOGGER.warn(
                         "{} is ignored, set {}=<claude-skill|claude-session>:model[:effort] instead",
                         name,
-                        ENV_STEP_PREFIX + Step.TRANSLATE_SEGMENTS.envName());
+                        ENV_STEP_PREFIX + Step.TRANSLATE.envName());
             }
         }
     }

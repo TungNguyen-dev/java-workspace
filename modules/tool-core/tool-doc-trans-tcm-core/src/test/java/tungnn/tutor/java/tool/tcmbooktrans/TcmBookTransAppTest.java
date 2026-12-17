@@ -22,10 +22,10 @@ class TcmBookTransAppTest {
     @Test
     void shouldReadTheSelectedSteps() {
         var request = TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "correct-text,translate-segments", "--lang", "en"})
+                        new String[] {"book.md", "--steps", "correct-text,translate", "--lang", "en"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE);
         assertThat(request.targetLanguage()).isEqualTo(LanguageCode.EN);
     }
 
@@ -35,16 +35,16 @@ class TcmBookTransAppTest {
                 TcmBookTransApp.parse(new String[] {"book.md", "--no-refine"}).request();
 
         assertThat(request.steps())
-                .containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE_SEGMENTS, Step.EXPORT_DOCX);
+                .containsExactlyInAnyOrder(Step.CORRECT_TEXT, Step.TRANSLATE, Step.EXPORT_DOCX);
     }
 
     @Test
     void shouldParseTheRefineTranslationStep() {
         var request = TcmBookTransApp.parse(
-                        new String[] {"book.md", "--steps", "translate-segments,refine-translation"})
+                        new String[] {"book.md", "--steps", "translate,refine-translation"})
                 .request();
 
-        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE_SEGMENTS, Step.REFINE_TRANSLATION);
+        assertThat(request.steps()).containsExactlyInAnyOrder(Step.TRANSLATE, Step.REFINE_TRANSLATION);
     }
 
     @Test
@@ -53,9 +53,9 @@ class TcmBookTransAppTest {
                 .isEqualTo(TranslateEngine.LLM);
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
                 .hasMessageContaining("Unknown option");
-        assertThat(TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments=claude-skill:opus:high"})
+        assertThat(TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate=claude-skill:opus:high"})
                         .llm())
-                .containsEntry("translate-segments", "claude-skill:opus:high");
+                .containsEntry("translate", "claude-skill:opus:high");
     }
 
     @Test
@@ -78,14 +78,14 @@ class TcmBookTransAppTest {
             "--llm",
             "default=deepseek:deepseek-flash",
             "--llm",
-            "translate-segments=claude:opus",
+            "translate=claude:opus",
             "--llm",
             "refine-translation=ollama:qwen3:8b"
         });
 
         assertThat(args.llm())
                 .containsEntry("default", "deepseek:deepseek-flash")
-                .containsEntry("translate-segments", "claude:opus")
+                .containsEntry("translate", "claude:opus")
                 .containsEntry("refine-translation", "ollama:qwen3:8b");
     }
 
@@ -93,7 +93,7 @@ class TcmBookTransAppTest {
     void shouldRejectBadLlmOptions() {
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "foo=deepseek"}))
                 .hasMessageContaining("Unknown step");
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate-segments"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"book.md", "--llm", "translate"}))
                 .hasMessageContaining("<step>=<spec>");
         assertThatThrownBy(() ->
                         TcmBookTransApp.parse(new String[] {"book.md", "--llm", "export-docx=deepseek"}))
@@ -110,11 +110,11 @@ class TcmBookTransAppTest {
 
     @Test
     void shouldTreatEveryLeadingArgumentAsAnInput() {
-        var args = TcmBookTransApp.parse(new String[] {"a.md", "b.docx", "--steps", "translate-segments"});
+        var args = TcmBookTransApp.parse(new String[] {"a.md", "b.docx", "--steps", "translate"});
 
         assertThat(args.sources()).containsExactly(Path.of("a.md"), Path.of("b.docx"));
         assertThat(args.request().source()).isEqualTo(Path.of("a.md"));
-        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"--steps", "translate-segments"}))
+        assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"--steps", "translate"}))
                 .hasMessageContaining("Missing input file");
         assertThatThrownBy(() -> TcmBookTransApp.parse(new String[] {"a.md", "-lang", "EN"}))
                 .hasMessageContaining("Unknown option: -lang");
