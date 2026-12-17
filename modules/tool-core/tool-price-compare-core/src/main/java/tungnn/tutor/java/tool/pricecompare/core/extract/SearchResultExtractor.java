@@ -8,6 +8,7 @@ import tungnn.tutor.java.tool.pricecompare.core.crawl.PageContentUtils;
 import tungnn.tutor.java.tool.pricecompare.core.model.Candidate;
 import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.utils.PromptUtils;
+import tungnn.tutor.java.tool.pricecompare.utils.TitleUtils;
 
 public final class SearchResultExtractor {
 
@@ -36,7 +37,7 @@ public final class SearchResultExtractor {
                 continue;
             }
             var price = guard.isPresent(item.price()) ? item.price() : null;
-            candidates.add(new Candidate(source, item.title(), item.url(), price));
+            candidates.add(new Candidate(source, TitleUtils.productName(item.title()), item.url(), price));
         }
         return candidates;
     }

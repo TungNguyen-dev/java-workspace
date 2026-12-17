@@ -22,6 +22,8 @@ import tungnn.tutor.java.tool.pricecompare.utils.UrlUtils;
 
 public final class PriceCompareService {
 
+    private static final System.Logger LOGGER = System.getLogger(PriceCompareService.class.getName());
+
     private record Pending(Candidate candidate, double score, String reason) {
 
         boolean confirmedByModel() {
@@ -62,6 +64,8 @@ public final class PriceCompareService {
 
     public PriceCompareResult compare(String productName) {
         var query = normalizer.normalize(productName);
+        LOGGER.log(
+                System.Logger.Level.INFO, "Searching '" + query.searchText() + "' on " + sources.size() + " source(s)");
         var failures = new ArrayList<String>();
         var rejected = new ArrayList<RejectedCandidate>();
 
@@ -97,6 +101,9 @@ public final class PriceCompareService {
                         continue;
                     }
                     var accepted = new ArrayList<Pending>();
+                    LOGGER.log(
+                            System.Logger.Level.INFO,
+                            source.name() + ": " + found.size() + " candidate(s) from the search page");
                     for (var candidate : found) {
                         var named = candidate;
                         if (source.isGeneric()) {
@@ -107,6 +114,10 @@ public final class PriceCompareService {
                                     candidate.price());
                         }
                         var match = matcher.evaluate(query, named.title());
+                        LOGGER.log(
+                                System.Logger.Level.INFO,
+                                "  " + (match.accepted() ? "accept" : "reject") + " '" + named.title() + "': "
+                                        + match.reason());
                         if (match.accepted()) {
                             accepted.add(new Pending(named, match.score(), match.reason()));
                         } else {

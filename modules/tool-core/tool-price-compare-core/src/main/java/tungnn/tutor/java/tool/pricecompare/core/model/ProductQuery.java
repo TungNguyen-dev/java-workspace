@@ -20,10 +20,21 @@ public record ProductQuery(
     }
 
     public String searchText() {
-        var structured = java.util.stream.Stream.of(brand, model, variant)
-                .filter(part -> part != null && !part.isBlank())
-                .map(String::strip)
-                .toList();
-        return model == null || model.isBlank() ? rawName.strip() : String.join(" ", structured);
+        if (model == null || model.isBlank()) {
+            return rawName.strip();
+        }
+        // The model often already carries the brand ("DJI Action 6"), and repeating it narrows the search
+        var withBrand = brand != null
+                && !brand.isBlank()
+                && !model.toLowerCase().contains(brand.strip().toLowerCase());
+        var parts = new java.util.ArrayList<String>();
+        if (withBrand) {
+            parts.add(brand.strip());
+        }
+        parts.add(model.strip());
+        if (variant != null && !variant.isBlank()) {
+            parts.add(variant.strip());
+        }
+        return String.join(" ", parts);
     }
 }
