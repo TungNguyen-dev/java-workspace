@@ -17,10 +17,14 @@ public record ClaudeEngineSettings(
     }
 
     public static ClaudeEngineSettings fromEnv(UnaryOperator<String> env, LlmSpec translateSpec) {
+        return fromEnv(env, translateSpec, null);
+    }
+
+    public static ClaudeEngineSettings fromEnv(UnaryOperator<String> env, LlmSpec translateSpec, String skill) {
         var model = translateSpec == null ? null : translateSpec.model();
         var effort = translateSpec == null ? null : translateSpec.effort();
         return new ClaudeEngineSettings(
-                () -> ClaudeSkillTranslator.fromEnv(env, model, effort),
+                () -> ClaudeSkillTranslator.fromEnv(env, model, effort, skill),
                 () -> ChatSpecUtils.claudeSessionOptions(env, model, effort));
     }
 

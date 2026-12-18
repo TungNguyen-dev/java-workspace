@@ -43,13 +43,13 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## LLM models
 
-Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugins, `TCM_LLM_*`, ...) takes one spec: `provider:model[@effort]`. The model is always required and is everything after the first `:` (`ollama:qwen3:8b` is the model `qwen3:8b`). The effort (`low`, `medium`, `high`, `xhigh`, `max`) is written after `@` and only `claude` takes it, e.g. `claude:opus-5.5@high`. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
+Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugins, `TCM_LLM_*`, ...) takes one spec: `provider:model[@effort]`. The model is always required and is everything after the first `:` (`ollama:qwen3:8b` is the model `qwen3:8b`). The effort (`low`, `medium`, `high`, `xhigh`, `max`) is written after `@` and only `claude-chat` takes it, e.g. `claude-chat:opus-5.5@high`. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
 
 ### Providers (`java-ai`)
 
 | Spec | Backend | Credentials in `dev.env` | Example |
 | --- | --- | --- | --- |
-| `claude` (alias `claude-cli`) | `claude -p` command line, uses the Claude Code login, no API key | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` (fallback effort), `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude:sonnet@medium` |
+| `claude-chat` | `claude -p` command line, uses the Claude Code login, no API key | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` (fallback effort), `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-chat:sonnet@medium` |
 | `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | `anthropic:claude-sonnet-5-5` |
 | `openai` | OpenAI API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | `openai:<model>` |
 | `google-genai` (`gemini`, `google`) | Gemini API, or Vertex AI when only `GOOGLE_CLOUD_PROJECT` is set | `GEMINI_API_KEY`, `GEMINI_BASE_URL` | `gemini:gemini-3.8-flash` |
@@ -65,28 +65,28 @@ Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugi
 
 ### Dev Desk model list
 
-The Dev Desk forms (document and text translation, TCM book translation, text correction) do not take a typed spec: the `model` field is a dropdown built from the enum `LlmModel` (`modules/java-infra/java-ai`). The form and MCP reject any other value. `claude` always runs with effort `medium`. `DEV_DESK_DEFAULT_MODEL` only preselects an entry when it is in the list. To offer another model, add a constant to `LlmModel`. The CLI (`--llm`, `TCM_LLM_*`) still takes any spec.
+The Dev Desk forms (document and text translation, TCM book translation, text correction) do not take a typed spec: the `model` field is a dropdown built from the enum `LlmModel` (`modules/java-infra/java-ai`). The form and MCP reject any other value. `claude-chat` always runs with effort `medium`. `DEV_DESK_DEFAULT_MODEL` only preselects an entry when it is in the list. To offer another model, add a constant to `LlmModel`. The CLI (`--llm`, `TCM_LLM_*`) still takes any spec.
 
 | Spec | Where it is offered |
 | --- | --- |
-| `claude:opus-5.5@medium`, `claude:sonnet-5.5@medium`, `claude:haiku-5.5@medium`, `claude:fable-5.2@medium` | all forms |
+| `claude-chat:opus-5.5@medium`, `claude-chat:sonnet-5.5@medium`, `claude-chat:haiku-5.5@medium`, `claude-chat:fable-5.2@medium` | all forms |
 | `anthropic:claude-opus-5-5`, `anthropic:claude-sonnet-5-5`, `anthropic:claude-haiku-5-5`, `anthropic:claude-fable-5-2` | all forms |
 | `deepseek:deepseek-flash`, `google-genai:gemini-3.8-flash` | all forms |
 | `ollama:qwen3:8b`, `ollama-openai:qwen2.5:3b` | all forms |
-| `claude-skill:<claude model>@medium` | document translation, and `translate` of the TCM translation |
+| `claude-skill:<claude model>@medium` (or `claude-skill/<skill>:...` on the CLI) | document translation, and `translate` of the TCM translation |
 | `claude-session:<claude model>@medium` | `translate` of the TCM translation only |
 | `dummy` (no LLM call) | document and text translation |
 
 ### Engine specs (custom, `claude-skill` and `claude-session`)
 
-These two are not `java-ai` providers. They take the model and effort of a plain `claude` spec, but run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill` in the document translation plugin.
+These two are not `java-ai` providers. They take the model and effort of a plain `claude-chat` spec, but run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill` in the document translation plugin.
 
 | Spec | What it does | Where it works | Notes |
 | --- | --- | --- | --- |
-| `claude-skill:<model>[@effort]` | Runs the skill `/dich-giao-trinh-markdown` once on the whole document | TCM CLI (`--llm translate=...`, `TCM_LLM_TRANSLATE`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `correct-text`, `refine-translation` and `load-glossary`; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents. Skill name and limits: `TCM_CLAUDE_SKILL*` |
+| `claude-skill[/<skill>]:<model>[@effort]` | Runs the skill (`/<skill>` in the spec, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-giao-trinh-markdown`) once on the whole document | TCM CLI (`--llm translate=...`, `TCM_LLM_TRANSLATE`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `correct-text`, `refine-translation` and `load-glossary`; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents. Skill name and limits: `TCM_CLAUDE_SKILL*` |
 | `claude-session:<model>[@effort]` | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
 
-For any other step an engine spec is rejected, and in `default` it applies to `translate` only: every other step gets the plain `claude:<model>@<effort>`. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
+For any other step an engine spec is rejected, and in `default` it applies to `translate` only: every other step gets the plain `claude-chat:<model>@<effort>`. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
 
 ## Run
 

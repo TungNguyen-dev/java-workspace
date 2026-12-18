@@ -13,12 +13,13 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
         Objects.requireNonNull(provider, "provider must not be null");
         if (model == null || model.isBlank()) {
             throw new IllegalArgumentException("LLM spec needs a model: " + provider.specName() + ":<model>"
-                    + (provider == LlmProvider.CLAUDE_CLI ? "[@<effort>]" : ""));
+                    + (provider == LlmProvider.CLAUDE_CHAT ? "[@<effort>]" : ""));
         }
         model = model.strip();
         effort = effort == null || effort.isBlank() ? null : effort.strip().toLowerCase(Locale.ROOT);
-        if (effort != null && provider != LlmProvider.CLAUDE_CLI) {
-            throw new IllegalArgumentException("Only claude takes an effort, got '" + effort + "' for " + provider);
+        if (effort != null && provider != LlmProvider.CLAUDE_CHAT) {
+            throw new IllegalArgumentException(
+                    "Only claude-chat takes an effort, got '" + effort + "' for " + provider);
         }
         if (provider.isClaude()) {
             model = normalizeClaudeModel(model);
@@ -42,16 +43,16 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
     private static LlmSpec withTail(LlmProvider provider, String tail, String text) {
         if (tail == null || tail.isBlank()) {
             throw new IllegalArgumentException("LLM spec '" + text + "' needs a model: " + provider.specName()
-                    + ":<model>" + (provider == LlmProvider.CLAUDE_CLI ? "[@<effort>]" : ""));
+                    + ":<model>" + (provider == LlmProvider.CLAUDE_CHAT ? "[@<effort>]" : ""));
         }
         var at = tail.lastIndexOf('@');
         var afterAt = at < 0 ? null : tail.substring(at + 1).strip().toLowerCase(Locale.ROOT);
-        if (provider != LlmProvider.CLAUDE_CLI) {
+        if (provider != LlmProvider.CLAUDE_CHAT) {
             var colonPart = tail.substring(tail.lastIndexOf(':') + 1).strip().toLowerCase(Locale.ROOT);
             var givenAfterAt = afterAt != null && EFFORTS.contains(afterAt);
             var givenAfterColon = tail.indexOf(':') >= 0 && EFFORTS.contains(colonPart);
             if (givenAfterAt || givenAfterColon) {
-                throw new IllegalArgumentException("Only claude takes an effort, got '"
+                throw new IllegalArgumentException("Only claude-chat takes an effort, got '"
                         + (givenAfterAt ? afterAt : colonPart) + "' in LLM spec '" + text + "'");
             }
             return new LlmSpec(provider, tail, null);
@@ -61,8 +62,8 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
         if (colon >= 0) {
             var part = model.substring(colon + 1).strip();
             if (EFFORTS.contains(part.toLowerCase(Locale.ROOT))) {
-                throw new IllegalArgumentException("Write the effort of '" + text + "' as claude:model@effort, e.g."
-                        + " claude:opus@high, not after ':'");
+                throw new IllegalArgumentException("Write the effort of '" + text
+                        + "' as claude-chat:model@effort, e.g. claude-chat:opus@high, not after ':'");
             }
             throw new IllegalArgumentException(
                     "Unknown effort '" + part + "' in LLM spec '" + text + "', expected one of " + EFFORTS);
@@ -91,7 +92,7 @@ public record LlmSpec(LlmProvider provider, String model, String effort) {
     }
 
     public boolean isClaudeCli() {
-        return provider == LlmProvider.CLAUDE_CLI;
+        return provider == LlmProvider.CLAUDE_CHAT;
     }
 
     public boolean isClaude() {

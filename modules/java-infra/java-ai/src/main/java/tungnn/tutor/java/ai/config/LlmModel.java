@@ -4,10 +4,10 @@ import java.util.Arrays;
 import java.util.List;
 
 public enum LlmModel {
-    CLAUDE_OPUS(LlmProvider.CLAUDE_CLI, "opus-5.5"),
-    CLAUDE_SONNET(LlmProvider.CLAUDE_CLI, "sonnet-5.5"),
-    CLAUDE_HAIKU(LlmProvider.CLAUDE_CLI, "haiku-5.5"),
-    CLAUDE_FABLE(LlmProvider.CLAUDE_CLI, "fable-5.2"),
+    CLAUDE_OPUS(LlmProvider.CLAUDE_CHAT, "opus-5.5"),
+    CLAUDE_SONNET(LlmProvider.CLAUDE_CHAT, "sonnet-5.5"),
+    CLAUDE_HAIKU(LlmProvider.CLAUDE_CHAT, "haiku-5.5"),
+    CLAUDE_FABLE(LlmProvider.CLAUDE_CHAT, "fable-5.2"),
     ANTHROPIC_OPUS(LlmProvider.ANTHROPIC, "claude-opus-5-5"),
     ANTHROPIC_SONNET(LlmProvider.ANTHROPIC, "claude-sonnet-5-5"),
     ANTHROPIC_HAIKU(LlmProvider.ANTHROPIC, "claude-haiku-5-5"),
@@ -46,7 +46,7 @@ public enum LlmModel {
     // an engine such as claude-skill runs the Claude CLI, so only the claude models apply to it
     public static List<String> engineSpecs(String engine) {
         return Arrays.stream(values())
-                .filter(m -> m.provider == LlmProvider.CLAUDE_CLI)
+                .filter(m -> m.provider == LlmProvider.CLAUDE_CHAT)
                 .map(m -> m.spec(engine))
                 .toList();
     }
@@ -57,6 +57,6 @@ public enum LlmModel {
 
     private String spec(String head) {
         var base = head + ":" + model;
-        return provider == LlmProvider.CLAUDE_CLI ? base + "@" + EFFORT : base;
+        return provider == LlmProvider.CLAUDE_CHAT ? base + "@" + EFFORT : base;
     }
 }

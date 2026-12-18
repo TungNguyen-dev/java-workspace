@@ -66,7 +66,7 @@ All 13 steps are always in the pipeline, in this order. Seven of them always run
 | 12 | `export-docx` | `publish` | yes | no | `12_<name>_<suffix>.docx` | Converts the last Markdown file of the run to the final DOCX |
 | – | `write-report` | not a step | always, also when a step fails | no | `report.md` | Writes the report: steps, gates, LLM usage, suspects and the dose check |
 
-Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables and the old dev-desk `step-*`/`llm-*` parameters are not rejected, they are ignored (the CLI logs a warning for each old variable that is set), so the step falls back to the default provider and an old `DOCTRANS_LLM_TRANSLATE=claude:sonnet` no longer applies. Rename them (the prefix `DOCTRANS_LLM_` itself is now `TCM_LLM_`, see below):
+Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables and the old dev-desk `step-*`/`llm-*` parameters are not rejected, they are ignored (the CLI logs a warning for each old variable that is set), so the step falls back to the default provider and an old `DOCTRANS_LLM_TRANSLATE=claude-chat:sonnet` no longer applies. Rename them (the prefix `DOCTRANS_LLM_` itself is now `TCM_LLM_`, see below):
 
 | Old name | New name | Old variable | New variable |
 | --- | --- | --- | --- |
@@ -435,7 +435,7 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one |
+| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one. A skill written in the spec (`--llm translate=claude-skill/<skill>:<model>[@effort]`) wins over it |
 | `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
@@ -445,21 +445,21 @@ The old variables `MEDDOC_TRANSLATE_ENGINE`, `MEDDOC_CLAUDE_SKILL_MODEL`, `MEDDO
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose the backend and the model of each one. The spec is `<backend>:<model>[@<effort>]`, where the backend is `claude` (the `claude -p` command line, which uses a Claude Code login and no API key; `claude-cli` is still read) or a `java-ai` provider such as `deepseek`, `anthropic`, `openai` or `ollama`. The model is everything after the first `:`, so `ollama:qwen3:8b` is the model `qwen3:8b`. The model is required, there is no default model: `deepseek` alone is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude` only) is written after an `@` at the end of the model, so `claude:sonnet@low` sets the effort of one step and wins over `CLAUDE_CLI_EFFORT`. The old `:effort` form (`claude:sonnet:low`) is rejected. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept.
+Each LLM step has its own client, and you choose the backend and the model of each one. The spec is `<backend>:<model>[@<effort>]`, where the backend is `claude` (the `claude -p` command line, which uses a Claude Code login and no API key; `claude-cli` is still read) or a `java-ai` provider such as `deepseek`, `anthropic`, `openai` or `ollama`. The model is everything after the first `:`, so `ollama:qwen3:8b` is the model `qwen3:8b`. The model is required, there is no default model: `deepseek` alone is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude` only) is written after an `@` at the end of the model, so `claude-chat:sonnet@low` sets the effort of one step and wins over `CLAUDE_CLI_EFFORT`. The old `:effort` form (`claude-chat:sonnet:low`) is rejected. A short Claude model such as `opus-5.5` is expanded to `claude-opus-5-5`; aliases (`opus`, `sonnet`) and full ids are kept.
 
-`translate`, and the default, also take the engine specs `claude-skill:model[@effort]` and `claude-session:model[@effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine spec in the default applies to `translate`, and every other LLM step without its own spec gets the plain `claude:<model>@<effort>`. Any other step rejects an engine spec.
+`translate`, and the default, also take the engine specs `claude-skill:model[@effort]` and `claude-session:model[@effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine spec in the default applies to `translate`, and every other LLM step without its own spec gets the plain `claude-chat:<model>@<effort>`. Any other step rejects an engine spec.
 
 ```
 java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
-    --llm default=deepseek:deepseek-flash --llm translate=claude:sonnet@medium --llm refine-translation=google-genai:gemini-3.8-flash
-TCM_LLM_TRANSLATE=claude:sonnet java -jar ... book.md --steps translate,export-docx
+    --llm default=deepseek:deepseek-flash --llm translate=claude-chat:sonnet@medium --llm refine-translation=google-genai:gemini-3.8-flash
+TCM_LLM_TRANSLATE=claude-chat:sonnet java -jar ... book.md --steps translate,export-docx
 ```
 
 Per step, the first value found wins: `--llm <step>=<spec>`, then `TCM_LLM_<STEP>` (`CORRECT_TEXT`, `TRANSLATE`, `REFINE_TRANSLATION`, `FORMAT_FORMULAS`), then the default. The default is `--llm default=<spec>`, then `TCM_LLM_DEFAULT`, then `DEV_DESK_DEFAULT_MODEL`. With none of them, a step without its own spec fails. The other steps do not use an LLM and cannot be configured.
 
 The dev-desk tool differs: each step uses its `llm-<step>` field, else the **LLM model** chosen on the form. `TCM_LLM_DEFAULT` and `TCM_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
-When the `translate` step uses Claude (`claude`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--llm refine-translation=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
+When the `translate` step uses Claude (`claude-chat`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--llm refine-translation=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
 A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --llm translate=claude`, no API key is needed at all.
 

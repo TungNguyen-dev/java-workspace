@@ -108,6 +108,8 @@ class TextCorrectionToolTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertThat(model.type()).startsWith("enum:").contains("claude:sonnet-5.5@medium", "deepseek:deepseek-flash");
+        assertThat(model.type())
+                .startsWith("enum:")
+                .contains("claude-chat:sonnet-5.5@medium", "deepseek:deepseek-flash");
     }
 }

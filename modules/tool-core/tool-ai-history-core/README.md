@@ -26,7 +26,7 @@ tools/run-jar.sh tool-ai-history-core-0.0.1-SNAPSHOT-all --date 2026-12-08
 | `--gap` | `30m` | Idle time that starts a new block (`45m`, `1h`) |
 | `--max-prompts` | `5` | Prompts listed per block |
 | `--exclude-cwd` | none | Directories to ignore, repeatable or comma separated |
-| `--llm` | `none` | `provider:model[@effort]`, e.g. `claude:haiku` |
+| `--llm` | `none` | `provider:model[@effort]`, e.g. `claude-chat:haiku` |
 | `--format` | `markdown` | `markdown` or `json` |
 
 Exit code: `0` success, `1` the LLM client cannot be created, `2` bad arguments. A failed summary only prints a warning.

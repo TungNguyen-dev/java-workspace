@@ -48,7 +48,7 @@ public class TcmDocTransApp {
         var service = new TcmTranslationService(
                 StepChats.of(models.specs(), System::getenv),
                 GatePolicy.defaults(),
-                ClaudeEngineSettings.fromEnv(System::getenv, models.translateSpec()));
+                ClaudeEngineSettings.fromEnv(System::getenv, models.translateSpec(), models.translateSkill()));
         var request = parsed.request().withTranslationEngine(models.engine());
         try {
             if (parsed.sources().size() > 1) {

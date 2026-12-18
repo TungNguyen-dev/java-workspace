@@ -9,14 +9,14 @@ class LlmSpecTest {
 
     @Test
     void shouldParseProviderAndModel() {
-        assertThat(LlmSpec.parse("Claude-CLI:opus")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
+        assertThat(LlmSpec.parse("claude-chat:opus")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "opus"));
         assertThat(LlmSpec.parse("deepseek:deepseek-flash"))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }
 
     @Test
     void shouldRequireAModel() {
-        for (var text : new String[] {"claude", "deepseek", "deepseek:", "claude:@high", "claude:"}) {
+        for (var text : new String[] {"claude-chat", "deepseek", "deepseek:", "claude-chat:@high", "claude-chat:"}) {
             assertThatThrownBy(() -> LlmSpec.parse(text))
                     .as(text)
                     .isInstanceOf(IllegalArgumentException.class)
@@ -39,8 +39,8 @@ class LlmSpecTest {
 
     @Test
     void shouldTellWhichBackendsAreClaude() {
-        assertThat(LlmSpec.parse("claude-cli:sonnet").isClaude()).isTrue();
-        assertThat(LlmSpec.parse("claude-cli:opus").isClaude()).isTrue();
+        assertThat(LlmSpec.parse("claude-chat:sonnet").isClaude()).isTrue();
+        assertThat(LlmSpec.parse("claude-chat:opus").isClaude()).isTrue();
         assertThat(LlmSpec.parse("anthropic:claude-sonnet-5-5").isClaude()).isTrue();
         assertThat(LlmSpec.parse("deepseek:deepseek-flash").isClaude()).isFalse();
         assertThat(LlmSpec.parse("ollama:qwen3:8b").isClaude()).isFalse();
@@ -48,20 +48,22 @@ class LlmSpecTest {
 
     @Test
     void shouldParseTheEffortOfClaude() {
-        assertThat(LlmSpec.parse("claude:opus@low")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "low"));
-        assertThat(LlmSpec.parse("claude:opus@HIGH")).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus", "high"));
-        assertThat(LlmSpec.parse("claude:sonnet@medium")).hasToString("claude:sonnet@medium");
-        assertThat(LlmSpec.parse("claude:opus").effort()).isNull();
-        assertThat(LlmSpec.parse("claude-cli:opus@max").provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
+        assertThat(LlmSpec.parse("claude-chat:opus@low"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "opus", "low"));
+        assertThat(LlmSpec.parse("claude-chat:opus@HIGH"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "opus", "high"));
+        assertThat(LlmSpec.parse("claude-chat:sonnet@medium")).hasToString("claude-chat:sonnet@medium");
+        assertThat(LlmSpec.parse("claude-chat:opus").effort()).isNull();
+        assertThat(LlmSpec.parse("claude-chat:opus@max").provider()).isEqualTo(LlmProvider.CLAUDE_CHAT);
     }
 
     @Test
     void shouldExpandTheShortNameOfAClaudeModel() {
-        assertThat(LlmSpec.parse("claude:opus-5.5@high").model()).isEqualTo("claude-opus-5-5");
-        assertThat(LlmSpec.parse("claude:fable-5.2").model()).isEqualTo("claude-fable-5-2");
+        assertThat(LlmSpec.parse("claude-chat:opus-5.5@high").model()).isEqualTo("claude-opus-5-5");
+        assertThat(LlmSpec.parse("claude-chat:fable-5.2").model()).isEqualTo("claude-fable-5-2");
         assertThat(LlmSpec.parse("anthropic:sonnet-5.5").model()).isEqualTo("claude-sonnet-5-5");
-        assertThat(LlmSpec.parse("claude:opus").model()).isEqualTo("opus");
-        assertThat(LlmSpec.parse("claude:claude-opus-5-5").model()).isEqualTo("claude-opus-5-5");
+        assertThat(LlmSpec.parse("claude-chat:opus").model()).isEqualTo("opus");
+        assertThat(LlmSpec.parse("claude-chat:claude-opus-5-5").model()).isEqualTo("claude-opus-5-5");
         assertThat(LlmSpec.parse("ollama:opus-5.5").model()).isEqualTo("opus-5.5");
     }
 
@@ -75,23 +77,35 @@ class LlmSpecTest {
 
     @Test
     void shouldRejectTheColonFormOfTheEffort() {
-        assertThatThrownBy(() -> LlmSpec.parse("claude-cli:opus:high")).hasMessageContaining("claude:model@effort");
-        assertThatThrownBy(() -> LlmSpec.parse("claude:opus-5.5:HIGH")).hasMessageContaining("claude:model@effort");
+        assertThatThrownBy(() -> LlmSpec.parse("claude-chat:opus:high"))
+                .hasMessageContaining("claude-chat:model@effort");
+        assertThatThrownBy(() -> LlmSpec.parse("claude-chat:opus-5.5:HIGH"))
+                .hasMessageContaining("claude-chat:model@effort");
     }
 
     @Test
     void shouldRejectAnUnknownEffort() {
-        assertThatThrownBy(() -> LlmSpec.parse("claude:opus@bogus")).hasMessageContaining("Unknown effort");
-        assertThatThrownBy(() -> LlmSpec.parse("claude:opus:bogus")).hasMessageContaining("Unknown effort");
+        assertThatThrownBy(() -> LlmSpec.parse("claude-chat:opus@bogus")).hasMessageContaining("Unknown effort");
+        assertThatThrownBy(() -> LlmSpec.parse("claude-chat:opus:bogus")).hasMessageContaining("Unknown effort");
     }
 
     @Test
     void shouldRejectAnEffortForOtherBackends() {
         assertThatThrownBy(() -> LlmSpec.parse("deepseek:deepseek-flash:high"))
-                .hasMessageContaining("Only claude takes an effort");
+                .hasMessageContaining("Only claude-chat takes an effort");
         assertThatThrownBy(() -> LlmSpec.parse("deepseek:deepseek-flash@high"))
-                .hasMessageContaining("Only claude takes an effort");
+                .hasMessageContaining("Only claude-chat takes an effort");
         assertThat(LlmSpec.parse("ollama:qwen2.5:3b").model()).isEqualTo("qwen2.5:3b");
+    }
+
+    @Test
+    void shouldRejectTheOldClaudeNames() {
+        for (var text : new String[] {"claude:opus", "claude-cli:opus", "CLAUDE_CLI:opus@high"}) {
+            assertThatThrownBy(() -> LlmSpec.parse(text))
+                    .as(text)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("was renamed, use claude-chat");
+        }
     }
 
     @Test
@@ -106,7 +120,7 @@ class LlmSpecTest {
                         LlmSpec.parse("DEEPSEEK:deepseek-flash").provider())
                 .isEqualTo(LlmProvider.DEEPSEEK);
         org.assertj.core.api.Assertions.assertThat(
-                        LlmSpec.parse("CLAUDE_CLI:opus@high").effort())
+                        LlmSpec.parse("CLAUDE_CHAT:opus@high").effort())
                 .isEqualTo("high");
     }
 

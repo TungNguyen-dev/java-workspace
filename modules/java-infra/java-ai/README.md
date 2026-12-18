@@ -58,7 +58,7 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 
 ## Claude Code CLI provider
 
-`LlmProvider.CLAUDE_CLI` runs `claude -p` and behaves like any other `ChatClient`:
+`LlmProvider.CLAUDE_CHAT` runs `claude -p` and behaves like any other `ChatClient`:
 
 - Multi-turn: the whole history of the `Prompt` is sent as a transcript, so `SessionChat` and any memory advisor work. Each call is still a separate process.
 - Streaming: `LlmClient.stream` reads `stream-json` and emits text deltas as they arrive.

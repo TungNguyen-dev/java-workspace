@@ -59,7 +59,7 @@ class ChatSpecUtilsTest {
     void shouldNotNeedADefaultWhenEveryStepHasItsOwnLlm() {
         var env = Map.of(
                 "TCM_LLM_CORRECT_TEXT", "deepseek:deepseek-flash",
-                "TCM_LLM_TRANSLATE", "claude:sonnet",
+                "TCM_LLM_TRANSLATE", "claude-chat:sonnet",
                 "TCM_LLM_REFINE_TRANSLATION", "deepseek:deepseek-flash",
                 "TCM_LLM_FORMAT_FORMULAS", "deepseek:deepseek-flash");
 
@@ -70,13 +70,13 @@ class ChatSpecUtilsTest {
     void shouldApplyOptionsBeforeStepVariablesBeforeTheDefault() {
         var env = Map.of(
                 "TCM_LLM_DEFAULT", "ollama:qwen3:8b",
-                "TCM_LLM_TRANSLATE", "claude:sonnet",
+                "TCM_LLM_TRANSLATE", "claude-chat:sonnet",
                 "TCM_LLM_FORMAT_FORMULAS", "openai:gpt-4o-mini");
 
         var specs = ChatSpecUtils.resolve(
-                Map.of("translate", "claude:opus", "correct-text", "deepseek:deepseek-flash"), env::get);
+                Map.of("translate", "claude-chat:opus", "correct-text", "deepseek:deepseek-flash"), env::get);
 
-        assertThat(specs.get(StepId.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "opus"));
+        assertThat(specs.get(StepId.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "opus"));
         assertThat(specs.get(StepId.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
         assertThat(specs.get(StepId.FORMAT_FORMULAS)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
         assertThat(specs.get(StepId.REFINE_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OLLAMA, "qwen3:8b"));
@@ -175,9 +175,9 @@ class ChatSpecUtilsTest {
         var models = ChatSpecUtils.models(Map.of("default", "claude-session:opus-5.5@high"), key -> null);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SESSION);
-        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
+        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "claude-opus-5-5", "high"));
         assertThat(models.specs().get(StepId.CORRECT_TEXT))
-                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "claude-opus-5-5", "high"));
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "claude-opus-5-5", "high"));
     }
 
     @Test
@@ -187,7 +187,7 @@ class ChatSpecUtilsTest {
         var models = ChatSpecUtils.models(Map.of("default", "deepseek:deepseek-flash"), env::get);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SKILL);
-        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CLI, "sonnet"));
+        assertThat(models.translateSpec()).isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "sonnet"));
         assertThat(models.specs().get(StepId.CORRECT_TEXT))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
     }

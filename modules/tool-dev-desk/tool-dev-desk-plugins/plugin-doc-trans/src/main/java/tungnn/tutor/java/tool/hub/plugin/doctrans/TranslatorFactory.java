@@ -8,13 +8,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.config.ClaudeEngineSpec;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
@@ -33,12 +33,12 @@ final class TranslatorFactory {
     static final String DUMMY = "dummy";
     static final String CLAUDE_SKILL = "claude-skill";
     static final String CONFIG_FILE = "llm.properties";
-    static final String MODEL_HINT = "Pick a model from the list; claude always runs with effort medium.\n"
+    static final String MODEL_HINT = "Pick a model from the list; claude-chat always runs with effort medium.\n"
             + "Default of this field: DEV_DESK_DEFAULT_MODEL, when it is one of the listed models.\n"
-            + "dummy = no LLM call, for trying the tool. claude needs no key.";
+            + "dummy = no LLM call, for trying the tool. claude-chat needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill:model@medium = a Claude Code skill translates the whole file"
+            + "\nclaude-skill[/<skill>]:model@medium = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
 
     private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
@@ -98,18 +98,16 @@ final class TranslatorFactory {
     }
 
     static boolean isSkill(String spec) {
-        return spec != null
-                && (spec.strip().equalsIgnoreCase(CLAUDE_SKILL)
-                        || spec.strip().toLowerCase(Locale.ROOT).startsWith(CLAUDE_SKILL + ":"));
+        return spec != null && CLAUDE_SKILL.equals(ClaudeEngineSpec.engineOf(spec));
     }
 
     Optional<DocumentTranslator> documentTranslator(String spec, DocumentFormat format) throws ToolException {
         if (!isSkill(spec)) {
             return Optional.empty();
         }
-        LlmSpec skill;
+        ClaudeEngineSpec skill;
         try {
-            skill = LlmSpec.parse("claude" + spec.strip().substring(CLAUDE_SKILL.length()));
+            skill = ClaudeEngineSpec.parse(spec, CLAUDE_SKILL);
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid Claude skill model: " + e.getMessage(), e);
         }
@@ -122,13 +120,15 @@ final class TranslatorFactory {
                 });
     }
 
-    private DocumentTranslator skillTranslator(LlmSpec skill, String skillEnv, String defaultSkill)
+    private DocumentTranslator skillTranslator(ClaudeEngineSpec skill, String skillEnv, String defaultSkill)
             throws ToolException {
         UnaryOperator<String> lookup = lookup();
         try {
             var options =
-                    ClaudeSkillDocumentTranslator.options(lookup, SKILL_ENV_PREFIX, skill.model(), skill.effort());
-            return ClaudeSkillDocumentTranslator.create(lookup, SKILL_ENV_PREFIX, skillEnv, defaultSkill, options);
+                    ClaudeSkillDocumentTranslator.options(
+                            lookup, SKILL_ENV_PREFIX, skill.spec().model(), skill.spec().effort());
+            return ClaudeSkillDocumentTranslator.create(
+                    lookup, SKILL_ENV_PREFIX, skillEnv, defaultSkill, skill.skill(), options);
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid Claude skill settings: " + e.getMessage());
         }

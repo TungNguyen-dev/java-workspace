@@ -77,14 +77,14 @@ class TcmDocTransAppTest {
             "--llm",
             "default=deepseek:deepseek-flash",
             "--llm",
-            "translate=claude:opus",
+            "translate=claude-chat:opus",
             "--llm",
             "refine-translation=ollama:qwen3:8b"
         });
 
         assertThat(args.llm())
                 .containsEntry("default", "deepseek:deepseek-flash")
-                .containsEntry("translate", "claude:opus")
+                .containsEntry("translate", "claude-chat:opus")
                 .containsEntry("refine-translation", "ollama:qwen3:8b");
     }
 

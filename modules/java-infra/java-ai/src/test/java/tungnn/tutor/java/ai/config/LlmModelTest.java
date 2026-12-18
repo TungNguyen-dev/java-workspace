@@ -17,7 +17,7 @@ class LlmModelTest {
 
     @Test
     void shouldFixTheEffortOfClaudeToMedium() {
-        assertThat(LlmModel.CLAUDE_SONNET.spec()).isEqualTo("claude:sonnet-5.5@medium");
+        assertThat(LlmModel.CLAUDE_SONNET.spec()).isEqualTo("claude-chat:sonnet-5.5@medium");
         assertThat(LlmSpec.parse(LlmModel.CLAUDE_SONNET.spec()).effort()).isEqualTo("medium");
         assertThat(LlmModel.DEEPSEEK_FLASH.spec()).isEqualTo("deepseek:deepseek-flash");
         assertThat(LlmSpec.parse(LlmModel.ANTHROPIC_OPUS.spec()).effort()).isNull();

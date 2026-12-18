@@ -24,7 +24,7 @@ public enum LlmProvider {
             .apiKeyEnv(null)
             .baseUrlEnv(null)
             .extraEnv(LlmClientProperties.EXTRA_REGION, "AWS_REGION")),
-    CLAUDE_CLI(ProviderSpec.nativeApi("CLAUDE_CLI")
+    CLAUDE_CHAT(ProviderSpec.nativeApi("CLAUDE_CLI")
             .apiKeyOptional()
             .apiKeyEnv(null)
             .baseUrlEnv(null)
@@ -71,7 +71,9 @@ public enum LlmProvider {
             case "HUGGINGFACE", "HF" -> HUGGING_FACE;
             case "MISTRAL" -> MISTRAL_AI;
             case "BEDROCK" -> BEDROCK_CONVERSE;
-            case "CLAUDE" -> CLAUDE_CLI;
+            case "CLAUDE", "CLAUDE_CLI" ->
+                throw new IllegalArgumentException(
+                        "'%s' was renamed, use claude-chat:<model>[@<effort>]".formatted(name.trim()));
             case "XAI", "GROK" -> XAI_GROK;
             case "TOGETHER" -> TOGETHER_AI;
             case "NVIDIA" -> NVIDIA_NIM;
@@ -80,7 +82,12 @@ public enum LlmProvider {
                         .filter(p -> p.name().equals(normalized))
                         .findFirst()
                         .orElseThrow(() -> new IllegalArgumentException(
-                                "Unknown LLM provider '%s'. Supported: %s".formatted(name, Arrays.toString(values()))));
+                                "Unknown LLM provider '%s'. Supported: %s"
+                                        .formatted(
+                                                name,
+                                                Arrays.stream(values())
+                                                        .map(LlmProvider::cliName)
+                                                        .toList())));
         };
     }
 
@@ -89,11 +96,11 @@ public enum LlmProvider {
     }
 
     public String specName() {
-        return this == CLAUDE_CLI ? "claude" : cliName();
+        return cliName();
     }
 
     public boolean isClaude() {
-        return this == ANTHROPIC || this == CLAUDE_CLI;
+        return this == ANTHROPIC || this == CLAUDE_CHAT;
     }
 
     public boolean isOpenAiCompatible() {

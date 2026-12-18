@@ -108,6 +108,16 @@ class ClaudeSkillTranslatorTest {
     }
 
     @Test
+    void shouldKeepSkillsApartInTheModelKey() {
+        var env = Map.<String, String>of();
+
+        assertThat(ClaudeSkillTranslator.fromEnv(env::get, "opus", null, "dich-sach-dong-y").modelKey())
+                .hasValue("claude-skill|dich-sach-dong-y|opus:medium");
+        assertThat(ClaudeSkillTranslator.fromEnv(env::get, "opus", null, null).modelKey())
+                .hasValue("claude-skill|opus:medium");
+    }
+
+    @Test
     void shouldRejectABadTimeout() {
         var env = Map.of(ClaudeSkillTranslator.TIMEOUT_SECONDS_ENV, "soon");
 

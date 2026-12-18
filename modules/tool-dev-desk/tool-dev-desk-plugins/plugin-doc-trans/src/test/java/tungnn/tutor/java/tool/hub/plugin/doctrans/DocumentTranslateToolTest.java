@@ -54,7 +54,7 @@ class DocumentTranslateToolTest {
 
         assertThat(model.type())
                 .startsWith("enum:")
-                .contains("claude:sonnet-5.5@medium", "claude-skill:opus-5.5@medium", "dummy");
-        assertThat(text.type()).contains("claude:sonnet-5.5@medium", "dummy").doesNotContain("claude-skill");
+                .contains("claude-chat:sonnet-5.5@medium", "claude-skill:opus-5.5@medium", "dummy");
+        assertThat(text.type()).contains("claude-chat:sonnet-5.5@medium", "dummy").doesNotContain("claude-skill");
     }
 }

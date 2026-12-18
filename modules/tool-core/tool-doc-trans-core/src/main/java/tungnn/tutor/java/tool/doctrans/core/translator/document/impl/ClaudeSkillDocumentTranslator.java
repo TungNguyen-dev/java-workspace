@@ -78,7 +78,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public static ClaudeCliOptions options(UnaryOperator<String> env, String prefix, String model, String effort) {
         if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("claude-skill needs a model: claude-skill:<model>[@<effort>]");
+            throw new IllegalArgumentException("claude-skill needs a model: claude-skill[/<skill>]:<model>[@<effort>]");
         }
         var effortEnv = prefix + "_EFFORT";
         LlmSpec.checkEffort(effortEnv, env.apply(effortEnv));
@@ -94,7 +94,17 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public static ClaudeSkillDocumentTranslator create(
             UnaryOperator<String> env, String prefix, String skillEnv, String defaultSkill, ClaudeCliOptions options) {
-        var skill = env.apply(skillEnv);
+        return create(env, prefix, skillEnv, defaultSkill, null, options);
+    }
+
+    public static ClaudeSkillDocumentTranslator create(
+            UnaryOperator<String> env,
+            String prefix,
+            String skillEnv,
+            String defaultSkill,
+            String skillOverride,
+            ClaudeCliOptions options) {
+        var skill = skillOverride != null && !skillOverride.isBlank() ? skillOverride : env.apply(skillEnv);
         var skillFileEnv = prefix + "_FILE";
         var skillFile = env.apply(skillFileEnv);
         return new ClaudeSkillDocumentTranslator(

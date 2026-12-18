@@ -49,6 +49,11 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
     }
 
     public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort) {
+        return fromEnv(env, model, effort, null);
+    }
+
+    public static ClaudeSkillTranslator fromEnv(
+            UnaryOperator<String> env, String model, String effort, String skill) {
         for (var suffix : List.of("", "_FILE", "_TIMEOUT_SECONDS", "_MAX_TURNS")) {
             var value = env.apply(LEGACY_PREFIX + suffix);
             if (value != null && !value.isBlank()) {
@@ -57,8 +62,8 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
         }
         var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
         return new ClaudeSkillTranslator(
-                ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, options),
-                "claude-skill|" + options.model() + ":" + options.effort());
+                ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, options),
+                "claude-skill|" + (skill == null ? "" : skill + "|") + options.model() + ":" + options.effort());
     }
 
     public static String usageOf(ClaudeCliResult cli) {

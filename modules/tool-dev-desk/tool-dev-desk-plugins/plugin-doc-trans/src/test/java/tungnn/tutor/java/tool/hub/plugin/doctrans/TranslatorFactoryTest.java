@@ -33,7 +33,7 @@ class TranslatorFactoryTest {
                 .isPresent();
         assertThat(factory.documentTranslator("claude-skill:opus-5.5@high", DocumentFormat.DOCX))
                 .isPresent();
-        assertThat(factory.documentTranslator("claude:opus", DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator("claude-chat:opus", DocumentFormat.MARKDOWN))
                 .isEmpty();
     }
 

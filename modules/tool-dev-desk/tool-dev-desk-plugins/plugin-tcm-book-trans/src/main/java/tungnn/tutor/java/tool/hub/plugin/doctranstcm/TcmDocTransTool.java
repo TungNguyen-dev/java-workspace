@@ -148,8 +148,9 @@ public class TcmDocTransTool implements ToolExtension {
 
     private static final List<String> PLAIN_MODELS = LlmModel.specs();
     private static final List<String> TRANSLATE_MODELS = translateModels();
-    private static final String MODEL_FORMAT = "Pick a model from the list, claude always runs with effort medium.\n"
-            + "translate also takes claude-skill:model@medium (the Claude CLI skill ("
+    private static final String MODEL_FORMAT =
+            "Pick a model from the list, claude-chat always runs with effort medium.\n"
+            + "translate also takes claude-skill[/<skill>]:model@medium (the Claude CLI skill ("
             + ClaudeSkillTranslator.SKILL_ENV
             + ") on the whole file, correct-text and refine-translation"
             + " are skipped) and claude-session:model@medium (sections"
@@ -448,7 +449,7 @@ public class TcmDocTransTool implements ToolExtension {
             var service = new TcmTranslationService(
                     StepChats.of(models.specs(), lookup),
                     GatePolicy.defaults(),
-                    ClaudeEngineSettings.fromEnv(lookup, models.translateSpec()));
+                    ClaudeEngineSettings.fromEnv(lookup, models.translateSpec(), models.translateSkill()));
             var request = new TcmTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withCache(cache, data.resolve("cache"))
                     .withTranslationEngine(models.engine());

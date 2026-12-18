@@ -39,9 +39,9 @@ class CrawlerAppTest {
     @Test
     void parseReadsLlmSpecAndDefaultsToNull() {
         assertThat(CrawlerApp.parse(new String[] {"https://a.com"}).llm()).isNull();
-        assertThat(CrawlerApp.parse(new String[] {"https://a.com", "--llm", "claude:sonnet"})
+        assertThat(CrawlerApp.parse(new String[] {"https://a.com", "--llm", "claude-chat:sonnet"})
                         .llm())
-                .isEqualTo("claude:sonnet");
+                .isEqualTo("claude-chat:sonnet");
     }
 
     @Test

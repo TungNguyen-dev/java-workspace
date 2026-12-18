@@ -52,21 +52,21 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 
 Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[@effort]`.
 
-- `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude` là Claude CLI (`LlmProvider.CLAUDE_CLI`); `claude-cli` vẫn đọc được.
-- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude` không có model bị từ chối, không có model mặc định.
-- `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude`, viết sau dấu `@` ở cuối model: `claude:opus@high`, `claude-skill:sonnet-5.5@medium`. Dạng cũ `claude:opus:high` bị từ chối.
-- Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
-- `LlmModel` là danh sách model khả dụng cho Dev Desk (Claude CLI, Anthropic, DeepSeek, Gemini, Ollama). `spec()` ghép sẵn spec, model `claude` luôn có `@medium`; `engineSpecs("claude-skill")` cho các spec engine. Các plugin Dev Desk đưa danh sách này vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` vẫn nhận spec tự do. Thêm model: thêm hằng vào `LlmModel`.
+- `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude-chat` là Claude CLI (`LlmProvider.CLAUDE_CHAT`); tên cũ `claude` và `claude-cli` bị từ chối với thông báo đổi tên.
+- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude-chat` không có model bị từ chối, không có model mặc định.
+- `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude-chat`, viết sau dấu `@` ở cuối model: `claude-chat:opus@high`, `claude-skill:sonnet-5.5@medium`. Dạng cũ `claude-chat:opus:high` bị từ chối.
+- Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude-chat` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
+- `LlmModel` là danh sách model khả dụng cho Dev Desk (Claude CLI, Anthropic, DeepSeek, Gemini, Ollama). `spec()` ghép sẵn spec, model `claude-chat` luôn có `@medium`; `engineSpecs("claude-skill")` cho các spec engine. Các plugin Dev Desk đưa danh sách này vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` vẫn nhận spec tự do. Thêm model: thêm hằng vào `LlmModel`.
 - `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
 
-Spec của workflow dịch giáo trình (thêm `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
+Spec của workflow dịch giáo trình (thêm `claude-skill[/<skill>]` và `claude-session`; tên skill trong spec ưu tiên hơn biến môi trường, `ClaudeEngineSpec` parse cả hai): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
 
 ## Claude
 
 Hai đường riêng cho Claude:
 
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
-- `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
+- `LlmProvider.CLAUDE_CHAT`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.

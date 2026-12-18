@@ -70,6 +70,7 @@ public final class ChatSpecUtils {
         var defaultRaw = firstNonBlank(byName.get(DEFAULT_KEY), env.apply(ENV_DEFAULT), env.apply(ENV_DEFAULT_MODEL));
         var specs = new EnumMap<StepId, LlmSpec>(StepId.class);
         var engine = TranslationEngine.LLM;
+        String skill = null;
         for (var step : StepId.values()) {
             if (!step.usesLlm()) {
                 continue;
@@ -79,6 +80,7 @@ public final class ChatSpecUtils {
             if (step == StepId.TRANSLATE) {
                 var raw = configured == null ? requireDefault(defaultRaw, step) : configured;
                 engine = TranslationEngine.ofSpec(raw);
+                skill = TranslationEngine.skillOf(raw);
                 specs.put(step, TranslationEngine.claudeSpec(raw));
                 continue;
             }
@@ -92,7 +94,7 @@ public final class ChatSpecUtils {
                             ? TranslationEngine.claudeSpec(requireDefault(defaultRaw, step))
                             : LlmSpec.parse(configured));
         }
-        return new StepModels(specs, engine);
+        return new StepModels(specs, engine, skill);
     }
 
     private static String aliasedValue(StepId step, UnaryOperator<String> env) {
@@ -161,7 +163,7 @@ public final class ChatSpecUtils {
         for (var name : ENGINE_ENV) {
             if (firstNonBlank(env.apply(name)) != null) {
                 LOGGER.warn(
-                        "{} is ignored, set {}=<claude-skill|claude-session>:model[@effort] instead",
+                        "{} is ignored, set {}=<claude-skill[/<skill>]|claude-session>:model[@effort] instead",
                         name,
                         ENV_STEP_PREFIX + StepId.TRANSLATE.envName());
             }

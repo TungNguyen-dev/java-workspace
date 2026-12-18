@@ -60,7 +60,7 @@ class ClaudeCliChatModelTest {
 
     @Test
     void shouldSendTheWholeConversationAsATranscript() throws IOException {
-        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CHAT);
         var chat = SessionUtils.chat(client, SessionUtils.inMemoryService(), "s1");
 
         chat.chat("first question");
@@ -76,7 +76,7 @@ class ClaudeCliChatModelTest {
 
     @Test
     void shouldLetTheRequestOptionsOverrideTheDefaults() throws IOException {
-        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CHAT);
 
         var text = client.chatClient()
                 .prompt()
@@ -91,7 +91,7 @@ class ClaudeCliChatModelTest {
 
     @Test
     void shouldKeepTheDefaultsWhenTheRequestHasNoOptions() throws IOException {
-        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(model(PLAIN_REPLY), LlmProvider.CLAUDE_CHAT);
 
         client.chat("hi");
 
@@ -117,7 +117,7 @@ class ClaudeCliChatModelTest {
             else
               echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"The sum is 5"},"usage":{"input_tokens":1,"output_tokens":1}}'
             fi
-            """), LlmProvider.CLAUDE_CLI);
+            """), LlmProvider.CLAUDE_CHAT);
 
         var response = client.chatClient()
                 .prompt()
@@ -149,7 +149,7 @@ class ClaudeCliChatModelTest {
             else
               echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2,"cache_read_input_tokens":4}}'
             fi
-            """), LlmProvider.CLAUDE_CLI);
+            """), LlmProvider.CLAUDE_CHAT);
 
         var response = client.chatClient()
                 .prompt()
@@ -179,7 +179,7 @@ class ClaudeCliChatModelTest {
             else
               echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
             fi
-            """), LlmProvider.CLAUDE_CLI);
+            """), LlmProvider.CLAUDE_CHAT);
 
         var responses = client.chatClient().prompt().user("2+3?").tools(new Calculator()).stream()
                 .chatResponse()
@@ -197,7 +197,7 @@ class ClaudeCliChatModelTest {
             else
               echo '{"type":"result","subtype":"error_max_turns","is_error":true,"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
             fi
-            """), LlmProvider.CLAUDE_CLI);
+            """), LlmProvider.CLAUDE_CHAT);
         var request = client.chatClient().prompt().user("2+3?").tools(new Calculator());
 
         assertThatThrownBy(() -> request.call().chatResponse())
@@ -233,7 +233,7 @@ class ClaudeCliChatModelTest {
 
     @Test
     void shouldBuildTheModelFromProviderPropertiesWithEffort() {
-        var properties = LlmClientProperties.fromEnv(LlmProvider.CLAUDE_CLI, "opus", key -> switch (key) {
+        var properties = LlmClientProperties.fromEnv(LlmProvider.CLAUDE_CHAT, "opus", key -> switch (key) {
             case "CLAUDE_CLI_EFFORT" -> "low";
             default -> null;
         });
@@ -248,7 +248,7 @@ class ClaudeCliChatModelTest {
     @Test
     void shouldReadTheToolRoundLimitFromTheEnvironment() {
         var properties = LlmClientProperties.fromEnv(
-                LlmProvider.CLAUDE_CLI, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? "3" : null);
+                LlmProvider.CLAUDE_CHAT, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? "3" : null);
 
         var model = (ClaudeCliChatModel) ChatModelUtils.create(properties);
 
@@ -259,7 +259,7 @@ class ClaudeCliChatModelTest {
     void shouldRejectAnInvalidToolRoundLimit() {
         for (var raw : List.of("0", "abc")) {
             var properties = LlmClientProperties.fromEnv(
-                    LlmProvider.CLAUDE_CLI, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? raw : null);
+                    LlmProvider.CLAUDE_CHAT, "sonnet", key -> "CLAUDE_CLI_MAX_TOOL_ROUNDS".equals(key) ? raw : null);
 
             assertThatThrownBy(() -> ChatModelUtils.create(properties))
                     .isInstanceOf(IllegalArgumentException.class)
@@ -273,7 +273,7 @@ class ClaudeCliChatModelTest {
     void shouldStopTheToolLoopAfterTheRoundLimitAndKeepItsCost() throws IOException {
         Calculator.CALLS.clear();
         var model = model(ALWAYS_TOOL_CALLS);
-        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CHAT);
         var request = client.chatClient().prompt().user("2+3?").tools(new Calculator());
 
         assertThatThrownBy(() -> request.call().chatResponse())
@@ -288,7 +288,7 @@ class ClaudeCliChatModelTest {
     @Test
     void shouldLetTheRequestOptionsSetTheToolRoundLimit() throws IOException {
         Calculator.CALLS.clear();
-        var client = LlmClientUtils.of(model(ALWAYS_TOOL_CALLS), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(model(ALWAYS_TOOL_CALLS), LlmProvider.CLAUDE_CHAT);
         var request = client.chatClient()
                 .prompt()
                 .user("2+3?")
@@ -311,7 +311,7 @@ class ClaudeCliChatModelTest {
               echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"x","structured_output":{"answer":"done"},"total_cost_usd":0.5,"usage":{"input_tokens":10,"output_tokens":2}}'
             fi
             """);
-        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CLI);
+        var client = LlmClientUtils.of(new ClaudeCliChatModel(model.options(), 2), LlmProvider.CLAUDE_CHAT);
 
         var text = client.chatClient()
                 .prompt()

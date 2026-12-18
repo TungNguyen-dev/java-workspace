@@ -76,10 +76,12 @@ class TcmDocTransToolTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertThat(model.type()).startsWith("enum:").contains("claude:sonnet-5.5@medium");
+        assertThat(model.type()).startsWith("enum:").contains("claude-chat:sonnet-5.5@medium");
         assertThat(model.type()).contains("claude-skill:opus-5.5@medium", "claude-session:opus-5.5@medium");
         assertThat(translate.type()).contains("claude-session:opus-5.5@medium");
-        assertThat(refine.type()).contains("claude:opus-5.5@medium").doesNotContain("claude-session", "claude-skill");
+        assertThat(refine.type())
+                .contains("claude-chat:opus-5.5@medium")
+                .doesNotContain("claude-session", "claude-skill");
         assertThat(refine.required()).isFalse();
     }
 
@@ -169,7 +171,7 @@ class TcmDocTransToolTest {
 
         assertThat(overrides)
                 .containsEntry("translate", "claude-session:opus-5.5@high")
-                .containsEntry("correct-text", "claude:claude-opus-5-5@high");
+                .containsEntry("correct-text", "claude-chat:claude-opus-5-5@high");
     }
 
     @Test
@@ -204,7 +206,7 @@ class TcmDocTransToolTest {
                 new ToolFile("book.md", "text/markdown", "# a\n\ntext\n".getBytes()),
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
-        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude:sonnet"));
+        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude-chat:sonnet"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-export-docx", true);
 
