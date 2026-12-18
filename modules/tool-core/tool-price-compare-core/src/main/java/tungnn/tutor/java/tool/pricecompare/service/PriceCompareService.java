@@ -20,6 +20,7 @@ import tungnn.tutor.java.tool.pricecompare.core.model.Candidate;
 import tungnn.tutor.java.tool.pricecompare.core.model.PricedOffer;
 import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.core.model.RejectedCandidate;
+import tungnn.tutor.java.tool.pricecompare.core.model.SourceType;
 import tungnn.tutor.java.tool.pricecompare.core.model.UnpricedLink;
 import tungnn.tutor.java.tool.pricecompare.core.pricing.PriceCalculator;
 import tungnn.tutor.java.tool.pricecompare.core.search.SearchSource;
@@ -113,6 +114,7 @@ public final class PriceCompareService {
                                 query,
                                 alias,
                                 searchText,
+                                requests.get(i).url(),
                                 success.content(),
                                 unique,
                                 judged,
@@ -137,6 +139,7 @@ public final class PriceCompareService {
             ProductQuery query,
             String alias,
             String searchText,
+            String searchUrl,
             String content,
             Map<String, Pending> unique,
             Set<String> judged,
@@ -145,7 +148,7 @@ public final class PriceCompareService {
             List<Candidate> otherVariants) {
         List<Candidate> found;
         try {
-            found = searchExtractor.extract(source.name(), query, content, searchText);
+            found = searchExtractor.extract(source.name(), searchText, searchUrl, content);
         } catch (RuntimeException e) {
             failures.add(source.name() + ": result extraction failed (" + e.getMessage() + ")");
             return true;
@@ -158,7 +161,11 @@ public final class PriceCompareService {
             var named = candidate;
             if (source.isGeneric()) {
                 named = new Candidate(
-                        sourceNameOf(candidate.url()), candidate.title(), candidate.url(), candidate.price());
+                        sourceNameOf(candidate.url()),
+                        candidate.title(),
+                        candidate.url(),
+                        candidate.price(),
+                        candidate.searchUrl());
             }
             var match = matcher.evaluate(query, named.title(), alias);
             LOGGER.log(
@@ -217,7 +224,8 @@ public final class PriceCompareService {
                             candidate.source(),
                             candidate.title(),
                             candidate.url(),
-                            "crawl failed (" + failure.exception().getMessage() + ")"));
+                            "crawl failed (" + failure.exception().getMessage() + ")",
+                            candidate.searchUrl()));
                 case WebCrawler.Result.Success success -> {
                     var offer = offerExtractor.extract(
                             candidate.source(),
@@ -227,7 +235,11 @@ public final class PriceCompareService {
                             candidate.price());
                     if (offer.isEmpty()) {
                         unpriced.add(new UnpricedLink(
-                                candidate.source(), candidate.title(), candidate.url(), "no price found on the page"));
+                                candidate.source(),
+                                candidate.title(),
+                                candidate.url(),
+                                "no price found on the page",
+                                candidate.searchUrl()));
                         continue;
                     }
                     var recheck = matcher.evaluateRules(query, offer.get().title(), item.alias());
@@ -240,7 +252,8 @@ public final class PriceCompareService {
                                     candidate.source(),
                                     offer.get().title(),
                                     candidate.url(),
-                                    offer.get().basePrice()));
+                                    offer.get().basePrice(),
+                                    candidate.searchUrl()));
                         } else {
                             rejected.add(new RejectedCandidate(
                                     candidate.source(), offer.get().title(), candidate.url(), recheck.reason()));
@@ -249,7 +262,7 @@ public final class PriceCompareService {
                     }
                     var matched = offer.get()
                             .withMatch(item.score(), item.reason())
-                            .withMarketplace(isMarketplace(candidate.source()));
+                            .withOrigin(sourceTypeOf(candidate.source()), candidate.searchUrl());
                     offers.add(calculator.price(matched, today));
                 }
             }
@@ -257,7 +270,11 @@ public final class PriceCompareService {
         return offers;
     }
 
-    private boolean isMarketplace(String sourceName) {
-        return sources.stream().anyMatch(source -> source.marketplace() && source.matches(sourceName));
+    private SourceType sourceTypeOf(String sourceName) {
+        return sources.stream()
+                .filter(source -> !source.isGeneric() && source.matches(sourceName))
+                .findFirst()
+                .map(source -> source.marketplace() ? SourceType.MARKETPLACE : SourceType.SHOP)
+                .orElse(SourceType.WEB);
     }
 }

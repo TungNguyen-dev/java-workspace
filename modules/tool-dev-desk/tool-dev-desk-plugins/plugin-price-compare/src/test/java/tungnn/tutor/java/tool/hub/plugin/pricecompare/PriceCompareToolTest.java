@@ -134,7 +134,8 @@ class PriceCompareToolTest {
                     List.of(),
                     List.of(),
                     List.of(),
-                    List.of(new UnpricedLink("tiki", product, "https://tiki.vn/p1", "no price found on the page")),
+                    List.of(new UnpricedLink(
+                            "tiki", product, "https://tiki.vn/p1", "no price found on the page", null)),
                     List.of());
         }
 

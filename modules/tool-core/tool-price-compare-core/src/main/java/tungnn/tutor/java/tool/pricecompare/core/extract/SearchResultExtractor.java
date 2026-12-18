@@ -6,7 +6,6 @@ import java.util.Objects;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.tool.pricecompare.core.crawl.PageContentUtils;
 import tungnn.tutor.java.tool.pricecompare.core.model.Candidate;
-import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.utils.PromptUtils;
 import tungnn.tutor.java.tool.pricecompare.utils.TitleUtils;
 
@@ -19,11 +18,7 @@ public final class SearchResultExtractor {
         this.client = Objects.requireNonNull(client, "client must not be null");
     }
 
-    public List<Candidate> extract(String source, ProductQuery query, String content) {
-        return extract(source, query, content, query.searchText());
-    }
-
-    public List<Candidate> extract(String source, ProductQuery query, String content, String searchText) {
+    public List<Candidate> extract(String source, String searchText, String searchUrl, String content) {
         var links = PageContentUtils.section(content, PageContentUtils.LINKS);
         if (links.isBlank()) {
             return List.of();
@@ -41,7 +36,7 @@ public final class SearchResultExtractor {
                 continue;
             }
             var price = guard.isPresent(item.price()) ? item.price() : null;
-            candidates.add(new Candidate(source, TitleUtils.productName(item.title()), item.url(), price));
+            candidates.add(new Candidate(source, TitleUtils.productName(item.title()), item.url(), price, searchUrl));
         }
         return candidates;
     }

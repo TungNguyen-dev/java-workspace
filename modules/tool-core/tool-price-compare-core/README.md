@@ -38,7 +38,22 @@ Only discounts that cut the price directly are subtracted:
 
 ## Report
 
-`report.md` has one table per product: shop, product, listed price, estimated lowest price, how it was computed (each discount with its code, shop, expiry, minimum order, cap and conditions, plus notes) and the link. Rows are sorted by estimated price; links without a price come last. Marketplace sellers (Shopee, Lazada) are flagged because price and warranty can differ from official goods. Under the table: the cheapest shop, the gap to the most expensive, how many estimates rely on an unverified voucher, and when the prices were read. `report.csv` adds `notes`, `codes` and `marketplace` columns and one row per unpriced link.
+One flat table: each row is one product from one source, in the same shape in `report.csv` and `report.md`. Per product the order is priced rows by estimated price, then links without a price, then other variants, and a `NOT_FOUND` row when nothing came back.
+
+| Column | Meaning |
+| --- | --- |
+| `product`, `brand`, `model`, `variant` | the name you typed and the normalized query |
+| `rank`, `status` | rank by estimated price; `PRICED`, `NO_PRICE` (link found, price not read), `OTHER_VARIANT` (reference only), `NOT_FOUND` |
+| `shop`, `sourceType` | shop name; `SHOP`, `MARKETPLACE` (Shopee, Lazada: price and warranty may differ from official goods) or `WEB` |
+| `title` | title on the shop |
+| `listPrice`, `salePrice`, `shippingFee`, `discount`, `estimatedLowest` | whole dong; `estimatedLowest` is the sale price minus the counted discounts |
+| `priceWithoutVoucher` | the price without your unverified voucher, empty when none was used |
+| `promotions` | each counted discount: label, `[code]`, amount, shop, expiry, minimum order, cap, conditions |
+| `notes` | gifts, installments, card/wallet offers (not counted), flash price, region, why a price is missing |
+| `matchScore` | how well the title matched |
+| `url`, `foundVia`, `crawledAt` | the product page, the search page that led to it, when the price was read |
+
+`report.csv` has every column and every row; it is written as UTF-8 with a BOM so Excel shows Vietnamese correctly. `report.md` shows a shorter set of columns, at most 10 `OTHER_VARIANT` rows per product, and adds the Rejected and Failures lists, which are not in the CSV.
 
 ## Config
 

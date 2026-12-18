@@ -1,92 +1,39 @@
 package tungnn.tutor.java.tool.pricecompare.report;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Stream;
 import tungnn.tutor.java.csv.CsvFormatUtils;
 import tungnn.tutor.java.csv.CsvUtils;
-import tungnn.tutor.java.tool.pricecompare.core.model.AppliedDiscount;
-import tungnn.tutor.java.tool.pricecompare.core.model.PricedOffer;
-import tungnn.tutor.java.tool.pricecompare.core.model.UnpricedLink;
 import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
 
 public final class CsvReportWriter {
 
-    private static final List<String> HEADERS = List.of(
-            "product",
-            "shop",
-            "title",
-            "url",
-            "listPrice",
-            "salePrice",
-            "shippingFee",
-            "discount",
-            "finalPrice",
-            "matchScore",
-            "notes",
-            "codes",
-            "marketplace");
+    private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
 
     private CsvReportWriter() {
         throw new UnsupportedOperationException("cannot instantiate utility class");
     }
 
     public static void write(Path file, List<PriceCompareResult> results) {
-        var rows = results.stream()
-                .flatMap(result -> Stream.concat(
-                        result.offers().stream()
-                                .map(offer -> pricedRow(result.query().rawName(), offer)),
-                        result.unpriced().stream()
-                                .map(link -> unpricedRow(result.query().rawName(), link))))
-                .toList();
-        CsvUtils.writeStream(file, rows.stream(), HEADERS, row -> row, CsvFormatUtils.defaultFormat());
+        var rows = ReportRow.rowsOf(results);
+        CsvUtils.writeStream(
+                file, rows.stream(), ReportRow.HEADERS, ReportRow::toCsvRecord, CsvFormatUtils.defaultFormat());
+        addBom(file);
     }
 
-    private static Object[] pricedRow(String product, PricedOffer priced) {
-        var offer = priced.offer();
-        var notes = new ArrayList<>(priced.notes());
-        if (priced.usesUnverifiedVoucher()) {
-            notes.add("Unverified voucher: the price without it is "
-                    + priced.priceWithoutUserVoucher().toPlainString());
+    // Without a BOM, Excel reads the file as ANSI and garbles Vietnamese titles and the dong sign.
+    private static void addBom(Path file) {
+        try {
+            var content = Files.readAllBytes(file);
+            var withBom = new byte[UTF8_BOM.length + content.length];
+            System.arraycopy(UTF8_BOM, 0, withBom, 0, UTF8_BOM.length);
+            System.arraycopy(content, 0, withBom, UTF8_BOM.length, content.length);
+            Files.write(file, withBom);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write " + file, e);
         }
-        var codes = priced.applied().stream()
-                .map(AppliedDiscount::code)
-                .filter(Objects::nonNull)
-                .toList();
-        return new Object[] {
-            product,
-            offer.source(),
-            offer.title(),
-            offer.url(),
-            offer.listPrice(),
-            offer.salePrice(),
-            offer.shippingFee(),
-            priced.totalDiscount(),
-            priced.finalPrice(),
-            "%.2f".formatted(offer.matchScore()),
-            String.join("; ", notes),
-            String.join("; ", codes),
-            offer.marketplace()
-        };
-    }
-
-    private static Object[] unpricedRow(String product, UnpricedLink link) {
-        return new Object[] {
-            product,
-            link.source(),
-            link.title(),
-            link.url(),
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            link.reason(),
-            "",
-            false
-        };
     }
 }

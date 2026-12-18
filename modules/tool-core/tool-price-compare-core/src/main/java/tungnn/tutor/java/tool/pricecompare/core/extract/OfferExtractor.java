@@ -67,8 +67,8 @@ public final class OfferExtractor {
         if (llm != null) {
             notes.addAll(modelNotes(llm.notes()));
         }
-        return Optional.of(
-                new Offer(source, url, title, list, sale, promotions, shipping, clock.instant(), 0, "", notes, false));
+        return Optional.of(new Offer(
+                source, url, title, list, sale, promotions, shipping, clock.instant(), 0, "", notes, null, null));
     }
 
     private LlmOfferData askModel(String content) {

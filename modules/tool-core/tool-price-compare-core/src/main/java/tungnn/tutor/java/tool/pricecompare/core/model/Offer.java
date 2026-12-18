@@ -16,11 +16,13 @@ public record Offer(
         double matchScore,
         String matchReason,
         List<String> notes,
-        boolean marketplace) {
+        SourceType sourceType,
+        String searchUrl) {
 
     public Offer {
         pagePromotions = pagePromotions == null ? List.of() : List.copyOf(pagePromotions);
         notes = notes == null ? List.of() : List.copyOf(notes);
+        sourceType = sourceType == null ? SourceType.SHOP : sourceType;
     }
 
     public Offer(
@@ -46,7 +48,8 @@ public record Offer(
                 matchScore,
                 matchReason,
                 List.of(),
-                false);
+                SourceType.SHOP,
+                null);
     }
 
     public Offer withMatch(double score, String reason) {
@@ -62,10 +65,11 @@ public record Offer(
                 score,
                 reason,
                 notes,
-                marketplace);
+                sourceType,
+                searchUrl);
     }
 
-    public Offer withMarketplace(boolean isMarketplace) {
+    public Offer withOrigin(SourceType type, String foundVia) {
         return new Offer(
                 source,
                 url,
@@ -78,7 +82,12 @@ public record Offer(
                 matchScore,
                 matchReason,
                 notes,
-                isMarketplace);
+                type,
+                foundVia);
+    }
+
+    public boolean marketplace() {
+        return sourceType == SourceType.MARKETPLACE;
     }
 
     public BigDecimal basePrice() {

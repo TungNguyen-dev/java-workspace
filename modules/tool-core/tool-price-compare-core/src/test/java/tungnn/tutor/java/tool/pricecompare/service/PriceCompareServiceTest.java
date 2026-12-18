@@ -30,6 +30,7 @@ import tungnn.tutor.java.tool.pricecompare.core.match.OfferMatcher;
 import tungnn.tutor.java.tool.pricecompare.core.model.DiscountType;
 import tungnn.tutor.java.tool.pricecompare.core.model.Promotion;
 import tungnn.tutor.java.tool.pricecompare.core.model.Scope;
+import tungnn.tutor.java.tool.pricecompare.core.model.SourceType;
 import tungnn.tutor.java.tool.pricecompare.core.pricing.PriceCalculator;
 import tungnn.tutor.java.tool.pricecompare.core.search.SearchSource;
 
@@ -56,6 +57,8 @@ class PriceCompareServiceTest {
 
         assertThat(result.offers()).singleElement().satisfies(priced -> {
             assertThat(priced.offer().source()).isEqualTo("tiki");
+            assertThat(priced.offer().sourceType()).isEqualTo(SourceType.SHOP);
+            assertThat(priced.offer().searchUrl()).isEqualTo(tiki.searchUrl("Apple iPhone 16 Pro 256GB"));
             // 26,990,000 sale - 100,000 card voucher
             assertThat(priced.finalPrice()).isEqualByComparingTo("26890000");
         });
@@ -133,6 +136,7 @@ class PriceCompareServiceTest {
 
         assertThat(result.offers()).singleElement().satisfies(priced -> {
             assertThat(priced.offer().source()).isEqualTo("tiki");
+            assertThat(priced.offer().searchUrl()).isEqualTo(tiki.searchUrl(alias));
             assertThat(priced.finalPrice()).isEqualByComparingTo("26890000");
         });
         assertThat(result.failures()).noneMatch(f -> f.contains("no matching product found"));
@@ -162,6 +166,7 @@ class PriceCompareServiceTest {
         assertThat(result.unpriced()).singleElement().satisfies(link -> {
             assertThat(link.url()).isEqualTo(PRODUCT_URL);
             assertThat(link.reason()).contains("crawl failed");
+            assertThat(link.searchUrl()).isEqualTo(searchUrl);
         });
         assertThat(result.failures()).noneMatch(f -> f.contains(PRODUCT_URL));
     }
@@ -196,6 +201,33 @@ class PriceCompareServiceTest {
         assertThat(result.otherVariants()).singleElement().satisfies(candidate -> {
             assertThat(candidate.title()).contains("Pro Max");
             assertThat(candidate.price()).isEqualByComparingTo("33990000");
+            assertThat(candidate.searchUrl()).isEqualTo(searchUrl);
+        });
+    }
+
+    @Test
+    void shouldTypeAWebResultByTheShopItPointsTo() {
+        var web = new SearchSource("web", "https://html.duckduckgo.com/html/?q={q}", null, false);
+        var shopee = new SearchSource("shopee", "https://shopee.vn/search?keyword={q}", "shopee.vn", true, true);
+        var searchUrl = web.searchUrl("Apple iPhone 16 Pro 256GB");
+        var url = "https://shopee.vn/iphone-16-pro-256gb-i.1.2";
+        var pages = Map.of(
+                searchUrl,
+                success(
+                        searchUrl,
+                        "<a href='" + url + "'>iPhone 16 Pro 256GB Chinh Hang</a>",
+                        "https://duckduckgo.com"),
+                url,
+                success(url, FixtureUtils.read("product-jsonld.html"), url));
+        var item = new LlmSearchResults.Item("iPhone 16 Pro 256GB Chinh Hang", url, null);
+
+        var result = service(pages, List.of(web, shopee), new OfferMatcher(0.7, null), item)
+                .compare("iphone 16 pro 256");
+
+        assertThat(result.offers()).singleElement().satisfies(priced -> {
+            assertThat(priced.offer().source()).isEqualTo("shopee");
+            assertThat(priced.offer().sourceType()).isEqualTo(SourceType.MARKETPLACE);
+            assertThat(priced.offer().searchUrl()).isEqualTo(searchUrl);
         });
     }
 
