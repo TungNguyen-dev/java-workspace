@@ -2,6 +2,7 @@ package tungnn.tutor.java.ai.client;
 
 import java.util.function.UnaryOperator;
 import org.springframework.ai.chat.model.ChatModel;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -18,6 +19,10 @@ public final class LlmClientUtils {
 
     public static LlmClient create(LlmProvider provider, String model, UnaryOperator<String> env) {
         return create(new LlmSpec(provider, model, null), env);
+    }
+
+    public static LlmClient create(LlmChoice choice, UnaryOperator<String> env) {
+        return create(choice.spec(), env);
     }
 
     public static LlmClient create(LlmSpec spec, UnaryOperator<String> env) {

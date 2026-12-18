@@ -12,10 +12,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.config.ClaudeEngineSpec;
-import tungnn.tutor.java.ai.config.LlmModel;
-import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.config.LlmChoice;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
@@ -29,14 +28,14 @@ import tungnn.tutor.java.tool.hub.api.ToolException;
 final class TranslatorFactory {
 
     static final String DUMMY = "dummy";
-    static final String CLAUDE_SKILL = "claude-skill";
+    static final String CLAUDE_SKILL = LlmModel.SKILL_ENGINE;
     static final String CONFIG_FILE = "llm.properties";
-    static final String MODEL_HINT = "Pick a model from the list; claude-chat always runs with effort medium.\n"
+    static final String MODEL_HINT = "Pick a model from the list; claude-chat runs with the effort of CLAUDE_CLI_EFFORT (medium by default).\n"
             + "Default of this field: DEV_DESK_DEFAULT_MODEL, when it is one of the listed models.\n"
             + "dummy = no LLM call, for trying the tool. claude-chat needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill[/<skill>]:model@medium = a Claude Code skill translates the whole file"
+            + "\nclaude-skill-<model>[/<skill>][@<effort>] = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
 
     private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
@@ -79,25 +78,28 @@ final class TranslatorFactory {
     }
 
     static List<String> modelOptions(boolean withSkill) {
-        var options = new ArrayList<String>(LlmModel.specs());
+        var options = new ArrayList<String>(LlmModel.keys());
         if (withSkill) {
-            options.addAll(LlmModel.engineSpecs(CLAUDE_SKILL));
+            options.addAll(LlmModel.engineKeys(CLAUDE_SKILL));
         }
         options.add(DUMMY);
         return List.copyOf(options);
     }
 
     static boolean isSkill(String spec) {
-        return spec != null && CLAUDE_SKILL.equals(ClaudeEngineSpec.engineOf(spec));
+        if (spec == null || DUMMY.equalsIgnoreCase(spec.strip())) {
+            return false;
+        }
+        return CLAUDE_SKILL.equals(LlmChoice.engineOf(spec));
     }
 
     Optional<DocumentTranslator> documentTranslator(String spec, DocumentFormat format) throws ToolException {
         if (!isSkill(spec)) {
             return Optional.empty();
         }
-        ClaudeEngineSpec skill;
+        LlmChoice skill;
         try {
-            skill = ClaudeEngineSpec.parse(spec, CLAUDE_SKILL);
+            skill = LlmChoice.parse(spec);
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid Claude skill model: " + e.getMessage(), e);
         }
@@ -110,7 +112,7 @@ final class TranslatorFactory {
                 });
     }
 
-    private DocumentTranslator skillTranslator(ClaudeEngineSpec skill, String skillEnv, String defaultSkill)
+    private DocumentTranslator skillTranslator(LlmChoice skill, String skillEnv, String defaultSkill)
             throws ToolException {
         UnaryOperator<String> lookup = lookup();
         try {
@@ -133,7 +135,7 @@ final class TranslatorFactory {
         }
         UnaryOperator<String> lookup = lookup();
         try {
-            var client = LlmClientUtils.create(LlmSpec.parse(spec), lookup);
+            var client = LlmClientUtils.create(LlmChoice.parse(spec), lookup);
             Integer concurrency = parseInt(lookup.apply(ENV_MAX_CONCURRENCY));
             var prompts = prompts(lookup);
             try {

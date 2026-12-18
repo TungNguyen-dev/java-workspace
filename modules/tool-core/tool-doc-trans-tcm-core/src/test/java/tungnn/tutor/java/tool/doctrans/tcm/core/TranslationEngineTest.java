@@ -10,37 +10,40 @@ import tungnn.tutor.java.ai.config.LlmSpec;
 class TranslationEngineTest {
 
     @Test
-    void shouldReadTheEngineFromTheHeadOfTheSpec() {
-        assertThat(TranslationEngine.ofSpec("claude-skill")).isEqualTo(TranslationEngine.CLAUDE_SKILL);
-        assertThat(TranslationEngine.ofSpec("Claude-Session:opus@high")).isEqualTo(TranslationEngine.CLAUDE_SESSION);
-        assertThat(TranslationEngine.ofSpec("claude-chat:opus")).isEqualTo(TranslationEngine.LLM);
-        assertThat(TranslationEngine.ofSpec("deepseek")).isEqualTo(TranslationEngine.LLM);
-        assertThat(TranslationEngine.ofSpec(null)).isEqualTo(TranslationEngine.LLM);
-        assertThat(TranslationEngine.isEngineSpec("claude-session")).isTrue();
-        assertThat(TranslationEngine.isEngineSpec("claude")).isFalse();
+    void shouldReadTheEngineFromTheKey() {
+        assertThat(TranslationEngine.ofSpec("claude-skill-opus-5.5")).isEqualTo(TranslationEngine.CLAUDE_SKILL);
+        assertThat(TranslationEngine.ofSpec("Claude-Session-Opus-5.5@high")).isEqualTo(TranslationEngine.CLAUDE_SESSION);
+        assertThat(TranslationEngine.ofSpec("claude-chat-opus-5.5")).isEqualTo(TranslationEngine.LLM);
+        assertThat(TranslationEngine.ofSpec("deepseek-flash")).isEqualTo(TranslationEngine.LLM);
+        assertThat(TranslationEngine.isEngineSpec("claude-session-haiku-5.5")).isTrue();
+        assertThat(TranslationEngine.isEngineSpec("anthropic-opus-5.5")).isFalse();
+        assertThatThrownBy(() -> TranslationEngine.ofSpec(null)).hasMessageContaining("must not be blank");
     }
 
     @Test
-    void shouldReadTheSkillOfAClaudeSkillSpec() {
-        assertThat(TranslationEngine.skillOf("claude-skill/dich-sach-dong-y:opus@high"))
+    void shouldReadTheSkillOfAClaudeSkillKey() {
+        assertThat(TranslationEngine.skillOf("claude-skill-opus-5.5/dich-sach-dong-y@high"))
                 .isEqualTo("dich-sach-dong-y");
-        assertThat(TranslationEngine.ofSpec("claude-skill/dich-sach-dong-y:opus"))
-                .isEqualTo(TranslationEngine.CLAUDE_SKILL);
-        assertThat(TranslationEngine.skillOf("claude-skill:opus")).isNull();
-        assertThat(TranslationEngine.skillOf("claude-session:opus")).isNull();
-        assertThat(TranslationEngine.skillOf("deepseek:deepseek-flash")).isNull();
-        assertThat(TranslationEngine.claudeSpec("claude-skill/x:sonnet@low"))
-                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "sonnet", "low"));
+        assertThat(TranslationEngine.skillOf("claude-skill-opus-5.5")).isNull();
+        assertThat(TranslationEngine.skillOf("claude-session-opus-5.5")).isNull();
+        assertThat(TranslationEngine.skillOf("deepseek-flash")).isNull();
     }
 
     @Test
-    void shouldTakeTheModelAndEffortOfAnEngineSpecAsAClaudeSpec() {
-        assertThat(TranslationEngine.claudeSpec("claude-session:opus-5.5@high"))
+    void shouldTakeTheModelAndEffortOfAnEngineKeyAsAClaudeSpec() {
+        assertThat(TranslationEngine.claudeSpec("claude-session-opus-5.5@high"))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "claude-opus-5-5", "high"));
-        assertThat(TranslationEngine.claudeSpec("claude-skill:sonnet"))
-                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "sonnet", null));
-        assertThatThrownBy(() -> TranslationEngine.claudeSpec("claude-skill")).hasMessageContaining("needs a model");
-        assertThat(TranslationEngine.claudeSpec("deepseek:deepseek-flash"))
+        assertThat(TranslationEngine.claudeSpec("claude-skill-sonnet-5.5/x@low"))
+                .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "claude-sonnet-5-5", "low"));
+        assertThat(TranslationEngine.claudeSpec("deepseek-flash"))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+        assertThatThrownBy(() -> TranslationEngine.claudeSpec("claude-skill")).hasMessageContaining("Unknown LLM model");
+    }
+
+    @Test
+    void shouldTurnAnEngineKeyIntoTheChatKeyOfTheSameModel() {
+        assertThat(TranslationEngine.plainSpec("claude-session-opus-5.5@high")).isEqualTo("claude-chat-opus-5.5@high");
+        assertThat(TranslationEngine.plainSpec("claude-skill-haiku-5.5/x")).isEqualTo("claude-chat-haiku-5.5");
+        assertThat(TranslationEngine.plainSpec("deepseek-flash")).isEqualTo("deepseek-flash");
     }
 }

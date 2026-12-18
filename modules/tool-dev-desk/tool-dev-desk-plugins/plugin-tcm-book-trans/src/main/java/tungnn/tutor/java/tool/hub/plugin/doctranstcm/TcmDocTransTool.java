@@ -146,22 +146,22 @@ public class TcmDocTransTool implements ToolExtension {
                 ToolLayout.FILE);
     }
 
-    private static final List<String> PLAIN_MODELS = LlmModel.specs();
+    private static final List<String> PLAIN_MODELS = LlmModel.keys();
     private static final List<String> TRANSLATE_MODELS = translateModels();
     private static final String MODEL_FORMAT =
-            "Pick a model from the list, claude-chat always runs with effort medium.\n"
-            + "translate also takes claude-skill[/<skill>]:model@medium (the Claude CLI skill ("
+            "Pick a model from the list, claude-chat runs with the effort of CLAUDE_CLI_EFFORT (medium by default).\n"
+            + "translate also takes claude-skill-<model>[/<skill>] (the Claude CLI skill ("
             + ClaudeSkillTranslator.SKILL_ENV
             + ") on the whole file, correct-text and refine-translation"
-            + " are skipped) and claude-session:model@medium (sections"
+            + " are skipped) and claude-session-<model> (sections"
             + " sent one after another in a single Claude CLI session,"
             + " refine-translation is skipped).";
     private static final String LLM_STEP_HINT = "Empty = use the model above.\n" + MODEL_FORMAT;
 
     private static List<String> translateModels() {
-        var options = new ArrayList<>(LlmModel.specs());
-        options.addAll(LlmModel.engineSpecs(TranslationEngine.CLAUDE_SKILL.cliName()));
-        options.addAll(LlmModel.engineSpecs(TranslationEngine.CLAUDE_SESSION.cliName()));
+        var options = new ArrayList<>(LlmModel.keys());
+        options.addAll(LlmModel.engineKeys(TranslationEngine.CLAUDE_SKILL.cliName()));
+        options.addAll(LlmModel.engineKeys(TranslationEngine.CLAUDE_SESSION.cliName()));
         return List.copyOf(options);
     }
 
@@ -243,11 +243,9 @@ public class TcmDocTransTool implements ToolExtension {
     static Map<String, String> llmOverrides(String model, Map<String, Object> in) throws ToolException {
         var overrides = new LinkedHashMap<String, String>();
         overrides.put(ChatSpecUtils.DEFAULT_KEY, model);
-        // an engine spec such as claude-session:opus-5.5 is for translate, the other steps get the same
-        // claude
-        var plainModel = TranslationEngine.isEngineSpec(model)
-                ? TranslationEngine.claudeSpec(model).toString()
-                : model;
+        // an engine key such as claude-session-opus-5.5 is for translate, the other steps get the same
+        // claude-chat model
+        var plainModel = TranslationEngine.isEngineSpec(model) ? TranslationEngine.plainSpec(model) : model;
         for (StepId step : StepId.values()) {
             if (!step.usesLlm()) {
                 continue;

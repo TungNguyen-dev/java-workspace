@@ -2,49 +2,57 @@ package tungnn.tutor.java.ai.config;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import tungnn.tutor.java.claude.config.ClaudeModels;
 
 public enum LlmModel {
-    CLAUDE_CHAT_OPUS(LlmProvider.CLAUDE_CHAT, "opus-5.5"),
-    CLAUDE_CHAT_SONNET(LlmProvider.CLAUDE_CHAT, "sonnet-5.5"),
-    CLAUDE_CHAT_HAIKU(LlmProvider.CLAUDE_CHAT, "haiku-5.5"),
-    CLAUDE_CHAT_FABLE(LlmProvider.CLAUDE_CHAT, "fable-5.2"),
-    CLAUDE_SKILL_OPUS(ClaudeEngineSpec.SKILL_ENGINE, "opus-5.5"),
-    CLAUDE_SKILL_SONNET(ClaudeEngineSpec.SKILL_ENGINE, "sonnet-5.5"),
-    CLAUDE_SKILL_HAIKU(ClaudeEngineSpec.SKILL_ENGINE, "haiku-5.5"),
-    CLAUDE_SKILL_FABLE(ClaudeEngineSpec.SKILL_ENGINE, "fable-5.2"),
-    CLAUDE_SESSION_OPUS(ClaudeEngineSpec.SESSION_ENGINE, "opus-5.5"),
-    CLAUDE_SESSION_SONNET(ClaudeEngineSpec.SESSION_ENGINE, "sonnet-5.5"),
-    CLAUDE_SESSION_HAIKU(ClaudeEngineSpec.SESSION_ENGINE, "haiku-5.5"),
-    CLAUDE_SESSION_FABLE(ClaudeEngineSpec.SESSION_ENGINE, "fable-5.2"),
-    ANTHROPIC_OPUS(LlmProvider.ANTHROPIC, ClaudeModels.OPUS),
-    ANTHROPIC_SONNET(LlmProvider.ANTHROPIC, ClaudeModels.SONNET),
-    ANTHROPIC_HAIKU(LlmProvider.ANTHROPIC, ClaudeModels.HAIKU),
-    ANTHROPIC_FABLE(LlmProvider.ANTHROPIC, ClaudeModels.FABLE),
-    DEEPSEEK_FLASH(LlmProvider.DEEPSEEK, "deepseek-flash"),
-    GEMINI_FLASH(LlmProvider.GOOGLE_GENAI, "gemini-3.8-flash"),
-    OLLAMA_QWEN3_8B(LlmProvider.OLLAMA, "qwen3:8b"),
-    OLLAMA_OPENAI_QWEN25_3B(LlmProvider.OLLAMA_OPENAI, "qwen2.5:3b");
+    CLAUDE_CHAT_OPUS_5_5("claude-chat-opus-5.5", LlmProvider.CLAUDE_CHAT, "opus-5.5"),
+    CLAUDE_CHAT_SONNET_5_5("claude-chat-sonnet-5.5", LlmProvider.CLAUDE_CHAT, "sonnet-5.5"),
+    CLAUDE_CHAT_HAIKU_5_5("claude-chat-haiku-5.5", LlmProvider.CLAUDE_CHAT, "haiku-5.5"),
+    CLAUDE_CHAT_FABLE_5_2("claude-chat-fable-5.2", LlmProvider.CLAUDE_CHAT, "fable-5.2"),
+    CLAUDE_SKILL_OPUS_5_5("claude-skill-opus-5.5", LlmModel.SKILL_ENGINE, "opus-5.5"),
+    CLAUDE_SKILL_SONNET_5_5("claude-skill-sonnet-5.5", LlmModel.SKILL_ENGINE, "sonnet-5.5"),
+    CLAUDE_SKILL_HAIKU_5_5("claude-skill-haiku-5.5", LlmModel.SKILL_ENGINE, "haiku-5.5"),
+    CLAUDE_SKILL_FABLE_5_2("claude-skill-fable-5.2", LlmModel.SKILL_ENGINE, "fable-5.2"),
+    CLAUDE_SESSION_OPUS_5_5("claude-session-opus-5.5", LlmModel.SESSION_ENGINE, "opus-5.5"),
+    CLAUDE_SESSION_SONNET_5_5("claude-session-sonnet-5.5", LlmModel.SESSION_ENGINE, "sonnet-5.5"),
+    CLAUDE_SESSION_HAIKU_5_5("claude-session-haiku-5.5", LlmModel.SESSION_ENGINE, "haiku-5.5"),
+    CLAUDE_SESSION_FABLE_5_2("claude-session-fable-5.2", LlmModel.SESSION_ENGINE, "fable-5.2"),
+    ANTHROPIC_OPUS_5_5("anthropic-opus-5.5", LlmProvider.ANTHROPIC, ClaudeModels.OPUS),
+    ANTHROPIC_SONNET_5_5("anthropic-sonnet-5.5", LlmProvider.ANTHROPIC, ClaudeModels.SONNET),
+    ANTHROPIC_HAIKU_5_5("anthropic-haiku-5.5", LlmProvider.ANTHROPIC, ClaudeModels.HAIKU),
+    ANTHROPIC_FABLE_5_2("anthropic-fable-5.2", LlmProvider.ANTHROPIC, ClaudeModels.FABLE),
+    DEEPSEEK_FLASH("deepseek-flash", LlmProvider.DEEPSEEK, "deepseek-flash"),
+    GEMINI_3_8_FLASH("gemini-3.8-flash", LlmProvider.GOOGLE_GENAI, "gemini-3.8-flash"),
+    OLLAMA_QWEN3_8B("ollama-qwen3-8b", LlmProvider.OLLAMA, "qwen3:8b"),
+    OLLAMA_OPENAI_QWEN2_5_3B("ollama-openai-qwen2.5-3b", LlmProvider.OLLAMA_OPENAI, "qwen2.5:3b");
 
-    public static final String EFFORT = "medium";
+    public static final String SKILL_ENGINE = "claude-skill";
+    public static final String SESSION_ENGINE = "claude-session";
 
+    private final String key;
     private final LlmProvider provider;
-    private final String head;
+    private final String engine;
     private final String model;
 
-    LlmModel(LlmProvider provider, String model) {
-        this(provider, provider.specName(), model);
+    LlmModel(String key, LlmProvider provider, String model) {
+        this(key, provider, null, model);
     }
 
     // claude-skill and claude-session run the Claude CLI, so they share the claude-chat provider
-    LlmModel(String engine, String model) {
-        this(LlmProvider.CLAUDE_CHAT, engine, model);
+    LlmModel(String key, String engine, String model) {
+        this(key, LlmProvider.CLAUDE_CHAT, engine, model);
     }
 
-    LlmModel(LlmProvider provider, String head, String model) {
+    LlmModel(String key, LlmProvider provider, String engine, String model) {
+        this.key = key;
         this.provider = provider;
-        this.head = head;
+        this.engine = engine;
         this.model = model;
+    }
+
+    public String key() {
+        return key;
     }
 
     public LlmProvider provider() {
@@ -56,29 +64,53 @@ public enum LlmModel {
     }
 
     public boolean engine() {
-        return !head.equals(provider.specName());
+        return engine != null;
     }
 
-    public String spec() {
-        var base = head + ":" + model;
-        return provider == LlmProvider.CLAUDE_CHAT ? base + "@" + EFFORT : base;
+    public String engineName() {
+        return engine;
     }
 
-    public static List<String> specs() {
+    public boolean takesEffort() {
+        return provider == LlmProvider.CLAUDE_CHAT;
+    }
+
+    public LlmSpec spec(String effort) {
+        return new LlmSpec(provider, model, takesEffort() ? effort : null);
+    }
+
+    public static LlmModel of(String key) {
+        var wanted = key == null ? "" : key.strip().toLowerCase(Locale.ROOT);
         return Arrays.stream(values())
-                .filter(m -> !m.engine())
-                .map(LlmModel::spec)
-                .toList();
+                .filter(m -> m.key.equals(wanted))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Unknown LLM model '" + key + "', expected one of " + allKeys()));
     }
 
-    public static List<String> engineSpecs(String engine) {
+    public static LlmModel chatOf(LlmModel model) {
         return Arrays.stream(values())
-                .filter(m -> m.engine() && m.head.equals(engine))
-                .map(LlmModel::spec)
+                .filter(m -> !m.engine() && m.provider == LlmProvider.CLAUDE_CHAT && m.model.equals(model.model))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("No claude-chat model for " + model.key));
+    }
+
+    public static List<String> keys() {
+        return Arrays.stream(values()).filter(m -> !m.engine()).map(LlmModel::key).toList();
+    }
+
+    public static List<String> engineKeys(String engine) {
+        return Arrays.stream(values())
+                .filter(m -> m.engine() && m.engine.equals(engine))
+                .map(LlmModel::key)
                 .toList();
     }
 
     public static String typeOf(List<String> options) {
         return "enum:" + String.join("|", options);
+    }
+
+    private static List<String> allKeys() {
+        return Arrays.stream(values()).map(LlmModel::key).toList();
     }
 }

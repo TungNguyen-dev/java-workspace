@@ -17,6 +17,7 @@ import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -110,7 +111,7 @@ public class PriceCompareTool implements ToolExtension {
                         "JSON file with a \"vouchers\" list. Empty uses PRICE_COMPARE_CONFIG."),
                 new ParamSpec(
                         "model",
-                        LlmModel.typeOf(LlmModel.specs()),
+                        LlmModel.typeOf(LlmModel.keys()),
                         true,
                         "LLM model",
                         defaultModel(),
@@ -267,14 +268,14 @@ public class PriceCompareTool implements ToolExtension {
                     + " to one of the listed models. " + config().configHint());
         }
         try {
-            return LlmSpec.parse(model);
+            return LlmChoice.parse(model).spec();
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid LLM: " + e.getMessage(), e);
         }
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.specs()::contains);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.keys()::contains);
     }
 
     private LlmEnvConfig config() {

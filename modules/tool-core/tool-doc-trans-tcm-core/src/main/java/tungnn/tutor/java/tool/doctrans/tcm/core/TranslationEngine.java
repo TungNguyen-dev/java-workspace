@@ -1,12 +1,13 @@
 package tungnn.tutor.java.tool.doctrans.tcm.core;
 
-import tungnn.tutor.java.ai.config.ClaudeEngineSpec;
+import tungnn.tutor.java.ai.config.LlmChoice;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
 
 public enum TranslationEngine {
     LLM("llm"),
-    CLAUDE_SKILL("claude-skill"),
-    CLAUDE_SESSION("claude-session");
+    CLAUDE_SKILL(LlmModel.SKILL_ENGINE),
+    CLAUDE_SESSION(LlmModel.SESSION_ENGINE);
 
     private final String cliName;
 
@@ -15,10 +16,10 @@ public enum TranslationEngine {
     }
 
     public static TranslationEngine ofSpec(String spec) {
-        var head = ClaudeEngineSpec.engineOf(spec);
-        for (var engine : values()) {
-            if (engine != LLM && engine.cliName.equals(head)) {
-                return engine;
+        var engine = LlmChoice.parse(spec).engine();
+        for (var candidate : values()) {
+            if (candidate != LLM && candidate.cliName.equals(engine)) {
+                return candidate;
             }
         }
         return LLM;
@@ -28,19 +29,16 @@ public enum TranslationEngine {
         return ofSpec(spec) != LLM;
     }
 
-    // claude-skill and claude-session take the model and effort of a plain claude-chat spec
     public static LlmSpec claudeSpec(String spec) {
-        var engine = ofSpec(spec);
-        if (engine == LLM) {
-            return LlmSpec.parse(spec);
-        }
-        return ClaudeEngineSpec.parse(spec, engine.cliName).spec();
+        return LlmChoice.parse(spec).spec();
+    }
+
+    public static String plainSpec(String spec) {
+        return LlmChoice.parse(spec).asChat().text();
     }
 
     public static String skillOf(String spec) {
-        return ofSpec(spec) == CLAUDE_SKILL
-                ? ClaudeEngineSpec.parse(spec, CLAUDE_SKILL.cliName).skill()
-                : null;
+        return LlmChoice.parse(spec).skill();
     }
 
     public String cliName() {

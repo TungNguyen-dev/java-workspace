@@ -1,6 +1,7 @@
 package tungnn.tutor.java.ai.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
@@ -9,65 +10,72 @@ import tungnn.tutor.java.claude.config.ClaudeModels;
 class LlmModelTest {
 
     @Test
-    void shouldListOnlySpecsThatParse() {
+    void shouldResolveEveryKeyToASpecOfItsProvider() {
         for (var model : LlmModel.values()) {
-            var head = model.spec().substring(0, model.spec().indexOf(':'));
-            var parsed = model.engine() ? ClaudeEngineSpec.parse(model.spec(), head).spec() : LlmSpec.parse(model.spec());
-            assertThat(parsed.provider()).as(model.name()).isEqualTo(model.provider());
+            assertThat(LlmModel.of(model.key())).isSameAs(model);
+            assertThat(model.spec(null).provider()).as(model.name()).isEqualTo(model.provider());
         }
     }
 
     @Test
-    void shouldFixTheEffortOfClaudeToMedium() {
-        assertThat(LlmModel.CLAUDE_CHAT_SONNET.spec()).isEqualTo("claude-chat:sonnet-5.5@medium");
-        assertThat(LlmSpec.parse(LlmModel.CLAUDE_CHAT_SONNET.spec()).effort()).isEqualTo("medium");
-        assertThat(LlmModel.DEEPSEEK_FLASH.spec()).isEqualTo("deepseek:deepseek-flash");
-        assertThat(LlmSpec.parse(LlmModel.ANTHROPIC_OPUS.spec()).effort()).isNull();
+    void shouldWriteTheVersionInEveryClaudeKey() {
+        assertThat(LlmModel.CLAUDE_CHAT_SONNET_5_5.key()).isEqualTo("claude-chat-sonnet-5.5");
+        assertThat(LlmModel.CLAUDE_SKILL_OPUS_5_5.key()).isEqualTo("claude-skill-opus-5.5");
+        assertThat(LlmModel.CLAUDE_SESSION_HAIKU_5_5.key()).isEqualTo("claude-session-haiku-5.5");
+        assertThat(LlmModel.CLAUDE_CHAT_FABLE_5_2.key()).isEqualTo("claude-chat-fable-5.2");
+    }
+
+    @Test
+    void shouldTakeTheEffortOnlyForClaudeCliModels() {
+        assertThat(LlmModel.CLAUDE_CHAT_SONNET_5_5.spec("high").effort()).isEqualTo("high");
+        assertThat(LlmModel.CLAUDE_SKILL_OPUS_5_5.spec(null).effort()).isNull();
+        assertThat(LlmModel.DEEPSEEK_FLASH.spec("high").effort()).isNull();
+        assertThat(LlmModel.ANTHROPIC_OPUS_5_5.spec(null).effort()).isNull();
     }
 
     @Test
     void shouldKeepTheColonOfLocalModels() {
-        assertThat(LlmModel.OLLAMA_QWEN3_8B.spec()).isEqualTo("ollama:qwen3:8b");
-        assertThat(LlmSpec.parse(LlmModel.OLLAMA_QWEN3_8B.spec()).model()).isEqualTo("qwen3:8b");
+        assertThat(LlmModel.OLLAMA_QWEN3_8B.key()).isEqualTo("ollama-qwen3-8b");
+        assertThat(LlmModel.OLLAMA_QWEN3_8B.spec(null).model()).isEqualTo("qwen3:8b");
     }
 
     @Test
-    void shouldBuildEngineSpecsForTheClaudeModelsOnly() {
-        assertThat(LlmModel.engineSpecs("claude-skill"))
+    void shouldListEngineKeysForTheClaudeModelsOnly() {
+        assertThat(LlmModel.engineKeys("claude-skill"))
                 .containsExactly(
-                        "claude-skill:opus-5.5@medium",
-                        "claude-skill:sonnet-5.5@medium",
-                        "claude-skill:haiku-5.5@medium",
-                        "claude-skill:fable-5.2@medium");
-    }
-
-    @Test
-    void shouldSpellOutTheClaudeChatSkillAndSessionModels() {
-        assertThat(LlmModel.CLAUDE_CHAT_OPUS.spec()).isEqualTo("claude-chat:opus-5.5@medium");
-        assertThat(LlmModel.CLAUDE_SKILL_OPUS.spec()).isEqualTo("claude-skill:opus-5.5@medium");
-        assertThat(LlmModel.CLAUDE_SESSION_HAIKU.spec()).isEqualTo("claude-session:haiku-5.5@medium");
-        assertThat(LlmModel.CLAUDE_SKILL_OPUS.engine()).isTrue();
-        assertThat(LlmModel.CLAUDE_CHAT_OPUS.engine()).isFalse();
-        assertThat(LlmModel.engineSpecs("claude-session")).hasSize(4).allMatch(s -> s.startsWith("claude-session:"));
-        assertThat(LlmModel.engineSpecs("foo")).isEmpty();
-        assertThat(LlmModel.specs()).noneMatch(s -> s.startsWith("claude-skill") || s.startsWith("claude-session"));
+                        "claude-skill-opus-5.5",
+                        "claude-skill-sonnet-5.5",
+                        "claude-skill-haiku-5.5",
+                        "claude-skill-fable-5.2");
+        assertThat(LlmModel.engineKeys("claude-session")).hasSize(4).allMatch(k -> k.startsWith("claude-session-"));
+        assertThat(LlmModel.engineKeys("foo")).isEmpty();
+        assertThat(LlmModel.keys()).noneMatch(k -> k.startsWith("claude-skill") || k.startsWith("claude-session"));
+        assertThat(LlmModel.CLAUDE_SKILL_OPUS_5_5.engine()).isTrue();
+        assertThat(LlmModel.CLAUDE_CHAT_OPUS_5_5.engine()).isFalse();
     }
 
     @Test
     void shouldTakeTheAnthropicIdsFromClaudeModels() {
-        assertThat(LlmModel.ANTHROPIC_OPUS.model()).isEqualTo(ClaudeModels.OPUS);
-        assertThat(LlmModel.ANTHROPIC_SONNET.model()).isEqualTo(ClaudeModels.SONNET);
-        assertThat(LlmModel.ANTHROPIC_HAIKU.model()).isEqualTo(ClaudeModels.HAIKU);
-        assertThat(LlmModel.ANTHROPIC_FABLE.model()).isEqualTo(ClaudeModels.FABLE);
+        assertThat(LlmModel.ANTHROPIC_OPUS_5_5.model()).isEqualTo(ClaudeModels.OPUS);
+        assertThat(LlmModel.ANTHROPIC_SONNET_5_5.model()).isEqualTo(ClaudeModels.SONNET);
+        assertThat(LlmModel.ANTHROPIC_HAIKU_5_5.model()).isEqualTo(ClaudeModels.HAIKU);
+        assertThat(LlmModel.ANTHROPIC_FABLE_5_2.model()).isEqualTo(ClaudeModels.FABLE);
     }
 
     @Test
-    void shouldHaveUniqueSpecsWithoutTheEnumSeparator() {
-        var specs = LlmModel.specs();
-        assertThat(specs).doesNotHaveDuplicates().allMatch(s -> s.indexOf('|') < 0);
-        assertThat(specs).hasSize((int) Arrays.stream(LlmModel.values()).filter(m -> !m.engine()).count());
-        assertThat(LlmModel.typeOf(specs))
-                .startsWith("enum:")
-                .contains(Arrays.asList(LlmModel.values()).getFirst().spec());
+    void shouldHaveUniqueKeysWithoutTheEnumSeparator() {
+        var keys = LlmModel.keys();
+        assertThat(keys).doesNotHaveDuplicates().allMatch(k -> k.indexOf('|') < 0 && k.indexOf(':') < 0);
+        assertThat(keys).hasSize((int) Arrays.stream(LlmModel.values()).filter(m -> !m.engine()).count());
+        assertThat(Arrays.stream(LlmModel.values()).map(LlmModel::key)).doesNotHaveDuplicates();
+        assertThat(LlmModel.typeOf(keys)).startsWith("enum:").contains(LlmModel.values()[0].key());
+    }
+
+    @Test
+    void shouldListTheKeysOfAnUnknownModel() {
+        assertThatThrownBy(() -> LlmModel.of("gpt-4o"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("gpt-4o")
+                .hasMessageContaining("deepseek-flash");
     }
 }

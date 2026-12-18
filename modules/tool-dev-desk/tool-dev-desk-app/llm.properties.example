@@ -3,22 +3,20 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM of the dev-desk forms ---
-# A model spec provider:model[@effort]; the effort is only for claude-chat. e.g. deepseek:deepseek-flash | claude-chat:opus-5.5@high
-# Providers: deepseek | google-genai | openai | anthropic | mistral-ai | groq | openrouter | hugging-face | ollama-openai | ollama | lm-studio | claude-chat
-DEV_DESK_DEFAULT_MODEL=deepseek:deepseek-flash
+# A model key of LlmModel, e.g. deepseek-flash | claude-chat-sonnet-5.5 | anthropic-opus-5.5 | gemini-3.8-flash | ollama-qwen3-8b
+DEV_DESK_DEFAULT_MODEL=deepseek-flash
 DEEPSEEK_API_KEY=
 
 # --- TCM textbook translation ---
-# The engine is part of the "LLM model" field: claude-skill[:model][@effort] or claude-session[:model][@effort]
-# (TCM_LLM_* do not apply in dev-desk, use the form fields instead). Model and effort come from the spec,
-# empty = CLAUDE_CLI_EFFORT for the effort.
+# The engine is part of the "LLM model" field: claude-skill-<model> or claude-session-<model>
+# (TCM_LLM_* do not apply in dev-desk, use the form fields instead). Effort comes from CLAUDE_CLI_EFFORT.
 TCM_CLAUDE_SKILL=dich-giao-trinh-markdown
 TCM_CLAUDE_SKILL_FILE=
 TCM_CLAUDE_SKILL_TIMEOUT_SECONDS=3600
 # TCM_CLAUDE_SKILL_MAX_TURNS=
 
-# Claude Code CLI (claude-chat provider and fallback of the skill)
-CLAUDE_CLI_PATH=claude
-CLAUDE_CLI_EFFORT=medium
-CLAUDE_CLI_TIMEOUT_SECONDS=600
+# Claude Code CLI (claude-chat provider and fallback of the skill); commented-out values are the built-in defaults
+#CLAUDE_CLI_PATH=claude
+#CLAUDE_CLI_EFFORT=medium
+#CLAUDE_CLI_TIMEOUT_SECONDS=600
 # CLAUDE_CLI_MAX_TURNS=

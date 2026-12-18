@@ -60,7 +60,7 @@ public final class ChatSpecUtils {
                     step,
                     configured == null
                             ? TranslationEngine.claudeSpec(requireDefault(defaultRaw, step))
-                            : LlmSpec.parse(configured));
+                            : TranslationEngine.claudeSpec(configured));
         }
         return new StepModels(specs, engine, skill);
     }
@@ -74,9 +74,9 @@ public final class ChatSpecUtils {
                     + step.envName()
                     + " or "
                     + ENV_DEFAULT_MODEL
-                    + " to <provider>:<model>[@<effort>], or pass --llm "
+                    + " to <model-key>[@<effort>], or pass --llm "
                     + step.cliName()
-                    + "=<provider>:<model>");
+                    + "=<model-key>");
         }
         return defaultRaw;
     }
@@ -87,7 +87,7 @@ public final class ChatSpecUtils {
 
     public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, String model, String effort) {
         if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("claude-session needs a model: claude-session:<model>[@<effort>]");
+            throw new IllegalArgumentException("claude-session needs a model");
         }
         return ClaudeCliOptions.fromEnv(env, model).withEffort(effort);
     }

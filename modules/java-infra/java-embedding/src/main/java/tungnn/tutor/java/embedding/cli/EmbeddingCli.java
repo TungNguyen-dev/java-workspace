@@ -3,8 +3,8 @@ package tungnn.tutor.java.embedding.cli;
 import java.io.PrintStream;
 import java.nio.file.Path;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmProvider;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.ai.config.LlmModel;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.embedding.config.ChunkingProperties;
 import tungnn.tutor.java.embedding.factory.EmbeddingModelUtils;
 import tungnn.tutor.java.embedding.factory.VectorStoreUtils;
@@ -18,7 +18,7 @@ public final class EmbeddingCli {
         Usage:
           ingest <path>
           search "<query>" [--top-k N]
-          ask "<question>" [--llm provider:model[@effort]] [--top-k N]
+          ask "<question>" [--llm model-key[@effort]] [--top-k N]
         """;
 
     private EmbeddingCli() {}
@@ -48,7 +48,7 @@ public final class EmbeddingCli {
                             .search(args[1], topK, 0.0, null)
                             .forEach(hit -> out.printf("[%.3f] %s%n%s%n%n", hit.score(), hit.source(), hit.content()));
                 case "ask" -> {
-                    var spec = LlmSpec.parse(stringOption(args, "--llm", LlmProvider.OLLAMA.cliName()));
+                    var spec = LlmChoice.parse(stringOption(args, "--llm", LlmModel.OLLAMA_QWEN3_8B.key()));
                     var llm = LlmClientUtils.create(spec, System::getenv);
                     var answer = new RagAssistant(llm, index.store(), topK, 0.0).ask(args[1]);
                     out.println(answer.answer());

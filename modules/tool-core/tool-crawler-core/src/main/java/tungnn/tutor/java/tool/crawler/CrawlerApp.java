@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
@@ -28,7 +28,7 @@ public class CrawlerApp {
 
     private static final String USAGE =
             "Usage: CrawlerApp [<url>...] [--course file]... [--spec dir]... [--out dir] [--drivers n] [--vault"
-                    + " [--folder path] [--template name]] [--llm provider:model[@effort]]";
+                    + " [--folder path] [--template name]] [--llm model-key[@effort]]";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-crawler-core");
     private static final int DEFAULT_DRIVERS = 2;
     private static final String DEFAULT_TEMPLATE = "Technical/Web Clip";
@@ -164,7 +164,7 @@ public class CrawlerApp {
                 case "--template" -> template = value(args, ++i, "--template");
                 case "--llm" -> {
                     llm = value(args, ++i, "--llm");
-                    LlmSpec.parse(llm);
+                    LlmChoice.parse(llm);
                 }
                 default -> {
                     if (args[i].startsWith("--")) {
@@ -210,7 +210,7 @@ public class CrawlerApp {
     private static ContentRefiner newRefiner(Args args) {
         return args.llm() == null
                 ? null
-                : new LlmTranscriptRefiner(LlmClientUtils.create(LlmSpec.parse(args.llm()), System::getenv));
+                : new LlmTranscriptRefiner(LlmClientUtils.create(LlmChoice.parse(args.llm()), System::getenv));
     }
 
     private static WebCrawler.Result.Success refine(

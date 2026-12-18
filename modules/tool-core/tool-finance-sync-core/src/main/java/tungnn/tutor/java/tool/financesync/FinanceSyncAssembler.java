@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.mail.AppleMailUtils;
 import tungnn.tutor.java.tool.financesync.config.FinanceConfig;
@@ -79,7 +79,7 @@ public final class FinanceSyncAssembler {
         // TODO: register BankWebSource instances once a BankWebScraper exists for a concrete bank.
 
         var modelSpec = firstNonBlank(env.get("FINANCE_LLM_MODEL"), null, null);
-        var llm = modelSpec == null ? null : LlmClientUtils.create(LlmSpec.parse(modelSpec), System::getenv);
+        var llm = modelSpec == null ? null : LlmClientUtils.create(LlmChoice.parse(modelSpec), System::getenv);
 
         var extractors = new ArrayList<TransactionExtractor>();
         extractors.add(new TabularStatementExtractor(tabular));

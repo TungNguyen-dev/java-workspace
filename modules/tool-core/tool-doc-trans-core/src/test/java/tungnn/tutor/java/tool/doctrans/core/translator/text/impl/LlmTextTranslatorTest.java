@@ -207,12 +207,4 @@ class LlmTextTranslatorTest {
     void shouldRejectInvalidConcurrency() {
         assertThatThrownBy(() -> new LlmTextTranslator(llmClient(), 0)).isInstanceOf(IllegalArgumentException.class);
     }
-
-    @Test
-    void defaultConcurrencyShouldDependOnProvider() {
-        assertThat(LlmTextTranslator.defaultConcurrency(LlmProvider.OLLAMA)).isEqualTo(1);
-        assertThat(LlmTextTranslator.defaultConcurrency(LlmProvider.GOOGLE_GENAI))
-                .isEqualTo(10);
-        assertThat(LlmTextTranslator.defaultConcurrency(LlmProvider.DEEPSEEK)).isEqualTo(10);
-    }
 }

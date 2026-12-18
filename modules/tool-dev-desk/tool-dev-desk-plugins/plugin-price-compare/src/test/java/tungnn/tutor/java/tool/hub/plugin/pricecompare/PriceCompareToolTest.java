@@ -26,7 +26,7 @@ import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
 
 class PriceCompareToolTest {
 
-    private static final String MODEL = "ollama:qwen3:8b";
+    private static final String MODEL = "ollama-qwen3-8b";
 
     private final List<PriceCompareConfig> seen = new ArrayList<>();
 

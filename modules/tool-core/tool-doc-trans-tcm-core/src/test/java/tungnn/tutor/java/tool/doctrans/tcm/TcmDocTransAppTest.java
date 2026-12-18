@@ -52,9 +52,9 @@ class TcmDocTransAppTest {
                 .isEqualTo(TranslationEngine.LLM);
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
                 .hasMessageContaining("Unknown option");
-        assertThat(TcmDocTransApp.parse(new String[] {"book.md", "--llm", "translate=claude-skill:opus@high"})
+        assertThat(TcmDocTransApp.parse(new String[] {"book.md", "--llm", "translate=claude-skill-opus-5.5@high"})
                         .llm())
-                .containsEntry("translate", "claude-skill:opus@high");
+                .containsEntry("translate", "claude-skill-opus-5.5@high");
     }
 
     @Test
@@ -75,17 +75,17 @@ class TcmDocTransAppTest {
         var args = TcmDocTransApp.parse(new String[] {
             "book.md",
             "--llm",
-            "default=deepseek:deepseek-flash",
+            "default=deepseek-flash",
             "--llm",
-            "translate=claude-chat:opus",
+            "translate=claude-chat-opus-5.5",
             "--llm",
-            "refine-translation=ollama:qwen3:8b"
+            "refine-translation=ollama-qwen3-8b"
         });
 
         assertThat(args.llm())
-                .containsEntry("default", "deepseek:deepseek-flash")
-                .containsEntry("translate", "claude-chat:opus")
-                .containsEntry("refine-translation", "ollama:qwen3:8b");
+                .containsEntry("default", "deepseek-flash")
+                .containsEntry("translate", "claude-chat-opus-5.5")
+                .containsEntry("refine-translation", "ollama-qwen3-8b");
     }
 
     @Test
@@ -97,7 +97,7 @@ class TcmDocTransAppTest {
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--llm", "export-docx=deepseek"}))
                 .hasMessageContaining("does not use an LLM");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--llm", "correct-text=nope"}))
-                .hasMessageContaining("Unknown LLM provider");
+                .hasMessageContaining("Unknown LLM model");
     }
 
     @Test

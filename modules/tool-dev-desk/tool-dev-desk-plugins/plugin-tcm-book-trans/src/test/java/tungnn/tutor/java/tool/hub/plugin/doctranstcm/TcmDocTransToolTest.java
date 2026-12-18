@@ -63,7 +63,7 @@ class TcmDocTransToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("effort medium", "claude-session");
+                .contains("CLAUDE_CLI_EFFORT", "claude-session");
     }
 
     @Test
@@ -76,11 +76,11 @@ class TcmDocTransToolTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertThat(model.type()).startsWith("enum:").contains("claude-chat:sonnet-5.5@medium");
-        assertThat(model.type()).contains("claude-skill:opus-5.5@medium", "claude-session:opus-5.5@medium");
-        assertThat(translate.type()).contains("claude-session:opus-5.5@medium");
+        assertThat(model.type()).startsWith("enum:").contains("claude-chat-sonnet-5.5");
+        assertThat(model.type()).contains("claude-skill-opus-5.5", "claude-session-opus-5.5");
+        assertThat(translate.type()).contains("claude-session-opus-5.5");
         assertThat(refine.type())
-                .contains("claude-chat:opus-5.5@medium")
+                .contains("claude-chat-opus-5.5")
                 .doesNotContain("claude-session", "claude-skill");
         assertThat(refine.required()).isFalse();
     }
@@ -119,7 +119,7 @@ class TcmDocTransToolTest {
     void shouldRejectWhenNoStepIsSelected() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
         var in =
-                new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI", "model", "deepseek:deepseek-flash"));
+                new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI", "model", "deepseek-flash"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
 
         assertThatThrownBy(() -> tool.execute(null, in))
@@ -139,9 +139,9 @@ class TcmDocTransToolTest {
                                 "targetLang",
                                 "VI",
                                 "model",
-                                "deepseek:deepseek-flash",
+                                "deepseek-flash",
                                 "llm-translate",
-                                "nope:x")))
+                                "nope")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("translate");
     }
@@ -158,20 +158,20 @@ class TcmDocTransToolTest {
                                 "targetLang",
                                 "VI",
                                 "model",
-                                "deepseek:deepseek-flash",
+                                "deepseek-flash",
                                 "llm-correct-text",
-                                "claude-session:opus")))
+                                "claude-session-opus-5.5")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("only for translate");
     }
 
     @Test
     void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
-        var overrides = TcmDocTransTool.llmOverrides("claude-session:opus-5.5@high", Map.of());
+        var overrides = TcmDocTransTool.llmOverrides("claude-session-opus-5.5@high", Map.of());
 
         assertThat(overrides)
-                .containsEntry("translate", "claude-session:opus-5.5@high")
-                .containsEntry("correct-text", "claude-chat:claude-opus-5-5@high");
+                .containsEntry("translate", "claude-session-opus-5.5@high")
+                .containsEntry("correct-text", "claude-chat-opus-5.5@high");
     }
 
     @Test
@@ -206,7 +206,7 @@ class TcmDocTransToolTest {
                 new ToolFile("book.md", "text/markdown", "# a\n\ntext\n".getBytes()),
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
-        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude-chat:sonnet"));
+        var in = new HashMap<String, Object>(Map.of("file", files, "targetLang", "VI", "model", "claude-chat-sonnet-5.5"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-export-docx", true);
 
@@ -333,18 +333,18 @@ class TcmDocTransToolTest {
     @Test
     void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
         Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "TCM_LLM_REFINE_TRANSLATION", "gemini:gemini-3.8-flash",
-                "TCM_LLM_CORRECT_TEXT", "deepseek:deepseek-flash");
+                "TCM_LLM_DEFAULT", "deepseek-flash",
+                "TCM_LLM_REFINE_TRANSLATION", "gemini-3.8-flash",
+                "TCM_LLM_CORRECT_TEXT", "deepseek-flash");
 
         var specs = ChatSpecUtils.resolve(
                 TcmDocTransTool.llmOverrides(
-                        "openai:gpt-4o-mini", Map.of("llm-translate", "anthropic:claude-sonnet-5-5")),
+                        "gemini-3.8-flash", Map.of("llm-translate", "anthropic-sonnet-5.5")),
                 env::get);
 
         assertThat(specs.get(StepId.TRANSLATE)).hasToString("anthropic:claude-sonnet-5-5");
-        assertThat(specs.get(StepId.CORRECT_TEXT)).hasToString("openai:gpt-4o-mini");
-        assertThat(specs.get(StepId.REFINE_TRANSLATION)).hasToString("openai:gpt-4o-mini");
-        assertThat(specs.get(StepId.FORMAT_FORMULAS)).hasToString("openai:gpt-4o-mini");
+        assertThat(specs.get(StepId.CORRECT_TEXT)).hasToString("google-genai:gemini-3.8-flash");
+        assertThat(specs.get(StepId.REFINE_TRANSLATION)).hasToString("google-genai:gemini-3.8-flash");
+        assertThat(specs.get(StepId.FORMAT_FORMULAS)).hasToString("google-genai:gemini-3.8-flash");
     }
 }

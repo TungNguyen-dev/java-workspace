@@ -11,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.jackson.JsonMapperUtils;
@@ -62,7 +61,7 @@ public class LlmTextTranslator extends AbstractTextTranslator {
     private final Map<String, Prompts> instructedPrompts = new ConcurrentHashMap<>();
 
     public LlmTextTranslator(LlmClient llmClient) {
-        this(llmClient, defaultConcurrency(llmClient.provider()));
+        this(llmClient, defaultConcurrency(llmClient));
     }
 
     public LlmTextTranslator(LlmClient llmClient, int maxConcurrency) {
@@ -86,16 +85,11 @@ public class LlmTextTranslator extends AbstractTextTranslator {
 
     public static LlmTextTranslator create(LlmClient llmClient, Integer maxConcurrency, Prompts prompts) {
         return new LlmTextTranslator(
-                llmClient, maxConcurrency != null ? maxConcurrency : defaultConcurrency(llmClient.provider()), prompts);
+                llmClient, maxConcurrency != null ? maxConcurrency : defaultConcurrency(llmClient), prompts);
     }
 
-    static int defaultConcurrency(LlmProvider provider) {
-        return switch (provider) {
-            case OLLAMA, OLLAMA_OPENAI, LM_STUDIO, VLLM -> 1;
-            case CLAUDE_CHAT -> 2;
-            case GOOGLE_GENAI, HUGGING_FACE, DEEPSEEK -> 10;
-            default -> DEFAULT_MAX_CONCURRENCY;
-        };
+    private static int defaultConcurrency(LlmClient llmClient) {
+        return llmClient.provider().defaultConcurrency(DEFAULT_MAX_CONCURRENCY);
     }
 
     @Override

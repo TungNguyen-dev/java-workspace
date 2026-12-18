@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.tool.aihistory.config.AiHistoryConfig;
 import tungnn.tutor.java.tool.aihistory.core.aggregate.TimeWindow;
@@ -34,7 +34,7 @@ public final class AiHistoryApp {
           [--date yyyy-MM-dd | --since <HH:mm|yyyy-MM-dd[THH:mm]> [--until ...]]   default: today
           [--tool all|claude|codex|copilot] [--project <substring>]
           [--gap 30m] [--max-prompts 5] [--exclude-cwd dir[,dir]]...
-          [--llm none|<provider:model[@effort]>] [--format markdown|json]\
+          [--llm none|<model-key[@effort]>] [--format markdown|json]\
         """;
 
     private static final Set<String> OPTIONS =
@@ -62,7 +62,7 @@ public final class AiHistoryApp {
             Clock clock,
             PrintStream out,
             PrintStream err,
-            Function<LlmSpec, TextChat> chats) {
+            Function<LlmChoice, TextChat> chats) {
         try {
             var options = parse(args);
             var query = new AiHistoryService.Query(
@@ -76,7 +76,7 @@ public final class AiHistoryApp {
                 throw new IllegalArgumentException("Unknown format: " + format);
             }
             var llm = single(options, "llm");
-            var spec = llm == null || llm.equals("none") ? null : LlmSpec.parse(llm);
+            var spec = llm == null || llm.equals("none") ? null : LlmChoice.parse(llm);
             var config = AiHistoryConfig.fromEnv(env, options.getOrDefault("exclude-cwd", List.of()));
 
             Consumer<String> warnings = message -> err.println("[WARN] " + message);
@@ -100,12 +100,12 @@ public final class AiHistoryApp {
     }
 
     private static BlockSummarizer summarizer(
-            LlmSpec spec, Function<LlmSpec, TextChat> chats, Consumer<String> warnings) {
+            LlmChoice spec, Function<LlmChoice, TextChat> chats, Consumer<String> warnings) {
         try {
             return new BlockSummarizer(chats.apply(spec), warnings);
         } catch (RuntimeException e) {
             // a missing key is a setup problem, not a wrong argument
-            throw new IllegalStateException("Cannot create the LLM client for " + spec + ": " + e.getMessage(), e);
+            throw new IllegalStateException("Cannot create the LLM client for " + spec.model().key() + ": " + e.getMessage(), e);
         }
     }
 

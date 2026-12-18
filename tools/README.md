@@ -54,7 +54,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model spec `provider:model[@effort]` |
+| `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model key, e.g. `deepseek-flash` or `claude-chat-sonnet-5.5[@effort]` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
 Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../modules/tool-core/tool-doc-trans-tcm-core/README.md).
@@ -66,7 +66,7 @@ Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../m
 | `tool-todo-core` | `mvn -pl modules/tool-core/tool-todo-core -am clean package -DskipTests` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/tool-core/tool-todo-core/README.md) |
 | `tool-ai-usage-core` | `mvn -pl modules/tool-core/tool-ai-usage-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/tool-core/tool-ai-usage-core/README.md) |
 | `tool-ai-history-core` | `mvn -pl modules/tool-core/tool-ai-history-core -am clean package -DskipTests` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool-core/tool-ai-history-core/README.md) |
-| `tool-price-compare-core` | `mvn -pl modules/tool-core/tool-price-compare-core -am clean package -DskipTests` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <provider:model>` | [README](../modules/tool-core/tool-price-compare-core/README.md) |
+| `tool-price-compare-core` | `mvn -pl modules/tool-core/tool-price-compare-core -am clean package -DskipTests` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <model-key>` | [README](../modules/tool-core/tool-price-compare-core/README.md) |
 | `tool-finance-sync-core` | `mvn -pl modules/tool-core/tool-finance-sync-core -am clean package -DskipTests` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool-core/tool-finance-sync-core/README.md) |
 
 Copy the built jar from the module's `target/` to `tools/bin/` first, as in the sections above.

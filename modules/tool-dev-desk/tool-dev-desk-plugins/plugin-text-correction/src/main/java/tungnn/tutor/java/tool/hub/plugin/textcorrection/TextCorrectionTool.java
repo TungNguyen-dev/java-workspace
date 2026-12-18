@@ -21,6 +21,7 @@ import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -89,11 +90,11 @@ public class TextCorrectionTool implements ToolExtension {
                         "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."),
                 new ParamSpec(
                         "model",
-                        LlmModel.typeOf(LlmModel.specs()),
+                        LlmModel.typeOf(LlmModel.keys()),
                         true,
                         "LLM model",
                         defaultModel(),
-                        "Pick a model from the list, claude always runs with effort medium.\n"
+                        "Pick a model from the list, claude-chat runs with the effort of CLAUDE_CLI_EFFORT (medium by default).\n"
                                 + "Default of this field: DEV_DESK_DEFAULT_MODEL, when it is one of the listed models.\n"
                                 + config().configHint()),
                 new ParamSpec(
@@ -182,7 +183,7 @@ public class TextCorrectionTool implements ToolExtension {
     private LlmSpec specOf(Map<String, Object> in) throws ToolException {
         var model = requiredModel(in.get("model"));
         try {
-            return LlmSpec.parse(model);
+            return LlmChoice.parse(model).spec();
         } catch (IllegalArgumentException e) {
             throw new ToolException("Invalid LLM: " + e.getMessage(), e);
         }
@@ -243,7 +244,7 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.specs()::contains);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.keys()::contains);
     }
 
     private String requiredModel(Object requested) throws ToolException {

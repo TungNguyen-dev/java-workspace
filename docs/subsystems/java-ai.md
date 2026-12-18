@@ -48,18 +48,20 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 - Câu trả lời mà sau khi `LlmOutputUtils.clean` chỉ còn rỗng thì không được lưu.
 - `FileChatCache` lưu mỗi câu trả lời thành một file `<namespace>/<2 ký tự đầu của khóa>/<khóa>.txt`, ghi qua file tạm rồi move để tránh file dở. Lỗi cache chỉ log cảnh báo, không làm hỏng lần chạy.
 
-## Model spec
+## Model key
 
-Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một chuỗi `LlmSpec.parse`: `provider:model[@effort]`.
+Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một key của enum `LlmModel`, parse bởi `LlmChoice.parse`: `<model-key>[/<skill>][@<effort>]`. Tool không import `LlmProvider`, `LlmSpec.parse` hay tên provider; `java-ai` đổi key thành `LlmSpec` (provider, model id, effort) rồi mới tạo client (`LlmClientUtils.create(LlmChoice, env)`, `LlmChatUtils.create(LlmChoice, env)`).
 
-- `provider` là tên `LlmProvider.specName()` (`deepseek`, `anthropic`, `ollama`, ...). `claude-chat` là Claude CLI (`LlmProvider.CLAUDE_CHAT`); tên cũ `claude` và `claude-cli` bị từ chối với thông báo đổi tên.
-- `model` là phần sau dấu `:` đầu tiên, nên `ollama:qwen3:8b` có model `qwen3:8b`. Bắt buộc: `deepseek` hay `claude-chat` không có model bị từ chối, không có model mặc định.
-- `effort` (`low|medium|high|xhigh|max`) chỉ có cho `claude-chat`, viết sau dấu `@` ở cuối model: `claude-chat:opus@high`, `claude-skill:sonnet-5.5@medium`. Dạng cũ `claude-chat:opus:high` bị từ chối.
-- Tên Claude viết gọn `<opus|sonnet|haiku|fable>-<major>.<minor>` (ví dụ `opus-5.5`) được đổi thành `claude-opus-5-5` cho `claude-chat` và `anthropic`; alias (`opus`, `sonnet`) và tên đầy đủ giữ nguyên.
-- `LlmModel` là danh sách model khả dụng cho Dev Desk. Claude có ba nhóm hằng riêng: `CLAUDE_CHAT_*`, `CLAUDE_SKILL_*`, `CLAUDE_SESSION_*` (model viết gọn như `opus-5.5`, luôn có `@medium`); `ANTHROPIC_*` lấy id API từ `ClaudeModels`; còn lại là DeepSeek, Gemini, Ollama. `specs()` không gồm engine; `engineSpecs("claude-skill")` hay `engineSpecs("claude-session")` trả các spec engine. Thêm model Claude mới: thêm đủ ba hằng chat, skill, session. Các plugin Dev Desk đưa danh sách này vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` vẫn nhận spec tự do. Thêm model: thêm hằng vào `LlmModel`.
-- `LlmEnvConfig.defaultSpec(key, valid)` đọc spec mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không còn tự chọn provider theo API key).
+- Key ghi rõ phiên bản: `claude-chat-sonnet-5.5`, `anthropic-opus-5.5`, `deepseek-flash`, `gemini-3.8-flash`, `ollama-qwen3-8b`, `ollama-openai-qwen2.5-3b`. Dạng `provider:model` và key lạ bị từ chối, thông báo kèm danh sách key hợp lệ (`LlmModel.of`).
+- `@effort` (`low|medium|high|xhigh|max`) chỉ có cho key `claude-*` (chạy qua Claude CLI): `claude-chat-opus-5.5@high`. Không ghi thì effort lấy từ `CLAUDE_CLI_EFFORT`, mặc định `medium`.
+- `/skill` chỉ có cho `claude-skill-*`: `claude-skill-opus-5.5/dich-sach-dong-y@high`. Tên skill trong key ưu tiên hơn biến môi trường.
+- `LlmModel` có ba nhóm hằng Claude riêng: `CLAUDE_CHAT_*`, `CLAUDE_SKILL_*`, `CLAUDE_SESSION_*` (cùng provider `CLAUDE_CHAT`, khác `engineName()`); `ANTHROPIC_*` lấy id API từ `ClaudeModels`; còn lại là DeepSeek, Gemini, Ollama. `keys()` không gồm engine; `engineKeys("claude-skill")` hay `engineKeys("claude-session")` trả key engine. Thêm model Claude mới: thêm đủ ba hằng chat, skill, session. Provider chưa có hằng `LlmModel` (OpenAI, Groq, Bedrock, ...) chưa dùng được từ tool.
+- Các plugin Dev Desk đưa `keys()` vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` cũng chỉ nhận key.
+- Tên Claude viết gọn (`opus-5.5`) trong `LlmModel` được `LlmSpec` đổi thành `claude-opus-5-5` cho `claude-chat` và `anthropic`.
+- `LlmEnvConfig.defaultSpec(key, valid)` đọc key mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không tự chọn provider theo API key).
+- Cache key của câu trả lời LLM vẫn tính từ `LlmSpec` đã resolve (`LlmChatUtils.specKey`), không từ chuỗi key, nên đổi tên key không làm mất cache.
 
-Spec của workflow dịch giáo trình (thêm `claude-skill[/<skill>]` và `claude-session`; tên skill trong spec ưu tiên hơn biến môi trường, `ClaudeEngineSpec` parse cả hai): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
+Key của workflow dịch giáo trình (thêm `claude-skill-*` và `claude-session-*`): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
 
 ## Claude
 

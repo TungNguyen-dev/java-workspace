@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.config.LlmSpec;
 
 public final class LlmChatUtils {
@@ -14,6 +15,10 @@ public final class LlmChatUtils {
 
     private LlmChatUtils() {
         throw new UnsupportedOperationException("Utility class");
+    }
+
+    public static ConfiguredChat create(LlmChoice choice, UnaryOperator<String> env) {
+        return create(choice.spec(), env);
     }
 
     public static ConfiguredChat create(LlmSpec spec, UnaryOperator<String> env) {

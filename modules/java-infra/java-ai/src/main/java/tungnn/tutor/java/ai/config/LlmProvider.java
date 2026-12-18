@@ -88,6 +88,15 @@ public enum LlmProvider {
         };
     }
 
+    public int defaultConcurrency(int fallback) {
+        return switch (this) {
+            case OLLAMA, OLLAMA_OPENAI, LM_STUDIO, VLLM -> 1;
+            case CLAUDE_CHAT -> 2;
+            case GOOGLE_GENAI, HUGGING_FACE, DEEPSEEK -> 10;
+            default -> fallback;
+        };
+    }
+
     public String cliName() {
         return name().toLowerCase(Locale.ROOT).replace('_', '-');
     }

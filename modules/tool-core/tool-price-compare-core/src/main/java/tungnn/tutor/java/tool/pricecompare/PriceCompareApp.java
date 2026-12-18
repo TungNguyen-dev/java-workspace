@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmSpec;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolUtils;
 import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
@@ -26,7 +26,7 @@ public final class PriceCompareApp {
 
     private static final String USAGE =
             "Usage: PriceCompareApp <product name>... [--input file] [--sources a,b] [--top n] [--out dir]"
-                    + " [--model provider:model[@effort]] [--config file] [--drivers n] [--headless]";
+                    + " [--model model-key[@effort]] [--config file] [--drivers n] [--headless]";
     private static final String MODEL_ENV = "PRICE_COMPARE_LLM";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-price-compare-core");
     private static final int DEFAULT_DRIVERS = 2;
@@ -122,7 +122,7 @@ public final class PriceCompareApp {
         if (spec == null || spec.isBlank()) {
             throw new IllegalArgumentException("A model is required: use --model or set " + MODEL_ENV);
         }
-        var llm = LlmClientUtils.create(LlmSpec.parse(spec), System::getenv);
+        var llm = LlmClientUtils.create(LlmChoice.parse(spec), System::getenv);
 
         var pool = PriceCompareAssembler.poolConfig(sources, args.drivers(), args.headless());
         var results = new ArrayList<PriceCompareResult>();
