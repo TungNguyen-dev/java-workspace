@@ -5,6 +5,7 @@ import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
 
 public record ClaudeEngineSpec(String engine, String skill, LlmSpec spec) {
     public static final String SKILL_ENGINE = "claude-skill";
+    public static final String SESSION_ENGINE = "claude-session";
     public static final String SKILL_SEPARATOR = "/";
 
     public static String engineOf(String text) {
