@@ -172,7 +172,11 @@ public final class PriceCompareService {
                             + failure.exception().getMessage() + ")");
                 case WebCrawler.Result.Success success -> {
                     var offer = offerExtractor.extract(
-                            candidate.source(), candidate.url(), candidate.title(), success.content());
+                            candidate.source(),
+                            candidate.url(),
+                            candidate.title(),
+                            success.content(),
+                            candidate.price());
                     if (offer.isEmpty()) {
                         failures.add(candidate.url() + ": no price found on the page");
                         continue;

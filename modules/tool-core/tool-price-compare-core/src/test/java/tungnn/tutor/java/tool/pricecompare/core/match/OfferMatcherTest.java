@@ -73,6 +73,18 @@ class OfferMatcherTest {
     }
 
     @Test
+    void shouldTreatAShortGAsGigabytesForCommonStorageSizes() {
+        assertThat(matcher.evaluate(query, "iPhone 16 Pro 256G Chính hãng").accepted())
+                .isTrue();
+    }
+
+    @Test
+    void shouldNotTreatANetwork5GAsStorage() {
+        assertThat(matcher.evaluate(query, "iPhone 16 Pro 5G 256GB Chính hãng").accepted())
+                .isTrue();
+    }
+
+    @Test
     void shouldNeverConfirmAHardReject() {
         var confirming = new OfferMatcher(0.7, (q, title) -> true);
 

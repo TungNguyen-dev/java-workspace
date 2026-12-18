@@ -126,6 +126,8 @@ public final class OfferMatcher {
     }
 
     private static final Pattern STORAGE_SPACED = Pattern.compile("(\\d+) (gb|tb)\\b");
+    private static final Pattern GIGA_SHORT = Pattern.compile("\\b(16|32|64|128|256|512) ?g\\b");
+    private static final Pattern TERA_SHORT = Pattern.compile("\\b([124]) ?t\\b");
 
     static String normalize(String text) {
         if (text == null) {
@@ -137,6 +139,9 @@ public final class OfferMatcher {
                 .replaceAll("");
         var spaced = NON_ALNUM.matcher(stripped).replaceAll(" ").strip();
         // "256 GB" and "256GB" must be the same token on both sides
-        return STORAGE_SPACED.matcher(spaced).replaceAll("$1$2");
+        var joined = STORAGE_SPACED.matcher(spaced).replaceAll("$1$2");
+        // Only common sizes, so a network label such as "5G" is never read as storage
+        var giga = GIGA_SHORT.matcher(joined).replaceAll("$1gb");
+        return TERA_SHORT.matcher(giga).replaceAll("$1tb");
     }
 }

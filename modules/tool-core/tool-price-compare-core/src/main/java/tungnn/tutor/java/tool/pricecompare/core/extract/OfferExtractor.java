@@ -18,6 +18,8 @@ public final class OfferExtractor {
 
     private static final System.Logger LOGGER = System.getLogger(OfferExtractor.class.getName());
 
+    private static final BigDecimal MIN_RATIO_TO_SEARCH_PRICE = new BigDecimal("0.5");
+
     private final LlmClient client;
     private final Clock clock;
     private final String systemPrompt = PromptUtils.load("extract-offer.md");
@@ -28,11 +30,21 @@ public final class OfferExtractor {
     }
 
     public Optional<Offer> extract(String source, String url, String fallbackTitle, String content) {
+        return extract(source, url, fallbackTitle, content, null);
+    }
+
+    public Optional<Offer> extract(
+            String source, String url, String fallbackTitle, String content, BigDecimal searchPrice) {
         var structured = StructuredPriceParser.parse(content).orElse(null);
         var guard = new PriceGuard(content);
         var llm = askModel(content);
 
         var sale = structured != null ? structured.salePrice() : guarded(guard, llm == null ? null : llm.salePrice());
+        if (structured == null && sale != null && searchPrice != null && isFarBelow(sale, searchPrice)) {
+            // The model likely read an installment, accessory or bundle price instead of the product price
+            LOGGER.log(System.Logger.Level.DEBUG, "Model price " + sale + " is far below search price " + searchPrice);
+            sale = searchPrice;
+        }
         var list = structured != null && structured.listPrice() != null
                 ? structured.listPrice()
                 : guarded(guard, llm == null ? null : llm.listPrice());
@@ -58,6 +70,10 @@ public final class OfferExtractor {
             LOGGER.log(System.Logger.Level.WARNING, "Offer extraction by the model failed", e);
             return null;
         }
+    }
+
+    private static boolean isFarBelow(BigDecimal price, BigDecimal reference) {
+        return price.compareTo(reference.multiply(MIN_RATIO_TO_SEARCH_PRICE)) < 0;
     }
 
     private static BigDecimal guarded(PriceGuard guard, BigDecimal value) {

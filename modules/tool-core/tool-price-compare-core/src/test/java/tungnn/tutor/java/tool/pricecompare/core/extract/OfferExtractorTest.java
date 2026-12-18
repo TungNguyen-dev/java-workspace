@@ -131,6 +131,41 @@ class OfferExtractorTest {
         assertThat(offer.pagePromotions()).isEmpty();
     }
 
+    @Test
+    void shouldFallBackToTheSearchPriceWhenTheModelPriceIsFarBelowIt() {
+        var content = PageContentUtils.build(FixtureUtils.read("product-plain.html"), URL);
+        var llm = new LlmOfferData("t", null, new BigDecimal("27490000"), null, List.of());
+
+        var offer = extractorReturning(llm)
+                .extract("x", URL, "t", content, new BigDecimal("90000000"))
+                .orElseThrow();
+
+        assertThat(offer.salePrice()).isEqualByComparingTo("90000000");
+    }
+
+    @Test
+    void shouldKeepTheStructuredPriceEvenWhenTheSearchPriceDiffers() {
+        var content = PageContentUtils.build(FixtureUtils.read("product-jsonld.html"), URL);
+        var llm = new LlmOfferData("t", null, null, null, List.of());
+
+        var offer = extractorReturning(llm)
+                .extract("tiki", URL, "t", content, new BigDecimal("90000000"))
+                .orElseThrow();
+
+        assertThat(offer.salePrice()).isEqualByComparingTo("26990000");
+    }
+
+    @Test
+    void shouldKeepTheModelPriceWhenNoSearchPriceIsKnown() {
+        var content = PageContentUtils.build(FixtureUtils.read("product-plain.html"), URL);
+        var llm = new LlmOfferData("t", null, new BigDecimal("27490000"), null, List.of());
+
+        var offer =
+                extractorReturning(llm).extract("x", URL, "t", content, null).orElseThrow();
+
+        assertThat(offer.salePrice()).isEqualByComparingTo("27490000");
+    }
+
     private static OfferExtractor extractorReturning(LlmOfferData data) {
         var client = mock(LlmClient.class);
         when(client.chat(anyString(), anyString(), eq(LlmOfferData.class))).thenReturn(data);
