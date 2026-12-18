@@ -1,5 +1,6 @@
 package tungnn.tutor.java.tool.pricecompare.core.model;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public record ProductQuery(
@@ -8,11 +9,23 @@ public record ProductQuery(
         String model,
         String variant,
         List<String> keywords,
-        List<String> excludeKeywords) {
+        List<String> excludeKeywords,
+        List<String> aliases) {
 
     public ProductQuery {
         keywords = keywords == null ? List.of() : List.copyOf(keywords);
         excludeKeywords = excludeKeywords == null ? List.of() : List.copyOf(excludeKeywords);
+        aliases = aliases == null ? List.of() : List.copyOf(aliases);
+    }
+
+    public ProductQuery(
+            String rawName,
+            String brand,
+            String model,
+            String variant,
+            List<String> keywords,
+            List<String> excludeKeywords) {
+        this(rawName, brand, model, variant, keywords, excludeKeywords, List.of());
     }
 
     public static ProductQuery raw(String rawName) {
@@ -27,7 +40,7 @@ public record ProductQuery(
         var withBrand = brand != null
                 && !brand.isBlank()
                 && !model.toLowerCase().contains(brand.strip().toLowerCase());
-        var parts = new java.util.ArrayList<String>();
+        var parts = new ArrayList<String>();
         if (withBrand) {
             parts.add(brand.strip());
         }

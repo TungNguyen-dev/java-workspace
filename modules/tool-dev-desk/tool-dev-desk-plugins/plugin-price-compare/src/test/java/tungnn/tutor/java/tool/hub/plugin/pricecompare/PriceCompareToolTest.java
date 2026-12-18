@@ -21,6 +21,7 @@ import tungnn.tutor.java.tool.pricecompare.config.PriceCompareConfig;
 import tungnn.tutor.java.tool.pricecompare.core.model.Offer;
 import tungnn.tutor.java.tool.pricecompare.core.model.PricedOffer;
 import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
+import tungnn.tutor.java.tool.pricecompare.core.model.UnpricedLink;
 import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
 
 class PriceCompareToolTest {
@@ -46,6 +47,19 @@ class PriceCompareToolTest {
         assertThat(result.success()).isTrue();
         assertThat(result.incomplete()).isTrue();
         assertThat(result.message()).contains("tgdd: search failed");
+    }
+
+    @Test
+    void shouldStillReturnTheReportWhenOnlyUnpricedLinksWereFound() throws Exception {
+        var tool = new PriceCompareTool(
+                (config, llm, drivers, headless) -> new UnpricedSession(), (spec, env) -> mock(LlmClient.class));
+
+        var result = tool.execute(mock(ToolContext.class), input("iPhone 16 Pro 256GB"));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.incomplete()).isTrue();
+        assertThat(result.message()).contains("1 link(s) without a price");
+        assertThat(entries((ToolFile) result.data())).containsExactly("report.md", "report.csv");
     }
 
     @Test
@@ -104,6 +118,28 @@ class PriceCompareToolTest {
             }
         }
         return names;
+    }
+
+    private record UnpricedSession() implements PriceCompareSession {
+
+        @Override
+        public int openBrowsers() {
+            return 0;
+        }
+
+        @Override
+        public PriceCompareResult compare(String product) {
+            return new PriceCompareResult(
+                    ProductQuery.raw(product),
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    List.of(new UnpricedLink("tiki", product, "https://tiki.vn/p1", "no price found on the page")),
+                    List.of());
+        }
+
+        @Override
+        public void close() {}
     }
 
     private record FakeSession(boolean clean) implements PriceCompareSession {

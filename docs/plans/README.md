@@ -6,7 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| [2026-12-17-price-compare.md](2026-12-17-price-compare.md) | Active | Phase 1 và 3 xong (core, CLI, plugin); Shopee/Lazada/generic có cấu hình nhưng chưa chạy thử trên trang thật |
+| [2026-12-17-price-compare.md](2026-12-17-price-compare.md) | Active | Phase 1, 3 và 4 xong (core, CLI, plugin, quy tắc giá của skill product-price-lookup); Shopee/Lazada/generic và 3 shop mới chưa chạy thử trên trang thật |
 | [2026-12-10-vault-secrets.md](2026-12-10-vault-secrets.md) | Active | PoC xong: Vault là nguồn tra của `LlmEnvConfig` và demo `spring-vault`; còn bước triển khai Vault thật |
 | [2026-10-24-huggingface-text-translator.md](2026-10-24-huggingface-text-translator.md) | Superseded | Đã làm ở `d905377`, các class bị gỡ ở `af1797b`; Hugging Face nay là `LlmProvider.HUGGING_FACE` trong `java-ai` |
 

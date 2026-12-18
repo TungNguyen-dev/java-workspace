@@ -14,7 +14,11 @@ public final class OfferMatcher {
     public static final String CONFIRMED_REASON = "confirmed by the model";
     private static final String HARD_PREFIX = "hard:";
 
-    public record Match(boolean accepted, double score, String reason) {
+    public record Match(boolean accepted, double score, String reason, boolean otherVariant) {
+
+        public Match(boolean accepted, double score, String reason) {
+            this(accepted, score, reason, false);
+        }
 
         public boolean hard() {
             return reason != null && reason.startsWith(HARD_PREFIX);
@@ -25,6 +29,8 @@ public final class OfferMatcher {
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
     private static final Pattern STORAGE = Pattern.compile("\\b(\\d+) ?(gb|tb)\\b");
     private static final double AMBIGUOUS_BAND = 0.2;
+    private static final Set<String> VARIANT_TOKENS =
+            Set.of("pro", "plus", "max", "ultra", "mini", "lite", "fe", "advanced", "adventure", "creator");
     private static final List<String> BAD_PHRASES = List.of(
             "cu",
             "like new",
@@ -50,7 +56,11 @@ public final class OfferMatcher {
     }
 
     public Match evaluate(ProductQuery query, String title) {
-        var rules = evaluateRules(query, title);
+        return evaluate(query, title, null);
+    }
+
+    public Match evaluate(ProductQuery query, String title, String alias) {
+        var rules = evaluateRules(query, title, alias);
         if (rules.accepted()
                 || confirmer == null
                 || rules.score() < threshold - AMBIGUOUS_BAND
@@ -66,6 +76,11 @@ public final class OfferMatcher {
     }
 
     public Match evaluateRules(ProductQuery query, String title) {
+        return evaluateRules(query, title, null);
+    }
+
+    // The hard rules always follow the user's query; an alias only changes which tokens the title is scored against.
+    public Match evaluateRules(ProductQuery query, String title, String alias) {
         var normalizedTitle = normalize(title);
         var queryText = normalize(query.searchText() + " " + String.join(" ", query.keywords()));
         for (var phrase : BAD_PHRASES) {
@@ -84,9 +99,16 @@ public final class OfferMatcher {
         if (!wantedStorage.isEmpty()
                 && !titleStorage.isEmpty()
                 && java.util.Collections.disjoint(wantedStorage, titleStorage)) {
-            return new Match(false, 0, HARD_PREFIX + " variant " + wantedStorage + " not in title " + titleStorage);
+            return new Match(
+                    false, 0, HARD_PREFIX + " variant " + wantedStorage + " not in title " + titleStorage, true);
         }
-        var required = requiredTokens(queryText);
+        var wantedTokens = new HashSet<>(List.of(queryText.split(" ")));
+        for (var token : normalizedTitle.split(" ")) {
+            if (VARIANT_TOKENS.contains(token) && !wantedTokens.contains(token)) {
+                return new Match(false, 0, HARD_PREFIX + " other variant '" + token + "'", true);
+            }
+        }
+        var required = requiredTokens(alias == null || alias.isBlank() ? queryText : normalize(alias));
         if (required.isEmpty()) {
             return new Match(false, 0, HARD_PREFIX + " empty query");
         }
@@ -133,7 +155,8 @@ public final class OfferMatcher {
         if (text == null) {
             return "";
         }
-        var lower = text.toLowerCase(Locale.ROOT).replace('đ', 'd');
+        // "S24+" and "S24" are different products, so the plus sign must survive as a token
+        var lower = text.toLowerCase(Locale.ROOT).replace("+", " plus ").replace('đ', 'd');
         var stripped = DIACRITICS
                 .matcher(Normalizer.normalize(lower, Normalizer.Form.NFD))
                 .replaceAll("");

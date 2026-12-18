@@ -16,6 +16,6 @@ public final class ReportFormatUtils {
             return "";
         }
         var format = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.GERMANY));
-        return format.format(amount) + " ₫";
+        return format.format(amount) + " đ";
     }
 }

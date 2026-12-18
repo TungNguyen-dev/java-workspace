@@ -18,8 +18,13 @@ public final class SearchSources {
                         "cellphones.com.vn",
                         false),
                 new SearchSource("fptshop", "https://fptshop.com.vn/tim-kiem/{q}", "fptshop.com.vn", false),
-                new SearchSource("shopee", "https://shopee.vn/search?keyword={q}", "shopee.vn", true),
-                new SearchSource("lazada", "https://www.lazada.vn/catalog/?q={q}", "lazada.vn", true),
+                new SearchSource("shopee", "https://shopee.vn/search?keyword={q}", "shopee.vn", true, true),
+                new SearchSource("lazada", "https://www.lazada.vn/catalog/?q={q}", "lazada.vn", true, true),
+                new SearchSource(
+                        "dienmayxanh", "https://www.dienmayxanh.com/tim-kiem?key={q}", "dienmayxanh.com", false),
+                new SearchSource(
+                        "hoanghamobile", "https://hoanghamobile.com/tim-kiem?q={q}", "hoanghamobile.com", false),
+                new SearchSource("didongviet", "https://didongviet.vn/search?q={q}", "didongviet.vn", false),
                 new SearchSource("web", "https://html.duckduckgo.com/html/?q={q}", null, false));
     }
 }

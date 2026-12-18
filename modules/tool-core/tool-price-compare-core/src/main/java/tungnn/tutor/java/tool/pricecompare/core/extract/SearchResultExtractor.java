@@ -20,11 +20,15 @@ public final class SearchResultExtractor {
     }
 
     public List<Candidate> extract(String source, ProductQuery query, String content) {
+        return extract(source, query, content, query.searchText());
+    }
+
+    public List<Candidate> extract(String source, ProductQuery query, String content, String searchText) {
         var links = PageContentUtils.section(content, PageContentUtils.LINKS);
         if (links.isBlank()) {
             return List.of();
         }
-        var user = "Sản phẩm cần tìm: " + query.searchText() + "\n\nDanh sách liên kết (tiêu đề | url):\n" + links;
+        var user = "Sản phẩm cần tìm: " + searchText + "\n\nDanh sách liên kết (tiêu đề | url):\n" + links;
         var parsed = client.chat(systemPrompt, user, LlmSearchResults.class);
         if (parsed == null || parsed.results() == null) {
             return List.of();

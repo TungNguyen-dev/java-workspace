@@ -4,9 +4,12 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 import tungnn.tutor.java.tool.crawler.service.WebCrawlService;
 import tungnn.tutor.java.tool.pricecompare.core.extract.LlmQueryNormalizer;
@@ -15,7 +18,9 @@ import tungnn.tutor.java.tool.pricecompare.core.extract.SearchResultExtractor;
 import tungnn.tutor.java.tool.pricecompare.core.match.OfferMatcher;
 import tungnn.tutor.java.tool.pricecompare.core.model.Candidate;
 import tungnn.tutor.java.tool.pricecompare.core.model.PricedOffer;
+import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.core.model.RejectedCandidate;
+import tungnn.tutor.java.tool.pricecompare.core.model.UnpricedLink;
 import tungnn.tutor.java.tool.pricecompare.core.pricing.PriceCalculator;
 import tungnn.tutor.java.tool.pricecompare.core.search.SearchSource;
 import tungnn.tutor.java.tool.pricecompare.utils.UrlUtils;
@@ -24,7 +29,7 @@ public final class PriceCompareService {
 
     private static final System.Logger LOGGER = System.getLogger(PriceCompareService.class.getName());
 
-    private record Pending(Candidate candidate, double score, String reason) {
+    private record Pending(Candidate candidate, double score, String reason, String alias) {
 
         boolean confirmedByModel() {
             return reason != null && reason.startsWith(OfferMatcher.CONFIRMED_REASON);
@@ -68,75 +73,113 @@ public final class PriceCompareService {
                 System.Logger.Level.INFO, "Searching '" + query.searchText() + "' on " + sources.size() + " source(s)");
         var failures = new ArrayList<String>();
         var rejected = new ArrayList<RejectedCandidate>();
+        var otherVariants = new ArrayList<Candidate>();
+        var unpriced = new ArrayList<UnpricedLink>();
 
-        var pending = collectCandidates(query, failures, rejected);
-        var offers = crawlOffers(query, pending, failures, rejected);
+        var pending = collectCandidates(query, failures, rejected, otherVariants);
+        var offers = crawlOffers(query, pending, failures, rejected, otherVariants, unpriced);
         offers.sort(Comparator.comparing(PricedOffer::finalPrice));
-        return new PriceCompareResult(query, offers, rejected, failures);
+        return new PriceCompareResult(query, offers, rejected, failures, unpriced, otherVariants);
     }
 
     private List<Pending> collectCandidates(
-            tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery query,
+            ProductQuery query,
             List<String> failures,
-            List<RejectedCandidate> rejected) {
-        var requests = new ArrayList<WebCrawler.Request>();
-        for (var source : sources) {
-            requests.add(new WebCrawler.Request.PageUrl(source.searchUrl(query.searchText())));
-        }
-        var results = crawler.crawlAll(requests);
-
+            List<RejectedCandidate> rejected,
+            List<Candidate> otherVariants) {
         var unique = new LinkedHashMap<String, Pending>();
-        for (var i = 0; i < sources.size(); i++) {
-            var source = sources.get(i);
-            switch (results.get(i)) {
-                case WebCrawler.Result.Failure failure ->
-                    failures.add(source.name() + ": search failed ("
-                            + failure.exception().getMessage() + ")");
-                case WebCrawler.Result.Success success -> {
-                    List<Candidate> found;
-                    try {
-                        found = searchExtractor.extract(source.name(), query, success.content());
-                    } catch (RuntimeException e) {
-                        failures.add(source.name() + ": result extraction failed (" + e.getMessage() + ")");
-                        continue;
-                    }
-                    var accepted = new ArrayList<Pending>();
-                    LOGGER.log(
-                            System.Logger.Level.INFO,
-                            source.name() + ": " + found.size() + " candidate(s) from the search page");
-                    for (var candidate : found) {
-                        var named = candidate;
-                        if (source.isGeneric()) {
-                            named = new Candidate(
-                                    sourceNameOf(candidate.url()),
-                                    candidate.title(),
-                                    candidate.url(),
-                                    candidate.price());
+        var judged = new HashSet<String>();
+        List<SearchSource> remaining = new ArrayList<>(sources);
+        var rounds = 1 + query.aliases().size();
+        for (var round = 0; round < rounds && !remaining.isEmpty(); round++) {
+            var alias = round == 0 ? null : query.aliases().get(round - 1);
+            var searchText = alias == null ? query.searchText() : alias;
+            var requests = new ArrayList<WebCrawler.Request>();
+            for (var source : remaining) {
+                requests.add(new WebCrawler.Request.PageUrl(source.searchUrl(searchText)));
+            }
+            var results = crawler.crawlAll(requests);
+
+            var retry = new ArrayList<SearchSource>();
+            for (var i = 0; i < remaining.size(); i++) {
+                var source = remaining.get(i);
+                switch (results.get(i)) {
+                    case WebCrawler.Result.Failure failure ->
+                        failures.add(source.name() + ": search failed ("
+                                + failure.exception().getMessage() + ")");
+                    case WebCrawler.Result.Success success -> {
+                        var settled = collectFrom(
+                                source,
+                                query,
+                                alias,
+                                searchText,
+                                success.content(),
+                                unique,
+                                judged,
+                                failures,
+                                rejected,
+                                otherVariants);
+                        if (!settled) {
+                            retry.add(source);
                         }
-                        var match = matcher.evaluate(query, named.title());
-                        LOGGER.log(
-                                System.Logger.Level.INFO,
-                                "  " + (match.accepted() ? "accept" : "reject") + " '" + named.title() + "': "
-                                        + match.reason());
-                        if (match.accepted()) {
-                            accepted.add(new Pending(named, match.score(), match.reason()));
-                        } else {
-                            rejected.add(
-                                    new RejectedCandidate(named.source(), named.title(), named.url(), match.reason()));
-                        }
-                    }
-                    accepted.stream()
-                            .sorted(Comparator.comparingDouble(Pending::score).reversed())
-                            .limit(top)
-                            .forEach(p -> unique.putIfAbsent(
-                                    UrlUtils.canonical(p.candidate().url()), p));
-                    if (accepted.isEmpty()) {
-                        failures.add(source.name() + ": no matching product found");
                     }
                 }
             }
+            remaining = retry;
         }
+        remaining.forEach(source -> failures.add(source.name() + ": no matching product found"));
         return new ArrayList<>(unique.values());
+    }
+
+    // Returns false when the page gave no matching product, so the caller may retry with another name.
+    private boolean collectFrom(
+            SearchSource source,
+            ProductQuery query,
+            String alias,
+            String searchText,
+            String content,
+            Map<String, Pending> unique,
+            Set<String> judged,
+            List<String> failures,
+            List<RejectedCandidate> rejected,
+            List<Candidate> otherVariants) {
+        List<Candidate> found;
+        try {
+            found = searchExtractor.extract(source.name(), query, content, searchText);
+        } catch (RuntimeException e) {
+            failures.add(source.name() + ": result extraction failed (" + e.getMessage() + ")");
+            return true;
+        }
+        var accepted = new ArrayList<Pending>();
+        LOGGER.log(
+                System.Logger.Level.INFO,
+                source.name() + ": " + found.size() + " candidate(s) from the search page for '" + searchText + "'");
+        for (var candidate : found) {
+            var named = candidate;
+            if (source.isGeneric()) {
+                named = new Candidate(
+                        sourceNameOf(candidate.url()), candidate.title(), candidate.url(), candidate.price());
+            }
+            var match = matcher.evaluate(query, named.title(), alias);
+            LOGGER.log(
+                    System.Logger.Level.INFO,
+                    "  " + (match.accepted() ? "accept" : "reject") + " '" + named.title() + "': " + match.reason());
+            if (match.accepted()) {
+                accepted.add(new Pending(named, match.score(), match.reason(), alias));
+            } else if (judged.add(UrlUtils.canonical(named.url()))) {
+                if (match.otherVariant()) {
+                    otherVariants.add(named);
+                } else {
+                    rejected.add(new RejectedCandidate(named.source(), named.title(), named.url(), match.reason()));
+                }
+            }
+        }
+        accepted.stream()
+                .sorted(Comparator.comparingDouble(Pending::score).reversed())
+                .limit(top)
+                .forEach(
+                        p -> unique.putIfAbsent(UrlUtils.canonical(p.candidate().url()), p));
+        return !accepted.isEmpty();
     }
 
     private String sourceNameOf(String url) {
@@ -149,10 +192,12 @@ public final class PriceCompareService {
     }
 
     private List<PricedOffer> crawlOffers(
-            tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery query,
+            ProductQuery query,
             List<Pending> pending,
             List<String> failures,
-            List<RejectedCandidate> rejected) {
+            List<RejectedCandidate> rejected,
+            List<Candidate> otherVariants,
+            List<UnpricedLink> unpriced) {
         var offers = new ArrayList<PricedOffer>();
         if (pending.isEmpty()) {
             return offers;
@@ -168,8 +213,11 @@ public final class PriceCompareService {
             var candidate = item.candidate();
             switch (results.get(i)) {
                 case WebCrawler.Result.Failure failure ->
-                    failures.add(candidate.url() + ": crawl failed ("
-                            + failure.exception().getMessage() + ")");
+                    unpriced.add(new UnpricedLink(
+                            candidate.source(),
+                            candidate.title(),
+                            candidate.url(),
+                            "crawl failed (" + failure.exception().getMessage() + ")"));
                 case WebCrawler.Result.Success success -> {
                     var offer = offerExtractor.extract(
                             candidate.source(),
@@ -178,22 +226,38 @@ public final class PriceCompareService {
                             success.content(),
                             candidate.price());
                     if (offer.isEmpty()) {
-                        failures.add(candidate.url() + ": no price found on the page");
+                        unpriced.add(new UnpricedLink(
+                                candidate.source(), candidate.title(), candidate.url(), "no price found on the page"));
                         continue;
                     }
-                    var recheck = matcher.evaluateRules(query, offer.get().title());
+                    var recheck = matcher.evaluateRules(query, offer.get().title(), item.alias());
                     // A candidate the model confirmed scores below the threshold by design; only hard rejects count
                     // again.
                     var stillOk = recheck.accepted() || (item.confirmedByModel() && !recheck.hard());
                     if (!stillOk) {
-                        rejected.add(new RejectedCandidate(
-                                candidate.source(), offer.get().title(), candidate.url(), recheck.reason()));
+                        if (recheck.otherVariant()) {
+                            otherVariants.add(new Candidate(
+                                    candidate.source(),
+                                    offer.get().title(),
+                                    candidate.url(),
+                                    offer.get().basePrice()));
+                        } else {
+                            rejected.add(new RejectedCandidate(
+                                    candidate.source(), offer.get().title(), candidate.url(), recheck.reason()));
+                        }
                         continue;
                     }
-                    offers.add(calculator.price(offer.get().withMatch(item.score(), item.reason()), today));
+                    var matched = offer.get()
+                            .withMatch(item.score(), item.reason())
+                            .withMarketplace(isMarketplace(candidate.source()));
+                    offers.add(calculator.price(matched, today));
                 }
             }
         }
         return offers;
+    }
+
+    private boolean isMarketplace(String sourceName) {
+        return sources.stream().anyMatch(source -> source.marketplace() && source.matches(sourceName));
     }
 }

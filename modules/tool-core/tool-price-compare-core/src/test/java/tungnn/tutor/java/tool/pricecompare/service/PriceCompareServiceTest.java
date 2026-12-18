@@ -13,6 +13,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.testing.FixtureUtils;
@@ -59,7 +60,7 @@ class PriceCompareServiceTest {
             assertThat(priced.finalPrice()).isEqualByComparingTo("26890000");
         });
         assertThat(result.failures()).anyMatch(f -> f.startsWith("tgdd: search failed"));
-        assertThat(result.rejected()).extracting(r -> r.title()).anyMatch(t -> t.contains("512GB"));
+        assertThat(result.otherVariants()).extracting(c -> c.title()).anyMatch(t -> t.contains("512GB"));
     }
 
     @Test
@@ -108,6 +109,96 @@ class PriceCompareServiceTest {
         assertThat(result.failures()).isNotEmpty();
     }
 
+    @Test
+    void shouldSearchAgainWithAnAliasWhenTheFirstNameFindsNothing() {
+        var alias = "iPhone 16 Pro 256GB";
+        var pages = Map.of(
+                tiki.searchUrl("Apple iPhone 16 Pro 256GB"),
+                success(tiki.searchUrl("Apple iPhone 16 Pro 256GB"), "<p>nothing here</p>", "https://tiki.vn/search"),
+                tiki.searchUrl(alias),
+                success(tiki.searchUrl(alias), FixtureUtils.read("search-page.html"), "https://tiki.vn/search"),
+                PRODUCT_URL,
+                success(PRODUCT_URL, FixtureUtils.read("product-jsonld.html"), PRODUCT_URL));
+        var query = new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of(), List.of(), List.of(alias));
+        var item = new LlmSearchResults.Item("iPhone 16 Pro 256GB Chinh Hang VN/A", PRODUCT_URL, null);
+
+        var result = service(
+                        pages,
+                        List.of(tiki),
+                        new OfferMatcher(0.7, null),
+                        query,
+                        user -> user.contains(alias + "\n") ? new LlmSearchResults(List.of(item)) : null,
+                        null)
+                .compare("iphone 16 pro 256");
+
+        assertThat(result.offers()).singleElement().satisfies(priced -> {
+            assertThat(priced.offer().source()).isEqualTo("tiki");
+            assertThat(priced.finalPrice()).isEqualByComparingTo("26890000");
+        });
+        assertThat(result.failures()).noneMatch(f -> f.contains("no matching product found"));
+    }
+
+    @Test
+    void shouldReportNoMatchOnlyAfterEveryAliasRoundFailed() {
+        var query = new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of(), List.of(), List.of("alias one"));
+        var empty = success("https://x", "<p>nothing here</p>", "https://tiki.vn/search");
+        var pages = Map.of(tiki.searchUrl("Apple iPhone 16 Pro 256GB"), empty, tiki.searchUrl("alias one"), empty);
+
+        var result = service(pages, List.of(tiki), new OfferMatcher(0.7, null), query, user -> null, null)
+                .compare("iphone 16 pro 256");
+
+        assertThat(result.failures()).containsExactly("tiki: no matching product found");
+    }
+
+    @Test
+    void shouldKeepALinkWhoseProductPageCannotBeCrawledAsUnpriced() {
+        var searchUrl = tiki.searchUrl("Apple iPhone 16 Pro 256GB");
+        var pages =
+                Map.of(searchUrl, success(searchUrl, FixtureUtils.read("search-page.html"), "https://tiki.vn/search"));
+
+        var result = service(pages, List.of(tiki)).compare("iphone 16 pro 256");
+
+        assertThat(result.offers()).isEmpty();
+        assertThat(result.unpriced()).singleElement().satisfies(link -> {
+            assertThat(link.url()).isEqualTo(PRODUCT_URL);
+            assertThat(link.reason()).contains("crawl failed");
+        });
+        assertThat(result.failures()).noneMatch(f -> f.contains(PRODUCT_URL));
+    }
+
+    @Test
+    void shouldMoveAModelConfirmedCandidateToOtherVariantsWhenThePageTitleIsAHigherTier() {
+        var searchUrl = tiki.searchUrl("Apple iPhone 16 Pro 256GB");
+        var url = "https://tiki.vn/iphone-16-pro-titan-p9.html";
+        var pages = Map.of(
+                searchUrl,
+                success(
+                        searchUrl,
+                        "<a href='" + url + "'>iPhone 16 Pro Titan chinh hang</a>",
+                        "https://tiki.vn/search"),
+                url,
+                success(url, "<html><body><p>Gia ban 33.990.000 d</p></body></html>", url));
+        var item = new LlmSearchResults.Item("iPhone 16 Pro Titan", url, null);
+        var offerData =
+                new LlmOfferData("iPhone 16 Pro Max Titan 256GB", null, new BigDecimal("33990000"), null, List.of());
+
+        var result = service(
+                        pages,
+                        List.of(tiki),
+                        new OfferMatcher(0.7, (q, title) -> true),
+                        new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of(), List.of()),
+                        user -> new LlmSearchResults(List.of(item)),
+                        offerData)
+                .compare("iphone 16 pro 256");
+
+        assertThat(result.offers()).isEmpty();
+        assertThat(result.rejected()).isEmpty();
+        assertThat(result.otherVariants()).singleElement().satisfies(candidate -> {
+            assertThat(candidate.title()).contains("Pro Max");
+            assertThat(candidate.price()).isEqualByComparingTo("33990000");
+        });
+    }
+
     private PriceCompareService service(Map<String, WebCrawler.Result> pages, List<SearchSource> sources) {
         return service(pages, sources, new OfferMatcher(0.7, null), null);
     }
@@ -117,6 +208,26 @@ class PriceCompareServiceTest {
             List<SearchSource> sources,
             OfferMatcher matcher,
             LlmSearchResults.Item onlyChoice) {
+        var defaultResults = new LlmSearchResults(List.of(
+                new LlmSearchResults.Item("iPhone 16 Pro 256GB Chinh Hang VN/A", PRODUCT_URL, null),
+                new LlmSearchResults.Item(
+                        "iPhone 16 Pro 512GB Chinh Hang VN/A", "https://tiki.vn/iphone-16-pro-512gb-p2.html", null)));
+        return service(
+                pages,
+                sources,
+                matcher,
+                new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of(), List.of()),
+                user -> onlyChoice != null ? new LlmSearchResults(List.of(onlyChoice)) : defaultResults,
+                null);
+    }
+
+    private PriceCompareService service(
+            Map<String, WebCrawler.Result> pages,
+            List<SearchSource> sources,
+            OfferMatcher matcher,
+            LlmQuery llmQuery,
+            Function<String, LlmSearchResults> searchAnswer,
+            LlmOfferData offerData) {
         var crawler = new WebCrawlService() {
             @Override
             public WebCrawler.Result crawl(WebCrawler.Request request) {
@@ -137,21 +248,13 @@ class PriceCompareServiceTest {
             public void close() {}
         };
         var llm = mock(LlmClient.class);
-        when(llm.chat(anyString(), anyString(), eq(LlmQuery.class)))
-                .thenReturn(new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of(), List.of()));
-        when(llm.chat(anyString(), anyString(), eq(LlmSearchResults.class)))
-                .thenReturn(
-                        onlyChoice != null
-                                ? new LlmSearchResults(List.of(onlyChoice))
-                                : new LlmSearchResults(List.of(
-                                        new LlmSearchResults.Item(
-                                                "iPhone 16 Pro 256GB Chinh Hang VN/A", PRODUCT_URL, null),
-                                        new LlmSearchResults.Item(
-                                                "iPhone 16 Pro 512GB Chinh Hang VN/A",
-                                                "https://tiki.vn/iphone-16-pro-512gb-p2.html",
-                                                null))));
+        when(llm.chat(anyString(), anyString(), eq(LlmQuery.class))).thenReturn(llmQuery);
+        when(llm.chat(anyString(), anyString(), eq(LlmSearchResults.class))).thenAnswer(invocation -> {
+            var answer = searchAnswer.apply(invocation.getArgument(1));
+            return answer != null ? answer : new LlmSearchResults(List.of());
+        });
         when(llm.chat(anyString(), anyString(), eq(LlmOfferData.class)))
-                .thenReturn(new LlmOfferData(null, null, null, null, List.of()));
+                .thenReturn(offerData != null ? offerData : new LlmOfferData(null, null, null, null, List.of()));
         var clock = Clock.fixed(Instant.parse("2026-12-17T00:00:00Z"), ZoneOffset.UTC);
         var voucher = new Promotion(
                 "card", null, Scope.PAYMENT, DiscountType.FIXED, new BigDecimal("100000"), null, null, null);

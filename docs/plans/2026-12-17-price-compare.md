@@ -1,6 +1,6 @@
 # Plan: So sánh giá sản phẩm theo tên (tool-price-compare-core)
 
-> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `modules/tool-core/tool-price-compare-core`
+> Trạng thái: Active · Cập nhật: 2026-12-18 · Module: `modules/tool-core/tool-price-compare-core`
 
 ## Context
 
@@ -22,12 +22,13 @@ Quyết định chính:
 1. Phase 1: core, calculator, extractor, matcher, search, service, report, CLI. Xong.
 2. Phase 2: Shopee, Lazada và nguồn generic. Đã có trong cấu hình mặc định, registry và CLI; chưa chạy thử trên trang thật.
 3. Phase 3: `plugin-price-compare`. Xong.
+4. Phase 4: áp quy tắc của skill `product-price-lookup`. Xong phần code và test: chỉ trừ khuyến mãi giảm thẳng giá (ưu đãi thẻ/ví trên trang, quà, trả góp chỉ ghi chú), khuyến mãi cùng trang chỉ cộng dồn khi trang nói rõ, flash sale dùng giá thường, voucher người dùng đánh dấu chưa xác minh kèm giá không voucher; tách biến thể (Pro/Plus/Max/..., `S24+`) sang bảng tham khảo; tìm lại bằng alias khi shop không ra kết quả; link không lấy được giá thành dòng "See the page"; report có cột cách tính, cờ sàn bên thứ ba, tóm tắt; thêm Điện Máy Xanh, Hoàng Hà Mobile, Di Động Việt (Phong Vũ render bằng JS nên chỉ là ví dụ cấu hình).
 
 ## Verification
 
-- `mvn -pl modules/tool-core/tool-price-compare-core test` (46 test) và `mvn -pl modules/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare test` (5 test), không cần mạng hay key.
+- `mvn -pl modules/tool-core/tool-price-compare-core test` (79 test) và `mvn -pl modules/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare test` (6 test), không cần mạng hay key.
 - Còn lại: chạy tay với một link thật, ví dụ `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <spec> --sources tiki,tgdd`, đối chiếu giá cuối với trang; sau đó chạy Shopee/Lazada không headless và nạp zip plugin vào Dev Desk.
 
 ## Kết quả
 
-Phase 1 và 3 đã có code và test pass. Chưa kiểm chứng với trang thật: URL search mặc định của từng shop (có thể đổi theo thời gian), selector không dùng nên không bị ảnh hưởng, nhưng nội dung trang tìm kiếm của Shopee/Lazada có thể bị chặn. Chưa commit.
+Phase 1, 3 và 4 đã có code và test pass. Chưa kiểm chứng với trang thật: URL search mặc định của từng shop (có thể đổi theo thời gian), selector không dùng nên không bị ảnh hưởng, nhưng nội dung trang tìm kiếm của Shopee/Lazada có thể bị chặn. Chưa kiểm chứng: URL search của Điện Máy Xanh, Hoàng Hà, Di Động Việt mới kiểm bằng curl (trang trả về link sản phẩm), chưa qua Selenium. Chưa commit.

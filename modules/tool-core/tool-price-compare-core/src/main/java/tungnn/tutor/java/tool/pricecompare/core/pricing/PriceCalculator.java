@@ -14,6 +14,15 @@ import tungnn.tutor.java.tool.pricecompare.core.model.Scope;
 
 public final class PriceCalculator {
 
+    private record Option(Promotion promotion, boolean user) {
+
+        static final Option NONE = new Option(null, false);
+
+        boolean isPage() {
+            return promotion != null && !user;
+        }
+    }
+
     private final List<Promotion> userVouchers;
 
     public PriceCalculator(List<Promotion> userVouchers) {
@@ -25,15 +34,29 @@ public final class PriceCalculator {
         if (base == null) {
             throw new IllegalArgumentException("Offer has no price: " + offer.url());
         }
-        var shop = optionsFor(offer, Scope.SHOP, today);
-        var platform = optionsFor(offer, Scope.PLATFORM, today);
-        var payment = optionsFor(offer, Scope.PAYMENT, today);
+        var best = cheapest(offer, base, today, true);
+        BigDecimal withoutVoucher = null;
+        if (best.applied().stream().anyMatch(AppliedDiscount::userVoucher)) {
+            withoutVoucher = cheapest(offer, base, today, false).finalPrice();
+        }
+        var notes = new ArrayList<>(offer.notes());
+        notes.addAll(notCounted(offer, best, today));
+        return new PricedOffer(offer, best.finalPrice(), best.applied(), notes, withoutVoucher);
+    }
+
+    private PricedOffer cheapest(Offer offer, BigDecimal base, LocalDate today, boolean withUserVouchers) {
+        var shop = optionsFor(offer, Scope.SHOP, today, withUserVouchers);
+        var platform = optionsFor(offer, Scope.PLATFORM, today, withUserVouchers);
+        var payment = optionsFor(offer, Scope.PAYMENT, today, withUserVouchers);
         var shipping = offer.shippingFee() == null ? BigDecimal.ZERO : offer.shippingFee();
 
         PricedOffer best = null;
         for (var s : shop) {
             for (var pl : platform) {
                 for (var pa : payment) {
+                    if (!stackingAllowed(s, pl, pa)) {
+                        continue;
+                    }
                     var candidate = apply(offer, base, shipping, s, pl, pa);
                     if (best == null || candidate.finalPrice().compareTo(best.finalPrice()) < 0) {
                         best = candidate;
@@ -44,22 +67,49 @@ public final class PriceCalculator {
         return best;
     }
 
-    private List<Promotion> optionsFor(Offer offer, Scope scope, LocalDate today) {
-        var options = new ArrayList<Promotion>();
-        options.add(null);
+    // Two promotions printed on the same page are combined only when the page says they stack.
+    private static boolean stackingAllowed(Option... options) {
+        var pagePromotions = new ArrayList<Promotion>();
+        for (var option : options) {
+            if (option.isPage()) {
+                pagePromotions.add(option.promotion());
+            }
+        }
+        return pagePromotions.size() < 2 || pagePromotions.stream().allMatch(Promotion::isStackable);
+    }
+
+    private static List<String> notCounted(Offer offer, PricedOffer best, LocalDate today) {
+        var applicable = offer.pagePromotions().stream()
+                .filter(promotion -> promotion.appliesTo(offer.source(), today))
+                .toList();
+        if (applicable.size() < 2) {
+            return List.of();
+        }
+        var usedLabels = best.applied().stream().map(AppliedDiscount::promotion).toList();
+        return applicable.stream()
+                .filter(promotion -> !usedLabels.contains(promotion))
+                .map(promotion -> "Not counted: " + promotion.label() + " (stacking is unclear)")
+                .toList();
+    }
+
+    private List<Option> optionsFor(Offer offer, Scope scope, LocalDate today, boolean withUserVouchers) {
+        var options = new ArrayList<Option>();
+        options.add(Option.NONE);
         offer.pagePromotions().stream()
                 .filter(promotion -> promotion.scope() == scope)
                 .filter(promotion -> promotion.appliesTo(offer.source(), today))
-                .forEach(options::add);
-        userVouchers.stream()
-                .filter(promotion -> promotion.scope() == scope)
-                .filter(promotion -> promotion.appliesTo(offer.source(), today))
-                .forEach(options::add);
+                .forEach(promotion -> options.add(new Option(promotion, false)));
+        if (withUserVouchers) {
+            userVouchers.stream()
+                    .filter(promotion -> promotion.scope() == scope)
+                    .filter(promotion -> promotion.appliesTo(offer.source(), today))
+                    .forEach(promotion -> options.add(new Option(promotion, true)));
+        }
         return options;
     }
 
     private static PricedOffer apply(
-            Offer offer, BigDecimal base, BigDecimal shipping, Promotion shop, Promotion platform, Promotion payment) {
+            Offer offer, BigDecimal base, BigDecimal shipping, Option shop, Option platform, Option payment) {
         // Order is fixed: sale price, SHOP, PLATFORM, shipping fee, PAYMENT; minOrder is checked against the running
         // price.
         var applied = new ArrayList<AppliedDiscount>();
@@ -71,7 +121,8 @@ public final class PriceCalculator {
         return new PricedOffer(offer, running.max(BigDecimal.ZERO), applied);
     }
 
-    private static BigDecimal discount(BigDecimal running, Promotion promotion, List<AppliedDiscount> applied) {
+    private static BigDecimal discount(BigDecimal running, Option option, List<AppliedDiscount> applied) {
+        var promotion = option.promotion();
         if (promotion == null) {
             return running;
         }
@@ -85,7 +136,7 @@ public final class PriceCalculator {
             amount = amount.min(promotion.cap());
         }
         amount = amount.min(running).setScale(0, RoundingMode.HALF_UP);
-        applied.add(new AppliedDiscount(promotion.label(), promotion.scope(), amount));
+        applied.add(new AppliedDiscount(promotion.label(), promotion.scope(), amount, promotion, option.user()));
         return running.subtract(amount);
     }
 }

@@ -64,11 +64,7 @@ class OfferExtractorTest {
                 new BigDecimal("30000"),
                 List.of(new LlmOfferData.Promotion(
                         "VPBank 5%",
-                        "payment",
-                        "percent",
-                        new BigDecimal("5"),
-                        new BigDecimal("500000"),
-                        new BigDecimal("10000000"))));
+                        "shop", "percent", new BigDecimal("5"), new BigDecimal("500000"), new BigDecimal("10000000"))));
 
         var offer = extractorReturning(llm)
                 .extract("tiki", URL, "fallback", content)
@@ -77,9 +73,105 @@ class OfferExtractorTest {
         assertThat(offer.listPrice()).isEqualByComparingTo("29990000");
         assertThat(offer.shippingFee()).isEqualByComparingTo("30000");
         assertThat(offer.pagePromotions()).singleElement().satisfies(promotion -> {
-            assertThat(promotion.scope()).isEqualTo(Scope.PAYMENT);
+            assertThat(promotion.scope()).isEqualTo(Scope.SHOP);
             assertThat(promotion.type()).isEqualTo(DiscountType.PERCENT);
         });
+    }
+
+    @Test
+    void shouldTurnPaymentPromotionsIntoNotesInsteadOfDiscounts() {
+        var content = PageContentUtils.build(FixtureUtils.read("product-jsonld.html"), URL);
+        var llm = new LlmOfferData(
+                null,
+                null,
+                null,
+                null,
+                List.of(new LlmOfferData.Promotion(
+                        "VPBank 5%",
+                        "payment",
+                        "percent",
+                        new BigDecimal("5"),
+                        new BigDecimal("500000"),
+                        new BigDecimal("10000000"))),
+                List.of("Free charger"),
+                null,
+                null);
+
+        var offer = extractorReturning(llm)
+                .extract("tiki", URL, "fallback", content)
+                .orElseThrow();
+
+        assertThat(offer.pagePromotions()).isEmpty();
+        assertThat(offer.notes()).contains("Payment offer not counted: VPBank 5%", "Free charger");
+    }
+
+    @Test
+    void shouldKeepTheCodeOnlyWhenItAppearsOnThePageAndParseTheExpiry() {
+        var content = PageContentUtils.build(FixtureUtils.read("product-jsonld.html"), URL);
+        var llm = new LlmOfferData(
+                null,
+                null,
+                null,
+                null,
+                List.of(
+                        new LlmOfferData.Promotion(
+                                "Real",
+                                "shop",
+                                "percent",
+                                new BigDecimal("5"),
+                                new BigDecimal("500000"),
+                                new BigDecimal("10000000"),
+                                "NOT-ON-THE-PAGE",
+                                "members only",
+                                "2027-03-31",
+                                true),
+                        new LlmOfferData.Promotion(
+                                "Bad date",
+                                "platform",
+                                "percent",
+                                new BigDecimal("5"),
+                                null,
+                                null,
+                                null,
+                                null,
+                                "next week",
+                                null)),
+                null,
+                null,
+                null);
+
+        var offer = extractorReturning(llm)
+                .extract("tiki", URL, "fallback", content)
+                .orElseThrow();
+
+        assertThat(offer.pagePromotions()).hasSize(2);
+        var real = offer.pagePromotions().get(0);
+        assertThat(real.code()).isNull();
+        assertThat(real.conditions()).isEqualTo("members only");
+        assertThat(real.expires()).hasToString("2027-03-31");
+        assertThat(real.isStackable()).isTrue();
+        assertThat(offer.pagePromotions().get(1).expires()).isNull();
+    }
+
+    @Test
+    void shouldUseTheRegularPriceWhenTheSalePriceIsAFlashPrice() {
+        var content = PageContentUtils.build(
+                "<html><body><p>Flash sale 27.490.000 d, gia thuong 29.990.000 d</p></body></html>", URL);
+        var llm = new LlmOfferData(
+                "t",
+                null,
+                new BigDecimal("27490000"),
+                null,
+                List.of(),
+                null,
+                new BigDecimal("27490000"),
+                new BigDecimal("29990000"));
+
+        var offer =
+                extractorReturning(llm).extract("x", URL, "t", content, null).orElseThrow();
+
+        assertThat(offer.salePrice()).isEqualByComparingTo("29990000");
+        assertThat(offer.notes()).anyMatch(note -> note.contains("Flash price"));
     }
 
     @Test

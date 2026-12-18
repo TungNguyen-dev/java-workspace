@@ -5,17 +5,24 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Objects;
 
-public record SearchSource(String name, String searchUrlTemplate, String hostFragment, boolean antiBot) {
+public record SearchSource(
+        String name, String searchUrlTemplate, String hostFragment, boolean antiBot, Boolean marketplace) {
 
     public static final String QUERY_PLACEHOLDER = "{q}";
 
     public SearchSource {
+        // Boxed so a config written before this field existed still parses
+        marketplace = Boolean.TRUE.equals(marketplace);
         Objects.requireNonNull(name, "name must not be null");
         hostFragment = hostFragment == null ? null : hostFragment.strip().toLowerCase(Locale.ROOT);
         Objects.requireNonNull(searchUrlTemplate, "searchUrlTemplate must not be null");
         if (!searchUrlTemplate.contains(QUERY_PLACEHOLDER)) {
             throw new IllegalArgumentException("searchUrlTemplate must contain " + QUERY_PLACEHOLDER + ": " + name);
         }
+    }
+
+    public SearchSource(String name, String searchUrlTemplate, String hostFragment, boolean antiBot) {
+        this(name, searchUrlTemplate, hostFragment, antiBot, false);
     }
 
     public String searchUrl(String text) {

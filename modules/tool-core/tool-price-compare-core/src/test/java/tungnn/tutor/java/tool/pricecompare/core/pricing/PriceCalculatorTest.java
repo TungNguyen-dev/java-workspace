@@ -120,6 +120,83 @@ class PriceCalculatorTest {
         assertThat(priced.finalPrice()).isEqualByComparingTo("880000");
     }
 
+    @Test
+    void shouldCountOnlyTheLargerPagePromotionWhenStackingIsUnclear() {
+        var shop = pagePromo("shop 100k", Scope.SHOP, "100000", null);
+        var platform = pagePromo("platform 150k", Scope.PLATFORM, "150000", null);
+
+        var priced = new PriceCalculator(List.of()).price(offerWith(shop, platform), TODAY);
+
+        assertThat(priced.finalPrice()).isEqualByComparingTo("850000");
+        assertThat(priced.applied())
+                .singleElement()
+                .satisfies(d -> assertThat(d.label()).isEqualTo("platform 150k"));
+        assertThat(priced.notes()).containsExactly("Not counted: shop 100k (stacking is unclear)");
+    }
+
+    @Test
+    void shouldStackPagePromotionsTheModelSaidCanStack() {
+        var shop = pagePromo("shop 100k", Scope.SHOP, "100000", true);
+        var platform = pagePromo("platform 150k", Scope.PLATFORM, "150000", true);
+
+        var priced = new PriceCalculator(List.of()).price(offerWith(shop, platform), TODAY);
+
+        assertThat(priced.finalPrice()).isEqualByComparingTo("750000");
+        assertThat(priced.notes()).isEmpty();
+    }
+
+    @Test
+    void shouldReportThePriceWithoutAnUnverifiedUserVoucher() {
+        var voucher = promo("mine", Scope.PLATFORM, DiscountType.FIXED, "50000", null, null);
+
+        var priced = new PriceCalculator(List.of(voucher)).price(offer("1000000", null), TODAY);
+
+        assertThat(priced.finalPrice()).isEqualByComparingTo("950000");
+        assertThat(priced.usesUnverifiedVoucher()).isTrue();
+        assertThat(priced.priceWithoutUserVoucher()).isEqualByComparingTo("1000000");
+        assertThat(priced.applied())
+                .singleElement()
+                .satisfies(d -> assertThat(d.userVoucher()).isTrue());
+    }
+
+    @Test
+    void shouldNotFlagAVoucherThatWasNotApplied() {
+        var voucher = promo("mine", Scope.PLATFORM, DiscountType.FIXED, "50000", null, "5000000");
+
+        var priced = new PriceCalculator(List.of(voucher)).price(offer("1000000", null), TODAY);
+
+        assertThat(priced.usesUnverifiedVoucher()).isFalse();
+    }
+
+    private static Promotion pagePromo(String label, Scope scope, String value, Boolean stackable) {
+        return new Promotion(
+                label,
+                null,
+                scope,
+                DiscountType.FIXED,
+                new BigDecimal(value),
+                null,
+                null,
+                null,
+                "CODE",
+                null,
+                stackable);
+    }
+
+    private static Offer offerWith(Promotion... promotions) {
+        return new Offer(
+                "tiki",
+                "https://tiki.vn/p",
+                "item",
+                null,
+                new BigDecimal("1000000"),
+                List.of(promotions),
+                null,
+                Instant.EPOCH,
+                1,
+                "");
+    }
+
     private static Promotion promo(
             String label, Scope scope, DiscountType type, String value, String cap, String minOrder) {
         return new Promotion(

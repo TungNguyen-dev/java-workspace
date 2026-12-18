@@ -163,12 +163,16 @@ public class PriceCompareTool implements ToolExtension {
     private static ToolResult toResult(List<PriceCompareResult> results) throws ToolException {
         var offers = results.stream().mapToInt(r -> r.offers().size()).sum();
         var failures = results.stream().flatMap(r -> r.failures().stream()).toList();
-        if (offers == 0) {
+        var unpriced = results.stream().mapToInt(r -> r.unpriced().size()).sum();
+        if (offers == 0 && unpriced == 0) {
             return ToolResult.fail("No offer found. " + String.join("; ", failures));
         }
         var file = new ToolFile("price-compare.zip", "application/zip", zip(results));
         var message = "Found %d offer(s) for %d product(s)".formatted(offers, results.size());
-        return failures.isEmpty()
+        if (unpriced > 0) {
+            message += ", %d link(s) without a price".formatted(unpriced);
+        }
+        return failures.isEmpty() && unpriced == 0
                 ? new ToolResult(true, file, message)
                 : ToolResult.incomplete(file, message + ". Issues: " + String.join("; ", failures));
     }
