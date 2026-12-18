@@ -14,7 +14,8 @@ public final class PriceWebCrawler implements WebCrawler {
     private static final System.Logger LOGGER = System.getLogger(PriceWebCrawler.class.getName());
     private static final Duration LOAD_TIMEOUT = Duration.ofSeconds(45);
     private static final Duration RENDER_TIMEOUT = Duration.ofSeconds(10);
-    private static final int MIN_RENDERED = 20;
+    // Shared by the browser check and the unit test, so both read the same pattern
+    static final String PRICE_PATTERN = "\\d{1,3}(\\.\\d{3})+\\s*(đ|₫|VND)";
 
     private final WebDriver driver;
 
@@ -32,9 +33,10 @@ public final class PriceWebCrawler implements WebCrawler {
     }
 
     private boolean isRendered() {
-        var script = "return document.querySelectorAll('script[type=\"application/ld+json\"]').length"
-                + " + document.querySelectorAll('a[href]').length";
-        return ScriptUtils.executeScript(driver, script) instanceof Number count && count.intValue() >= MIN_RENDERED;
+        // Menus and footers have plenty of links before the listing loads, so a price on the page is the signal.
+        var script = "return document.querySelectorAll('script[type=\"application/ld+json\"]').length > 0 || /"
+                + PRICE_PATTERN + "/i.test(document.body.innerText)";
+        return Boolean.TRUE.equals(ScriptUtils.executeScript(driver, script));
     }
 
     @Override
