@@ -12,12 +12,8 @@ import java.util.Properties;
 import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 public final class LlmEnvConfig {
-    private static final Logger LOGGER = LoggerFactory.getLogger(LlmEnvConfig.class);
-
     public static final String CONFIG_FILE = "llm.properties";
 
     private final List<Path> configFiles;
@@ -64,14 +60,8 @@ public final class LlmEnvConfig {
         };
     }
 
-    public String defaultSpec(String defaultKey, List<String> ignoredKeys, Predicate<String> valid) {
-        var lookup = lookup();
-        for (var ignoredKey : ignoredKeys) {
-            if (lookup.apply(ignoredKey) != null) {
-                LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignoredKey, defaultKey);
-            }
-        }
-        var configured = lookup.apply(defaultKey);
+    public String defaultSpec(String defaultKey, Predicate<String> valid) {
+        var configured = lookup().apply(defaultKey);
         return configured != null && isValid(valid, configured) ? configured : null;
     }
 

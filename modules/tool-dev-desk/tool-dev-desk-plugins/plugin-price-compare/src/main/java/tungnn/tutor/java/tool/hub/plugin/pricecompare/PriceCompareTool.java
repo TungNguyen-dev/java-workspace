@@ -41,7 +41,6 @@ import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
 public class PriceCompareTool implements ToolExtension {
 
     private static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
-    private static final List<String> NO_IGNORED_ENV = List.of();
     private static final int MIN_TOP = 1;
     private static final int MAX_TOP = 10;
     private static final int MAX_PRODUCTS = 20;
@@ -275,7 +274,7 @@ public class PriceCompareTool implements ToolExtension {
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, NO_IGNORED_ENV, LlmModel.specs()::contains);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.specs()::contains);
     }
 
     private LlmEnvConfig config() {

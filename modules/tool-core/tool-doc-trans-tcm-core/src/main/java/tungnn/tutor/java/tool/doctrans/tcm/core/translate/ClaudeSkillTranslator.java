@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
@@ -30,10 +28,7 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
     public static final String MAX_TURNS_ENV = "TCM_CLAUDE_SKILL_MAX_TURNS";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
     static final String SOURCE_FILE = "source.md";
-    private static final String ENV_PREFIX = "TCM_CLAUDE_SKILL";
-    private static final String LEGACY_PREFIX = "MEDDOC_CLAUDE_SKILL";
-    private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeSkillTranslator.class);
-    private final ClaudeSkillDocumentTranslator delegate;
+    private static final String ENV_PREFIX = "TCM_CLAUDE_SKILL";    private final ClaudeSkillDocumentTranslator delegate;
     private final String modelKey;
 
     public ClaudeSkillTranslator(SkillRunner runner, String skill, String instructions, String modelKey) {
@@ -54,12 +49,6 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
 
     public static ClaudeSkillTranslator fromEnv(
             UnaryOperator<String> env, String model, String effort, String skill) {
-        for (var suffix : List.of("", "_FILE", "_TIMEOUT_SECONDS", "_MAX_TURNS")) {
-            var value = env.apply(LEGACY_PREFIX + suffix);
-            if (value != null && !value.isBlank()) {
-                LOGGER.warn("{} is ignored, set {} instead", LEGACY_PREFIX + suffix, ENV_PREFIX + suffix);
-            }
-        }
         var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, options),

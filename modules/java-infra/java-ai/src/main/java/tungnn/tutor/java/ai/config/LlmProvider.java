@@ -71,9 +71,6 @@ public enum LlmProvider {
             case "HUGGINGFACE", "HF" -> HUGGING_FACE;
             case "MISTRAL" -> MISTRAL_AI;
             case "BEDROCK" -> BEDROCK_CONVERSE;
-            case "CLAUDE", "CLAUDE_CLI" ->
-                throw new IllegalArgumentException(
-                        "'%s' was renamed, use claude-chat:<model>[@<effort>]".formatted(name.trim()));
             case "XAI", "GROK" -> XAI_GROK;
             case "TOGETHER" -> TOGETHER_AI;
             case "NVIDIA" -> NVIDIA_NIM;

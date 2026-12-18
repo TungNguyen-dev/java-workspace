@@ -99,16 +99,6 @@ class LlmSpecTest {
     }
 
     @Test
-    void shouldRejectTheOldClaudeNames() {
-        for (var text : new String[] {"claude:opus", "claude-cli:opus", "CLAUDE_CLI:opus@high"}) {
-            assertThatThrownBy(() -> LlmSpec.parse(text))
-                    .as(text)
-                    .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageContaining("was renamed, use claude-chat");
-        }
-    }
-
-    @Test
     void shouldRejectBlankAndUnknownBackends() {
         assertThatThrownBy(() -> LlmSpec.parse(" ")).hasMessageContaining("must not be blank");
         assertThatThrownBy(() -> LlmSpec.parse("nope:model")).hasMessageContaining("Unknown LLM provider");

@@ -42,7 +42,6 @@ import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 public class TextCorrectionTool implements ToolExtension {
 
     private static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
-    private static final List<String> IGNORED_ENV = List.of("DOCTRANS_TRANSLATOR_MODEL", "DOCTRANS_TRANSLATOR_PROVIDER");
     private static final String MARKDOWN_TYPE = "text/markdown";
     private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
@@ -244,7 +243,7 @@ public class TextCorrectionTool implements ToolExtension {
     }
 
     private String defaultModel() {
-        return config().defaultSpec(ENV_DEFAULT_MODEL, IGNORED_ENV, LlmModel.specs()::contains);
+        return config().defaultSpec(ENV_DEFAULT_MODEL, LlmModel.specs()::contains);
     }
 
     private String requiredModel(Object requested) throws ToolException {

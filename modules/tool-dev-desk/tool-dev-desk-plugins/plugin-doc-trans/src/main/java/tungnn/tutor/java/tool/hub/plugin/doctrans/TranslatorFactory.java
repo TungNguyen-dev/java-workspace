@@ -12,8 +12,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.config.ClaudeEngineSpec;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmSpec;
@@ -46,10 +44,7 @@ final class TranslatorFactory {
     private static final String ENV_DOCX_SKILL = "DOCTRANS_CLAUDE_SKILL_DOCX";
     private static final String DEFAULT_MARKDOWN_SKILL = "dich-giao-trinh-markdown";
     private static final String DEFAULT_DOCX_SKILL = "dich-giao-trinh-docx";
-
-    private static final Logger LOGGER = LoggerFactory.getLogger(TranslatorFactory.class);
     private static final String ENV_DEFAULT_MODEL = "DEV_DESK_DEFAULT_MODEL";
-    private static final List<String> IGNORED_ENV = List.of("DOCTRANS_TRANSLATOR_MODEL", "DOCTRANS_TRANSLATOR_PROVIDER");
     private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
     private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
     private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
@@ -79,11 +74,6 @@ final class TranslatorFactory {
 
     String defaultModel() {
         UnaryOperator<String> lookup = lookup();
-        for (var ignored : IGNORED_ENV) {
-            if (blankToNull(lookup.apply(ignored)) != null) {
-                LOGGER.warn("{} is ignored, set {}=<provider>:<model> instead", ignored, ENV_DEFAULT_MODEL);
-            }
-        }
         String configured = blankToNull(lookup.apply(ENV_DEFAULT_MODEL));
         return configured != null && modelOptions(true).contains(configured) ? configured : DUMMY;
     }

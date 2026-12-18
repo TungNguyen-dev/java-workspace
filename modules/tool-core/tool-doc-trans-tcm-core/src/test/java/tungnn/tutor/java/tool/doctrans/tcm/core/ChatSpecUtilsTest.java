@@ -19,29 +19,9 @@ class ChatSpecUtilsTest {
     }
 
     @Test
-    void shouldIgnoreTheLegacyProviderVariable() {
-        var env = Map.of("DOCTRANS_TRANSLATOR_PROVIDER", "anthropic:claude-sonnet-5-5");
-
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
-                .hasMessageContaining("No LLM is configured");
-    }
-
-    @Test
-    void shouldIgnoreTheNamesFromBeforeTheRename() {
-        var env = Map.of(
-                "DOCTRANS_TRANSLATOR_MODEL", "openai:gpt-4o-mini",
-                "DOCTRANS_LLM_DEFAULT", "openai:gpt-4o-mini",
-                "DOCTRANS_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini");
-
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
-                .hasMessageContaining("No LLM is configured");
-    }
-
-    @Test
     void shouldReadTheDefaultFromTheModelVariable() {
         var env = Map.of(
-                "DEV_DESK_DEFAULT_MODEL", "openai:gpt-4o-mini",
-                "DOCTRANS_TRANSLATOR_PROVIDER", "anthropic:claude-sonnet-5-5");
+                "DEV_DESK_DEFAULT_MODEL", "openai:gpt-4o-mini");
 
         var specs = ChatSpecUtils.resolve(Map.of(), env::get);
 
@@ -100,57 +80,6 @@ class ChatSpecUtilsTest {
 
         assertThat(ChatSpecUtils.resolve(Map.of(), old::get).get(StepId.CORRECT_TEXT))
                 .isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
-    }
-
-    @Test
-    void shouldStillReadTheOldCleanMarkdownVariableAsTheCorrectTextLlm() {
-        Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "TCM_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini");
-
-        var specs = ChatSpecUtils.resolve(Map.of(), env::get);
-
-        assertThat(specs.get(StepId.CORRECT_TEXT)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
-        assertThat(specs.get(StepId.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
-    }
-
-    @Test
-    void shouldPreferTheNewVariableOverTheOldCleanMarkdownOne() {
-        Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "TCM_LLM_CLEAN_MARKDOWN", "openai:gpt-4o-mini",
-                "TCM_LLM_CORRECT_TEXT", "ollama:qwen3");
-
-        assertThat(ChatSpecUtils.resolve(Map.of(), env::get)
-                        .get(StepId.CORRECT_TEXT)
-                        .provider())
-                .isEqualTo(LlmProvider.OLLAMA);
-    }
-
-    @Test
-    void shouldStillReadTheVariablesOfTheRenamedStepsAsAliases() {
-        Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "TCM_LLM_TRANSLATE_SEGMENTS", "openai:gpt-4o-mini",
-                "TCM_LLM_FORMAT_TRANSLATION", "ollama:qwen3");
-
-        var specs = ChatSpecUtils.resolve(Map.of(), env::get);
-
-        assertThat(specs.get(StepId.TRANSLATE)).isEqualTo(new LlmSpec(LlmProvider.OPENAI, "gpt-4o-mini"));
-        assertThat(specs.get(StepId.FORMAT_FORMULAS).provider()).isEqualTo(LlmProvider.OLLAMA);
-    }
-
-    @Test
-    void shouldPreferTheNewVariablesOverTheAliasesOfTheRenamedSteps() {
-        Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek:deepseek-flash",
-                "TCM_LLM_TRANSLATE_SEGMENTS", "openai:gpt-4o-mini",
-                "TCM_LLM_TRANSLATE", "ollama:qwen3");
-
-        assertThat(ChatSpecUtils.resolve(Map.of(), env::get)
-                        .get(StepId.TRANSLATE)
-                        .provider())
-                .isEqualTo(LlmProvider.OLLAMA);
     }
 
     @Test
