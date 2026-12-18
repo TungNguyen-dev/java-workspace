@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-17 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -35,7 +35,7 @@ flowchart LR
 | `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`), mức song song và cờ Claude, dùng làm khóa cache và báo cáo; `LlmChatUtils.specKey` dựng phần khóa spec + endpoint |
 | `ClaudeCliSessionChat` | Hội thoại nhiều lượt trong một phiên Claude CLI, báo chi phí từng lượt (CLI chỉ trả tổng phiên) |
 | `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
-| `LlmChatUtils` | Helper dựng chat từ `LlmSpec` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
+| `LlmChatUtils` | Helper dựng chat từ `LlmSettings` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
 
 Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi provider, nên không cộng thêm lần nữa (commit `449dd6c` sửa lỗi đếm trùng).
 
@@ -48,28 +48,27 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 - Câu trả lời mà sau khi `LlmOutputUtils.clean` chỉ còn rỗng thì không được lưu.
 - `FileChatCache` lưu mỗi câu trả lời thành một file `<namespace>/<2 ký tự đầu của khóa>/<khóa>.txt`, ghi qua file tạm rồi move để tránh file dở. Lỗi cache chỉ log cảnh báo, không làm hỏng lần chạy.
 
-## Model key
+## Provider, model, effort, temperature
 
-Mọi nơi chọn LLM (CLI `--llm`, các trường `model` của plugin Dev Desk, `FINANCE_LLM_MODEL`, `TCM_LLM_*`) dùng chung một key của enum `LlmModel`, parse bởi `LlmChoice.parse`: `<model-key>[/<skill>][@<effort>]`. Tool không import `LlmProvider`, `LlmSpec.parse` hay tên provider; `java-ai` đổi key thành `LlmSpec` (provider, model id, effort) rồi mới tạo client (`LlmClientUtils.create(LlmChoice, env)`, `LlmChatUtils.create(LlmChoice, env)`).
+Mọi nơi chọn LLM (cờ CLI `--provider/--model/--effort/--temperature`, các trường cùng tên của plugin Dev Desk, `FINANCE_LLM_*`, `TCM_LLM_*`, `DEV_DESK_DEFAULT_*`) đặt bốn giá trị riêng, gom thành `LlmSettings(provider, model, effort, temperature)`. Cú pháp chuỗi cũ `<model-key>[/<skill>][@<effort>]`, `--llm` và `CLAUDE_CLI_EFFORT` đã bỏ; cấu hình cũ còn sót bị báo lỗi kèm tên khoá thay thế (`LlmSettings.requireNoLegacy`). Tool đưa bốn chuỗi thô vào `LlmOptions` (CLI và form), `LlmOptions.settings(fallback)` điền trường còn thiếu từ giá trị mặc định rồi tạo `LlmSettings`; `java-ai` mới tạo client (`LlmClientUtils.create(LlmSettings, env)`, `LlmChatUtils.create(LlmSettings, env)`).
 
-- Key ghi rõ phiên bản: `claude-chat-sonnet-5.5`, `anthropic-opus-5.5`, `deepseek-v4-flash`, `gemini-3.6-flash`, `ollama-qwen3-4b`, `ollama-openai-qwen2.5-3b`. Dạng `provider:model` và key lạ bị từ chối, thông báo kèm danh sách key hợp lệ (`LlmModel.of`).
-- `@effort` (`low|medium|high|xhigh|max`) chỉ có cho key `claude-*` (chạy qua Claude CLI): `claude-chat-opus-5.5@high`. Không ghi thì effort lấy từ `CLAUDE_CLI_EFFORT`, mặc định `medium`.
-- `/skill` chỉ có cho `claude-skill-*`: `claude-skill-opus-5.5/dich-sach-dong-y@high`. Tên skill trong key ưu tiên hơn biến môi trường.
-- `LlmModel` có ba nhóm hằng Claude riêng: `CLAUDE_CHAT_*`, `CLAUDE_SKILL_*`, `CLAUDE_SESSION_*` (cùng provider `CLAUDE_CHAT`, khác `engineName()`); `ANTHROPIC_*` lấy id API từ `com.anthropic.models.messages.Model` của SDK Anthropic; còn lại là DeepSeek, Gemini, Ollama. `keys()` không gồm engine; `engineKeys("claude-skill")` hay `engineKeys("claude-session")` trả key engine. Thêm model Claude mới: thêm đủ ba hằng chat, skill, session. Provider chưa có hằng `LlmModel` (OpenAI, Groq, Bedrock, ...) chưa dùng được từ tool.
-- Model id của mỗi hằng `LlmModel` lấy trực tiếp từ thư viện chính thức, không viết tay: `com.anthropic.models.messages.Model` (Claude chat, skill, session và `ANTHROPIC_*`), `DeepSeekApi.ChatModel`, `GoogleGenAiChatModel.ChatModel`, `OllamaModel`. Chỉ viết tay khi thư viện không có hằng; nâng thư viện mà đổi hoặc bỏ hằng thì compile lỗi ngay, và `LlmModelTest` so từng id với thư viện.
-- Các plugin Dev Desk đưa `keys()` vào type `enum:...` của trường `model`, nên form và MCP chỉ nhận giá trị trong danh sách. CLI và `TCM_LLM_*` cũng chỉ nhận key.
-- Tên Claude viết gọn (`opus-5.5`) trong `LlmModel` được `LlmSpec` đổi thành `claude-opus-5-5` cho `claude-chat` và `anthropic`.
-- `LlmEnvConfig.defaultSpec(key, valid)` đọc key mặc định từ biến môi trường (hoặc `llm.properties`), trả về `null` nếu thiếu hoặc không hợp lệ (không tự chọn provider theo API key).
-- Cache key của câu trả lời LLM vẫn tính từ `LlmSpec` đã resolve (`LlmChatUtils.specKey`), không từ chuỗi key, nên đổi tên key không làm mất cache.
+- `LlmModel` là catalog cố định, không gắn provider. Mỗi hằng có `key()` ghi rõ phiên bản (`claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `claude-fable-5.2`, `gemini-3.6-flash`, `deepseek-v4-flash`, `qwen3-4b`, `qwen2.5-3b`), `id()` và các effort nó nhận (`efforts()`): Claude `low` đến `max`, Gemini `low|medium|high`, DeepSeek `high|max`, Qwen không có.
+- `LlmProvider` khai báo model nó chạy được (`models()`), có nhận effort không (`takesEffort()`) và nhiệt độ tối đa (`maxTemperature()`; `null` là không nhận). `ANTHROPIC` nhận 0 đến 1, các provider API khác 0 đến 2, ba provider Claude CLI không nhận temperature. `LlmSettings` kiểm tra ngay khi tạo: provider có chạy model đó không, effort và temperature có hợp lệ không; lỗi nêu giá trị hợp lệ.
+- Ba provider Claude CLI dùng chung bộ model Claude và cấu hình `CLAUDE_CLI_*`: `claude-chat` (mỗi request là một lệnh `claude` độc lập, không dùng chung session), `claude-session` (các section gửi lần lượt trong một session) và `claude-skill` (skill chạy trên cả file). Hai provider sau là engine dịch do tool dịch xử lý; chỗ nào chỉ cần chat thì `LlmSettings.asChat()` đổi về `claude-chat` cùng model và effort. Effort trống thì Claude CLI dùng `medium`.
+- Effort đi tới từng backend qua factory: Claude CLI `--effort`, Anthropic `effort(...)`, OpenAI-compatible `reasoningEffort(...)`, Gemini `thinkingLevel(...)`, DeepSeek `reasoningEffort(...)`.
+- Model id của mỗi hằng `LlmModel` lấy trực tiếp từ thư viện chính thức, không viết tay: `com.anthropic.models.messages.Model`, `DeepSeekApi.ChatModel`, `GoogleGenAiChatModel.ChatModel`, `OllamaModel`. Chỉ viết tay khi thư viện không có hằng; nâng thư viện mà đổi hoặc bỏ hằng thì compile lỗi ngay, và `LlmModelTest` so từng id với thư viện. Provider chưa có model nào (OpenAI, Groq, Bedrock, ...) chưa dùng được từ tool.
+- Các plugin Dev Desk đưa `LlmProvider.keys()`, `LlmModel.keys()` và `LlmEffort.keys()` vào các trường `enum:...` (`LlmParamUtils`), nên form và MCP chỉ nhận giá trị trong danh sách.
+- `LlmEnvConfig.defaultSettings(prefix)` đọc `<prefix>_PROVIDER/_MODEL/_EFFORT/_TEMPERATURE` từ biến môi trường (hoặc `llm.properties`); `defaultSettingsOrNull` trả `null` khi chưa đặt provider và model, còn giá trị đặt sai thì báo lỗi (không tự chọn provider theo API key).
+- Cache key của câu trả lời LLM tính từ `LlmSettings.toString()` (`provider:model-id[@effort][~temperature]`, `LlmChatUtils.specKey`), không từ tên hằng. Dùng `--effort` thay cho `CLAUDE_CLI_EFFORT` làm khóa có thêm `@effort`, nên cache cũ miss một lần.
 
-Key của workflow dịch giáo trình (thêm `claude-skill-*` và `claude-session-*`): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
+Cấu hình workflow dịch giáo trình (thêm provider `claude-skill` và `claude-session`): [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step).
 
 ## Claude
 
 Hai đường riêng cho Claude:
 
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
-- `LlmProvider.CLAUDE_CHAT`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
+- `LlmProvider.CLAUDE_CHAT` (cùng `CLAUDE_SESSION`, `CLAUDE_SKILL`): `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, effort lấy từ `LlmSettings`. Phần gọi tiến trình nằm ở `java-claude-code`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliProcess`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.

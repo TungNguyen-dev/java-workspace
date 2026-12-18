@@ -17,7 +17,7 @@ set -a; source dev.env; set +a
 ```bash
 ingest docs/subsystems
 search "how are documents translated" --top-k 5
-ask "how are documents translated" --llm ollama-qwen3-4b
+ask "how are documents translated" --provider ollama --model qwen3-4b
 ```
 
 ## Tests

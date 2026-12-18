@@ -23,93 +23,128 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 
 class TextCorrectionToolTest {
 
-    private static final ToolFile DOCUMENT =
-            new ToolFile("book.md", "text/markdown", "# teh title".getBytes(StandardCharsets.UTF_8));
+  private static final ToolFile DOCUMENT =
+      new ToolFile("book.md", "text/markdown", "# teh title".getBytes(StandardCharsets.UTF_8));
 
-    private static TextCorrectionTool toolWith(TextChat chat) {
-        return new TextCorrectionTool((spec, env) -> new ConfiguredChat(chat, 1, false, "fake"));
+  private static TextCorrectionTool toolWith(TextChat chat) {
+    return new TextCorrectionTool((spec, env) -> new ConfiguredChat(chat, 1, false, "fake"));
+  }
+
+  @Test
+  void shouldReturnTheCorrectedMarkdown() throws ToolException {
+    var tool = toolWith((system, user) -> user.replace("teh", "the"));
+
+    var result =
+        tool.execute(
+            null,
+            Map.of(
+                "file",
+                DOCUMENT,
+                "profile",
+                "EN_SPELLING",
+                "provider",
+                "deepseek",
+                "model",
+                "deepseek-v4-flash"));
+
+    var file = (ToolFile) result.data();
+    assertThat(file.filename()).isEqualTo("book.corrected.md");
+    assertThat(new String(file.content(), StandardCharsets.UTF_8)).contains("# the title");
+    assertThat(result.message()).contains("changed 1 blocks");
+  }
+
+  @Test
+  void shouldZipTheReportWhenRequested() throws ToolException, IOException {
+    var tool = toolWith((system, user) -> user.replace("teh", "the"));
+
+    var result =
+        tool.execute(
+            null,
+            Map.of(
+                "file",
+                DOCUMENT,
+                "profile",
+                "EN_SPELLING",
+                "provider",
+                "deepseek",
+                "model",
+                "deepseek-v4-flash",
+                "includeReport",
+                true));
+
+    var names = new ArrayList<String>();
+    try (var zip =
+        new ZipInputStream(new ByteArrayInputStream(((ToolFile) result.data()).content()))) {
+      for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+        names.add(entry.getName());
+      }
     }
+    assertThat(names).containsExactly("book.corrected.md", "corrections.md");
+  }
 
-    @Test
-    void shouldReturnTheCorrectedMarkdown() throws ToolException {
-        var tool = toolWith((system, user) -> user.replace("teh", "the"));
+  @Test
+  void shouldFailWhenEveryCallFails() {
+    var tool =
+        toolWith(
+            (system, user) -> {
+              throw new IllegalStateException("no key");
+            });
 
-        var result = tool.execute(null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek-v4-flash"));
+    assertThatThrownBy(
+            () ->
+                tool.execute(
+                    null,
+                    Map.of("file", DOCUMENT, "provider", "deepseek", "model", "deepseek-v4-flash")))
+        .isInstanceOf(ToolException.class)
+        .hasMessageContaining("Every LLM call failed: no key");
+  }
 
-        var file = (ToolFile) result.data();
-        assertThat(file.filename()).isEqualTo("book.corrected.md");
-        assertThat(new String(file.content(), StandardCharsets.UTF_8)).contains("# the title");
-        assertThat(result.message()).contains("changed 1 blocks");
+  @Test
+  void shouldReuseTheAnswersOfAnEarlierRun(@TempDir Path dir) throws ToolException {
+    var calls = new AtomicInteger();
+    var tool =
+        toolWith(
+            (system, user) -> {
+              calls.incrementAndGet();
+              return user;
+            });
+    var ctx = new FixedToolContext(dir);
+    Map<String, Object> input =
+        Map.of("file", DOCUMENT, "provider", "deepseek", "model", "deepseek-v4-flash");
+
+    tool.execute(ctx, input);
+    tool.execute(ctx, input);
+
+    assertThat(calls).hasValue(1);
+  }
+
+  private record FixedToolContext(Path dataDir) implements ToolContext {
+    @Override
+    public Logger logger() {
+      return LoggerFactory.getLogger(TextCorrectionToolTest.class);
     }
+  }
 
-    @Test
-    void shouldZipTheReportWhenRequested() throws ToolException, IOException {
-        var tool = toolWith((system, user) -> user.replace("teh", "the"));
+  @Test
+  void shouldRejectAnUnsupportedFile() {
+    var docx = new ToolFile("book.docx", null, new byte[0]);
 
-        var result = tool.execute(
-                null, Map.of("file", DOCUMENT, "profile", "EN_SPELLING", "model", "deepseek-v4-flash", "includeReport", true));
+    assertThatThrownBy(() -> new TextCorrectionTool().execute(null, Map.of("file", docx)))
+        .isInstanceOf(ToolException.class)
+        .hasMessageContaining("Unsupported file");
+  }
 
-        var names = new ArrayList<String>();
-        try (var zip = new ZipInputStream(new ByteArrayInputStream(((ToolFile) result.data()).content()))) {
-            for (var entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
-                names.add(entry.getName());
-            }
-        }
-        assertThat(names).containsExactly("book.corrected.md", "corrections.md");
-    }
+  @Test
+  void shouldOfferTheListedModels() {
+    var model =
+        new TextCorrectionTool()
+            .params().stream().filter(p -> p.name().equals("model")).findFirst().orElseThrow();
 
-    @Test
-    void shouldFailWhenEveryCallFails() {
-        var tool = toolWith((system, user) -> {
-            throw new IllegalStateException("no key");
-        });
+    var provider =
+        new TextCorrectionTool()
+            .params().stream().filter(p -> p.name().equals("provider")).findFirst().orElseThrow();
 
-        assertThatThrownBy(() -> tool.execute(null, Map.of("file", DOCUMENT, "model", "deepseek-v4-flash")))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Every LLM call failed: no key");
-    }
-
-    @Test
-    void shouldReuseTheAnswersOfAnEarlierRun(@TempDir Path dir) throws ToolException {
-        var calls = new AtomicInteger();
-        var tool = toolWith((system, user) -> {
-            calls.incrementAndGet();
-            return user;
-        });
-        var ctx = new FixedToolContext(dir);
-        Map<String, Object> input = Map.of("file", DOCUMENT, "model", "deepseek-v4-flash");
-
-        tool.execute(ctx, input);
-        tool.execute(ctx, input);
-
-        assertThat(calls).hasValue(1);
-    }
-
-    private record FixedToolContext(Path dataDir) implements ToolContext {
-        @Override
-        public Logger logger() {
-            return LoggerFactory.getLogger(TextCorrectionToolTest.class);
-        }
-    }
-
-    @Test
-    void shouldRejectAnUnsupportedFile() {
-        var docx = new ToolFile("book.docx", null, new byte[0]);
-
-        assertThatThrownBy(() -> new TextCorrectionTool().execute(null, Map.of("file", docx)))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Unsupported file");
-    }
-
-    @Test
-    void shouldOfferTheListedModels() {
-        var model = new TextCorrectionTool().params().stream()
-                .filter(p -> p.name().equals("model"))
-                .findFirst()
-                .orElseThrow();
-
-        assertThat(model.type())
-                .startsWith("enum:")
-                .contains("claude-chat-sonnet-5.5", "deepseek-v4-flash");
-    }
+    assertThat(model.type()).startsWith("enum:").contains("claude-sonnet-5.5", "deepseek-v4-flash");
+    assertThat(provider.type()).contains("claude-chat", "deepseek").doesNotContain("claude-skill");
+  }
 }

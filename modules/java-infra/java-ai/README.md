@@ -8,14 +8,14 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | --- | --- |
 | `client` | `LlmClient`, `SpringAiLlmClient`, `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChat` (multi-turn Claude CLI session with per-turn cost) |
 | `factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) |
-| `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSpec`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
+| `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSettings`, `LlmOptions`, `LlmEffort`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
 | `chat` | `TextChat`, `ConfiguredChat`, metering (`MeteredChat`, `ChatUsage`) |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
 
 ## Configuration
 
-Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never an environment variable: it is always a model key of `LlmModel` (`<model-key>[/<skill>][@effort]`, e.g. `deepseek-v4-flash`). See `.env.example` for the list of names.
+Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never a provider variable: a tool sets the provider, the model (a key of `LlmModel`, e.g. `deepseek-v4-flash`), an optional effort and an optional temperature separately, with `*_PROVIDER`, `*_MODEL`, `*_EFFORT` and `*_TEMPERATURE` variables or CLI flags. See `.env.example` for the list of names.
 
 `LlmEnvConfig.lookup()` reads each name from the environment, then from HashiCorp Vault when `VAULT_ADDR` is set, then from `llm.properties`. Vault is a KV v2 secret whose keys are the variable names:
 

@@ -11,10 +11,10 @@ name ──► ProductQuery ──► search each shop ──► candidate links
 
 ```
 java -jar target/tool-price-compare-core-*-all.jar "iPhone 16 Pro 256GB" [--input file] [--sources tiki,tgdd] [--top 3] \
-    [--out dir] [--model model-key[@effort]] [--config file] [--drivers 2] [--headless]
+    [--out dir] [--provider p --model m [--effort e] [--temperature t]] [--config file] [--drivers 2] [--headless]
 ```
 
-`--input` is a text file with one product name per line (`#` starts a comment). The model comes from `--model` or `PRICE_COMPARE_LLM`. The report is written to `report.md` and `report.csv` under `--out` (default `storage/tool-price-compare-core`). Shopee and Lazada block headless browsers, so a window opens and the run waits for Enter so you can log in; `--headless` skips that and those shops may fail.
+`--input` is a text file with one product name per line (`#` starts a comment). The LLM comes from the flags above or from `PRICE_COMPARE_LLM_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`. The report is written to `report.md` and `report.csv` under `--out` (default `storage/tool-price-compare-core`). Shopee and Lazada block headless browsers, so a window opens and the run waits for Enter so you can log in; `--headless` skips that and those shops may fail.
 
 ## How prices are found
 

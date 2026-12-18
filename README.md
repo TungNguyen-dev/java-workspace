@@ -43,50 +43,51 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## LLM models
 
-Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_MODEL`, ...) takes one model key from the enum `LlmModel` (`modules/java-infra/java-ai`), with the version in the key: `<model-key>[/<skill>][@<effort>]`, e.g. `deepseek-v4-flash`, `claude-chat-sonnet-5.5`, `anthropic-opus-5.5`. The provider, the model id and the Claude CLI settings are resolved inside `java-ai`; a tool never sees them. `provider:model` is rejected. The effort (`low`, `medium`, `high`, `xhigh`, `max`) is written after `@` and only the `claude-*` keys take it, e.g. `claude-chat-opus-5.5@high`; without it the effort is `CLAUDE_CLI_EFFORT` (`medium` by default). The skill is written after `/` and only `claude-skill-*` keys take it. A model that is not in `LlmModel` has to be added there first. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
+Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`temperature` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_*`, ...) sets four separate values: the **provider**, the **model** (a key of the enum `LlmModel` in `modules/java-infra/java-ai`), an optional **effort** (`low`, `medium`, `high`, `xhigh`, `max`) and an optional **temperature**. A provider only accepts the models it runs, the effort only the models that support one, and the temperature only inside the range of the provider; a wrong combination fails with the valid values. On the CLI the flags are `--provider`, `--model`, `--effort`, `--temperature`; in `dev.env` the variables end in `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE` (for example `DEV_DESK_DEFAULT_PROVIDER`). The old `<model-key>[/<skill>][@<effort>]` keys, `--llm` and `CLAUDE_CLI_EFFORT` are gone. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
 
-### Providers behind the keys (`java-ai`)
+### Providers (`java-ai`)
 
-| Provider | Backend | Credentials in `dev.env` | Model key |
+| Provider | Backend | Credentials in `dev.env` | Models |
 | --- | --- | --- | --- |
-| `claude-chat` | `claude -p` command line, uses the Claude Code login, no API key | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` (fallback effort), `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-chat-sonnet-5.5` |
-| `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | `anthropic-sonnet-5.5` |
-| `openai` | OpenAI API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | none yet, add an `LlmModel` constant |
+| `claude-chat` | `claude -p` command line, one independent command per request (no shared session), uses the Claude Code login | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `claude-fable-5.2` |
+| `claude-session` | The same CLI, sections sent one after another in one session | as `claude-chat` | as `claude-chat` |
+| `claude-skill` | The same CLI, a skill runs on the whole file | as `claude-chat` | as `claude-chat` |
+| `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | the four Claude models |
+| `openai` | OpenAI API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | none yet |
 | `google-genai` (`gemini`, `google`) | Gemini API, or Vertex AI when only `GOOGLE_CLOUD_PROJECT` is set | `GEMINI_API_KEY`, `GEMINI_BASE_URL` | `gemini-3.6-flash` |
 | `deepseek` | DeepSeek API | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | `deepseek-v4-flash` |
 | `mistral-ai` (`mistral`) | Mistral API | `MISTRAL_AI_API_KEY`, `MISTRAL_AI_BASE_URL` | none yet |
 | `bedrock-converse` (`bedrock`) | AWS Bedrock Converse | AWS credentials, `AWS_REGION` | none yet |
-| `ollama` | Ollama native API | `OLLAMA_NATIVE_BASE_URL` (default `http://localhost:11434`) | `ollama-qwen3-4b` |
-| `ollama-openai`, `lm-studio`, `vllm` | Local OpenAI-compatible server | `<PREFIX>_BASE_URL`, key optional | `ollama-openai-qwen2.5-3b` (`ollama-openai`), others none yet |
+| `ollama` | Ollama native API | `OLLAMA_NATIVE_BASE_URL` (default `http://localhost:11434`) | `qwen3-4b` |
+| `ollama-openai`, `lm-studio`, `vllm` | Local OpenAI-compatible server | `<PREFIX>_BASE_URL`, key optional | `qwen2.5-3b` (`ollama-openai`), others none yet |
 | `groq`, `openrouter`, `together-ai`, `nvidia-nim`, `perplexity`, `xai-grok`, `hugging-face` | Hosted OpenAI-compatible endpoints | `<PREFIX>_API_KEY` (`HF_TOKEN` for Hugging Face), `<PREFIX>_BASE_URL` | none yet |
 | `custom-openai` | Any OpenAI-compatible endpoint | `LLM_BASE_URL`, `LLM_API_KEY` | none yet |
 
 `.env.example` lists the exact variable names and default URLs.
 
-### Model keys (`LlmModel`)
+### Models, effort and temperature
 
-The Dev Desk forms (document and text translation, TCM book translation, text correction) and every CLI take the same keys. In the forms the `model` field is a dropdown built from `LlmModel`; the form and MCP reject any other value. `DEV_DESK_DEFAULT_MODEL` only preselects an entry when it is in the list. To offer another model, add a constant to `LlmModel`; for a new Claude model add the `CLAUDE_CHAT_*`, `CLAUDE_SKILL_*` and `CLAUDE_SESSION_*` constants together.
+The Dev Desk forms (document and text translation, TCM book translation, text correction) and every CLI take the same values. In the forms `provider` and `model` are dropdowns built from `LlmProvider` and `LlmModel`; the form and MCP reject any other value. To offer another model, add a constant to `LlmModel` and list it in the `models` of the providers that run it.
 
-| Key | Where it is offered |
-| --- | --- |
-| `claude-chat-opus-5.5`, `claude-chat-sonnet-5.5`, `claude-chat-haiku-5.5`, `claude-chat-fable-5.2` | all forms |
-| `anthropic-opus-5.5`, `anthropic-sonnet-5.5`, `anthropic-haiku-5.5`, `anthropic-fable-5.2` | all forms |
-| `deepseek-v4-flash`, `gemini-3.6-flash` | all forms |
-| `ollama-qwen3-4b`, `ollama-openai-qwen2.5-3b` | all forms |
-| `claude-skill-<opus\|sonnet\|haiku>-5.5`, `claude-skill-fable-5.2` (`/<skill>` and `@<effort>` on the CLI and in the key) | document translation, and `translate` of the TCM translation |
-| `claude-session-<opus\|sonnet\|haiku>-5.5`, `claude-session-fable-5.2` | `translate` of the TCM translation only |
-| `dummy` (no LLM call) | document and text translation |
+| Model | Effort | Providers |
+| --- | --- | --- |
+| `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `claude-fable-5.2` | `low` to `max` | `claude-chat`, `claude-session`, `claude-skill`, `anthropic` |
+| `gemini-3.6-flash` | `low`, `medium`, `high` | `google-genai` |
+| `deepseek-v4-flash` | `high`, `max` | `deepseek` |
+| `qwen3-4b`, `qwen2.5-3b` | none | `ollama`, `ollama-openai` |
 
-### Engine keys (custom, `claude-skill-*` and `claude-session-*`)
+Without an effort the Claude CLI providers use `medium`; the other providers use their own default. The Claude CLI providers take no temperature; `anthropic` takes 0 to 1, the others 0 to 2. Document and text translation also offer `dummy` as a provider (no LLM call).
 
-These two are not `java-ai` providers. They take the model and effort of the matching `claude-chat` key, but run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill-*` in the document translation plugin.
+### Translation engines (`claude-skill` and `claude-session`)
 
-| Key | What it does | Where it works | Notes |
+These two providers run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill` in the document translation plugin.
+
+| Provider | What it does | Where it works | Notes |
 | --- | --- | --- | --- |
-| `claude-skill-<model>[/<skill>][@effort]` | Runs the skill (`/<skill>` in the key, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-giao-trinh-markdown`) once on the whole document | TCM CLI (`--llm translate=...`, `TCM_LLM_TRANSLATE`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `correct-text`, `refine-translation` and `load-glossary`; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents. Skill name and limits: `TCM_CLAUDE_SKILL*` |
-| `claude-session-<model>[@effort]` | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
+| `claude-skill` | Runs the skill (`--skill`, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-giao-trinh-markdown`) once on the whole document | TCM CLI (`--translate-provider claude-skill`, `TCM_LLM_TRANSLATE_PROVIDER`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `refine-translation`; the glossary is passed for Markdown and text; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents |
+| `claude-session` | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
 
-For any other step an engine key is rejected, and in `default` it applies to `translate` only: every other step gets the matching `claude-chat-<model>[@<effort>]`. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
+For any other step these providers are rejected, and in the default they apply to `translate` only: every other step gets `claude-chat` with the same model and effort. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
 
 ## Run
 

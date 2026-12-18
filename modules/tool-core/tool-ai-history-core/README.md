@@ -26,7 +26,7 @@ tools/run-jar.sh tool-ai-history-core-0.0.1-SNAPSHOT-all --date 2026-12-08
 | `--gap` | `30m` | Idle time that starts a new block (`45m`, `1h`) |
 | `--max-prompts` | `5` | Prompts listed per block |
 | `--exclude-cwd` | none | Directories to ignore, repeatable or comma separated |
-| `--llm` | `none` | `<model-key>[@effort]`, e.g. `claude-chat-haiku-5.5` |
+| `--provider`, `--model` | none (no summary) | LLM of the summary, e.g. `claude-chat` and `claude-haiku-5.5`; optional `--effort`, `--temperature` |
 | `--format` | `markdown` | `markdown` or `json` |
 
 Exit code: `0` success, `1` the LLM client cannot be created, `2` bad arguments. A failed summary only prints a warning.
@@ -46,7 +46,7 @@ Exit code: `0` success, `1` the LLM client cannot be created, `2` bad arguments.
 
 - Only prompts typed by the user and the paths of edited files are read; tool results and model reasoning never reach the output.
 - Prompts are cut to 200 characters. Common secret formats are replaced by `[redacted]`; this is pattern matching, so check the output before sharing it.
-- With `--llm`, each block's tool, project, branch, shortened prompts and file names are sent to that provider.
+- With `--provider`, each block's tool, project, branch, shortened prompts and file names are sent to that provider.
 - Files edited by sub agents count; their prompts do not.
 - Sessions that Codex imported from another tool are skipped, as are programmatic (SDK) Claude runs.
 - Edits made through shell commands are not detected.

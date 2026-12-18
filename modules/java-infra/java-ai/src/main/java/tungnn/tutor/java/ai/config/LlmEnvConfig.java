@@ -9,104 +9,105 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 public final class LlmEnvConfig {
-    public static final String CONFIG_FILE = "llm.properties";
+  public static final String CONFIG_FILE = "llm.properties";
 
-    private final List<Path> configFiles;
-    private final UnaryOperator<String> environment;
-    private final VaultSecretSource vault;
-    private volatile String vaultError;
+  private final List<Path> configFiles;
+  private final UnaryOperator<String> environment;
+  private final VaultSecretSource vault;
+  private volatile String vaultError;
 
-    private LlmEnvConfig(List<Path> configFiles, UnaryOperator<String> environment) {
-        this.configFiles = configFiles;
-        this.environment = environment;
-        // Vault settings come from the real environment only, never from a secret source they would unlock
-        this.vault = VaultSecretSource.fromEnvironment(environment);
+  private LlmEnvConfig(List<Path> configFiles, UnaryOperator<String> environment) {
+    this.configFiles = configFiles;
+    this.environment = environment;
+    // Vault settings come from the real environment only, never from a secret source they would
+    // unlock
+    this.vault = VaultSecretSource.fromEnvironment(environment);
+  }
+
+  public static LlmEnvConfig of(Path... configDirs) {
+    return of(System::getenv, configDirs);
+  }
+
+  static LlmEnvConfig of(UnaryOperator<String> environment, Path... configDirs) {
+    var files = new ArrayList<Path>();
+    for (var dir : configDirs) {
+      if (dir != null) {
+        files.add(dir.resolve(CONFIG_FILE));
+      }
     }
+    return new LlmEnvConfig(List.copyOf(files), environment);
+  }
 
-    public static LlmEnvConfig of(Path... configDirs) {
-        return of(System::getenv, configDirs);
-    }
+  public UnaryOperator<String> lookup() {
+    var loaded = configFiles.stream().map(LlmEnvConfig::load).toList();
+    var secrets = vaultSecrets();
+    return key -> {
+      if (key == null) {
+        return null;
+      }
+      var value = blankToNull(environment.apply(key));
+      if (value == null) {
+        value = blankToNull(secrets.get(key));
+      }
+      for (int i = 0; value == null && i < loaded.size(); i++) {
+        value = blankToNull(loaded.get(i).getProperty(key));
+      }
+      return value;
+    };
+  }
 
-    static LlmEnvConfig of(UnaryOperator<String> environment, Path... configDirs) {
-        var files = new ArrayList<Path>();
-        for (var dir : configDirs) {
-            if (dir != null) {
-                files.add(dir.resolve(CONFIG_FILE));
-            }
-        }
-        return new LlmEnvConfig(List.copyOf(files), environment);
-    }
+  public LlmSettings defaultSettings(String prefix) {
+    return LlmSettings.fromEnv(lookup(), prefix);
+  }
 
-    public UnaryOperator<String> lookup() {
-        var loaded = configFiles.stream().map(LlmEnvConfig::load).toList();
-        var secrets = vaultSecrets();
-        return key -> {
-            if (key == null) {
-                return null;
-            }
-            var value = blankToNull(environment.apply(key));
-            if (value == null) {
-                value = blankToNull(secrets.get(key));
-            }
-            for (int i = 0; value == null && i < loaded.size(); i++) {
-                value = blankToNull(loaded.get(i).getProperty(key));
-            }
-            return value;
-        };
+  public LlmSettings defaultSettingsOrNull(String prefix) {
+    try {
+      return defaultSettings(prefix);
+    } catch (IllegalArgumentException e) {
+      return null;
     }
+  }
 
-    public String defaultSpec(String defaultKey, Predicate<String> valid) {
-        var configured = lookup().apply(defaultKey);
-        return configured != null && isValid(valid, configured) ? configured : null;
-    }
+  public String configHint() {
+    var hint =
+        "Set the environment variable"
+            + (vault == null ? "" : ", store it in Vault at " + vault.address())
+            + " or add it to the file "
+            + configFiles.stream()
+                .map(file -> file.toAbsolutePath().toString())
+                .collect(Collectors.joining(" or "));
+    var error = vaultError;
+    return error == null ? hint : hint + " (Vault read failed: " + error + ")";
+  }
 
-    private static boolean isValid(Predicate<String> valid, String spec) {
-        try {
-            return valid.test(spec);
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
+  private Map<String, String> vaultSecrets() {
+    if (vault == null) {
+      return Map.of();
     }
+    // fail open: an unreachable Vault falls back to the files, and configHint explains why a key is
+    // missing
+    var fetched = vault.fetch();
+    vaultError = fetched.error();
+    return fetched.values();
+  }
 
-    public String configHint() {
-        var hint = "Set the environment variable"
-                + (vault == null ? "" : ", store it in Vault at " + vault.address())
-                + " or add it to the file "
-                + configFiles.stream()
-                        .map(file -> file.toAbsolutePath().toString())
-                        .collect(Collectors.joining(" or "));
-        var error = vaultError;
-        return error == null ? hint : hint + " (Vault read failed: " + error + ")";
+  private static Properties load(Path file) {
+    var properties = new Properties();
+    if (Files.isRegularFile(file)) {
+      try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        properties.load(reader);
+      } catch (IOException ignored) {
+        // an unreadable config file counts as absent
+      }
     }
+    return properties;
+  }
 
-    private Map<String, String> vaultSecrets() {
-        if (vault == null) {
-            return Map.of();
-        }
-        // fail open: an unreachable Vault falls back to the files, and configHint explains why a key is missing
-        var fetched = vault.fetch();
-        vaultError = fetched.error();
-        return fetched.values();
-    }
-
-    private static Properties load(Path file) {
-        var properties = new Properties();
-        if (Files.isRegularFile(file)) {
-            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            } catch (IOException ignored) {
-                // an unreadable config file counts as absent
-            }
-        }
-        return properties;
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
-    }
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.strip();
+  }
 }

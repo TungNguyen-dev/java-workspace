@@ -3,108 +3,164 @@ package tungnn.tutor.java.tool.hub.plugin.doctrans;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import tungnn.tutor.java.ai.config.LlmEffort;
+import tungnn.tutor.java.ai.config.LlmModel;
+import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
 import tungnn.tutor.java.tool.doctrans.core.cache.TranslationCache;
+import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 
 final class TransSupport {
-    static final String LANGUAGE_TYPE;
-    static final String INSTRUCTIONS_NOTE = "Extra instructions applied (translation memory skipped)";
-    private static final Map<Path, TranslationCache> MEMORIES = new ConcurrentHashMap<>();
+  static final String LANGUAGE_TYPE;
+  static final String INSTRUCTIONS_NOTE = "Extra instructions applied (translation memory skipped)";
+  private static final Map<Path, TranslationCache> MEMORIES = new ConcurrentHashMap<>();
 
-    static {
-        StringBuilder sb = new StringBuilder("enum:");
-        for (LanguageCode c : LanguageCode.values()) {
-            if (sb.length() > 5) sb.append('|');
-            sb.append(c.name());
-        }
-        LANGUAGE_TYPE = sb.toString();
+  static {
+    StringBuilder sb = new StringBuilder("enum:");
+    for (LanguageCode c : LanguageCode.values()) {
+      if (sb.length() > 5) sb.append('|');
+      sb.append(c.name());
     }
+    LANGUAGE_TYPE = sb.toString();
+  }
 
-    private TransSupport() {}
+  private TransSupport() {}
 
-    static <T> T withPluginClassLoader(Task<T> task) throws ToolException {
-        Thread t = Thread.currentThread();
-        ClassLoader previous = t.getContextClassLoader();
-        t.setContextClassLoader(TransSupport.class.getClassLoader());
-        try {
-            return task.run();
-        } catch (ToolException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new ToolException("Translation failed: " + rootMessage(e), e);
-        } catch (LinkageError e) {
-            throw new ToolException("Library compatibility error in plugin: " + rootMessage(e), e);
-        } finally {
-            t.setContextClassLoader(previous);
-        }
+  static <T> T withPluginClassLoader(Task<T> task) throws ToolException {
+    Thread t = Thread.currentThread();
+    ClassLoader previous = t.getContextClassLoader();
+    t.setContextClassLoader(TransSupport.class.getClassLoader());
+    try {
+      return task.run();
+    } catch (ToolException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new ToolException("Translation failed: " + rootMessage(e), e);
+    } catch (LinkageError e) {
+      throw new ToolException("Library compatibility error in plugin: " + rootMessage(e), e);
+    } finally {
+      t.setContextClassLoader(previous);
     }
+  }
 
-    static Path dataDir(ToolContext ctx) {
-        return ctx != null && ctx.dataDir() != null
-                ? ctx.dataDir()
-                : Path.of(System.getProperty("java.io.tmpdir"), "doc-trans");
-    }
+  static Path dataDir(ToolContext ctx) {
+    return ctx != null && ctx.dataDir() != null
+        ? ctx.dataDir()
+        : Path.of(System.getProperty("java.io.tmpdir"), "doc-trans");
+  }
 
-    static TranslationCache memory(ToolContext ctx) {
-        Path dir = dataDir(ctx).resolve("memory").toAbsolutePath().normalize();
-        return MEMORIES.computeIfAbsent(dir, CsvFileTranslationCache::new);
-    }
+  static TranslationCache memory(ToolContext ctx) {
+    Path dir = dataDir(ctx).resolve("memory").toAbsolutePath().normalize();
+    return MEMORIES.computeIfAbsent(dir, CsvFileTranslationCache::new);
+  }
 
-    static ParamSpec instructionsParam() {
-        return new ParamSpec(
-                "instructions",
-                "text",
-                false,
-                "Extra instructions",
-                null,
-                "Added to the system prompt for this run only. The translation memory is not used.",
-                ParamSpec.ADVANCED);
+  static List<ParamSpec> llmParams(TranslatorFactory f, boolean withSkill) {
+    var provider = f.defaultProvider(withSkill);
+    var defaultModel = TranslatorFactory.DUMMY.equals(provider) ? null : f.defaultModelKey();
+    var specs =
+        new ArrayList<>(
+            LlmParamUtils.specs(
+                "",
+                "LLM",
+                true,
+                TranslatorFactory.providerOptions(withSkill),
+                LlmModel.keys(),
+                LlmEffort.keys(),
+                provider,
+                defaultModel,
+                null));
+    var first = specs.getFirst();
+    specs.set(
+        0,
+        new ParamSpec(
+            first.name(),
+            first.type(),
+            true,
+            first.description(),
+            first.defaultValue(),
+            withSkill ? TranslatorFactory.DOCUMENT_MODEL_HINT : TranslatorFactory.MODEL_HINT,
+            first.group()));
+    var model = specs.get(1);
+    specs.set(
+        1,
+        new ParamSpec(
+            model.name(),
+            model.type(),
+            false,
+            model.description(),
+            model.defaultValue(),
+            "Needed for every provider except dummy",
+            model.group()));
+    if (withSkill) {
+      specs.add(
+          new ParamSpec(
+                  TranslatorFactory.SKILL_PARAM,
+                  "text",
+                  false,
+                  "Skill",
+                  null,
+                  "Empty = the skill of DOCTRANS_CLAUDE_SKILL_MARKDOWN or _DOCX, else the built-in one")
+              .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
     }
+    return specs;
+  }
 
-    static TranslationOptions options(Object instructions) {
-        var text = str(instructions);
-        return text == null ? TranslationOptions.NONE : TranslationOptions.of(List.of(text));
-    }
+  static ParamSpec instructionsParam() {
+    return new ParamSpec(
+        "instructions",
+        "text",
+        false,
+        "Extra instructions",
+        null,
+        "Added to the system prompt for this run only. The translation memory is not used.",
+        ParamSpec.ADVANCED);
+  }
 
-    static LanguageCode language(Object value) throws ToolException {
-        try {
-            return LanguageCode.valueOf(String.valueOf(value).toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            throw new ToolException("Unsupported language: " + value);
-        }
-    }
+  static TranslationOptions options(Object instructions) {
+    var text = str(instructions);
+    return text == null ? TranslationOptions.NONE : TranslationOptions.of(List.of(text));
+  }
 
-    static String str(Object value) {
-        return value == null ? null : value.toString();
+  static LanguageCode language(Object value) throws ToolException {
+    try {
+      return LanguageCode.valueOf(String.valueOf(value).toUpperCase(Locale.ROOT));
+    } catch (IllegalArgumentException e) {
+      throw new ToolException("Unsupported language: " + value);
     }
+  }
 
-    static void deleteRecursively(Path dir) {
-        if (dir == null || !Files.exists(dir)) return;
-        try (var s = Files.walk(dir)) {
-            s.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
-        } catch (IOException ignored) {
-        }
-    }
+  static String str(Object value) {
+    return value == null ? null : value.toString();
+  }
 
-    static String rootMessage(Throwable e) {
-        Throwable root = e;
-        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
-        String msg = root.getMessage();
-        return root.getClass().getSimpleName() + (msg == null ? "" : ": " + msg);
+  static void deleteRecursively(Path dir) {
+    if (dir == null || !Files.exists(dir)) return;
+    try (var s = Files.walk(dir)) {
+      s.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+    } catch (IOException ignored) {
     }
+  }
 
-    @FunctionalInterface
-    interface Task<T> {
-        T run() throws Exception;
-    }
+  static String rootMessage(Throwable e) {
+    Throwable root = e;
+    while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+    String msg = root.getMessage();
+    return root.getClass().getSimpleName() + (msg == null ? "" : ": " + msg);
+  }
+
+  @FunctionalInterface
+  interface Task<T> {
+    T run() throws Exception;
+  }
 }

@@ -5,53 +5,76 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.config.LlmEffort;
+import tungnn.tutor.java.ai.config.LlmModel;
+import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 
 class TranslatorFactoryTest {
 
-    @TempDir
-    Path dir;
+  private static final LlmSettings SKILL =
+      new LlmSettings(LlmProvider.CLAUDE_SKILL, LlmModel.CLAUDE_OPUS_5_5);
 
-    @Test
-    void shouldKeepTheSkillOutOfTheTextProviders() {
-        var factory = new TranslatorFactory(dir);
+  @TempDir Path dir;
 
-        assertThatCode(factory::defaultModel).doesNotThrowAnyException();
-        assertThatThrownBy(() -> factory.create("claude-skill-opus-5.5"))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("whole documents only");
-    }
+  @Test
+  void shouldKeepTheSkillOutOfTheTextProviders() {
+    var factory = new TranslatorFactory(dir);
 
-    @Test
-    void shouldCreateADocumentTranslatorOnlyForTheSkillSpec() throws ToolException {
-        var factory = new TranslatorFactory(dir);
+    assertThatCode(() -> factory.defaultProvider(true)).doesNotThrowAnyException();
+    assertThatThrownBy(() -> factory.create(SKILL))
+        .isInstanceOf(ToolException.class)
+        .hasMessageContaining("whole documents only");
+  }
 
-        assertThat(factory.documentTranslator("claude-skill-opus-5.5", DocumentFormat.MARKDOWN))
-                .isPresent();
-        assertThat(factory.documentTranslator("claude-skill-opus-5.5@high", DocumentFormat.DOCX))
-                .isPresent();
-        assertThat(factory.documentTranslator("claude-chat-opus-5.5", DocumentFormat.MARKDOWN))
-                .isEmpty();
-    }
+  @Test
+  void shouldCreateADocumentTranslatorOnlyForTheSkillProvider() throws ToolException {
+    var factory = new TranslatorFactory(dir);
 
-    @Test
-    void shouldRejectABadSkillEffort() {
-        var factory = new TranslatorFactory(dir);
+    assertThat(factory.documentTranslator(SKILL, null, DocumentFormat.MARKDOWN)).isPresent();
+    assertThat(
+            factory.documentTranslator(
+                SKILL.withEffort(LlmEffort.HIGH), "my-skill", DocumentFormat.DOCX))
+        .isPresent();
+    assertThat(
+            factory.documentTranslator(
+                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_5),
+                null,
+                DocumentFormat.MARKDOWN))
+        .isEmpty();
+    assertThat(factory.documentTranslator(null, null, DocumentFormat.MARKDOWN)).isEmpty();
+  }
 
-        assertThatThrownBy(() -> factory.documentTranslator("claude-skill-opus-5.5@turbo", DocumentFormat.MARKDOWN))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("Invalid Claude skill model");
-    }
+  @Test
+  void shouldRejectFormatsWithoutASkill() {
+    var factory = new TranslatorFactory(dir);
 
-    @Test
-    void shouldRejectFormatsWithoutASkill() {
-        var factory = new TranslatorFactory(dir);
+    assertThatThrownBy(() -> factory.documentTranslator(SKILL, null, DocumentFormat.XLSX))
+        .isInstanceOf(ToolException.class)
+        .hasMessageContaining("supports only");
+  }
 
-        assertThatThrownBy(() -> factory.documentTranslator("claude-skill-opus-5.5", DocumentFormat.XLSX))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("supports only");
-    }
+  @Test
+  void shouldReadTheSettingsOfTheForm() throws ToolException {
+    var factory = new TranslatorFactory(dir);
+
+    var settings =
+        factory.settingsOf(
+            Map.of("provider", "claude-chat", "model", "claude-haiku-5.5", "effort", "low"));
+
+    assertThat(settings)
+        .isEqualTo(
+            new LlmSettings(
+                LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5, LlmEffort.LOW, null));
+    assertThat(factory.settingsOf(Map.of("provider", "dummy"))).isNull();
+    assertThatThrownBy(
+            () -> factory.settingsOf(Map.of("provider", "deepseek", "model", "claude-haiku-5.5")))
+        .isInstanceOf(ToolException.class)
+        .hasMessageContaining("does not run claude-haiku-5.5");
+  }
 }

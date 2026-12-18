@@ -66,7 +66,7 @@ All 13 steps are always in the pipeline, in this order. Seven of them always run
 | 12 | `export-docx` | `publish` | yes | no | `12_<name>_<suffix>.docx` | Converts the last Markdown file of the run to the final DOCX |
 | – | `write-report` | not a step | always, also when a step fails | no | `report.md` | Writes the report: steps, gates, LLM usage, suspects and the dose check |
 
-Names used before this version are rejected (`Unknown step`) in `--steps` and `--llm <step>=`. The old `DOCTRANS_LLM_<STEP>` variables, the old `TCM_LLM_CLEAN_MARKDOWN`, `TCM_LLM_TRANSLATE_SEGMENTS` and `TCM_LLM_FORMAT_TRANSLATION` variables and the old dev-desk `step-*`/`llm-*` parameters are ignored, so the step falls back to the default LLM. Rename them (the prefix `DOCTRANS_LLM_` itself is now `TCM_LLM_`, see below):
+Names used before this version are rejected (`Unknown step`) in `--steps` and in the old `--llm <step>=` flag (gone, see [Choosing the LLM per step](#choosing-the-llm-per-step)). The old `DOCTRANS_LLM_<STEP>` variables, the old `TCM_LLM_CLEAN_MARKDOWN`, `TCM_LLM_TRANSLATE_SEGMENTS` and `TCM_LLM_FORMAT_TRANSLATION` variables and the old dev-desk `step-*`/`llm-*` parameters are ignored, so the step falls back to the default LLM. Rename them (the prefix `DOCTRANS_LLM_` itself is now `TCM_LLM_`, see below):
 
 | Old name | New name | Old variable | New variable |
 | --- | --- | --- | --- |
@@ -131,7 +131,7 @@ The shared values of a run (`PipelineState`, the outcome of the current step) ar
 
 The cleanup is left out when `correct-text` is not selected or when the translation uses the [Claude skill engine](#claude-skill-engine): the text stays as `read-source` read it and the report shows the step as `not selected` or `skipped`. The step output is cached by the input document, the prompt and the LLM.
 
-The dev-desk parameters are `step-correct-text` and `llm-correct-text`; the environment variable is `TCM_LLM_CORRECT_TEXT`.
+The dev-desk parameters are `step-correct-text` and `llm-correct-text-provider`, `-model`, `-effort`, `-temperature`; the environment variables are `TCM_LLM_CORRECT_TEXT_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`.
 
 `core.markdown.OcrCleaner.clean`:
 
@@ -267,7 +267,7 @@ Root package: `tungnn.tutor.java.tool.doctrans.tcm`. The code is split into laye
 | Package | Purpose |
 | --- | --- |
 | root | `TcmDocTransApp`, the command-line entry point |
-| `service` | The public API: `TcmTranslationService` (declares the steps and runs them), `TcmTranslationRequest`, `TcmTranslators`, `TcmRunException`, `StepSelection` (steps dropped by the engine), `RunFailureUtils`, and `StepChats` (per-step LLM wiring; specs are resolved by `core.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSpec`, usage metering and the `claude` provider live in java-ai |
+| `service` | The public API: `TcmTranslationService` (declares the steps and runs them), `TcmTranslationRequest`, `TcmTranslators`, `TcmRunException`, `StepSelection` (steps dropped by the engine), `RunFailureUtils`, and `StepChats` (per-step LLM wiring; specs are resolved by `core.ChatSpecUtils`). Chats are java-ai `ConfiguredChat`s. Clients, `LlmSettings`, usage metering and the `claude` provider live in java-ai |
 | `service.report` | `TcmRunReport`, `TcmBatchReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `StepRecorder` and `StepCaching` |
 | `step` | One `WorkflowStep` per step (`ingest-document`, `read-source`, `correct-text`, `scan-source`, `rebuild-structure`, `load-glossary`, `translate`, `localize-headings`, `refine-translation`, `format-formulas`, `scan-translation`, `verify-doses`, `export-docx`), the shared `PipelineState` and `StepContextKeys` |
@@ -298,9 +298,10 @@ Stored in `src/main/resources/prompts/`.
 
 You need Java 25, Maven, and an API key for the LLM provider in an env file.
 
-**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DEV_DESK_DEFAULT_MODEL` (or `TCM_LLM_DEFAULT`, or pass `--llm`) to a model key of `LlmModel`:
+**1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DEV_DESK_DEFAULT_PROVIDER` and `DEV_DESK_DEFAULT_MODEL` (or `TCM_LLM_DEFAULT_PROVIDER` and `_MODEL`, or pass `--provider` and `--model`):
 
 ```
+DEV_DESK_DEFAULT_PROVIDER=deepseek
 DEV_DESK_DEFAULT_MODEL=deepseek-v4-flash
 DEEPSEEK_API_KEY=...
 ```
@@ -404,7 +405,7 @@ The app reads the provider from the environment:
 
 | Variable | Purpose |
 | --- | --- |
-| `DEV_DESK_DEFAULT_MODEL` | LLM model key of `LlmModel`, e.g. `deepseek-v4-flash`. No default: a step without any model fails |
+| `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL` | Default LLM provider and model, e.g. `deepseek` and `deepseek-v4-flash`; optional `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE`. No default: a step without any model fails |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | API key for the chosen provider |
 
 See `.env.example` at the repo root for the provider options.
@@ -421,7 +422,7 @@ For an LLM-based step, use `MarkdownActionUtils.llmSection(headingText, level, l
 
 ## Claude skill engine
 
-The key `claude-skill-<model>[/<skill>][@effort]` for `translate` (CLI: `--llm translate=claude-skill-opus-5.5@high`, dev-desk: the **LLM model** field or **LLM: translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without such a key the engine is `llm`. The model comes from the key; the effort comes from the key, or `CLAUDE_CLI_EFFORT` when the key has none.
+The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.5 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
 
 - `correct-text` and `refine-translation` are always skipped, while `load-glossary` still runs and the glossary entries found in the document are appended to the skill's system prompt (office documents are not matched). `correct-text` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped; `read-source` still reads the source. The other selected steps run as usual, and `format-formulas` still uses the LLM chosen for it.
 - The step writes `source.md` and the translation into `<run folder>/claude-skill/`, and the short report of the skill into `claude_skill_report.md`.
@@ -433,40 +434,41 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one. A skill written in the key (`--llm translate=claude-skill-<model>/<skill>[@effort]`) wins over it |
+| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill** field wins over it |
 | `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
-| `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` | `claude`, `medium` | CLI used for the run and fallback effort; `--llm translate=...` does not apply |
+| `CLAUDE_CLI_PATH` | `claude` | CLI used for the run; the model and effort come from the translate settings |
 
-The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. Write the engine, model and effort in the key instead, e.g. `TCM_LLM_TRANSLATE=claude-skill-opus-5.5@high`. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do. `TCM_CLAUDE_SKILL*` and `TCM_LLM_DEFAULT` / `TCM_LLM_<STEP>` are the current names.
+The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. Choose the engine with the provider, e.g. `TCM_LLM_TRANSLATE_PROVIDER=claude-skill`, `TCM_LLM_TRANSLATE_MODEL=claude-opus-5.5`, `TCM_LLM_TRANSLATE_EFFORT=high`. The old `--llm`, `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>`, `CLAUDE_CLI_EFFORT` and `TCM_CLAUDE_SKILL_EFFORT` are rejected with the name to use instead. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do.
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose the model of each one with a key of `LlmModel` (`java-ai`): `<model-key>[@<effort>]`, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `anthropic-sonnet-5.5`, `ollama-qwen3-4b` or `claude-chat-sonnet-5.5` (the `claude -p` command line, which uses a Claude Code login and no API key). The version is part of the key. The key is required, there is no default model, and `provider:model` is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude-*` keys only) is written after an `@`, so `claude-chat-sonnet-5.5@low` sets the effort of one step and wins over `CLAUDE_CLI_EFFORT`. A model that is not in `LlmModel` has to be added there first.
+Each LLM step has its own client, and you choose it with four separate values (`java-ai`): the **provider** (`deepseek`, `google-genai`, `anthropic`, `ollama`, `claude-chat` (the `claude -p` command line, which uses a Claude Code login and no API key, one independent command per request), ...), the **model** (a key of `LlmModel` that the provider runs, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `claude-sonnet-5.5`, `qwen3-4b`), an optional **effort** (`low`, `medium`, `high`, `xhigh` or `max`, only for the models that take one) and an optional **temperature**. Provider and model are required, there is no default model, and a combination the provider cannot run is rejected. `claude-sonnet-5.5` with `--effort low` sets the effort of the default; the Claude CLI providers use `medium` when none is set. A model that is not in `LlmModel` has to be added there first.
 
-`translate`, and the default, also take the engine keys `claude-skill-<model>[/<skill>][@effort]` and `claude-session-<model>[@effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine key in the default applies to `translate`, and every other LLM step without its own key gets the matching `claude-chat-<model>[@<effort>]`. Any other step rejects an engine key.
+`translate`, and the default, also take the providers `claude-skill` and `claude-session` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)); `--skill <name>` sets the skill of `claude-skill`. A provider of this kind in the default applies to `translate`, and every other LLM step without its own provider gets `claude-chat` with the same model and effort. Any other step rejects it.
 
 ```
 java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
-    --llm default=deepseek-v4-flash --llm translate=claude-chat-sonnet-5.5@medium --llm refine-translation=gemini-3.6-flash
-TCM_LLM_TRANSLATE=claude-chat-sonnet-5.5 java -jar ... book.md --steps translate,export-docx
+    --provider deepseek --model deepseek-v4-flash \
+    --translate-provider claude-chat --translate-model claude-sonnet-5.5 --translate-effort medium \
+    --refine-translation-provider google-genai --refine-translation-model gemini-3.6-flash
+TCM_LLM_TRANSLATE_PROVIDER=claude-chat TCM_LLM_TRANSLATE_MODEL=claude-sonnet-5.5 java -jar ... book.md --steps translate,export-docx
 ```
 
-Per step, the first value found wins: `--llm <step>=<key>`, then `TCM_LLM_<STEP>` (`CORRECT_TEXT`, `TRANSLATE`, `REFINE_TRANSLATION`, `FORMAT_FORMULAS`), then the default. The default is `--llm default=<key>`, then `TCM_LLM_DEFAULT`, then `DEV_DESK_DEFAULT_MODEL`. With none of them, a step without its own key fails. The other steps do not use an LLM and cannot be configured.
+Each of the four fields is resolved on its own, and the first value found wins: `--<step>-<field>` (`--translate-model`), then `TCM_LLM_<STEP>_<FIELD>` (`CORRECT_TEXT`, `TRANSLATE`, `REFINE_TRANSLATION`, `FORMAT_FORMULAS`; fields `PROVIDER`, `MODEL`, `EFFORT`, `TEMPERATURE`), then the default. The default is `--<field>`, then `TCM_LLM_DEFAULT_<FIELD>`, then `DEV_DESK_DEFAULT_<FIELD>`. A step that sets only the effort keeps the provider and model of the default. With no provider and model anywhere, a step without its own LLM fails. The other steps do not use an LLM and cannot be configured.
 
-The dev-desk tool differs: each step uses its `llm-<step>` field, else the **LLM model** chosen on the form. `TCM_LLM_DEFAULT` and `TCM_LLM_<STEP>` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
+The dev-desk tool differs: each step uses its `llm-<step>-provider`, `-model`, `-effort` and `-temperature` fields, else the **LLM** fields of the form. `TCM_LLM_DEFAULT_*` and `TCM_LLM_<STEP>_*` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
-When the `translate` step uses Claude (`claude-chat`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--llm refine-translation=...`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
+When the `translate` step uses Claude (`claude-chat`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--refine-translation-provider`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
-A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --llm translate=claude`, no API key is needed at all.
+A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --translate-provider claude-chat --translate-model claude-sonnet-5.5`, no API key is needed at all.
 
 Claude CLI calls run in an empty working directory with no tools, MCP servers, slash commands or user settings, so `CLAUDE.md` files and hooks do not reach the prompt. Every section is one call: the prompt is the system prompt, the Markdown section goes through stdin, and the reply is read from the JSON output.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `CLAUDE_CLI_PATH` | `claude` | Path of the executable, needed when it is not on the `PATH` (IDE launches on macOS) |
-| `CLAUDE_CLI_EFFORT` | `medium` | `low`, `medium`, `high`, `xhigh` or `max` |
 | `CLAUDE_CLI_TIMEOUT_SECONDS` | `600` | Timeout of one call, the process is killed after it |
 | `CLAUDE_CLI_MAX_TURNS` | none | `--max-turns` of one call |
 | `CLAUDE_CLI_CONCURRENCY` | `2` | Parallel Claude CLI calls; keep it low for subscription rate limits |
