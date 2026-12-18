@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.claude.config.ClaudeModels;
+import com.anthropic.models.messages.Model;
 
 class LlmModelTest {
 
@@ -55,11 +55,16 @@ class LlmModelTest {
     }
 
     @Test
-    void shouldTakeTheAnthropicIdsFromClaudeModels() {
-        assertThat(LlmModel.ANTHROPIC_OPUS_5_5.model()).isEqualTo(ClaudeModels.OPUS);
-        assertThat(LlmModel.ANTHROPIC_SONNET_5_5.model()).isEqualTo(ClaudeModels.SONNET);
-        assertThat(LlmModel.ANTHROPIC_HAIKU_5_5.model()).isEqualTo(ClaudeModels.HAIKU);
-        assertThat(LlmModel.ANTHROPIC_FABLE_5_2.model()).isEqualTo(ClaudeModels.FABLE);
+    void shouldTakeTheAnthropicIdsFromTheSdk() {
+        assertThat(LlmModel.ANTHROPIC_OPUS_5_5.model()).isEqualTo(Model.CLAUDE_OPUS_5_5.asString());
+        assertThat(LlmModel.ANTHROPIC_SONNET_5_5.model()).isEqualTo(Model.CLAUDE_SONNET_5_5.asString());
+        assertThat(LlmModel.ANTHROPIC_HAIKU_5_5.model()).isEqualTo(Model.CLAUDE_HAIKU_5_5.asString());
+        assertThat(LlmModel.ANTHROPIC_FABLE_5_2.model()).isEqualTo(Model.CLAUDE_FABLE_5_2.asString());
+        for (var model : LlmModel.values()) {
+            if (model.provider() == LlmProvider.ANTHROPIC) {
+                assertThat(Model.of(model.model()).known()).as(model.name()).isNotNull();
+            }
+        }
     }
 
     @Test

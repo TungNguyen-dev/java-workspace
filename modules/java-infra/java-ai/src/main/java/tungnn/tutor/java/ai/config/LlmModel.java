@@ -1,9 +1,9 @@
 package tungnn.tutor.java.ai.config;
 
+import com.anthropic.models.messages.Model;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import tungnn.tutor.java.claude.config.ClaudeModels;
 
 public enum LlmModel {
     CLAUDE_CHAT_OPUS_5_5("claude-chat-opus-5.5", LlmProvider.CLAUDE_CHAT, "opus-5.5"),
@@ -18,10 +18,10 @@ public enum LlmModel {
     CLAUDE_SESSION_SONNET_5_5("claude-session-sonnet-5.5", LlmModel.SESSION_ENGINE, "sonnet-5.5"),
     CLAUDE_SESSION_HAIKU_5_5("claude-session-haiku-5.5", LlmModel.SESSION_ENGINE, "haiku-5.5"),
     CLAUDE_SESSION_FABLE_5_2("claude-session-fable-5.2", LlmModel.SESSION_ENGINE, "fable-5.2"),
-    ANTHROPIC_OPUS_5_5("anthropic-opus-5.5", LlmProvider.ANTHROPIC, ClaudeModels.OPUS),
-    ANTHROPIC_SONNET_5_5("anthropic-sonnet-5.5", LlmProvider.ANTHROPIC, ClaudeModels.SONNET),
-    ANTHROPIC_HAIKU_5_5("anthropic-haiku-5.5", LlmProvider.ANTHROPIC, ClaudeModels.HAIKU),
-    ANTHROPIC_FABLE_5_2("anthropic-fable-5.2", LlmProvider.ANTHROPIC, ClaudeModels.FABLE),
+    ANTHROPIC_OPUS_5_5("anthropic-opus-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_OPUS_5_5.asString()),
+    ANTHROPIC_SONNET_5_5("anthropic-sonnet-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_SONNET_5_5.asString()),
+    ANTHROPIC_HAIKU_5_5("anthropic-haiku-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_HAIKU_5_5.asString()),
+    ANTHROPIC_FABLE_5_2("anthropic-fable-5.2", LlmProvider.ANTHROPIC, Model.CLAUDE_FABLE_5_2.asString()),
     DEEPSEEK_FLASH("deepseek-flash", LlmProvider.DEEPSEEK, "deepseek-flash"),
     GEMINI_3_8_FLASH("gemini-3.8-flash", LlmProvider.GOOGLE_GENAI, "gemini-3.8-flash"),
     OLLAMA_QWEN3_8B("ollama-qwen3-8b", LlmProvider.OLLAMA, "qwen3:8b"),
