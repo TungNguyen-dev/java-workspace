@@ -1,5 +1,6 @@
 package tungnn.tutor.java.claude.cli;
 
+import com.anthropic.models.messages.Model;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -40,6 +41,10 @@ public record ClaudeCliOptions(
 
     public static ClaudeCliOptions defaults(String model) {
         return new ClaudeCliOptions(DEFAULT_EXECUTABLE, model, DEFAULT_EFFORT, DEFAULT_TIMEOUT, null);
+    }
+
+    public static ClaudeCliOptions forModel(Model model) {
+        return defaults(model.asString());
     }
 
     public static ClaudeCliOptions fromEnv(String model) {

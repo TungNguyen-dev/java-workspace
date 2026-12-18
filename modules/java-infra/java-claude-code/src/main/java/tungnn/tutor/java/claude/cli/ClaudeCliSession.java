@@ -27,7 +27,7 @@ public final class ClaudeCliSession implements AutoCloseable {
 
     public synchronized ClaudeCliResult send(String user) {
         try {
-            var result = ClaudeCliUtils.converse(system, user, sessionId, started, options);
+            var result = turn(system, user, sessionId, started, options);
             started = true;
             return result;
         } catch (RuntimeException e) {
@@ -37,6 +37,21 @@ public final class ClaudeCliSession implements AutoCloseable {
             }
             throw e;
         }
+    }
+
+    public static ClaudeCliResult turn(
+            String system, String user, String sessionId, boolean resume, ClaudeCliOptions options) {
+        Objects.requireNonNull(user, "user must not be null");
+        Objects.requireNonNull(sessionId, "sessionId must not be null");
+        Objects.requireNonNull(options, "options must not be null");
+        return ClaudeCliProcess.withSystemFile(system, systemFile -> {
+            var command = ClaudeCliCommand.chat(options, systemFile.toString(), false)
+                    .session(sessionId, resume)
+                    .effort()
+                    .maxTurns()
+                    .build();
+            return ClaudeCliProcess.parse(ClaudeCliProcess.execute(command, user, options.workDir(), options));
+        });
     }
 
     public synchronized void restart() {

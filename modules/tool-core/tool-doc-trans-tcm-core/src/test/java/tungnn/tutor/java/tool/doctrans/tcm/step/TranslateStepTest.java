@@ -30,7 +30,8 @@ class TranslateStepTest {
     @Test
     void shouldRecordTheSpentCostAndRethrowTheCliFailure() {
         var failure =
-                new ClaudeCliFailure("turn limit", new ClaudeCliResult("partial", "max_turns", 0.5, 1, 2, 0, 0, 0));
+                new ClaudeCliFailure(
+                        "turn limit", new ClaudeCliResult("partial", "max_turns", 0.5, 1, 2, 0, 0, 0, 0, null));
         var translator = new ClaudeSkillTranslator(
                 (skillName, prompt, system, workDir) -> {
                     throw failure;
@@ -62,7 +63,7 @@ class TranslateStepTest {
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
-                    return new ClaudeCliResult("done", "end_turn", 0.1, 1, 2, 0, 0, 0);
+                    return new ClaudeCliResult("done", "end_turn", 0.1, 1, 2, 0, 0, 0, 0, null);
                 },
                 "my-skill",
                 null,

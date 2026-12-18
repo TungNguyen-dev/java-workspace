@@ -25,7 +25,7 @@ class ClaudeSkillTranslatorTest {
     Path dir;
 
     private static ClaudeCliResult answer(String text) {
-        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0);
+        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0, 0, null);
     }
 
     private MarkdownDocument source() throws IOException {

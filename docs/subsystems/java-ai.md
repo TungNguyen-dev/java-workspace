@@ -71,7 +71,7 @@ Hai đường riêng cho Claude:
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
 - `LlmProvider.CLAUDE_CHAT`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT`, `CLAUDE_CLI_TIMEOUT_SECONDS`. Phần gọi tiến trình nằm ở `java-claude-code`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
-  - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliUtils`).
+  - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliProcess`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
   - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `MeteredChatException` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
   - Trong vòng tool, response cuối (hoặc `MeteredChatException` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.

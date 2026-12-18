@@ -5,18 +5,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.core.ObjectMappers;
 import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.Model;
 import com.anthropic.models.messages.OutputConfig;
 import com.anthropic.models.messages.StopReason;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.claude.client.ClaudeClientFactory;
 import tungnn.tutor.java.claude.config.ChatOptions;
-import tungnn.tutor.java.claude.config.ClaudeModels;
 import tungnn.tutor.java.claude.message.ClaudeMessageUtils;
 
 class ClaudeMessageUtilsTest {
     private static Message message(String text, StopReason reason) {
         var json = "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"%s\","
-                        .formatted(ClaudeModels.OPUS)
+                        .formatted(Model.CLAUDE_OPUS_5_5.asString())
                 + "\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],".formatted(text)
                 + "\"stop_reason\":\"%s\"}".formatted(reason.asString());
         try {
@@ -28,12 +28,12 @@ class ClaudeMessageUtilsTest {
 
     @Test
     void buildParamsAppliesOptions() {
-        var options = ChatOptions.of(ClaudeModels.HAIKU)
+        var options = ChatOptions.of(Model.CLAUDE_HAIKU_5_5)
                 .withMaxTokens(123)
                 .withEffort(OutputConfig.Effort.LOW)
                 .withSystem("be brief", true);
         var params = ClaudeMessageUtils.buildParams("hi", options);
-        assertThat(params.model().asString()).isEqualTo(ClaudeModels.HAIKU);
+        assertThat(params.model().asString()).isEqualTo(Model.CLAUDE_HAIKU_5_5.asString());
         assertThat(params.maxTokens()).isEqualTo(123);
         assertThat(params.outputConfig().orElseThrow().effort().orElseThrow()).isEqualTo(OutputConfig.Effort.LOW);
         assertThat(params.system().orElseThrow().isTextBlockParams()).isTrue();

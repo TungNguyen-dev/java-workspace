@@ -3,6 +3,7 @@ package tungnn.tutor.java.claude.tool;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.helpers.BetaToolRunner;
 import com.anthropic.models.beta.messages.BetaMessage;
+import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.MessageCreateParams;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -22,8 +23,14 @@ public final class ClaudeToolUtils {
         var builder = MessageCreateParams.builder()
                 .model(options.model())
                 .maxTokens(options.maxTokens())
+                .outputConfig(BetaOutputConfig.builder()
+                        .effort(BetaOutputConfig.Effort.of(options.effort().asString()))
+                        .build())
                 .putAdditionalHeader("anthropic-beta", "structured-outputs-2025-11-13")
                 .addUserMessage(prompt);
+        if (options.system() != null) {
+            builder.system(options.system());
+        }
         for (var tool : tools) {
             builder.addTool(tool);
         }

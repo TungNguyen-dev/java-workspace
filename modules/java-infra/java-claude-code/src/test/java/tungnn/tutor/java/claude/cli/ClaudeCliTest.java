@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.ClaudeException;
 
-class ClaudeCliUtilsTest {
+class ClaudeCliTest {
 
     @TempDir
     Path dir;
@@ -31,6 +31,11 @@ class ClaudeCliUtilsTest {
         return new ClaudeCliOptions(script.toString(), "opus", "high", timeout, dir);
     }
 
+    private static ClaudeCliResult runSkill(
+            String skill, String prompt, String system, java.nio.file.Path workDir, ClaudeCliOptions options) {
+        return ClaudeCliSkill.run(ClaudeCliSkillRequest.of(skill, prompt, system, workDir), options);
+    }
+
     @Test
     void shouldReturnTheResultAndPassPromptsThroughFileAndStdin() throws IOException {
         var options = stub("""
@@ -39,7 +44,7 @@ class ClaudeCliUtilsTest {
             echo '{"type":"result","subtype":"success","is_error":false,"result":"xin chao","stop_reason":"end_turn","total_cost_usd":0.5,"usage":{"input_tokens":3,"output_tokens":4,"cache_read_input_tokens":5,"cache_creation_input_tokens":6,"output_tokens_details":{"thinking_tokens":7}}}'
             """.formatted(dir, dir), Duration.ofSeconds(20));
 
-        var result = ClaudeCliUtils.ask("SYSTEM", "USER", options);
+        var result = ClaudeCliChat.ask("SYSTEM", "USER", options);
 
         assertThat(result.text()).isEqualTo("xin chao");
         assertThat(result.stopReason()).isEqualTo("end_turn");
@@ -64,7 +69,7 @@ class ClaudeCliUtilsTest {
             """.formatted(dir, dir, dir, dir), Duration.ofSeconds(20));
         var workDir = Files.createDirectory(dir.resolve("work"));
 
-        var result = ClaudeCliUtils.runSkill("my-skill", "file.md", "SKILL", workDir, options);
+        var result = runSkill("my-skill", "file.md", "SKILL", workDir, options);
 
         assertThat(result.text()).isEqualTo("done");
         assertThat(result.permissionDenials()).isEqualTo(1);
@@ -80,13 +85,13 @@ class ClaudeCliUtilsTest {
 
     @Test
     void shouldPrefixThePromptWithTheSkillName() {
-        assertThat(ClaudeCliUtils.skillPrompt("my-skill", "file.md")).isEqualTo("/my-skill file.md");
-        assertThat(ClaudeCliUtils.skillPrompt(" /my-skill ", "file.md")).isEqualTo("/my-skill file.md");
-        assertThat(ClaudeCliUtils.skillPrompt(null, "plain")).isEqualTo("plain");
-        assertThat(ClaudeCliUtils.skillPrompt(" ", "plain")).isEqualTo("plain");
-        assertThatThrownBy(() -> ClaudeCliUtils.skillPrompt("my skill", "x"))
+        assertThat(ClaudeCliSkill.prompt("my-skill", "file.md")).isEqualTo("/my-skill file.md");
+        assertThat(ClaudeCliSkill.prompt(" /my-skill ", "file.md")).isEqualTo("/my-skill file.md");
+        assertThat(ClaudeCliSkill.prompt(null, "plain")).isEqualTo("plain");
+        assertThat(ClaudeCliSkill.prompt(" ", "plain")).isEqualTo("plain");
+        assertThatThrownBy(() -> ClaudeCliSkill.prompt("my skill", "x"))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> ClaudeCliUtils.skillPrompt("/", "x")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ClaudeCliSkill.prompt("/", "x")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -97,13 +102,13 @@ class ClaudeCliUtilsTest {
             echo '{"subtype":"success","is_error":false,"result":"ok"}'
             """.formatted(dir), Duration.ofSeconds(20));
 
-        ClaudeCliUtils.ask("s", "u", options);
+        ClaudeCliChat.ask("s", "u", options);
         assertThat(Files.readAllLines(dir.resolve("args.txt"))).doesNotContain("--max-turns");
 
-        ClaudeCliUtils.ask("s", "u", options.withMaxTurns(3));
+        ClaudeCliChat.ask("s", "u", options.withMaxTurns(3));
         assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "3");
 
-        ClaudeCliUtils.runSkill("skill", "", null, dir, options.withMaxTurns(40));
+        runSkill("skill", "", null, dir, options.withMaxTurns(40));
         assertThat(Files.readAllLines(dir.resolve("args.txt"))).containsSubsequence("--max-turns", "40");
     }
 
@@ -114,7 +119,7 @@ class ClaudeCliUtilsTest {
                         + "\"total_cost_usd\":0.25,\"errors\":[\"Reached maximum number of turns (1)\"]}'; exit 1",
                 Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
                     assertThat(e.getMessage()).contains("error_max_turns", "Reached maximum number of turns (1)");
                     assertThat(e.partialResult().costUsd()).isEqualTo(0.25);
@@ -128,7 +133,7 @@ class ClaudeCliUtilsTest {
                         + " limit\",\"api_error_status\":429}'",
                 Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("usage limit");
     }
@@ -140,7 +145,7 @@ class ClaudeCliUtilsTest {
                         + " '{\"subtype\":\"success\",\"is_error\":false,\"result\":\"cut\",\"stop_reason\":\"max_tokens\"}'",
                 Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("max_tokens");
     }
@@ -150,7 +155,7 @@ class ClaudeCliUtilsTest {
         var json = "{\"subtype\":\"success\",\"is_error\":false,\"result\":\"cut\",\"stop_reason\":\"max_tokens\","
                 + "\"total_cost_usd\":0.02,\"usage\":{\"input_tokens\":10,\"output_tokens\":300}}";
 
-        assertThatThrownBy(() -> ClaudeCliUtils.parse(json)).isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
+        assertThatThrownBy(() -> ClaudeCliProcess.parse(json)).isInstanceOfSatisfying(ClaudeCliFailure.class, e -> {
             assertThat(e.partialResult().outputTokens()).isEqualTo(300);
             assertThat(e.partialResult().costUsd()).isEqualTo(0.02);
         });
@@ -160,7 +165,7 @@ class ClaudeCliUtilsTest {
     void shouldFailOnANonZeroExit() throws IOException {
         var options = stub("cat >/dev/null; echo boom >&2; exit 3", Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("code 3")
                 .hasMessageContaining("boom");
@@ -173,7 +178,7 @@ class ClaudeCliUtilsTest {
                         + " limit\",\"api_error_status\":429}'; exit 1",
                 Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("code 1")
                 .hasMessageContaining("api_status=429")
@@ -185,7 +190,7 @@ class ClaudeCliUtilsTest {
         var options = stub("exec sleep 30", Duration.ofSeconds(2));
         var huge = "x".repeat(4_000_000);
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", huge, options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", huge, options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("timed out");
     }
@@ -194,7 +199,7 @@ class ClaudeCliUtilsTest {
     void shouldKillTheProcessOnTimeout() throws IOException {
         var options = stub("sleep 30", Duration.ofSeconds(1));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("timed out");
     }
@@ -204,7 +209,7 @@ class ClaudeCliUtilsTest {
         var options =
                 new ClaudeCliOptions(dir.resolve("missing").toString(), "opus", "high", Duration.ofSeconds(5), dir);
 
-        assertThatThrownBy(() -> ClaudeCliUtils.ask("s", "u", options))
+        assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining(ClaudeCliOptions.PATH_ENV);
     }
@@ -218,8 +223,8 @@ class ClaudeCliUtilsTest {
             """.formatted(dir, dir), Duration.ofSeconds(20));
         var id = java.util.UUID.randomUUID().toString();
 
-        ClaudeCliUtils.converse("SYSTEM", "one", id, false, options);
-        ClaudeCliUtils.converse("SYSTEM", "two", id, true, options);
+        ClaudeCliSession.turn("SYSTEM", "one", id, false, options);
+        ClaudeCliSession.turn("SYSTEM", "two", id, true, options);
 
         var first = Files.readAllLines(dir.resolve("args-0.txt"));
         var second = Files.readAllLines(dir.resolve("args-1.txt"));
@@ -280,7 +285,7 @@ class ClaudeCliUtilsTest {
             echo '{"type":"result","subtype":"success","is_error":false,"stop_reason":"tool_use","result":"{\\"answer\\":\\"hi\\"}","structured_output":{"answer":"hi"},"usage":{"input_tokens":1,"output_tokens":2}}'
             """.formatted(dir), Duration.ofSeconds(20));
 
-        var result = ClaudeCliUtils.ask(new ClaudeCliRequest("S", "U", "{\"type\":\"object\"}"), options);
+        var result = ClaudeCliChat.ask(new ClaudeCliRequest("S", "U", "{\"type\":\"object\"}"), options);
 
         assertThat(result.structuredOutput()).isEqualTo("{\"answer\":\"hi\"}");
         assertThat(Files.readString(dir.resolve("args.txt"))).contains("--json-schema {\"type\":\"object\"}");
@@ -288,7 +293,7 @@ class ClaudeCliUtilsTest {
 
     @Test
     void shouldAcceptAnEmptyResultWhenThereIsAStructuredOutput() {
-        var result = ClaudeCliUtils.parse(
+        var result = ClaudeCliProcess.parse(
                 "{\"type\":\"result\",\"subtype\":\"success\",\"result\":\"\",\"structured_output\":{\"a\":1}}");
 
         assertThat(result.structuredOutput()).isEqualTo("{\"a\":1}");
@@ -306,7 +311,7 @@ class ClaudeCliUtilsTest {
             """, Duration.ofSeconds(20));
         var chunks = new java.util.ArrayList<String>();
 
-        var result = ClaudeCliUtils.stream(ClaudeCliRequest.of("S", "U"), options, chunks::add);
+        var result = ClaudeCliChat.stream(ClaudeCliRequest.of("S", "U"), options, chunks::add);
 
         assertThat(chunks).containsExactly("1 2 ", "3");
         assertThat(result.text()).isEqualTo("1 2 3");
@@ -318,7 +323,7 @@ class ClaudeCliUtilsTest {
     void shouldFailTheStreamWhenThereIsNoResult() throws IOException {
         var options = stub("cat > /dev/null\necho '{\"type\":\"system\"}'", Duration.ofSeconds(20));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
+        assertThatThrownBy(() -> ClaudeCliChat.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("without a result");
     }
@@ -327,7 +332,7 @@ class ClaudeCliUtilsTest {
     void shouldKillTheStreamAfterTheTimeout() throws IOException {
         var options = stub("cat > /dev/null\nsleep 30", Duration.ofMillis(500));
 
-        assertThatThrownBy(() -> ClaudeCliUtils.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
+        assertThatThrownBy(() -> ClaudeCliChat.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
                 .isInstanceOf(ClaudeException.class)
                 .hasMessageContaining("timed out");
     }

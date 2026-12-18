@@ -12,48 +12,7 @@ public record ClaudeCliResult(
         int permissionDenials,
         String structuredOutput) {
 
-    public ClaudeCliResult(
-            String text,
-            String stopReason,
-            Double costUsd,
-            long inputTokens,
-            long outputTokens,
-            long thinkingTokens,
-            long cacheReadTokens,
-            long cacheCreationTokens) {
-        this(
-                text,
-                stopReason,
-                costUsd,
-                inputTokens,
-                outputTokens,
-                thinkingTokens,
-                cacheReadTokens,
-                cacheCreationTokens,
-                0,
-                null);
-    }
-
-    public ClaudeCliResult(
-            String text,
-            String stopReason,
-            Double costUsd,
-            long inputTokens,
-            long outputTokens,
-            long thinkingTokens,
-            long cacheReadTokens,
-            long cacheCreationTokens,
-            int permissionDenials) {
-        this(
-                text,
-                stopReason,
-                costUsd,
-                inputTokens,
-                outputTokens,
-                thinkingTokens,
-                cacheReadTokens,
-                cacheCreationTokens,
-                permissionDenials,
-                null);
+    public static ClaudeCliResult of(String text) {
+        return new ClaudeCliResult(text, null, null, 0, 0, 0, 0, 0, 0, null);
     }
 }

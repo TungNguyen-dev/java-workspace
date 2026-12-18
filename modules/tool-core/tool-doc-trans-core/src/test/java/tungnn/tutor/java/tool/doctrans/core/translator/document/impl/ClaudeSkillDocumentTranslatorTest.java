@@ -25,7 +25,7 @@ class ClaudeSkillDocumentTranslatorTest {
     Path dir;
 
     private static ClaudeCliResult answer(String text, int denials) {
-        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0, denials);
+        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0, denials, null);
     }
 
     private static ClaudeSkillDocumentTranslator writing(String fileName, byte[] content, List<String> prompts) {

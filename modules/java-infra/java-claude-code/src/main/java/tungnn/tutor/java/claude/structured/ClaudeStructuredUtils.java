@@ -1,10 +1,10 @@
 package tungnn.tutor.java.claude.structured;
 
 import com.anthropic.client.AnthropicClient;
-import com.anthropic.models.messages.MessageCreateParams;
 import java.util.Objects;
 import tungnn.tutor.java.claude.ClaudeException;
 import tungnn.tutor.java.claude.config.ChatOptions;
+import tungnn.tutor.java.claude.message.ClaudeMessageUtils;
 
 public final class ClaudeStructuredUtils {
     private ClaudeStructuredUtils() {
@@ -16,9 +16,7 @@ public final class ClaudeStructuredUtils {
         Objects.requireNonNull(prompt, "prompt must not be null");
         Objects.requireNonNull(type, "type must not be null");
         Objects.requireNonNull(options, "options must not be null");
-        var params = MessageCreateParams.builder()
-                .model(options.model())
-                .maxTokens(options.maxTokens())
+        var params = ClaudeMessageUtils.builder(options)
                 .outputConfig(type)
                 .addUserMessage(prompt)
                 .build();

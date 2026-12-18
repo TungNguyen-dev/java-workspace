@@ -9,60 +9,30 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.claude.ClaudeException;
 
-public final class ClaudeCliUtils {
-    private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliUtils.class);
+final class ClaudeCliProcess {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ClaudeCliProcess.class);
     private static final int MAX_DETAIL_CHARS = 500;
     private static final String TURN_LIMIT_SUBTYPE = "error_max_turns";
-    private static final String SKILL_TOOLS = "Skill,Read,Write,Edit,Glob,Grep,Bash(python3:*)";
 
-    private ClaudeCliUtils() {
+    private ClaudeCliProcess() {
         throw new UnsupportedOperationException("Utility class");
     }
 
-    public static ClaudeCliResult ask(String system, String user, ClaudeCliOptions options) {
-        return ask(ClaudeCliRequest.of(system, user), options);
-    }
-
-    public static ClaudeCliResult ask(ClaudeCliRequest request, ClaudeCliOptions options) {
-        Objects.requireNonNull(request, "request must not be null");
-        Objects.requireNonNull(options, "options must not be null");
-        var systemFile = writeSystemPrompt(request.system() == null ? "" : request.system());
+    static <T> T withSystemFile(String system, Function<Path, T> action) {
+        var file = writeSystemPrompt(system == null ? "" : system);
         try {
-            var command = baseCommand(systemFile.toString(), options, false);
-            command.add("--no-session-persistence");
-            addEffort(command, options);
-            addMaxTurns(command, options);
-            addJsonSchema(command, request);
-            return parse(execute(command, request.user(), options.workDir(), options));
+            return action.apply(file);
         } finally {
-            delete(systemFile);
-        }
-    }
-
-    public static ClaudeCliResult stream(ClaudeCliRequest request, ClaudeCliOptions options, Consumer<String> onText) {
-        Objects.requireNonNull(request, "request must not be null");
-        Objects.requireNonNull(options, "options must not be null");
-        Objects.requireNonNull(onText, "onText must not be null");
-        var systemFile = writeSystemPrompt(request.system() == null ? "" : request.system());
-        try {
-            var command = baseCommand(systemFile.toString(), options, true);
-            command.add("--no-session-persistence");
-            addEffort(command, options);
-            addMaxTurns(command, options);
-            addJsonSchema(command, request);
-            return streamProcess(command, request.user(), options, onText);
-        } finally {
-            delete(systemFile);
+            delete(file);
         }
     }
 
@@ -72,59 +42,6 @@ public final class ClaudeCliUtils {
         } catch (IOException e) {
             LOGGER.debug("Cannot delete {}: {}", file, e.getMessage());
         }
-    }
-
-    public static ClaudeCliResult runSkill(
-            String skillName, String prompt, String appendSystemPrompt, Path workDir, ClaudeCliOptions options) {
-        Objects.requireNonNull(prompt, "prompt must not be null");
-        Objects.requireNonNull(workDir, "workDir must not be null");
-        Objects.requireNonNull(options, "options must not be null");
-        var command = new ArrayList<>(List.of(
-                options.executable(),
-                "-p",
-                "--model",
-                options.model(),
-                "--strict-mcp-config",
-                // only user settings: that is where the skills live, project and local settings stay out
-                "--setting-sources",
-                "user",
-                "--permission-mode",
-                "acceptEdits",
-                "--allowedTools",
-                SKILL_TOOLS,
-                "--no-session-persistence",
-                "--output-format",
-                "json"));
-        addEffort(command, options);
-        addMaxTurns(command, options);
-        var systemFile = appendSystemPrompt == null ? null : writeSystemPrompt(appendSystemPrompt);
-        try {
-            if (systemFile != null) {
-                command.addAll(List.of("--append-system-prompt-file", systemFile.toString()));
-            }
-            return parse(execute(command, skillPrompt(skillName, prompt), workDir, options));
-        } finally {
-            if (systemFile != null) {
-                delete(systemFile);
-            }
-        }
-    }
-
-    public static final String SKILL_COMMAND_FORMAT = "/%s %s";
-
-    public static String skillName(String raw) {
-        var name = raw.strip().replaceFirst("^/", "");
-        if (name.isEmpty() || name.chars().anyMatch(Character::isWhitespace)) {
-            throw new IllegalArgumentException("Skill name must be a single token, got '" + raw + "'");
-        }
-        return name;
-    }
-
-    static String skillPrompt(String skillName, String prompt) {
-        if (skillName == null || skillName.isBlank()) {
-            return prompt;
-        }
-        return SKILL_COMMAND_FORMAT.formatted(skillName(skillName), prompt);
     }
 
     static ClaudeCliResult parse(String stdout) {
@@ -177,63 +94,6 @@ public final class ClaudeCliUtils {
         return result;
     }
 
-    public static ClaudeCliResult converse(
-            String system, String user, String sessionId, boolean resume, ClaudeCliOptions options) {
-        Objects.requireNonNull(user, "user must not be null");
-        Objects.requireNonNull(sessionId, "sessionId must not be null");
-        Objects.requireNonNull(options, "options must not be null");
-        var systemFile = writeSystemPrompt(system == null ? "" : system);
-        try {
-            var command = baseCommand(systemFile.toString(), options, false);
-            command.addAll(List.of(resume ? "--resume" : "--session-id", sessionId));
-            addEffort(command, options);
-            addMaxTurns(command, options);
-            return parse(execute(command, user, options.workDir(), options));
-        } finally {
-            delete(systemFile);
-        }
-    }
-
-    private static List<String> baseCommand(String systemFile, ClaudeCliOptions options, boolean streaming) {
-        var command = new ArrayList<>(List.of(
-                options.executable(),
-                "-p",
-                "--model",
-                options.model(),
-                "--system-prompt-file",
-                systemFile,
-                "--tools",
-                "",
-                "--strict-mcp-config",
-                "--setting-sources",
-                "",
-                "--disable-slash-commands",
-                "--output-format",
-                streaming ? "stream-json" : "json"));
-        if (streaming) {
-            command.addAll(List.of("--verbose", "--include-partial-messages"));
-        }
-        return command;
-    }
-
-    private static void addJsonSchema(List<String> command, ClaudeCliRequest request) {
-        if (request.jsonSchema() != null && !request.jsonSchema().isBlank()) {
-            command.addAll(List.of("--json-schema", request.jsonSchema()));
-        }
-    }
-
-    private static void addEffort(List<String> command, ClaudeCliOptions options) {
-        if (options.effort() != null && !options.effort().isBlank()) {
-            command.addAll(List.of("--effort", options.effort()));
-        }
-    }
-
-    private static void addMaxTurns(List<String> command, ClaudeCliOptions options) {
-        if (options.maxTurns() != null) {
-            command.addAll(List.of("--max-turns", options.maxTurns().toString()));
-        }
-    }
-
     private static boolean isTurnLimit(String stdout) {
         try {
             return TURN_LIMIT_SUBTYPE.equals(
@@ -268,7 +128,7 @@ public final class ClaudeCliUtils {
         }
     }
 
-    private static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
+    static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
         var process = start(command, workDir, options);
         var stdout = new ByteArrayOutputStream();
         var stderr = new ByteArrayOutputStream();
@@ -296,7 +156,7 @@ public final class ClaudeCliUtils {
         return out;
     }
 
-    private static ClaudeCliResult streamProcess(
+    static ClaudeCliResult streamProcess(
             List<String> command, String stdinText, ClaudeCliOptions options, Consumer<String> onText) {
         var process = start(command, options.workDir(), options);
         var stderr = new ByteArrayOutputStream();

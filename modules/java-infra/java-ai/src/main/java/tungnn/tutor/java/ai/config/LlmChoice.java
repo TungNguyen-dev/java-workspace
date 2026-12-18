@@ -2,7 +2,7 @@ package tungnn.tutor.java.ai.config;
 
 import java.util.Locale;
 import java.util.Objects;
-import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
+import tungnn.tutor.java.claude.cli.ClaudeCliSkill;
 
 public record LlmChoice(LlmModel model, String skill, String effort) {
     public static final String SKILL_SEPARATOR = "/";
@@ -37,7 +37,7 @@ public record LlmChoice(LlmModel model, String skill, String effort) {
         String skill = null;
         var slash = rest.indexOf(SKILL_SEPARATOR);
         if (slash >= 0) {
-            skill = ClaudeCliUtils.skillName(rest.substring(slash + 1));
+            skill = ClaudeCliSkill.name(rest.substring(slash + 1));
             rest = rest.substring(0, slash);
         }
         if (rest.indexOf(':') >= 0) {

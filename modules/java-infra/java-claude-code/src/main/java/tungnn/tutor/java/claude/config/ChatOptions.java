@@ -1,10 +1,11 @@
 package tungnn.tutor.java.claude.config;
 
+import com.anthropic.models.messages.Model;
 import com.anthropic.models.messages.OutputConfig;
 import java.util.Objects;
 
 public record ChatOptions(
-        String model, long maxTokens, String system, OutputConfig.Effort effort, boolean cacheSystemPrompt) {
+        Model model, long maxTokens, String system, OutputConfig.Effort effort, boolean cacheSystemPrompt) {
     public static final long DEFAULT_MAX_TOKENS = 16_000L;
     public static final long STREAM_MAX_TOKENS = 64_000L;
 
@@ -14,14 +15,18 @@ public record ChatOptions(
     }
 
     public static ChatOptions defaults() {
-        return new ChatOptions(ClaudeModels.OPUS, DEFAULT_MAX_TOKENS, null, OutputConfig.Effort.HIGH, false);
+        return new ChatOptions(Model.CLAUDE_OPUS_5_5, DEFAULT_MAX_TOKENS, null, OutputConfig.Effort.HIGH, false);
     }
 
-    public static ChatOptions of(String model) {
+    public static ChatOptions of(Model model) {
         return defaults().withModel(model);
     }
 
-    public ChatOptions withModel(String newModel) {
+    public static ChatOptions of(String model) {
+        return of(Model.of(model));
+    }
+
+    public ChatOptions withModel(Model newModel) {
         return new ChatOptions(newModel, maxTokens, system, effort, cacheSystemPrompt);
     }
 

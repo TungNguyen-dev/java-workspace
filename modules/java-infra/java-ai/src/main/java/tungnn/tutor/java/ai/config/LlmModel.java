@@ -7,20 +7,42 @@ import java.util.Locale;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.ollama.api.OllamaModel;
+import tungnn.tutor.java.claude.cli.ClaudeCliMode;
 
 public enum LlmModel {
     CLAUDE_CHAT_OPUS_5_5("claude-chat-opus-5.5", LlmProvider.CLAUDE_CHAT, Model.CLAUDE_OPUS_5_5.asString()),
     CLAUDE_CHAT_SONNET_5_5("claude-chat-sonnet-5.5", LlmProvider.CLAUDE_CHAT, Model.CLAUDE_SONNET_5_5.asString()),
     CLAUDE_CHAT_HAIKU_5_5("claude-chat-haiku-5.5", LlmProvider.CLAUDE_CHAT, Model.CLAUDE_HAIKU_5_5.asString()),
     CLAUDE_CHAT_FABLE_5_2("claude-chat-fable-5.2", LlmProvider.CLAUDE_CHAT, Model.CLAUDE_FABLE_5_2.asString()),
-    CLAUDE_SKILL_OPUS_5_5("claude-skill-opus-5.5", LlmModel.SKILL_ENGINE, Model.CLAUDE_OPUS_5_5.asString()),
-    CLAUDE_SKILL_SONNET_5_5("claude-skill-sonnet-5.5", LlmModel.SKILL_ENGINE, Model.CLAUDE_SONNET_5_5.asString()),
-    CLAUDE_SKILL_HAIKU_5_5("claude-skill-haiku-5.5", LlmModel.SKILL_ENGINE, Model.CLAUDE_HAIKU_5_5.asString()),
-    CLAUDE_SKILL_FABLE_5_2("claude-skill-fable-5.2", LlmModel.SKILL_ENGINE, Model.CLAUDE_FABLE_5_2.asString()),
-    CLAUDE_SESSION_OPUS_5_5("claude-session-opus-5.5", LlmModel.SESSION_ENGINE, Model.CLAUDE_OPUS_5_5.asString()),
-    CLAUDE_SESSION_SONNET_5_5("claude-session-sonnet-5.5", LlmModel.SESSION_ENGINE, Model.CLAUDE_SONNET_5_5.asString()),
-    CLAUDE_SESSION_HAIKU_5_5("claude-session-haiku-5.5", LlmModel.SESSION_ENGINE, Model.CLAUDE_HAIKU_5_5.asString()),
-    CLAUDE_SESSION_FABLE_5_2("claude-session-fable-5.2", LlmModel.SESSION_ENGINE, Model.CLAUDE_FABLE_5_2.asString()),
+    CLAUDE_SKILL_OPUS_5_5("claude-skill-opus-5.5", ClaudeCliMode.SKILL.engineName(), Model.CLAUDE_OPUS_5_5.asString()),
+    CLAUDE_SKILL_SONNET_5_5(
+            "claude-skill-sonnet-5.5",
+            ClaudeCliMode.SKILL.engineName(),
+            Model.CLAUDE_SONNET_5_5.asString()),
+    CLAUDE_SKILL_HAIKU_5_5(
+            "claude-skill-haiku-5.5",
+            ClaudeCliMode.SKILL.engineName(),
+            Model.CLAUDE_HAIKU_5_5.asString()),
+    CLAUDE_SKILL_FABLE_5_2(
+            "claude-skill-fable-5.2",
+            ClaudeCliMode.SKILL.engineName(),
+            Model.CLAUDE_FABLE_5_2.asString()),
+    CLAUDE_SESSION_OPUS_5_5(
+            "claude-session-opus-5.5",
+            ClaudeCliMode.SESSION.engineName(),
+            Model.CLAUDE_OPUS_5_5.asString()),
+    CLAUDE_SESSION_SONNET_5_5(
+            "claude-session-sonnet-5.5",
+            ClaudeCliMode.SESSION.engineName(),
+            Model.CLAUDE_SONNET_5_5.asString()),
+    CLAUDE_SESSION_HAIKU_5_5(
+            "claude-session-haiku-5.5",
+            ClaudeCliMode.SESSION.engineName(),
+            Model.CLAUDE_HAIKU_5_5.asString()),
+    CLAUDE_SESSION_FABLE_5_2(
+            "claude-session-fable-5.2",
+            ClaudeCliMode.SESSION.engineName(),
+            Model.CLAUDE_FABLE_5_2.asString()),
     ANTHROPIC_OPUS_5_5("anthropic-opus-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_OPUS_5_5.asString()),
     ANTHROPIC_SONNET_5_5("anthropic-sonnet-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_SONNET_5_5.asString()),
     ANTHROPIC_HAIKU_5_5("anthropic-haiku-5.5", LlmProvider.ANTHROPIC, Model.CLAUDE_HAIKU_5_5.asString()),

@@ -15,10 +15,12 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tungnn.tutor.java.ai.config.LlmChoice;
 import tungnn.tutor.java.ai.config.LlmSpec;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
-import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
+import tungnn.tutor.java.claude.cli.ClaudeCliSkill;
+import tungnn.tutor.java.claude.cli.ClaudeCliSkillRequest;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
@@ -68,7 +70,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         this.runner = Objects.requireNonNull(runner, "runner must not be null");
         this.skill = Objects.requireNonNull(skill, "skill must not be null");
         try {
-            ClaudeCliUtils.skillName(skill);
+            ClaudeCliSkill.name(skill);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(e.getMessage() + " (" + setupHint + ")", e);
         }
@@ -78,7 +80,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public static ClaudeCliOptions options(UnaryOperator<String> env, String prefix, String model, String effort) {
         if (model == null || model.isBlank()) {
-            throw new IllegalArgumentException("claude-skill needs a model: claude-skill[/<skill>]:<model>[@<effort>]");
+            throw new IllegalArgumentException("claude-skill needs a model: " + LlmChoice.SYNTAX);
         }
         var effortEnv = prefix + "_EFFORT";
         LlmSpec.checkEffort(effortEnv, env.apply(effortEnv));
@@ -109,7 +111,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         var skillFile = env.apply(skillFileEnv);
         return new ClaudeSkillDocumentTranslator(
                 (skillName, prompt, system, workDir) ->
-                        ClaudeCliUtils.runSkill(skillName, prompt, system, workDir, options),
+                        ClaudeCliSkill.run(ClaudeCliSkillRequest.of(skillName, prompt, system, workDir), options),
                 skill == null || skill.isBlank() ? defaultSkill : skill.strip().replaceFirst("^/", ""),
                 skillFile == null || skillFile.isBlank() ? null : read(Path.of(skillFile.strip()), skillFileEnv),
                 "set " + skillEnv + " or " + skillFileEnv);
@@ -126,7 +128,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public String fingerprint() {
         return String.join(
-                "\n", ClaudeCliUtils.SKILL_COMMAND_FORMAT, FILE_COMMAND, TASK, skill, String.valueOf(instructions));
+                "\n", ClaudeCliSkill.COMMAND_FORMAT, FILE_COMMAND, TASK, skill, String.valueOf(instructions));
     }
 
     @Override

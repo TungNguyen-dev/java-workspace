@@ -28,7 +28,7 @@ import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliRequest;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
-import tungnn.tutor.java.claude.cli.ClaudeCliUtils;
+import tungnn.tutor.java.claude.cli.ClaudeCliChat;
 
 public final class ClaudeCliChatModel implements ChatModel {
 
@@ -73,7 +73,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         var resolved = resolve(prompt);
         var earlier = earlierRounds(prompt);
         try {
-            var result = ClaudeCliUtils.ask(request(prompt, tools), resolved);
+            var result = ClaudeCliChat.ask(request(prompt, tools), resolved);
             var response = toResponse(result, earlier, !tools.isEmpty(), true);
             checkToolRounds(prompt, response, result, earlier);
             return response;
@@ -94,7 +94,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         return Flux.<ChatResponse>create(sink -> {
                     var runner = Thread.ofVirtual().unstarted(() -> {
                         try {
-                            var result = ClaudeCliUtils.stream(
+                            var result = ClaudeCliChat.stream(
                                     request(prompt, tools), resolve(prompt), text -> sink.next(chunk(text)));
                             sink.next(toResponse(result, null, false, false));
                             sink.complete();
@@ -232,7 +232,9 @@ public final class ClaudeCliChatModel implements ChatModel {
                 count(round, "outputTokens"),
                 count(round, "thinkingTokens"),
                 count(round, "cacheReadTokens"),
-                count(round, "cacheCreationTokens"));
+                count(round, "cacheCreationTokens"),
+                0,
+                null);
     }
 
     private static long count(Map<?, ?> round, String key) {

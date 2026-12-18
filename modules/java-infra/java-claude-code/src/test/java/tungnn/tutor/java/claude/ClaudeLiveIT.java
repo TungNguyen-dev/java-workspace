@@ -3,6 +3,7 @@ package tungnn.tutor.java.claude;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.anthropic.client.AnthropicClient;
+import com.anthropic.models.messages.Model;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeAll;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tungnn.tutor.java.claude.client.ClaudeClientFactory;
 import tungnn.tutor.java.claude.config.ChatOptions;
-import tungnn.tutor.java.claude.config.ClaudeModels;
 import tungnn.tutor.java.claude.message.ClaudeConversation;
 import tungnn.tutor.java.claude.message.ClaudeMessageUtils;
 import tungnn.tutor.java.claude.stream.ClaudeStreamUtils;
@@ -21,7 +21,7 @@ import tungnn.tutor.java.claude.tool.ClaudeToolUtils;
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
 class ClaudeLiveIT {
     private static final ChatOptions OPTIONS =
-            ChatOptions.of(ClaudeModels.HAIKU).withMaxTokens(2_000);
+            ChatOptions.of(Model.CLAUDE_HAIKU_5_5).withMaxTokens(2_000);
 
     private static AnthropicClient client;
 

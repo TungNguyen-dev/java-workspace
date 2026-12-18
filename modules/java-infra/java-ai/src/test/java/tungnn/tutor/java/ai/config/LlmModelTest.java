@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.ollama.api.OllamaModel;
+import tungnn.tutor.java.claude.cli.ClaudeCliMode;
 import com.anthropic.models.messages.Model;
 
 class LlmModelTest {
@@ -68,6 +69,16 @@ class LlmModelTest {
                 assertThat(Model.of(model.model()).known()).as(model.name()).isNotNull();
             }
         }
+    }
+
+    @Test
+    void shouldNameTheEnginesAfterTheCliModes() {
+        assertThat(LlmModel.CLAUDE_CHAT_OPUS_5_5.engineName()).isNull();
+        assertThat(LlmModel.CLAUDE_SKILL_OPUS_5_5.engineName()).isEqualTo(ClaudeCliMode.SKILL.engineName());
+        assertThat(LlmModel.CLAUDE_SESSION_OPUS_5_5.engineName()).isEqualTo(ClaudeCliMode.SESSION.engineName());
+        assertThat(LlmModel.SKILL_ENGINE).isEqualTo(ClaudeCliMode.SKILL.engineName());
+        assertThat(LlmModel.SESSION_ENGINE).isEqualTo(ClaudeCliMode.SESSION.engineName());
+        assertThat(LlmProvider.CLAUDE_CHAT.specName()).isEqualTo(ClaudeCliMode.CHAT.engineName());
     }
 
     @Test

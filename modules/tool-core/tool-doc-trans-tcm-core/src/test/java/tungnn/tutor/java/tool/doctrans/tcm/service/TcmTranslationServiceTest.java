@@ -129,7 +129,7 @@ class TcmTranslationServiceTest {
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
-                    return new ClaudeCliResult("short report", "end_turn", 0.25, 10, 20, 0, 0, 0);
+                    return new ClaudeCliResult("short report", "end_turn", 0.25, 10, 20, 0, 0, 0, 0, null);
                 },
                 "my-skill",
                 null,
@@ -1192,7 +1192,7 @@ class TcmTranslationServiceTest {
         var translator = new ClaudeSkillTranslator(
                 (skillName, prompt, system, workDir) -> {
                     throw new ClaudeCliFailure(
-                            "turn limit", new ClaudeCliResult("", "tool_use", 0.25, 10, 20, 0, 0, 0));
+                            "turn limit", new ClaudeCliResult("", "tool_use", 0.25, 10, 20, 0, 0, 0, 0, null));
                 },
                 "my-skill",
                 null,
