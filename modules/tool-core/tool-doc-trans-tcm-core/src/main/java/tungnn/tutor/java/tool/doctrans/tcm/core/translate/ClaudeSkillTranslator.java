@@ -28,7 +28,8 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
     public static final String MAX_TURNS_ENV = "TCM_CLAUDE_SKILL_MAX_TURNS";
     public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
     static final String SOURCE_FILE = "source.md";
-    private static final String ENV_PREFIX = "TCM_CLAUDE_SKILL";    private final ClaudeSkillDocumentTranslator delegate;
+    private static final String ENV_PREFIX = "TCM_CLAUDE_SKILL";
+    private final ClaudeSkillDocumentTranslator delegate;
     private final String modelKey;
 
     public ClaudeSkillTranslator(SkillRunner runner, String skill, String instructions, String modelKey) {
@@ -47,8 +48,7 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
         return fromEnv(env, model, effort, null);
     }
 
-    public static ClaudeSkillTranslator fromEnv(
-            UnaryOperator<String> env, String model, String effort, String skill) {
+    public static ClaudeSkillTranslator fromEnv(UnaryOperator<String> env, String model, String effort, String skill) {
         var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, options),
@@ -86,16 +86,15 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
 
     @Override
     public String cacheKey(LanguageCode target, Glossary glossary, MarkdownDocument chineseSource) {
-        return cacheKey(target, chineseSource);
+        var source = chineseSource == null ? null : chineseSource.toMarkdown();
+        // without a glossary the key stays what it was before the skill received one
+        return glossary == null
+                ? CacheKeyUtils.sha256(fingerprint(), target.name(), source)
+                : CacheKeyUtils.sha256(fingerprint(), target.name(), String.valueOf(glossary), source);
     }
 
     public String fingerprint() {
         return delegate.fingerprint();
-    }
-
-    public String cacheKey(LanguageCode target, MarkdownDocument chineseSource) {
-        return CacheKeyUtils.sha256(
-                fingerprint(), target.name(), chineseSource == null ? null : chineseSource.toMarkdown());
     }
 
     @Override

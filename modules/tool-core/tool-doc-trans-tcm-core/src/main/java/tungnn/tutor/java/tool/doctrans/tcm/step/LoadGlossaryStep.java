@@ -30,10 +30,6 @@ public final class LoadGlossaryStep implements WorkflowStep {
 
     @Override
     public Optional<String> skipReason(PipelineState state) {
-        if (state.claudeSkill()) {
-            // the skill gets no glossary, so loading one would only mislead the report
-            return Optional.of("the translation uses the Claude skill");
-        }
         if (!state.runs(StepId.TRANSLATE)) {
             return Optional.of("the translate step is not selected");
         }

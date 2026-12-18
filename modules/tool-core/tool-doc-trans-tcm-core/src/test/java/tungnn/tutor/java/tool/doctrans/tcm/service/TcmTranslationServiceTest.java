@@ -150,7 +150,8 @@ class TcmTranslationServiceTest {
                 request.targetLanguage(),
                 request.outputDir(),
                 request.steps(),
-                new FileGlossarySource(dir.resolve("missing-glossary.csv")),
+                new FileGlossarySource(
+                        Files.writeString(dir.resolve("glossary.csv"), "source,target\n清热,thanh nhiệt\n")),
                 request.cacheMode(),
                 request.cacheDir(),
                 request.translateEngine());
@@ -163,7 +164,6 @@ class TcmTranslationServiceTest {
         assertThat(first.render())
                 .contains(
                         "### 3. correct-text (preprocess) — skipped",
-                        "### 6. load-glossary (preprocess) — skipped",
                         "correct-text: " + TcmRunReport.CLAUDE_SKILL_SKIP,
                         "refine-translation: " + TcmRunReport.CLAUDE_SKILL_SKIP,
                         "- Translated by: Claude CLI skill",
@@ -172,7 +172,7 @@ class TcmTranslationServiceTest {
         assertThat(first.runDir().resolve("06_translate.md")).content().contains("Bài thuốc thanh nhiệt");
         assertThat(first.runDir().resolve("01_read_source.md")).exists();
         assertThat(first.runDir().resolve("02_correct_text.md")).doesNotExist();
-        assertThat(first.runDir().resolve("05_load_glossary.md")).doesNotExist();
+        assertThat(first.runDir().resolve("05_load_glossary.md")).exists();
         assertThat(second.render())
                 .contains("- Cache: step output reused")
                 .doesNotContain("translate (Claude skill)", "claude_skill_report.md");

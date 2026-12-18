@@ -14,6 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
+import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
 
@@ -126,6 +128,23 @@ class ClaudeSkillDocumentTranslatorTest {
 
         assertThat(calls.get(2)).endsWith("|null");
         assertThat(calls.get(3)).endsWith("|skill file");
+    }
+
+    @Test
+    void shouldPassOnlyTheGlossaryEntriesFoundInTheDocument() throws IOException {
+        var calls = new ArrayList<String>();
+        var translator = recording(calls, null);
+        var glossary = new Glossary(List.of(new GlossaryEntry("石膏", "thạch cao"), new GlossaryEntry("人参", "nhân sâm")));
+        var source = Files.writeString(dir.resolve("book.md"), "用石膏");
+
+        translator.translate(new DocumentTranslationRequest.Single(
+                new DocumentTranslationRequest.DocumentSource(source),
+                LanguageCode.VI,
+                null,
+                glossary,
+                dir.resolve("out.md")));
+
+        assertThat(calls.get(0)).contains("石膏 → thạch cao").doesNotContain("人参");
     }
 
     private static ClaudeSkillDocumentTranslator recording(List<String> calls, String instructions) {

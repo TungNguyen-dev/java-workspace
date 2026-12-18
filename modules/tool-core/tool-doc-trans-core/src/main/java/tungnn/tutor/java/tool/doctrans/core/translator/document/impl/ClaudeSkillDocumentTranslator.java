@@ -26,6 +26,7 @@ import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
+import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationRequest;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslationResult;
@@ -87,7 +88,8 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         LlmSpec.checkEffort("effort", effort);
         var maxTurnsEnv = prefix + "_MAX_TURNS";
         // the generic turn limit is meant for single answers and would cut a skill run short
-        return ClaudeCliOptions.fromEnv(name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name), model)
+        return ClaudeCliOptions.fromEnv(
+                        name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name), model)
                 .withEffort(env.apply(effortEnv))
                 .withEffort(effort)
                 .withTimeout(timeout(env, prefix + "_TIMEOUT_SECONDS"))
@@ -135,7 +137,12 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     public DocumentTranslationResult translate(DocumentTranslationRequest.Single request) {
         try {
             var input = request.documentSource().path().toAbsolutePath();
-            var run = run(input, request.targetLanguage(), input.getParent(), request.translationOptions());
+            var run = run(
+                    input,
+                    request.targetLanguage(),
+                    input.getParent(),
+                    request.translationOptions(),
+                    request.translationGlossary());
             var output = request.resolveOutputPath(Instant.now()).toAbsolutePath();
             // copied as is: parsing and writing it again could change what the skill produced
             if (!output.equals(run.output())) {
@@ -159,6 +166,11 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
     public SkillRun run(Path input, LanguageCode target, Path directory, TranslationOptions options)
             throws IOException {
+        return run(input, target, directory, options, null);
+    }
+
+    public SkillRun run(Path input, LanguageCode target, Path directory, TranslationOptions options, Glossary glossary)
+            throws IOException {
         var extension = extensionOf(input);
         var markdown = DocumentFormat.fromExtension(extension)
                 .filter(DocumentFormat.MARKDOWN::equals)
@@ -167,7 +179,11 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         var skillName = instructions == null ? skill : null;
         var command = instructions == null ? input.toString() : FILE_COMMAND.formatted(input);
         var task = (markdown ? TASK : DOCUMENT_TASK).formatted(target.languageName(), expected);
-        var cli = runner.run(skillName, command + "\n" + task, systemPrompt(options), directory);
+        var cli = runner.run(
+                skillName,
+                command + "\n" + task,
+                systemPrompt(options, glossarySection(input, markdown, glossary)),
+                directory);
         var output = findOutput(input, expected, markdown ? MARKDOWN_EXTENSIONS : extension, cli);
         var usage = usageOf(cli);
         var details = new ArrayList<String>();
@@ -181,8 +197,20 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         return new SkillRun(output, details, Map.of(SKILL_REPORT, cli.text()), usage);
     }
 
-    private String systemPrompt(TranslationOptions options) {
-        var extra = options == null ? "" : options.text();
+    private static String glossarySection(Path input, boolean markdown, Glossary glossary) throws IOException {
+        // office documents are binary, so their text cannot be matched against the glossary here
+        if (glossary == null || !markdown) {
+            return "";
+        }
+        return glossary.promptSectionFor(Files.readString(input, StandardCharsets.UTF_8))
+                .strip();
+    }
+
+    private String systemPrompt(TranslationOptions options, String glossarySection) {
+        var optionsText = options == null ? "" : options.text();
+        var extra = glossarySection.isEmpty()
+                ? optionsText
+                : optionsText.isEmpty() ? glossarySection : optionsText + "\n\n" + glossarySection;
         if (extra.isEmpty()) {
             return instructions;
         }

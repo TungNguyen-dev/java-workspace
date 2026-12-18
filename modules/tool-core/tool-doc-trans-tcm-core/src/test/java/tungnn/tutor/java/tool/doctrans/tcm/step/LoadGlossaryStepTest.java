@@ -26,12 +26,11 @@ class LoadGlossaryStepTest {
     }
 
     @Test
-    void shouldSkipWhenTheClaudeSkillTranslates() {
+    void shouldRunWhenTheClaudeSkillTranslates() {
         var state = state(LanguageCode.VI, EnumSet.of(StepId.TRANSLATE));
         state.setClaudeSkill(true);
 
-        assertThat(new LoadGlossaryStep(null).skipReason(state))
-                .hasValueSatisfying(reason -> assertThat(reason).contains("Claude skill"));
+        assertThat(new LoadGlossaryStep(null).skipReason(state)).isEmpty();
     }
 
     @Test

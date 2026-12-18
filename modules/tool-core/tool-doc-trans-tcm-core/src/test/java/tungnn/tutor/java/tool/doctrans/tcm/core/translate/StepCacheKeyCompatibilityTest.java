@@ -42,7 +42,9 @@ class StepCacheKeyCompatibilityTest {
         var translator =
                 new ClaudeSkillTranslator((skillName, prompt, system, workDir) -> null, "my-skill", null, "model");
 
-        assertThat(translator.cacheKey(LanguageCode.VI, source()))
+        assertThat(translator.cacheKey(LanguageCode.VI, null, source()))
                 .isEqualTo(CacheKeyUtils.sha256(translator.fingerprint(), "VI", source().toMarkdown()));
+        assertThat(translator.cacheKey(LanguageCode.VI, new Glossary(List.of(new GlossaryEntry("石膏", "thạch cao"))), source()))
+                .isNotEqualTo(translator.cacheKey(LanguageCode.VI, null, source()));
     }
 }
