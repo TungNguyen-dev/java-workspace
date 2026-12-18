@@ -51,7 +51,7 @@ class StepChatsTest {
                 StepId.TRANSLATE,
                 LlmSpec.parse("claude-chat:sonnet"),
                 StepId.REFINE_TRANSLATION,
-                LlmSpec.parse("deepseek:deepseek-flash"));
+                LlmSpec.parse("deepseek:deepseek-v4-flash"));
         var fromSpecs = StepChats.of(specs, key -> null);
 
         assertThat(fromSpecs.usesClaude(StepId.TRANSLATE)).isTrue();
@@ -158,14 +158,14 @@ class StepChatsTest {
                 return new ChatReply("ok", 1500L, 0L, 500L, null, null);
             }
         }
-        var chats = StepChats.of(step -> new ConfiguredChat(new Metered(), null, false, "deepseek:deepseek-flash"));
+        var chats = StepChats.of(step -> new ConfiguredChat(new Metered(), null, false, "deepseek:deepseek-v4-flash"));
         var chat = chats.forStep(StepId.REFINE_TRANSLATION).chat();
 
         chat.chat("s", "u");
         assertThatThrownBy(() -> chat.chat("s", "boom")).isInstanceOf(IllegalStateException.class);
 
         assertThat(chats.usageLine(StepId.REFINE_TRANSLATION))
-                .isEqualTo("refine-translation (deepseek:deepseek-flash): 2 calls, 1 failed, $n/a, in 1.5k (cache 0),"
+                .isEqualTo("refine-translation (deepseek:deepseek-v4-flash): 2 calls, 1 failed, $n/a, in 1.5k (cache 0),"
                         + " out 500, thinking 0");
     }
 

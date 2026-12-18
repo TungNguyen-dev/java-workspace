@@ -53,7 +53,7 @@ A layout describes one statement format by 0-based column index: either `amountC
 - the terminal/IDE running the tool needs **Full Disk Access** (System Settings > Privacy & Security);
 - `senders` is mandatory (substring match on the From address), so unrelated personal mail is never read by the LLM;
 - `mailboxes` limits the scan to mailboxes by name (empty = all); the same Message-ID found in several mailboxes is read once;
-- mail bodies go through the LLM extractor, so `FINANCE_LLM_MODEL` must be set (a model key of `LlmModel`, e.g. `deepseek-flash` or `claude-chat-sonnet-5.5@high`);
+- mail bodies go through the LLM extractor, so `FINANCE_LLM_MODEL` must be set (a model key of `LlmModel`, e.g. `deepseek-v4-flash` or `claude-chat-sonnet-5.5@high`);
 - the first run (no cursor yet) parses every mail of the configured senders; later runs only look at files modified since the last sync;
 - a mail that Mail has not fully downloaded is a `.partial.emlx`; open it in Mail first if its body or attachments are missing.
 

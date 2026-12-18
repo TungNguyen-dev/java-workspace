@@ -27,7 +27,7 @@ Sau đó:
 
 1. Thêm hằng số mới vào nhánh `OPENAI, HUGGING_FACE, ... -> OPENAI_COMPATIBLE` của `ChatModelUtils.factoryFor`. Đây là `switch` đầy đủ trên enum, nên quên bước này thì compile lỗi.
 2. Nếu muốn dùng alias trong cấu hình (như `HF` cho `HUGGING_FACE`), thêm vào `switch` của `LlmProvider.from`.
-3. Provider không có model mặc định: tool chỉ chọn model qua key của `LlmModel`, nên thêm ít nhất một hằng `LlmModel` (key ghi rõ phiên bản, ví dụ `groq-llama-3.3-70b`) thì provider mới dùng được từ CLI và Dev Desk.
+3. Provider không có model mặc định: tool chỉ chọn model qua key của `LlmModel`, nên thêm ít nhất một hằng `LlmModel` (key ghi rõ phiên bản, ví dụ `groq-llama-3.3-70b`) thì provider mới dùng được từ CLI và Dev Desk. Model id của hằng đó lấy từ enum hoặc hằng của thư viện chính thức của provider (như `DeepSeekApi.ChatModel`, `OllamaModel`); chỉ viết tay khi thư viện không có, và thêm một dòng vào `LlmModelTest.shouldTakeEveryModelIdFromTheOfficialLibraries`.
 4. Thêm tên biến vào `.env.example`, và ghi vào [README java-ai](../../modules/java-infra/java-ai/README.md) nếu có lưu ý riêng.
 
 ## B. API riêng

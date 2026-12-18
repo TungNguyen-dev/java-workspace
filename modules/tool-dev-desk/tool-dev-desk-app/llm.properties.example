@@ -3,8 +3,8 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM of the dev-desk forms ---
-# A model key of LlmModel, e.g. deepseek-flash | claude-chat-sonnet-5.5 | anthropic-opus-5.5 | gemini-3.8-flash | ollama-qwen3-8b
-DEV_DESK_DEFAULT_MODEL=deepseek-flash
+# A model key of LlmModel, e.g. deepseek-v4-flash | claude-chat-sonnet-5.5 | anthropic-opus-5.5 | gemini-3.6-flash | ollama-qwen3-4b
+DEV_DESK_DEFAULT_MODEL=deepseek-v4-flash
 DEEPSEEK_API_KEY=
 
 # --- TCM textbook translation ---

@@ -301,7 +301,7 @@ You need Java 25, Maven, and an API key for the LLM provider in an env file.
 **1. Configure the provider.** `dev.env` at the repo root (copy `.env.example` if you do not have it yet) must contain the key of the provider you use. The app has no default LLM: set `DEV_DESK_DEFAULT_MODEL` (or `TCM_LLM_DEFAULT`, or pass `--llm`) to a model key of `LlmModel`:
 
 ```
-DEV_DESK_DEFAULT_MODEL=deepseek-flash
+DEV_DESK_DEFAULT_MODEL=deepseek-v4-flash
 DEEPSEEK_API_KEY=...
 ```
 
@@ -404,7 +404,7 @@ The app reads the provider from the environment:
 
 | Variable | Purpose |
 | --- | --- |
-| `DEV_DESK_DEFAULT_MODEL` | LLM model key of `LlmModel`, e.g. `deepseek-flash`. No default: a step without any model fails |
+| `DEV_DESK_DEFAULT_MODEL` | LLM model key of `LlmModel`, e.g. `deepseek-v4-flash`. No default: a step without any model fails |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | API key for the chosen provider |
 
 See `.env.example` at the repo root for the provider options.
@@ -443,13 +443,13 @@ The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and 
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose the model of each one with a key of `LlmModel` (`java-ai`): `<model-key>[@<effort>]`, e.g. `deepseek-flash`, `gemini-3.8-flash`, `anthropic-sonnet-5.5`, `ollama-qwen3-8b` or `claude-chat-sonnet-5.5` (the `claude -p` command line, which uses a Claude Code login and no API key). The version is part of the key. The key is required, there is no default model, and `provider:model` is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude-*` keys only) is written after an `@`, so `claude-chat-sonnet-5.5@low` sets the effort of one step and wins over `CLAUDE_CLI_EFFORT`. A model that is not in `LlmModel` has to be added there first.
+Each LLM step has its own client, and you choose the model of each one with a key of `LlmModel` (`java-ai`): `<model-key>[@<effort>]`, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `anthropic-sonnet-5.5`, `ollama-qwen3-4b` or `claude-chat-sonnet-5.5` (the `claude -p` command line, which uses a Claude Code login and no API key). The version is part of the key. The key is required, there is no default model, and `provider:model` is rejected. The optional effort (`low`, `medium`, `high`, `xhigh` or `max`, `claude-*` keys only) is written after an `@`, so `claude-chat-sonnet-5.5@low` sets the effort of one step and wins over `CLAUDE_CLI_EFFORT`. A model that is not in `LlmModel` has to be added there first.
 
 `translate`, and the default, also take the engine keys `claude-skill-<model>[/<skill>][@effort]` and `claude-session-<model>[@effort]` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)). An engine key in the default applies to `translate`, and every other LLM step without its own key gets the matching `claude-chat-<model>[@<effort>]`. Any other step rejects an engine key.
 
 ```
 java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
-    --llm default=deepseek-flash --llm translate=claude-chat-sonnet-5.5@medium --llm refine-translation=gemini-3.8-flash
+    --llm default=deepseek-v4-flash --llm translate=claude-chat-sonnet-5.5@medium --llm refine-translation=gemini-3.6-flash
 TCM_LLM_TRANSLATE=claude-chat-sonnet-5.5 java -jar ... book.md --steps translate,export-docx
 ```
 

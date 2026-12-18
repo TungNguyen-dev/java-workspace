@@ -75,17 +75,17 @@ class TcmDocTransAppTest {
         var args = TcmDocTransApp.parse(new String[] {
             "book.md",
             "--llm",
-            "default=deepseek-flash",
+            "default=deepseek-v4-flash",
             "--llm",
             "translate=claude-chat-opus-5.5",
             "--llm",
-            "refine-translation=ollama-qwen3-8b"
+            "refine-translation=ollama-qwen3-4b"
         });
 
         assertThat(args.llm())
-                .containsEntry("default", "deepseek-flash")
+                .containsEntry("default", "deepseek-v4-flash")
                 .containsEntry("translate", "claude-chat-opus-5.5")
-                .containsEntry("refine-translation", "ollama-qwen3-8b");
+                .containsEntry("refine-translation", "ollama-qwen3-4b");
     }
 
     @Test

@@ -9,12 +9,12 @@ class LlmChoiceTest {
 
     @Test
     void shouldParseABareKey() {
-        var choice = LlmChoice.parse("deepseek-flash");
+        var choice = LlmChoice.parse("deepseek-v4-flash");
 
-        assertThat(choice.model()).isEqualTo(LlmModel.DEEPSEEK_FLASH);
+        assertThat(choice.model()).isEqualTo(LlmModel.DEEPSEEK_V4_FLASH);
         assertThat(choice.skill()).isNull();
         assertThat(choice.engine()).isNull();
-        assertThat(choice.spec()).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash"));
+        assertThat(choice.spec()).isEqualTo(new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-v4-flash"));
     }
 
     @Test
@@ -44,7 +44,7 @@ class LlmChoiceTest {
 
     @Test
     void shouldRejectASkillOnOtherKeys() {
-        for (var text : new String[] {"claude-session-opus-5.5/x", "claude-chat-opus-5.5/x", "deepseek-flash/x"}) {
+        for (var text : new String[] {"claude-session-opus-5.5/x", "claude-chat-opus-5.5/x", "deepseek-v4-flash/x"}) {
             assertThatThrownBy(() -> LlmChoice.parse(text))
                     .as(text)
                     .isInstanceOf(IllegalArgumentException.class)
@@ -54,7 +54,7 @@ class LlmChoiceTest {
 
     @Test
     void shouldRejectAnEffortOnNonClaudeKeys() {
-        assertThatThrownBy(() -> LlmChoice.parse("deepseek-flash@high"))
+        assertThatThrownBy(() -> LlmChoice.parse("deepseek-v4-flash@high"))
                 .hasMessageContaining("does not take an effort");
         assertThatThrownBy(() -> LlmChoice.parse("anthropic-opus-5.5@high"))
                 .hasMessageContaining("does not take an effort");
@@ -67,7 +67,7 @@ class LlmChoiceTest {
 
     @Test
     void shouldRejectProviderModelSpecsAndUnknownKeys() {
-        assertThatThrownBy(() -> LlmChoice.parse("deepseek:deepseek-flash"))
+        assertThatThrownBy(() -> LlmChoice.parse("deepseek:deepseek-v4-flash"))
                 .hasMessageContaining("provider:model")
                 .hasMessageContaining(LlmChoice.SYNTAX);
         assertThatThrownBy(() -> LlmChoice.parse("gpt-4o")).hasMessageContaining("Unknown LLM model");
@@ -77,6 +77,6 @@ class LlmChoiceTest {
 
     @Test
     void shouldIgnoreCaseAndSurroundingSpaces() {
-        assertThat(LlmChoice.parse("  DeepSeek-Flash ").model()).isEqualTo(LlmModel.DEEPSEEK_FLASH);
+        assertThat(LlmChoice.parse("  DeepSeek-V4-Flash ").model()).isEqualTo(LlmModel.DEEPSEEK_V4_FLASH);
     }
 }

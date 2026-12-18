@@ -10,8 +10,8 @@ import tungnn.tutor.java.ai.config.LlmSpec;
 
 class ChatSpecUtilsTest {
 
-    private static final LlmSpec DEEPSEEK = new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-flash");
-    private static final LlmSpec GEMINI = new LlmSpec(LlmProvider.GOOGLE_GENAI, "gemini-3.8-flash");
+    private static final LlmSpec DEEPSEEK = new LlmSpec(LlmProvider.DEEPSEEK, "deepseek-v4-flash");
+    private static final LlmSpec GEMINI = new LlmSpec(LlmProvider.GOOGLE_GENAI, "gemini-3.6-flash");
 
     @Test
     void shouldRequireAModelWhenNothingIsConfigured() {
@@ -23,7 +23,7 @@ class ChatSpecUtilsTest {
 
     @Test
     void shouldReadTheDefaultFromTheModelVariable() {
-        var env = Map.of("DEV_DESK_DEFAULT_MODEL", "gemini-3.8-flash");
+        var env = Map.of("DEV_DESK_DEFAULT_MODEL", "gemini-3.6-flash");
 
         var specs = ChatSpecUtils.resolve(Map.of(), env::get);
 
@@ -33,7 +33,7 @@ class ChatSpecUtilsTest {
     @Test
     void shouldRejectADefaultThatIsNotAModelKey() {
         var unknown = Map.of("DEV_DESK_DEFAULT_MODEL", "deepseek");
-        var spec = Map.of("DEV_DESK_DEFAULT_MODEL", "deepseek:deepseek-flash");
+        var spec = Map.of("DEV_DESK_DEFAULT_MODEL", "deepseek:deepseek-v4-flash");
 
         assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), unknown::get))
                 .hasMessageContaining("Unknown LLM model 'deepseek'");
@@ -43,10 +43,10 @@ class ChatSpecUtilsTest {
     @Test
     void shouldNotNeedADefaultWhenEveryStepHasItsOwnLlm() {
         var env = Map.of(
-                "TCM_LLM_CORRECT_TEXT", "deepseek-flash",
+                "TCM_LLM_CORRECT_TEXT", "deepseek-v4-flash",
                 "TCM_LLM_TRANSLATE", "claude-chat-sonnet-5.5",
-                "TCM_LLM_REFINE_TRANSLATION", "deepseek-flash",
-                "TCM_LLM_FORMAT_FORMULAS", "deepseek-flash");
+                "TCM_LLM_REFINE_TRANSLATION", "deepseek-v4-flash",
+                "TCM_LLM_FORMAT_FORMULAS", "deepseek-v4-flash");
 
         assertThat(ChatSpecUtils.resolve(Map.of(), env::get)).hasSize(4);
     }
@@ -54,34 +54,34 @@ class ChatSpecUtilsTest {
     @Test
     void shouldApplyOptionsBeforeStepVariablesBeforeTheDefault() {
         var env = Map.of(
-                "TCM_LLM_DEFAULT", "ollama-qwen3-8b",
+                "TCM_LLM_DEFAULT", "ollama-qwen3-4b",
                 "TCM_LLM_TRANSLATE", "claude-chat-sonnet-5.5",
-                "TCM_LLM_FORMAT_FORMULAS", "gemini-3.8-flash");
+                "TCM_LLM_FORMAT_FORMULAS", "gemini-3.6-flash");
 
         var specs = ChatSpecUtils.resolve(
-                Map.of("translate", "claude-chat-opus-5.5@high", "correct-text", "deepseek-flash"), env::get);
+                Map.of("translate", "claude-chat-opus-5.5@high", "correct-text", "deepseek-v4-flash"), env::get);
 
         assertThat(specs.get(StepId.TRANSLATE))
                 .isEqualTo(new LlmSpec(LlmProvider.CLAUDE_CHAT, "claude-opus-5-5", "high"));
         assertThat(specs.get(StepId.CORRECT_TEXT)).isEqualTo(DEEPSEEK);
         assertThat(specs.get(StepId.FORMAT_FORMULAS)).isEqualTo(GEMINI);
-        assertThat(specs.get(StepId.REFINE_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OLLAMA, "qwen3:8b"));
+        assertThat(specs.get(StepId.REFINE_TRANSLATION)).isEqualTo(new LlmSpec(LlmProvider.OLLAMA, "qwen3:4b"));
     }
 
     @Test
     void shouldRejectStepsWithoutAnLlm() {
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("rebuild-structure", "deepseek-flash"), key -> null))
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("rebuild-structure", "deepseek-v4-flash"), key -> null))
                 .hasMessageContaining("does not use an LLM");
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("dich", "deepseek-flash"), key -> null))
+        assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of("dich", "deepseek-v4-flash"), key -> null))
                 .hasMessageContaining("Unknown step");
     }
 
     @Test
     void shouldIgnoreTheEnvironmentVariablesOfTheOldStepNames() {
         Map<String, String> old = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek-flash",
+                "TCM_LLM_DEFAULT", "deepseek-v4-flash",
                 "TCM_LLM_FIX_OCR", "anthropic-sonnet-5.5",
-                "TCM_LLM_TEXT_CORRECT", "gemini-3.8-flash");
+                "TCM_LLM_TEXT_CORRECT", "gemini-3.6-flash");
 
         assertThat(ChatSpecUtils.resolve(Map.of(), old::get).get(StepId.CORRECT_TEXT))
                 .isEqualTo(DEEPSEEK);
@@ -117,7 +117,7 @@ class ChatSpecUtilsTest {
     void shouldReadTheEngineAndSkillFromTheTranslateKey() {
         var env = Map.of("TCM_LLM_TRANSLATE", "claude-skill-sonnet-5.5/dich-sach-dong-y");
 
-        var models = ChatSpecUtils.models(Map.of("default", "deepseek-flash"), env::get);
+        var models = ChatSpecUtils.models(Map.of("default", "deepseek-v4-flash"), env::get);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SKILL);
         assertThat(models.translateSkill()).isEqualTo("dich-sach-dong-y");

@@ -43,7 +43,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## LLM models
 
-Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_MODEL`, ...) takes one model key from the enum `LlmModel` (`modules/java-infra/java-ai`), with the version in the key: `<model-key>[/<skill>][@<effort>]`, e.g. `deepseek-flash`, `claude-chat-sonnet-5.5`, `anthropic-opus-5.5`. The provider, the model id and the Claude CLI settings are resolved inside `java-ai`; a tool never sees them. `provider:model` is rejected. The effort (`low`, `medium`, `high`, `xhigh`, `max`) is written after `@` and only the `claude-*` keys take it, e.g. `claude-chat-opus-5.5@high`; without it the effort is `CLAUDE_CLI_EFFORT` (`medium` by default). The skill is written after `/` and only `claude-skill-*` keys take it. A model that is not in `LlmModel` has to be added there first. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
+Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_MODEL`, ...) takes one model key from the enum `LlmModel` (`modules/java-infra/java-ai`), with the version in the key: `<model-key>[/<skill>][@<effort>]`, e.g. `deepseek-v4-flash`, `claude-chat-sonnet-5.5`, `anthropic-opus-5.5`. The provider, the model id and the Claude CLI settings are resolved inside `java-ai`; a tool never sees them. `provider:model` is rejected. The effort (`low`, `medium`, `high`, `xhigh`, `max`) is written after `@` and only the `claude-*` keys take it, e.g. `claude-chat-opus-5.5@high`; without it the effort is `CLAUDE_CLI_EFFORT` (`medium` by default). The skill is written after `/` and only `claude-skill-*` keys take it. A model that is not in `LlmModel` has to be added there first. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
 
 ### Providers behind the keys (`java-ai`)
 
@@ -52,11 +52,11 @@ Every place that picks an LLM (CLI `--llm`, the `model` fields of Dev Desk plugi
 | `claude-chat` | `claude -p` command line, uses the Claude Code login, no API key | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_EFFORT` (fallback effort), `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-chat-sonnet-5.5` |
 | `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | `anthropic-sonnet-5.5` |
 | `openai` | OpenAI API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | none yet, add an `LlmModel` constant |
-| `google-genai` (`gemini`, `google`) | Gemini API, or Vertex AI when only `GOOGLE_CLOUD_PROJECT` is set | `GEMINI_API_KEY`, `GEMINI_BASE_URL` | `gemini-3.8-flash` |
-| `deepseek` | DeepSeek API | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | `deepseek-flash` |
+| `google-genai` (`gemini`, `google`) | Gemini API, or Vertex AI when only `GOOGLE_CLOUD_PROJECT` is set | `GEMINI_API_KEY`, `GEMINI_BASE_URL` | `gemini-3.6-flash` |
+| `deepseek` | DeepSeek API | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL` | `deepseek-v4-flash` |
 | `mistral-ai` (`mistral`) | Mistral API | `MISTRAL_AI_API_KEY`, `MISTRAL_AI_BASE_URL` | none yet |
 | `bedrock-converse` (`bedrock`) | AWS Bedrock Converse | AWS credentials, `AWS_REGION` | none yet |
-| `ollama` | Ollama native API | `OLLAMA_NATIVE_BASE_URL` (default `http://localhost:11434`) | `ollama-qwen3-8b` |
+| `ollama` | Ollama native API | `OLLAMA_NATIVE_BASE_URL` (default `http://localhost:11434`) | `ollama-qwen3-4b` |
 | `ollama-openai`, `lm-studio`, `vllm` | Local OpenAI-compatible server | `<PREFIX>_BASE_URL`, key optional | `ollama-openai-qwen2.5-3b` (`ollama-openai`), others none yet |
 | `groq`, `openrouter`, `together-ai`, `nvidia-nim`, `perplexity`, `xai-grok`, `hugging-face` | Hosted OpenAI-compatible endpoints | `<PREFIX>_API_KEY` (`HF_TOKEN` for Hugging Face), `<PREFIX>_BASE_URL` | none yet |
 | `custom-openai` | Any OpenAI-compatible endpoint | `LLM_BASE_URL`, `LLM_API_KEY` | none yet |
@@ -71,8 +71,8 @@ The Dev Desk forms (document and text translation, TCM book translation, text co
 | --- | --- |
 | `claude-chat-opus-5.5`, `claude-chat-sonnet-5.5`, `claude-chat-haiku-5.5`, `claude-chat-fable-5.2` | all forms |
 | `anthropic-opus-5.5`, `anthropic-sonnet-5.5`, `anthropic-haiku-5.5`, `anthropic-fable-5.2` | all forms |
-| `deepseek-flash`, `gemini-3.8-flash` | all forms |
-| `ollama-qwen3-8b`, `ollama-openai-qwen2.5-3b` | all forms |
+| `deepseek-v4-flash`, `gemini-3.6-flash` | all forms |
+| `ollama-qwen3-4b`, `ollama-openai-qwen2.5-3b` | all forms |
 | `claude-skill-<opus\|sonnet\|haiku>-5.5`, `claude-skill-fable-5.2` (`/<skill>` and `@<effort>` on the CLI and in the key) | document translation, and `translate` of the TCM translation |
 | `claude-session-<opus\|sonnet\|haiku>-5.5`, `claude-session-fable-5.2` | `translate` of the TCM translation only |
 | `dummy` (no LLM call) | document and text translation |

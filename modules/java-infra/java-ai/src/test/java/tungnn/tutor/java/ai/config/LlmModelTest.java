@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.deepseek.api.DeepSeekApi;
+import org.springframework.ai.google.genai.GoogleGenAiChatModel;
+import org.springframework.ai.ollama.api.OllamaModel;
 import com.anthropic.models.messages.Model;
 
 class LlmModelTest {
@@ -29,14 +32,14 @@ class LlmModelTest {
     void shouldTakeTheEffortOnlyForClaudeCliModels() {
         assertThat(LlmModel.CLAUDE_CHAT_SONNET_5_5.spec("high").effort()).isEqualTo("high");
         assertThat(LlmModel.CLAUDE_SKILL_OPUS_5_5.spec(null).effort()).isNull();
-        assertThat(LlmModel.DEEPSEEK_FLASH.spec("high").effort()).isNull();
+        assertThat(LlmModel.DEEPSEEK_V4_FLASH.spec("high").effort()).isNull();
         assertThat(LlmModel.ANTHROPIC_OPUS_5_5.spec(null).effort()).isNull();
     }
 
     @Test
     void shouldKeepTheColonOfLocalModels() {
-        assertThat(LlmModel.OLLAMA_QWEN3_8B.key()).isEqualTo("ollama-qwen3-8b");
-        assertThat(LlmModel.OLLAMA_QWEN3_8B.spec(null).model()).isEqualTo("qwen3:8b");
+        assertThat(LlmModel.OLLAMA_QWEN3_4B.key()).isEqualTo("ollama-qwen3-4b");
+        assertThat(LlmModel.OLLAMA_QWEN3_4B.spec(null).model()).isEqualTo("qwen3:4b");
     }
 
     @Test
@@ -68,6 +71,23 @@ class LlmModelTest {
     }
 
     @Test
+    void shouldTakeEveryModelIdFromTheOfficialLibraries() {
+        assertThat(LlmModel.CLAUDE_CHAT_OPUS_5_5.model()).isEqualTo(Model.CLAUDE_OPUS_5_5.asString());
+        assertThat(LlmModel.CLAUDE_SKILL_SONNET_5_5.model()).isEqualTo(Model.CLAUDE_SONNET_5_5.asString());
+        assertThat(LlmModel.CLAUDE_SESSION_FABLE_5_2.model()).isEqualTo(Model.CLAUDE_FABLE_5_2.asString());
+        assertThat(LlmModel.DEEPSEEK_V4_FLASH.model()).isEqualTo(DeepSeekApi.ChatModel.DEEPSEEK_V4_FLASH.getValue());
+        assertThat(LlmModel.GEMINI_3_6_FLASH.model())
+                .isEqualTo(GoogleGenAiChatModel.ChatModel.GEMINI_3_6_FLASH.getValue());
+        assertThat(LlmModel.OLLAMA_QWEN3_4B.model()).isEqualTo(OllamaModel.QWEN3_4B.id());
+        assertThat(LlmModel.OLLAMA_OPENAI_QWEN2_5_3B.model()).isEqualTo(OllamaModel.QWEN_2_5_3B.id());
+        for (var model : LlmModel.values()) {
+            if (model.provider() == LlmProvider.ANTHROPIC || model.provider() == LlmProvider.CLAUDE_CHAT) {
+                assertThat(Model.of(model.model()).known()).as(model.name()).isNotNull();
+            }
+        }
+    }
+
+    @Test
     void shouldHaveUniqueKeysWithoutTheEnumSeparator() {
         var keys = LlmModel.keys();
         assertThat(keys).doesNotHaveDuplicates().allMatch(k -> k.indexOf('|') < 0 && k.indexOf(':') < 0);
@@ -81,6 +101,6 @@ class LlmModelTest {
         assertThatThrownBy(() -> LlmModel.of("gpt-4o"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("gpt-4o")
-                .hasMessageContaining("deepseek-flash");
+                .hasMessageContaining("deepseek-v4-flash");
     }
 }

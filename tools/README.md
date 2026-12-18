@@ -54,7 +54,7 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model key, e.g. `deepseek-flash` or `claude-chat-sonnet-5.5[@effort]` |
+| `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM model key, e.g. `deepseek-v4-flash` or `claude-chat-sonnet-5.5[@effort]` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
 Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../modules/tool-core/tool-doc-trans-tcm-core/README.md).

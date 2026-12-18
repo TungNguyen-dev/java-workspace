@@ -48,7 +48,7 @@ public final class EmbeddingCli {
                             .search(args[1], topK, 0.0, null)
                             .forEach(hit -> out.printf("[%.3f] %s%n%s%n%n", hit.score(), hit.source(), hit.content()));
                 case "ask" -> {
-                    var spec = LlmChoice.parse(stringOption(args, "--llm", LlmModel.OLLAMA_QWEN3_8B.key()));
+                    var spec = LlmChoice.parse(stringOption(args, "--llm", LlmModel.OLLAMA_QWEN3_4B.key()));
                     var llm = LlmClientUtils.create(spec, System::getenv);
                     var answer = new RagAssistant(llm, index.store(), topK, 0.0).ask(args[1]);
                     out.println(answer.answer());

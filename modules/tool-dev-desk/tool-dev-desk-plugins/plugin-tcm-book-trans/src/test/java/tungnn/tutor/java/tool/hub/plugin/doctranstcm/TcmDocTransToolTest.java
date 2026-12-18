@@ -119,7 +119,7 @@ class TcmDocTransToolTest {
     void shouldRejectWhenNoStepIsSelected() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
         var in =
-                new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI", "model", "deepseek-flash"));
+                new HashMap<String, Object>(Map.of("file", md, "targetLang", "VI", "model", "deepseek-v4-flash"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
 
         assertThatThrownBy(() -> tool.execute(null, in))
@@ -139,7 +139,7 @@ class TcmDocTransToolTest {
                                 "targetLang",
                                 "VI",
                                 "model",
-                                "deepseek-flash",
+                                "deepseek-v4-flash",
                                 "llm-translate",
                                 "nope")))
                 .isInstanceOf(ToolException.class)
@@ -158,7 +158,7 @@ class TcmDocTransToolTest {
                                 "targetLang",
                                 "VI",
                                 "model",
-                                "deepseek-flash",
+                                "deepseek-v4-flash",
                                 "llm-correct-text",
                                 "claude-session-opus-5.5")))
                 .isInstanceOf(ToolException.class)
@@ -333,18 +333,18 @@ class TcmDocTransToolTest {
     @Test
     void shouldPreferTheProviderOfTheFormOverTheStepVariables() throws ToolException {
         Map<String, String> env = Map.of(
-                "TCM_LLM_DEFAULT", "deepseek-flash",
-                "TCM_LLM_REFINE_TRANSLATION", "gemini-3.8-flash",
-                "TCM_LLM_CORRECT_TEXT", "deepseek-flash");
+                "TCM_LLM_DEFAULT", "deepseek-v4-flash",
+                "TCM_LLM_REFINE_TRANSLATION", "gemini-3.6-flash",
+                "TCM_LLM_CORRECT_TEXT", "deepseek-v4-flash");
 
         var specs = ChatSpecUtils.resolve(
                 TcmDocTransTool.llmOverrides(
-                        "gemini-3.8-flash", Map.of("llm-translate", "anthropic-sonnet-5.5")),
+                        "gemini-3.6-flash", Map.of("llm-translate", "anthropic-sonnet-5.5")),
                 env::get);
 
         assertThat(specs.get(StepId.TRANSLATE)).hasToString("anthropic:claude-sonnet-5-5");
-        assertThat(specs.get(StepId.CORRECT_TEXT)).hasToString("google-genai:gemini-3.8-flash");
-        assertThat(specs.get(StepId.REFINE_TRANSLATION)).hasToString("google-genai:gemini-3.8-flash");
-        assertThat(specs.get(StepId.FORMAT_FORMULAS)).hasToString("google-genai:gemini-3.8-flash");
+        assertThat(specs.get(StepId.CORRECT_TEXT)).hasToString("google-genai:gemini-3.6-flash");
+        assertThat(specs.get(StepId.REFINE_TRANSLATION)).hasToString("google-genai:gemini-3.6-flash");
+        assertThat(specs.get(StepId.FORMAT_FORMULAS)).hasToString("google-genai:gemini-3.6-flash");
     }
 }
