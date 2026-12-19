@@ -1,6 +1,5 @@
 package tungnn.tutor.java.ai.chat.session;
 
-import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
@@ -15,9 +14,10 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 class SessionChatTest {
 

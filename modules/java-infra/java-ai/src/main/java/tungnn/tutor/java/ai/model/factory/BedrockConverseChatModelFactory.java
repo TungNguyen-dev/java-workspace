@@ -8,10 +8,11 @@ import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.regions.providers.DefaultAwsRegionProviderChain;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 
 public final class BedrockConverseChatModelFactory implements ChatModelFactory {
     private static Region resolveRegion(LlmClientProperties properties) {
-        var configured = properties.extra(LlmClientProperties.EXTRA_REGION);
+        var configured = properties.extra(ProviderExtraKeys.REGION);
         if (configured != null) {
             return Region.of(configured);
         }

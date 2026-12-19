@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.config.source;
 
 import java.io.IOException;
 import java.net.URI;

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 
 class LlmClientPropertiesTest {
   @Test
@@ -58,11 +60,11 @@ class LlmClientPropertiesTest {
     var props =
         LlmClientProperties.builder(LlmProvider.GOOGLE_GENAI)
             .model("gemini-3.8-flash")
-            .extra(LlmClientProperties.EXTRA_PROJECT, "my-project")
+            .extra(ProviderExtraKeys.PROJECT, "my-project")
             .build();
     assertThat(props.apiKey()).isEmpty();
     assertThat(props.vertexAi()).isTrue();
-    assertThat(props.extra(LlmClientProperties.EXTRA_PROJECT)).isEqualTo("my-project");
+    assertThat(props.extra(ProviderExtraKeys.PROJECT)).isEqualTo("my-project");
   }
 
   @Test
@@ -122,7 +124,7 @@ class LlmClientPropertiesTest {
   void fromEnvShouldReadProviderExtras() {
     var env = Map.of("AWS_REGION", "eu-west-1");
     var props = LlmClientProperties.fromEnv(LlmProvider.BEDROCK_CONVERSE, "m", env::get);
-    assertThat(props.extra(LlmClientProperties.EXTRA_REGION)).isEqualTo("eu-west-1");
+    assertThat(props.extra(ProviderExtraKeys.REGION)).isEqualTo("eu-west-1");
   }
 
   @Test

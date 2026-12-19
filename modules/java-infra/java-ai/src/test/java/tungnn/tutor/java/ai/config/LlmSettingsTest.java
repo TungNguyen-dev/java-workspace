@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 class LlmSettingsTest {
 

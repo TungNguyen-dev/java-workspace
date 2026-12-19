@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.provider;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -18,8 +18,8 @@ public enum LlmProvider {
           .temperature(1.0)),
   GOOGLE_GENAI(
       ProviderSpec.nativeApi("GEMINI")
-          .extraEnv(LlmClientProperties.EXTRA_PROJECT, "GOOGLE_CLOUD_PROJECT")
-          .extraEnv(LlmClientProperties.EXTRA_LOCATION, "GOOGLE_CLOUD_LOCATION")
+          .extraEnv(ProviderExtraKeys.PROJECT, "GOOGLE_CLOUD_PROJECT")
+          .extraEnv(ProviderExtraKeys.LOCATION, "GOOGLE_CLOUD_LOCATION")
           .models(LlmModel.GEMINI_3_6_FLASH)
           .effort()
           .temperature(2.0)),
@@ -43,7 +43,7 @@ public enum LlmProvider {
           .apiKeyOptional()
           .apiKeyEnv(null)
           .baseUrlEnv(null)
-          .extraEnv(LlmClientProperties.EXTRA_REGION, "AWS_REGION")),
+          .extraEnv(ProviderExtraKeys.REGION, "AWS_REGION")),
   CLAUDE_CHAT(claudeCli()),
   CLAUDE_SESSION(claudeCli()),
   CLAUDE_SKILL(claudeCli()),
@@ -83,10 +83,10 @@ public enum LlmProvider {
         .apiKeyOptional()
         .apiKeyEnv(null)
         .baseUrlEnv(null)
-        .extraEnv(LlmClientProperties.EXTRA_EXECUTABLE, "CLAUDE_CLI_PATH")
-        .extraEnv(LlmClientProperties.EXTRA_TIMEOUT_SECONDS, "CLAUDE_CLI_TIMEOUT_SECONDS")
-        .extraEnv(LlmClientProperties.EXTRA_MAX_TURNS, "CLAUDE_CLI_MAX_TURNS")
-        .extraEnv(LlmClientProperties.EXTRA_MAX_TOOL_ROUNDS, "CLAUDE_CLI_MAX_TOOL_ROUNDS")
+        .extraEnv(ProviderExtraKeys.EXECUTABLE, "CLAUDE_CLI_PATH")
+        .extraEnv(ProviderExtraKeys.TIMEOUT_SECONDS, "CLAUDE_CLI_TIMEOUT_SECONDS")
+        .extraEnv(ProviderExtraKeys.MAX_TURNS, "CLAUDE_CLI_MAX_TURNS")
+        .extraEnv(ProviderExtraKeys.MAX_TOOL_ROUNDS, "CLAUDE_CLI_MAX_TOOL_ROUNDS")
         .models(LlmModel.claude())
         .effort();
   }

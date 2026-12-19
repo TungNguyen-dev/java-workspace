@@ -14,7 +14,8 @@ import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.ai.openai.OpenAiChatModel;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 
 class ChatModelUtilsTest {
     private static LlmClientProperties props(LlmProvider provider) {
@@ -23,7 +24,7 @@ class ChatModelUtilsTest {
                 .model("test-model")
                 .baseUrl(provider == LlmProvider.CUSTOM_OPENAI ? "http://localhost:9999/v1" : null)
                 .temperature(0.0)
-                .extra(LlmClientProperties.EXTRA_REGION, "us-east-1")
+                .extra(ProviderExtraKeys.REGION, "us-east-1")
                 .build();
     }
 

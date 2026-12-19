@@ -14,9 +14,9 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.model.ChatMetadataKeys;
 import tungnn.tutor.java.ai.model.ChatModelFailure;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 class ChatUsageAdvisorTest {
 

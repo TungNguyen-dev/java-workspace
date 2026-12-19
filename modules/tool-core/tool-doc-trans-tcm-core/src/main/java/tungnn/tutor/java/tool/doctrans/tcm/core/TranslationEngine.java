@@ -1,6 +1,6 @@
 package tungnn.tutor.java.tool.doctrans.tcm.core;
 
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 public enum TranslationEngine {
   LLM("llm"),

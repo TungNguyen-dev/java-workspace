@@ -6,6 +6,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public record LlmClientProperties(
@@ -20,13 +23,6 @@ public record LlmClientProperties(
     int maxRetries,
     Map<String, String> extra) {
   public static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(120);
-  public static final String EXTRA_PROJECT = "project";
-  public static final String EXTRA_LOCATION = "location";
-  public static final String EXTRA_REGION = "region";
-  public static final String EXTRA_EXECUTABLE = "executable";
-  public static final String EXTRA_TIMEOUT_SECONDS = "timeoutSeconds";
-  public static final String EXTRA_MAX_TURNS = "maxTurns";
-  public static final String EXTRA_MAX_TOOL_ROUNDS = "maxToolRounds";
   public static final String NO_API_KEY = "not-needed";
 
   public LlmClientProperties {
@@ -127,7 +123,7 @@ public record LlmClientProperties(
 
   private static boolean isVertexAi(
       LlmProvider provider, boolean hasApiKey, Map<String, String> extra) {
-    return provider == LlmProvider.GOOGLE_GENAI && !hasApiKey && extra.containsKey(EXTRA_PROJECT);
+    return provider == LlmProvider.GOOGLE_GENAI && !hasApiKey && extra.containsKey(ProviderExtraKeys.PROJECT);
   }
 
   private static String envHint(String envName) {

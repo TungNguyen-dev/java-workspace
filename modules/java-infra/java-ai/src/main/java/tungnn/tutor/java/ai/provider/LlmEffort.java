@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.provider;
 
 import java.util.Arrays;
 import java.util.List;

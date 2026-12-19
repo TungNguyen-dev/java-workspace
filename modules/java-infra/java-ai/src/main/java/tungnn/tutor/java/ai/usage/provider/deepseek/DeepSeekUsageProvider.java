@@ -2,7 +2,7 @@ package tungnn.tutor.java.ai.usage.provider.deepseek;
 
 import java.util.Map;
 import java.util.Set;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.ai.usage.model.Balance;
 import tungnn.tutor.java.ai.usage.model.Money;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;

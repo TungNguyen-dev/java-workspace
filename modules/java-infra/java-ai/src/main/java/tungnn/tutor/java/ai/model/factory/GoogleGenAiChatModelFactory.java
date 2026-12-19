@@ -7,6 +7,7 @@ import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
 import org.springframework.ai.google.genai.common.GoogleGenAiThinkingLevel;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 
 public final class GoogleGenAiChatModelFactory implements ChatModelFactory {
     private static Client createClient(LlmClientProperties properties) {
@@ -15,8 +16,8 @@ public final class GoogleGenAiChatModelFactory implements ChatModelFactory {
         properties.baseUrl().ifPresent(httpOptions::baseUrl);
         var client = Client.builder().httpOptions(httpOptions.build());
         if (properties.vertexAi()) {
-            client.vertexAI(true).project(properties.extra(LlmClientProperties.EXTRA_PROJECT));
-            var location = properties.extra(LlmClientProperties.EXTRA_LOCATION);
+            client.vertexAI(true).project(properties.extra(ProviderExtraKeys.PROJECT));
+            var location = properties.extra(ProviderExtraKeys.LOCATION);
             if (location != null) {
                 client.location(location);
             }

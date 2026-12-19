@@ -3,7 +3,7 @@ package tungnn.tutor.java.tool.doctrans.tcm.core;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 class TranslationEngineTest {
 

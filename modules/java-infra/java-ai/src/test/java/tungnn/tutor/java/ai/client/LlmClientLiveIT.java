@@ -1,14 +1,14 @@
 package tungnn.tutor.java.ai.client;
 
-import tungnn.tutor.java.ai.chat.session.SessionUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
-import tungnn.tutor.java.ai.config.LlmModel;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.chat.session.SessionUtils;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 @EnabledIfEnvironmentVariable(named = "LLM_LIVE_TEST", matches = "true")
 class LlmClientLiveIT {

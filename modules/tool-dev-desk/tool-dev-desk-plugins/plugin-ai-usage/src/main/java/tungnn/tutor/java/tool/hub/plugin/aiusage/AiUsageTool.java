@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.config.LlmEnvConfig;
+import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
 import tungnn.tutor.java.ai.usage.UsageService;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;

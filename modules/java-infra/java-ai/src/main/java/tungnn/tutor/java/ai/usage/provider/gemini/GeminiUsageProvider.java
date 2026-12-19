@@ -17,7 +17,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 import tungnn.tutor.java.ai.usage.model.CostLine;
 import tungnn.tutor.java.ai.usage.model.Money;
 import tungnn.tutor.java.ai.usage.model.RequestCount;
@@ -345,6 +346,6 @@ public final class GeminiUsageProvider implements UsageProvider {
     private static String projectEnv() {
         return LlmProvider.GOOGLE_GENAI
                 .extraEnv()
-                .getOrDefault(LlmClientProperties.EXTRA_PROJECT, "GOOGLE_CLOUD_PROJECT");
+                .getOrDefault(ProviderExtraKeys.PROJECT, "GOOGLE_CLOUD_PROJECT");
     }
 }

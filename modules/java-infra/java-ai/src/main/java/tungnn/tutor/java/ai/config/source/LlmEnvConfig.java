@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.config.source;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import tungnn.tutor.java.ai.config.LlmSettings;
 
 public final class LlmEnvConfig {
   public static final String CONFIG_FILE = "llm.properties";

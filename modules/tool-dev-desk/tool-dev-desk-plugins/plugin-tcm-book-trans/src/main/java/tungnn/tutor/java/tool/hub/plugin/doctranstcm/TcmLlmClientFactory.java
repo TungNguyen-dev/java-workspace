@@ -2,8 +2,8 @@ package tungnn.tutor.java.tool.hub.plugin.doctranstcm;
 
 import java.nio.file.Path;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 
 final class TcmLlmClientFactory {

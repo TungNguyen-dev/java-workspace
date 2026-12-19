@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.config.source;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,6 +10,10 @@ import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.testing.StubServer;
 import tungnn.tutor.java.testing.StubServer.Reply;
 

@@ -3,7 +3,7 @@ package tungnn.tutor.java.ai.model.factory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 public final class ChatModelUtils {
     private static final ChatModelFactory OPENAI_COMPATIBLE = new OpenAiCompatibleChatModelFactory();

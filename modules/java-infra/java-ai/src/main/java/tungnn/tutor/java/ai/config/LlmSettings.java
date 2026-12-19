@@ -2,6 +2,9 @@ package tungnn.tutor.java.ai.config;
 
 import java.util.Objects;
 import java.util.function.UnaryOperator;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 public record LlmSettings(
     LlmProvider provider, LlmModel model, LlmEffort effort, Double temperature) {

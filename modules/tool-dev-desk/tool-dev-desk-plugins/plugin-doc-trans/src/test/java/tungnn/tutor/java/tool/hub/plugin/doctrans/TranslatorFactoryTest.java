@@ -8,10 +8,10 @@ import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.ai.config.LlmEffort;
-import tungnn.tutor.java.ai.config.LlmModel;
-import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 

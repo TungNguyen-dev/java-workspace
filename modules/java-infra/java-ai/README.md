@@ -1,12 +1,14 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config`; `advisor.*` plugs into `client` through `LlmClient.withAdvisors`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../docs/guides/add-llm-provider.md).
 
 | Package | Content |
 | --- | --- |
-| `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSettings`, `LlmOptions`, `LlmEffort`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
+| `provider` | `LlmProvider`, `LlmModel`, `LlmEffort`, `ProviderSpec`, `ProviderExtraKeys`: catalog of providers and models |
+| `config` | `LlmClientProperties`, `LlmSettings`, `LlmOptions`: settings of one client |
+| `config.source` | `LlmEnvConfig`, `VaultSecretSource`: values read from the environment, Vault and `llm.properties` |
 | `chat` | `TextChat`, `ConfiguredChat`, `LlmClientChat` |
 | `advisor` | Spring AI advisors that add features around a call without touching the core: `LlmTimingAdvisor`, `AdvisorOrder` |
 | `advisor.usage` | `ChatUsageAdvisor`, `ChatUsageListener`, `ChatUsage`, `ChatReply`, `ChatUsageUtils` |

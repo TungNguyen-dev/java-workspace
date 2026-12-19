@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.provider;
 
 import com.anthropic.models.messages.Model;
 import java.util.Arrays;

@@ -1,12 +1,9 @@
 package tungnn.tutor.java.ai.chat;
 
-import tungnn.tutor.java.ai.advisor.usage.ChatUsageListener;
-import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
-import tungnn.tutor.java.ai.advisor.usage.ChatReply;
-import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -18,9 +15,12 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import tungnn.tutor.java.ai.advisor.usage.ChatReply;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageListener;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 class LlmClientChatTest {
 

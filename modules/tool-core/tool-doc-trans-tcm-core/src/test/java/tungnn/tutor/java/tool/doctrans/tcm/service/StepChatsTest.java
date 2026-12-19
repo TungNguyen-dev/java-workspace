@@ -1,36 +1,36 @@
 package tungnn.tutor.java.tool.doctrans.tcm.service;
 
-import tungnn.tutor.java.ai.model.ChatModelFailure;
-import tungnn.tutor.java.ai.model.ChatMetadataKeys;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
-import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.chat.model.Generation;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.chat.metadata.DefaultUsage;
-import org.springframework.ai.chat.metadata.ChatResponseMetadata;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import java.util.function.Function;
-import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.ai.chat.ConfiguredChat;
-import tungnn.tutor.java.ai.chat.LlmClientChat;
-import tungnn.tutor.java.ai.chat.TextChat;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.advisor.cache.ChatCache;
 import tungnn.tutor.java.ai.advisor.cache.FileChatCache;
-import tungnn.tutor.java.ai.config.LlmModel;
-import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
+import tungnn.tutor.java.ai.chat.LlmClientChat;
+import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.model.ChatMetadataKeys;
+import tungnn.tutor.java.ai.model.ChatModelFailure;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 
 class StepChatsTest {

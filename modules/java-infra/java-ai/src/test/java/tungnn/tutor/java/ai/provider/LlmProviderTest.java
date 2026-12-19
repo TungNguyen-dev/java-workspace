@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.config;
+package tungnn.tutor.java.ai.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

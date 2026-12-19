@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
 
 public final class LlmChatUtils {
 
@@ -42,9 +43,9 @@ public final class LlmChatUtils {
             .orElse("");
     var location =
         Stream.of(
-                LlmClientProperties.EXTRA_PROJECT,
-                LlmClientProperties.EXTRA_LOCATION,
-                LlmClientProperties.EXTRA_REGION)
+                ProviderExtraKeys.PROJECT,
+                ProviderExtraKeys.LOCATION,
+                ProviderExtraKeys.REGION)
             .map(key -> provider.extraEnv().get(key))
             .map(name -> name == null ? null : env.apply(name))
             .map(value -> value == null ? "" : value.strip())

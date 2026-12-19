@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Objects;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.model.TextChatModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 
 public record ConfiguredChat(
         TextChat chat, Integer maxConcurrency, boolean claude, String label, List<Evictable> evictables) {

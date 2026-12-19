@@ -1,7 +1,5 @@
 package tungnn.tutor.java.ai.model;
 
-import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -20,13 +18,15 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.tool.annotation.Tool;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
+import tungnn.tutor.java.ai.chat.session.SessionUtils;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
-import tungnn.tutor.java.ai.config.LlmEffort;
-import tungnn.tutor.java.ai.config.LlmModel;
-import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.model.factory.ChatModelUtils;
-import tungnn.tutor.java.ai.chat.session.SessionUtils;
+import tungnn.tutor.java.ai.provider.LlmEffort;
+import tungnn.tutor.java.ai.provider.LlmModel;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 
 class ClaudeCliChatModelTest {
