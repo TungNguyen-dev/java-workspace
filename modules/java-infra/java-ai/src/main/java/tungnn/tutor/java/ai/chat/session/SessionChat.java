@@ -9,11 +9,11 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import reactor.core.publisher.Flux;
-import tungnn.tutor.java.ai.chat.model.ChatReply;
-import tungnn.tutor.java.ai.chat.model.ChatUsageUtils;
+import tungnn.tutor.java.ai.model.ChatReply;
+import tungnn.tutor.java.ai.model.ChatUsageUtils;
 import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.core.lib.string.StringUtils;
 
 public final class SessionChat implements TextChat, MeteredChat {

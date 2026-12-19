@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 
 class LlmQueryNormalizerTest {
 

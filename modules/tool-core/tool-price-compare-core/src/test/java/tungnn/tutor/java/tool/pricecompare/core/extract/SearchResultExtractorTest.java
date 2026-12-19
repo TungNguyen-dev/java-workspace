@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.testing.FixtureUtils;
 import tungnn.tutor.java.tool.pricecompare.core.crawl.PageContentUtils;
 

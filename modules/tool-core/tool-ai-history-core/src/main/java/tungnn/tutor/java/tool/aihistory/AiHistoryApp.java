@@ -16,7 +16,7 @@ import java.util.function.Function;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.chat.client.LlmClientUtils;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.tool.aihistory.config.AiHistoryConfig;

@@ -33,7 +33,7 @@ Sau đó:
 ## B. API riêng
 
 1. Thêm hằng số vào `LlmProvider` với `ProviderSpec.nativeApi(prefix)`.
-2. Tạo `XxxChatModelFactory implements ChatModelFactory` trong `tungnn.tutor.java.ai.chat.model.factory`. Interface chỉ có một method: `ChatModel create(LlmClientProperties properties)`. Dựng options bằng `ChatModelUtils.commonOptions(XxxChatOptions.builder(), properties)` (đặt sẵn `model`, `temperature`, `maxTokens`), rồi đọc thêm `baseUrl`, `apiKey`, `effort` (map sang option effort của Spring AI model nếu provider nhận), `timeout`, `maxRetries` và `extra(key)` từ `properties`, như `OpenAiCompatibleChatModelFactory`.
+2. Tạo `XxxChatModelFactory implements ChatModelFactory` trong `tungnn.tutor.java.ai.model.factory`. Interface chỉ có một method: `ChatModel create(LlmClientProperties properties)`. Dựng options bằng `ChatModelUtils.commonOptions(XxxChatOptions.builder(), properties)` (đặt sẵn `model`, `temperature`, `maxTokens`), rồi đọc thêm `baseUrl`, `apiKey`, `effort` (map sang option effort của Spring AI model nếu provider nhận), `timeout`, `maxRetries` và `extra(key)` từ `properties`, như `OpenAiCompatibleChatModelFactory`.
 3. Khai báo instance `private static final` và thêm `case` trong `ChatModelUtils.factoryFor`.
 4. Thêm phụ thuộc Spring AI tương ứng vào `modules/java-infra/java-ai/pom.xml`. Dùng artifact model (không dùng starter) để không kéo auto-config.
 5. Làm các bước 2–5 của mục A nếu áp dụng.

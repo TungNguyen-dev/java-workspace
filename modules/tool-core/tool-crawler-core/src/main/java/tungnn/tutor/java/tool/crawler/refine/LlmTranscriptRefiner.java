@@ -3,7 +3,7 @@ package tungnn.tutor.java.tool.crawler.refine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;

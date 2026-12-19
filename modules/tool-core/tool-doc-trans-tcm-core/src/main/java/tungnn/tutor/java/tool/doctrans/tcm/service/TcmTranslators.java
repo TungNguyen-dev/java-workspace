@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.tcm.service;
 
 import java.util.concurrent.atomic.AtomicReference;
-import tungnn.tutor.java.ai.chat.model.ChatUsage;
+import tungnn.tutor.java.ai.model.ChatUsage;
 import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.session.ClaudeCliSessionChat;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;

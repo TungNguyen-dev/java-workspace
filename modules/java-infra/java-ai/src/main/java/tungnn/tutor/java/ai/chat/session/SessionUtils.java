@@ -14,7 +14,7 @@ import org.springframework.ai.session.advisor.SessionAdvisors;
 import org.springframework.ai.session.compaction.ChatModelSummarizer;
 import org.springframework.ai.session.compaction.TurnCountTrigger;
 import org.springframework.ai.session.compaction.WindowCompactionStrategy;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 
 public final class SessionUtils {
     private SessionUtils() {

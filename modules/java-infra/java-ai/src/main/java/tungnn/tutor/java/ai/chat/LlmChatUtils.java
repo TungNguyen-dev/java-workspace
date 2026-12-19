@@ -3,7 +3,7 @@ package tungnn.tutor.java.ai.chat;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import tungnn.tutor.java.ai.chat.client.LlmClientUtils;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmSettings;
 

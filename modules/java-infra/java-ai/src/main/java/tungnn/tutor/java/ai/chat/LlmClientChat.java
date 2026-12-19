@@ -1,10 +1,10 @@
 package tungnn.tutor.java.ai.chat;
 
-import tungnn.tutor.java.ai.chat.model.ChatReply;
-import tungnn.tutor.java.ai.chat.model.ChatUsageUtils;
+import tungnn.tutor.java.ai.model.ChatReply;
+import tungnn.tutor.java.ai.model.ChatUsageUtils;
 import java.util.Objects;
 import org.springframework.ai.chat.prompt.ChatOptions;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 
 public final class LlmClientChat implements TextChat, MeteredChat {
 

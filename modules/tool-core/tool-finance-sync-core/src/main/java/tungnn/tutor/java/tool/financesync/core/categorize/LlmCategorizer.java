@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.financesync.core.categorize;
 
 import java.util.List;
 import java.util.Optional;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.tool.financesync.core.model.Transaction;
 import tungnn.tutor.java.tool.financesync.utils.PromptUtils;
 

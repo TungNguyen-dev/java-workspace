@@ -1,6 +1,6 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `chat.client` → `chat.model.factory` → `chat.model` → `config`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../docs/guides/add-llm-provider.md).
 
@@ -10,9 +10,9 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | `chat` | `TextChat`, `ConfiguredChat`, `LlmClientChat`, metering (`MeteredChat`, `MeteringChat`) |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory; `ClaudeCliSessionChat`: multi-turn Claude CLI session with per-turn cost |
-| `chat.client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
-| `chat.model` | Result and usage types (`ChatReply`, `ChatUsage`, `MeteredChatException`), `ClaudeCliChatModel` (Claude Code CLI as a chat model) |
-| `chat.model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
+| `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
+| `model` | Result and usage types (`ChatReply`, `ChatUsage`, `MeteredChatException`), `ClaudeCliChatModel` (Claude Code CLI as a chat model) |
+| `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
 
 ## Configuration

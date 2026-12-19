@@ -4,7 +4,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.ollama.OllamaEmbeddingModel;
 import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaEmbeddingOptions;
-import tungnn.tutor.java.ai.chat.model.factory.HttpUtils;
+import tungnn.tutor.java.ai.model.factory.HttpUtils;
 import tungnn.tutor.java.embedding.config.EmbeddingProperties;
 
 public final class OllamaEmbeddingModelFactory implements EmbeddingModelFactory {

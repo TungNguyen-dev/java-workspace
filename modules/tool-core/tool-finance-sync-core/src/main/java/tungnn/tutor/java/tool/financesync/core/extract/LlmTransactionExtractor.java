@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import tungnn.tutor.java.ai.chat.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.tool.financesync.core.model.Direction;
 import tungnn.tutor.java.tool.financesync.core.model.Money;
 import tungnn.tutor.java.tool.financesync.core.model.RawDocument;
