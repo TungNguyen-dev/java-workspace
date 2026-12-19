@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.session;
+package tungnn.tutor.java.ai.chat.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

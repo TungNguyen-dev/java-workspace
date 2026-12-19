@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.session;
+package tungnn.tutor.java.ai.chat.session;
 
 import java.util.List;
 import java.util.Objects;

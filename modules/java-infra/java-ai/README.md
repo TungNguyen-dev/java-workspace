@@ -11,6 +11,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSettings`, `LlmOptions`, `LlmEffort`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
 | `chat` | `TextChat`, `ConfiguredChat`, metering (`MeteredChat`, `ChatUsage`) |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
+| `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
 
 ## Configuration

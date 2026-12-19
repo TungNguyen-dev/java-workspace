@@ -45,11 +45,11 @@ class LlmClientLiveIT {
   @Test
   void claudeCliRemembersEarlierTurns() {
     var chat =
-        tungnn.tutor.java.ai.session.SessionUtils.chat(
+        tungnn.tutor.java.ai.chat.session.SessionUtils.chat(
             LlmClientUtils.create(
                 new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5),
                 System::getenv),
-            tungnn.tutor.java.ai.session.SessionUtils.inMemoryService(),
+            tungnn.tutor.java.ai.chat.session.SessionUtils.inMemoryService(),
             "live-cli");
 
     chat.chat("My name is Zorblax. Reply with one word: ok");

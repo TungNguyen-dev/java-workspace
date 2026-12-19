@@ -26,7 +26,7 @@ import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.factory.ChatModelUtils;
-import tungnn.tutor.java.ai.session.SessionUtils;
+import tungnn.tutor.java.ai.chat.session.SessionUtils;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 
 class ClaudeCliChatModelTest {
