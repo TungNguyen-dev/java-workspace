@@ -1,6 +1,6 @@
 # Thêm một plugin vào Dev Desk
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool-dev-desk`
 
 Một plugin là một zip, nạp lúc runtime bởi pf4j. Mỗi `ToolExtension` trong plugin trở thành một tool, và giao diện của nó được dựng tự động từ `params()`. Mẫu nhỏ nhất để bắt chước: `plugin-base64`.
 
@@ -48,6 +48,7 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
 
 - **Classloader.** Code chạy trong plugin cần `ServiceLoader` hoặc tài nguyên của plugin phải dùng classloader của chính class plugin. Bọc phần thực thi bằng `PluginClassLoaderUtils.withPluginClassLoader(<Class>.class, ...)` như `AiUsageTool.execute`. Xem [ADR 0004](../decisions/0004-plugin-classloader-rules.md).
 - **Cấu hình LLM.** Dùng `LlmEnvConfig.of(dataDir, dataDir.getParent()).lookup()` để cùng một `llm.properties` ở data root phục vụ mọi plugin, như `AiUsageTool.init`.
+- **Tham số LLM.** Dùng `LlmParamUtils.specs("", "LLM", required, LlmProvider.modelKeysByProvider(true), LlmModel.effortKeysByModel(), defaultProvider, defaultModel, group)` để form lọc model theo provider và effort theo model, rồi `LlmEnvConfig.requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, provider, model, effort, temperature)` để gộp với mặc định `DEV_DESK_DEFAULT_*`; mẫu: `LlmChatTool`.
 - **Tool thử nghiệm.** Gắn `@Experimental` lên class tool để ẩn nó cho tới khi `DEV_DESK_SHOW_EXPERIMENTAL=true`.
 - **Kiểm thử.** Cho phụ thuộc vào constructor package-private để test không cần mạng, như `AiUsageTool(UsageService, UnaryOperator<String>, Clock)`.
 - **Giới hạn plugin được nạp.** `DEV_DESK_ALLOWED_PLUGINS` (danh sách `plugin.id` cách nhau bằng dấu phẩy); rỗng nghĩa là cho phép tất cả.

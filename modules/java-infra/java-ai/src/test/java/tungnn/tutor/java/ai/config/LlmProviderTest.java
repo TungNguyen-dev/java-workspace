@@ -48,4 +48,16 @@ class LlmProviderTest {
     assertThat(LlmProvider.CLAUDE_CHAT.maxTemperature()).isNull();
     assertThat(LlmProvider.ANTHROPIC.maxTemperature()).isEqualTo(1.0);
   }
+
+  @Test
+  void shouldListModelsByProviderWithoutTheEnginesForChat() {
+    var chat = LlmProvider.modelKeysByProvider(true);
+    var all = LlmProvider.modelKeysByProvider(false);
+
+    org.assertj.core.api.Assertions.assertThat(chat.keySet()).containsExactlyElementsOf(LlmProvider.chatKeys());
+    org.assertj.core.api.Assertions.assertThat(all.keySet()).containsExactlyElementsOf(LlmProvider.keys());
+    org.assertj.core.api.Assertions.assertThat(chat).doesNotContainKey("claude-session");
+    org.assertj.core.api.Assertions.assertThat(all).containsKey("claude-session");
+    org.assertj.core.api.Assertions.assertThat(chat.get("ollama")).containsExactly("qwen3-4b");
+  }
 }

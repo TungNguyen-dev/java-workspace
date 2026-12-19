@@ -111,4 +111,25 @@ class ParamBinderTest {
 
         assertFalse(input.containsKey("preset"));
     }
+
+    private static final List<FieldView> DEPENDENT = FieldViewFactory.of(List.of(
+            new ParamSpec("provider", "enum:a|b", true, "Provider"),
+            new ParamSpec("model", "enum:m1|m2", true, "Model")
+                    .withOptionsBy("provider", Map.of("a", List.of("m1"), "b", List.of("m2")))));
+
+    @Test
+    void rejectsAnOptionTheControllerDoesNotAllow() {
+        var bound = ParamBinder.bind(DEPENDENT, Map.of("provider", "a", "model", "m2"), Map.of());
+
+        assertTrue(bound.hasErrors());
+        assertTrue(bound.errors().get("model").contains("not available for provider 'a'"));
+    }
+
+    @Test
+    void acceptsAnOptionTheControllerAllows() {
+        var bound = ParamBinder.bind(DEPENDENT, Map.of("provider", "b", "model", "m2"), Map.of());
+
+        assertFalse(bound.hasErrors());
+        assertEquals("m2", bound.input().get("model"));
+    }
 }

@@ -1,5 +1,10 @@
 package tungnn.tutor.java.tool.hub.api;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
 public record ParamSpec(
         String name,
         String type,
@@ -10,13 +15,39 @@ public record ParamSpec(
         String group,
         String visibleWhen,
         String mcpHint,
-        boolean locked) {
+        boolean locked,
+        String optionsBy,
+        Map<String, List<String>> optionsByValue) {
     public static final String ADVANCED = "Advanced";
 
     public ParamSpec {
         if (visibleWhen != null && visibleWhen.indexOf('=') < 1) {
             throw new IllegalArgumentException("visibleWhen must look like name=value: " + visibleWhen);
         }
+        if (optionsBy != null) {
+            if (optionsBy.isBlank() || optionsByValue == null) {
+                throw new IllegalArgumentException("optionsBy needs a controller name and its options");
+            }
+            var copy = new LinkedHashMap<String, List<String>>();
+            optionsByValue.forEach((key, value) -> copy.put(key, List.copyOf(value)));
+            optionsByValue = java.util.Collections.unmodifiableMap(copy);
+        } else {
+            optionsByValue = null;
+        }
+    }
+
+    public ParamSpec(
+            String name,
+            String type,
+            boolean required,
+            String description,
+            String defaultValue,
+            String hint,
+            String group,
+            String visibleWhen,
+            String mcpHint,
+            boolean locked) {
+        this(name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, locked, null, null);
     }
 
     public ParamSpec(
@@ -68,15 +99,30 @@ public record ParamSpec(
     }
 
     public ParamSpec withVisibleWhen(String condition) {
-        return new ParamSpec(name, type, required, description, defaultValue, hint, group, condition, mcpHint, locked);
+        return new ParamSpec(
+                name, type, required, description, defaultValue, hint, group, condition, mcpHint, locked, optionsBy, optionsByValue);
     }
 
     public ParamSpec withMcpHint(String text) {
-        return new ParamSpec(name, type, required, description, defaultValue, hint, group, visibleWhen, text, locked);
+        return new ParamSpec(
+                name, type, required, description, defaultValue, hint, group, visibleWhen, text, locked, optionsBy, optionsByValue);
     }
 
     public ParamSpec withLocked() {
-        return new ParamSpec(name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, true);
+        return new ParamSpec(
+                name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, true, optionsBy, optionsByValue);
+    }
+
+    public ParamSpec withOptionsBy(String controller, Map<String, List<String>> options) {
+        return new ParamSpec(
+                name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, locked, controller, options);
+    }
+
+    public Optional<List<String>> allowedOptions(Object controllerValue) {
+        if (optionsBy == null || controllerValue == null || String.valueOf(controllerValue).isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(optionsByValue.get(String.valueOf(controllerValue)));
     }
 
     public static String controllerOf(String condition) {

@@ -17,7 +17,6 @@ import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmEffort;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
@@ -43,7 +42,6 @@ import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
 @Extension
 public class PriceCompareTool implements ToolExtension {
 
-  private static final String ENV_DEFAULT_PREFIX = "DEV_DESK_DEFAULT";
   private static final int MIN_TOP = 1;
   private static final int MAX_TOP = 10;
   private static final int MAX_PRODUCTS = 20;
@@ -92,7 +90,7 @@ public class PriceCompareTool implements ToolExtension {
   @Override
   public List<ParamSpec> params() {
     var params = new ArrayList<ParamSpec>();
-    var defaults = config().defaultSettingsOrNull(ENV_DEFAULT_PREFIX);
+    var defaults = config().defaultSettingsOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
     params.addAll(
         List.of(
             new ParamSpec("products", "text", true, "Products", null, "One product name per line"),
@@ -129,9 +127,8 @@ public class PriceCompareTool implements ToolExtension {
             "",
             "LLM",
             true,
-            LlmProvider.chatKeys(),
-            LlmModel.keys(),
-            LlmEffort.keys(),
+            LlmProvider.modelKeysByProvider(true),
+            LlmModel.effortKeysByModel(),
             defaults == null ? null : defaults.provider().cliName(),
             defaults == null ? null : defaults.model().key(),
             null));
@@ -280,25 +277,10 @@ public class PriceCompareTool implements ToolExtension {
   private LlmSettings specOf(Map<String, Object> in) throws ToolException {
     var values = LlmParamUtils.values(in, "");
     try {
-      var settings =
-          LlmSettings.resolve(
-              values[0],
-              values[1],
-              values[2],
-              values[3],
-              config().defaultSettingsOrNull(ENV_DEFAULT_PREFIX));
-      if (settings == null) {
-        throw new ToolException(
-            "Choose an LLM provider and model, or set "
-                + ENV_DEFAULT_PREFIX
-                + "_PROVIDER and "
-                + ENV_DEFAULT_PREFIX
-                + "_MODEL. "
-                + config().configHint());
-      }
-      return settings;
+      return config()
+          .requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
     } catch (IllegalArgumentException e) {
-      throw new ToolException("Invalid LLM: " + e.getMessage(), e);
+      throw new ToolException("Invalid price compare config: " + e.getMessage(), e);
     }
   }
 

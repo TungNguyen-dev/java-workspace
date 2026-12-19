@@ -9,6 +9,7 @@ public final class LlmParamUtils {
   public static final String MODEL = "model";
   public static final String EFFORT = "effort";
   public static final String TEMPERATURE = "temperature";
+  public static final String ENV_DEFAULT_PREFIX = "DEV_DESK_DEFAULT";
 
   private LlmParamUtils() {
     throw new UnsupportedOperationException("Utility class");
@@ -22,12 +23,14 @@ public final class LlmParamUtils {
       String prefix,
       String label,
       boolean required,
-      List<String> providers,
-      List<String> models,
-      List<String> efforts,
+      Map<String, List<String>> modelsByProvider,
+      Map<String, List<String>> effortsByModel,
       String defaultProvider,
       String defaultModel,
       String group) {
+    var providers = List.copyOf(modelsByProvider.keySet());
+    var models = union(modelsByProvider);
+    var efforts = union(effortsByModel);
     var specs = new ArrayList<ParamSpec>();
     specs.add(
         new ParamSpec(
@@ -40,13 +43,14 @@ public final class LlmParamUtils {
             group));
     specs.add(
         new ParamSpec(
-            name(prefix, MODEL),
-            "enum:" + String.join("|", models),
-            required,
-            label + " model",
-            defaultModel,
-            null,
-            group));
+                name(prefix, MODEL),
+                "enum:" + String.join("|", models),
+                required,
+                label + " model",
+                defaultModel,
+                null,
+                group)
+            .withOptionsBy(name(prefix, PROVIDER), modelsByProvider));
     specs.add(
         new ParamSpec(
                 name(prefix, EFFORT),
@@ -56,6 +60,7 @@ public final class LlmParamUtils {
                 null,
                 null,
                 group)
+            .withOptionsBy(name(prefix, MODEL), effortsByModel)
             .withMcpHint(
                 "Empty = the default of the provider. Only for the models that take an effort."));
     specs.add(
@@ -69,6 +74,10 @@ public final class LlmParamUtils {
                 group)
             .withMcpHint("Empty = the default of the provider. Not for the Claude CLI providers."));
     return specs;
+  }
+
+  private static List<String> union(Map<String, List<String>> options) {
+    return options.values().stream().flatMap(List::stream).distinct().toList();
   }
 
   public static String[] values(Map<String, Object> in, String prefix) {

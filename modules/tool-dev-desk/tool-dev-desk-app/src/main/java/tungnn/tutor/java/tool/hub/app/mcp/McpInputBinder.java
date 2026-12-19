@@ -38,14 +38,19 @@ public final class McpInputBinder {
             } else if (field.widget() == Widget.FILE) {
                 bindFiles(field, arg, input, values, errors);
             } else {
-                bindScalar(field, arg, input, values, errors);
+                bindScalar(field, arg, args, input, values, errors);
             }
         }
         return new Bound(input, values, errors);
     }
 
     private static void bindScalar(
-            FieldView field, Object arg, Map<String, Object> input, Map<String, String> values, List<String> errors) {
+            FieldView field,
+            Object arg,
+            Map<String, Object> args,
+            Map<String, Object> input,
+            Map<String, String> values,
+            List<String> errors) {
         String name = field.name();
         String raw = arg == null ? field.defaultValue() : String.valueOf(arg);
         if (raw == null || raw.isBlank()) {
@@ -62,8 +67,14 @@ public final class McpInputBinder {
                 }
             }
             case SELECT -> {
-                if (field.options().contains(raw)) input.put(name, raw);
-                else errors.add(name + ": invalid value '" + raw + "', expected one of " + field.options());
+                var controller = field.optionsBy() == null ? null : args.get(field.optionsBy());
+                var allowed = field.allowedOptions(controller);
+                if (!field.options().contains(raw))
+                    errors.add(name + ": invalid value '" + raw + "', expected one of " + field.options());
+                else if (allowed.isPresent() && !allowed.get().contains(raw))
+                    errors.add(name + ": '" + raw + "' is not available for " + field.optionsBy() + " '"
+                            + controller + "', expected one of " + allowed.get());
+                else input.put(name, raw);
             }
             default -> input.put(name, raw);
         }

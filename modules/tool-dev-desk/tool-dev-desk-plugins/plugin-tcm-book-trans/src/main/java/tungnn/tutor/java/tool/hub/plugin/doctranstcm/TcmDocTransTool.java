@@ -15,7 +15,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.config.LlmEffort;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmProvider;
@@ -202,9 +201,8 @@ public class TcmDocTransTool implements ToolExtension {
                 "",
                 "LLM",
                 true,
-                LlmProvider.keys(),
-                LlmModel.keys(),
-                LlmEffort.keys(),
+                LlmProvider.modelKeysByProvider(false),
+                LlmModel.effortKeysByModel(),
                 defaults == null ? null : defaults.provider().cliName(),
                 defaults == null ? null : defaults.model().key(),
                 null));
@@ -247,9 +245,8 @@ public class TcmDocTransTool implements ToolExtension {
                 LLM_PREFIX + step.cliName(),
                 "LLM " + step.cliName(),
                 false,
-                step == StepId.TRANSLATE ? LlmProvider.keys() : LlmProvider.chatKeys(),
-                LlmModel.keys(),
-                LlmEffort.keys(),
+                LlmProvider.modelKeysByProvider(step != StepId.TRANSLATE),
+                LlmModel.effortKeysByModel(),
                 null,
                 null,
                 ParamSpec.ADVANCED);
@@ -288,8 +285,11 @@ public class TcmDocTransTool implements ToolExtension {
     }
     if (resolved == null) {
       throw new ToolException(
-          "Choose an LLM provider and model, or set DEV_DESK_DEFAULT_PROVIDER and"
-              + " DEV_DESK_DEFAULT_MODEL.");
+          "Choose an LLM provider and model, or set "
+              + LlmParamUtils.ENV_DEFAULT_PREFIX
+              + "_PROVIDER and "
+              + LlmParamUtils.ENV_DEFAULT_PREFIX
+              + "_MODEL.");
     }
     var full = optionsOf(resolved);
     // an engine provider such as claude-session is for translate, the other steps get the same

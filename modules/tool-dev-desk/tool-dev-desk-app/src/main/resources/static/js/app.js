@@ -337,6 +337,42 @@
     });
   }
 
+  function initDependentOptions(root) {
+    root.querySelectorAll('form[data-tool-id]').forEach(function (form) {
+      var selects = Array.prototype.slice.call(form.querySelectorAll('select[data-options-by]'));
+      if (!selects.length) return;
+      var maps = selects.map(function (el) {
+        return JSON.parse(el.dataset.optionsMap);
+      });
+
+      function apply() {
+        // DOM order is provider, model, effort, so a change ripples down the chain in one pass
+        selects.forEach(function (select, i) {
+          var control = form.elements.namedItem(select.dataset.optionsBy);
+          var allowed = control && control.value ? maps[i][control.value] : null;
+          Array.prototype.forEach.call(select.options, function (option) {
+            var ok = !option.value || !allowed || allowed.indexOf(option.value) >= 0;
+            option.hidden = !ok;
+            option.disabled = !ok;
+          });
+          var selected = select.options[select.selectedIndex];
+          if (!selected || selected.disabled) {
+            var first = Array.prototype.find.call(select.options, function (option) {
+              return !option.disabled && option.value;
+            });
+            var hasBlank = Array.prototype.some.call(select.options, function (option) {
+              return !option.value;
+            });
+            select.value = !hasBlank && first ? first.value : '';
+          }
+        });
+      }
+
+      form.addEventListener('change', apply);
+      apply();
+    });
+  }
+
   function initVisibility(root) {
     root.querySelectorAll('form[data-tool-id]').forEach(function (form) {
       var dependents = form.querySelectorAll('[data-visible-when]');
@@ -498,6 +534,7 @@
     initRunState(root);
     initDropzones(root);
     initRemembered(root);
+    initDependentOptions(root);
     initVisibility(root);
     initJobPolling();
   }

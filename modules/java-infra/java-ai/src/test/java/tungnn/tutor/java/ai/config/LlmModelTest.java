@@ -77,4 +77,14 @@ class LlmModelTest {
         .hasMessageContaining("gpt-4o")
         .hasMessageContaining("deepseek-v4-flash");
   }
+
+  @Test
+  void shouldListTheEffortsOfEveryModel() {
+    var efforts = LlmModel.effortKeysByModel();
+
+    org.assertj.core.api.Assertions.assertThat(efforts.keySet()).containsExactlyElementsOf(LlmModel.keys());
+    org.assertj.core.api.Assertions.assertThat(efforts.get("qwen3-4b")).isEmpty();
+    org.assertj.core.api.Assertions.assertThat(efforts.get("gemini-3.6-flash")).containsExactly("low", "medium", "high");
+    org.assertj.core.api.Assertions.assertThat(efforts.get("claude-opus-5.5")).containsExactly("low", "medium", "high", "xhigh", "max");
+  }
 }

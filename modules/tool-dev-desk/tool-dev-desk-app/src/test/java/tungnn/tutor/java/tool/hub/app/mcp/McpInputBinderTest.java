@@ -116,4 +116,18 @@ class McpInputBinderTest {
                 .isEmpty());
         assertFalse(McpInputBinder.bind(fields, Map.of()).errors().isEmpty());
     }
+
+    @Test
+    void rejectsAnOptionTheControllerDoesNotAllow() {
+        var specs = fields(
+                new ParamSpec("provider", "enum:a|b", true, "Provider"),
+                new ParamSpec("model", "enum:m1|m2", true, "Model")
+                        .withOptionsBy("provider", Map.of("a", List.of("m1"), "b", List.of("m2"))));
+
+        var bound = McpInputBinder.bind(specs, Map.of("provider", "a", "model", "m2"));
+
+        assertEquals(1, bound.errors().size());
+        assertTrue(bound.errors().getFirst().contains("not available for provider 'a'"));
+        assertTrue(McpInputBinder.bind(specs, Map.of("provider", "a", "model", "m1")).errors().isEmpty());
+    }
 }

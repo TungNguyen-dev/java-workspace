@@ -1,6 +1,7 @@
 package tungnn.tutor.java.ai.config;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -102,6 +103,17 @@ public enum LlmProvider {
         .filter(p -> !p.models().isEmpty() && !p.isEngine())
         .map(LlmProvider::cliName)
         .toList();
+  }
+
+  public static Map<String, List<String>> modelKeysByProvider(boolean chatOnly) {
+    var result = new LinkedHashMap<String, List<String>>();
+    for (var provider : values()) {
+      if (provider.models().isEmpty() || (chatOnly && provider.isEngine())) {
+        continue;
+      }
+      result.put(provider.cliName(), provider.models().stream().map(LlmModel::key).toList());
+    }
+    return result;
   }
 
   public static LlmProvider from(String name) {

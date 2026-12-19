@@ -2,8 +2,10 @@ package tungnn.tutor.java.ai.config;
 
 import com.anthropic.models.messages.Model;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import org.springframework.ai.deepseek.api.DeepSeekApi;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
@@ -67,6 +69,16 @@ public enum LlmModel {
             () ->
                 new IllegalArgumentException(
                     "Unknown LLM model '" + key + "', expected one of " + keys()));
+  }
+
+  public static Map<String, List<String>> effortKeysByModel() {
+    var result = new LinkedHashMap<String, List<String>>();
+    for (var model : values()) {
+      result.put(
+          model.key,
+          Arrays.stream(LlmEffort.values()).filter(model::supports).map(LlmEffort::key).toList());
+    }
+    return result;
   }
 
   public static List<String> keys() {

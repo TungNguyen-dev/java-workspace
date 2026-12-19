@@ -154,4 +154,24 @@ class LlmEnvConfigTest {
         .startsWith("Set the environment variable or add it to the file ")
         .doesNotContain("Vault");
   }
+
+  @Test
+  void shouldRequireSettingsFromTheFormOrTheDefaults() throws IOException {
+    writeProperties("DEV_DESK_DEFAULT_PROVIDER=deepseek\nDEV_DESK_DEFAULT_MODEL=deepseek-v4-flash\n");
+    var config = LlmEnvConfig.of(name -> null, dir);
+
+    var settings = config.requireSettings("DEV_DESK_DEFAULT", null, null, "high", null);
+
+    assertThat(settings.provider()).isEqualTo(LlmProvider.DEEPSEEK);
+    assertThat(settings.effort()).isEqualTo(LlmEffort.HIGH);
+  }
+
+  @Test
+  void shouldExplainWhatToSetWhenNothingIsConfigured() {
+    var config = LlmEnvConfig.of(name -> null, dir);
+
+    assertThatThrownBy(() -> config.requireSettings("DEV_DESK_DEFAULT", null, null, null, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("DEV_DESK_DEFAULT_PROVIDER and DEV_DESK_DEFAULT_MODEL");
+  }
 }

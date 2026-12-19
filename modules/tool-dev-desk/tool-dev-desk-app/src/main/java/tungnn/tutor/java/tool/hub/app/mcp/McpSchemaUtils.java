@@ -87,6 +87,12 @@ public final class McpSchemaUtils {
                     .append('=')
                     .append(field.visibleWhen().substring(field.visibleWhen().indexOf('=') + 1));
         }
+        if (field.optionsBy() != null) {
+            text.append(". Options depend on ").append(field.optionsBy()).append(": ");
+            var parts = new ArrayList<String>();
+            field.optionsByValue().forEach((key, values) -> parts.add(key + " -> " + String.join(", ", values)));
+            text.append(String.join("; ", parts));
+        }
         return text.toString();
     }
 }

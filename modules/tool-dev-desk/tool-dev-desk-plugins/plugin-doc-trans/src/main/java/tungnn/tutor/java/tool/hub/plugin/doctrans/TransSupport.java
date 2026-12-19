@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import tungnn.tutor.java.ai.config.LlmEffort;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -74,9 +73,8 @@ final class TransSupport {
                 "",
                 "LLM",
                 true,
-                TranslatorFactory.providerOptions(withSkill),
-                LlmModel.keys(),
-                LlmEffort.keys(),
+                TranslatorFactory.providerModels(withSkill),
+                LlmModel.effortKeysByModel(),
                 provider,
                 defaultModel,
                 null));
@@ -101,7 +99,8 @@ final class TransSupport {
             model.description(),
             model.defaultValue(),
             "Needed for every provider except dummy",
-            model.group()));
+            model.group())
+            .withOptionsBy(model.optionsBy(), model.optionsByValue()));
     if (withSkill) {
       specs.add(
           new ParamSpec(

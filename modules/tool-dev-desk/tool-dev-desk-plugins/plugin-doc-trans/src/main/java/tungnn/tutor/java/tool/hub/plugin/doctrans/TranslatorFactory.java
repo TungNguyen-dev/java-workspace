@@ -6,7 +6,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
@@ -41,7 +42,7 @@ final class TranslatorFactory {
           + "\nclaude-skill = a Claude Code skill translates the whole file"
           + " (.md, .txt, .docx only), without translation memory.";
   static final String SKILL_PARAM = "skill";
-  static final String ENV_DEFAULT_PREFIX = "DEV_DESK_DEFAULT";
+  static final String ENV_DEFAULT_PREFIX = LlmParamUtils.ENV_DEFAULT_PREFIX;
 
   private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
   private static final String ENV_MARKDOWN_SKILL = "DOCTRANS_CLAUDE_SKILL_MARKDOWN";
@@ -94,13 +95,19 @@ final class TranslatorFactory {
     return settings == null ? null : settings.model().key();
   }
 
-  static List<String> providerOptions(boolean withSkill) {
-    var options = new ArrayList<String>(LlmProvider.chatKeys());
+  static Map<String, List<String>> providerModels(boolean withSkill) {
+    var options = new LinkedHashMap<>(LlmProvider.modelKeysByProvider(true));
     if (withSkill) {
-      options.add(LlmProvider.CLAUDE_SKILL.cliName());
+      options.put(
+          LlmProvider.CLAUDE_SKILL.cliName(),
+          LlmProvider.CLAUDE_SKILL.models().stream().map(LlmModel::key).toList());
     }
-    options.add(DUMMY);
-    return List.copyOf(options);
+    options.put(DUMMY, List.of());
+    return options;
+  }
+
+  static List<String> providerOptions(boolean withSkill) {
+    return List.copyOf(providerModels(withSkill).keySet());
   }
 
   static boolean isDummy(String provider) {

@@ -45,7 +45,9 @@ public final class FieldViewFactory {
                 lower.equals("folder"),
                 p.visibleWhen(),
                 p.mcpHint(),
-                p.locked());
+                p.locked(),
+                p.optionsBy(),
+                p.optionsByValue());
     }
 
     public static List<FieldView> of(List<ParamSpec> params) {

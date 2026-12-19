@@ -72,6 +72,23 @@ public final class LlmEnvConfig {
     }
   }
 
+  public LlmSettings requireSettings(
+      String defaultPrefix, String provider, String model, String effort, String temperature) {
+    var settings =
+        LlmSettings.resolve(
+            provider, model, effort, temperature, defaultSettingsOrNull(defaultPrefix));
+    if (settings == null) {
+      throw new IllegalArgumentException(
+          "Choose an LLM provider and model, or set "
+              + defaultPrefix
+              + "_PROVIDER and "
+              + defaultPrefix
+              + "_MODEL. "
+              + configHint());
+    }
+    return settings;
+  }
+
   public String configHint() {
     var hint =
         "Set the environment variable"

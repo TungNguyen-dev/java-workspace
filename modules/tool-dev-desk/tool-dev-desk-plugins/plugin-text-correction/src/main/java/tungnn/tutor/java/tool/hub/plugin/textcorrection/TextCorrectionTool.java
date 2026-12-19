@@ -22,7 +22,6 @@ import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
-import tungnn.tutor.java.ai.config.LlmEffort;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
@@ -45,7 +44,6 @@ import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
 @Extension
 public class TextCorrectionTool implements ToolExtension {
 
-  private static final String ENV_DEFAULT_PREFIX = "DEV_DESK_DEFAULT";
   private static final String MARKDOWN_TYPE = "text/markdown";
   private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
@@ -94,15 +92,14 @@ public class TextCorrectionTool implements ToolExtension {
             "Correction profile",
             CorrectionProfile.ZH_OCR.name(),
             "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."));
-    var defaults = config().defaultSettingsOrNull(ENV_DEFAULT_PREFIX);
+    var defaults = config().defaultSettingsOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
     params.addAll(
         LlmParamUtils.specs(
             "",
             "LLM",
             true,
-            LlmProvider.chatKeys(),
-            LlmModel.keys(),
-            LlmEffort.keys(),
+            LlmProvider.modelKeysByProvider(true),
+            LlmModel.effortKeysByModel(),
             defaults == null ? null : defaults.provider().cliName(),
             defaults == null ? null : defaults.model().key(),
             null));
@@ -204,23 +201,8 @@ public class TextCorrectionTool implements ToolExtension {
   private LlmSettings specOf(Map<String, Object> in) throws ToolException {
     var values = LlmParamUtils.values(in, "");
     try {
-      var settings =
-          LlmSettings.resolve(
-              values[0],
-              values[1],
-              values[2],
-              values[3],
-              config().defaultSettingsOrNull(ENV_DEFAULT_PREFIX));
-      if (settings == null) {
-        throw new ToolException(
-            "Choose an LLM provider and model, or set "
-                + ENV_DEFAULT_PREFIX
-                + "_PROVIDER and "
-                + ENV_DEFAULT_PREFIX
-                + "_MODEL. "
-                + config().configHint());
-      }
-      return settings;
+      return config()
+          .requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid LLM: " + e.getMessage(), e);
     }

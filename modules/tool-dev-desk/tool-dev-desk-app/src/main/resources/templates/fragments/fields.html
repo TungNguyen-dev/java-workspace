@@ -48,7 +48,7 @@
                        th:value="${val}"
                        th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
                 <select th:case="'SELECT'" th:id="${fid}" th:name="${f.name}"
-                        th:attr="aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
+                        th:attr="data-options-by=${f.optionsBy},data-options-map=${f.optionsMapJson()},aria-describedby=${#strings.isEmpty(described) ? null : described},aria-invalid=${hasErr ? 'true' : null}">
                     <option th:unless="${f.required}" value="">—</option>
                     <option th:each="o : ${f.options}" th:value="${o}" th:text="${o}"
                             th:selected="${o == val}">opt
