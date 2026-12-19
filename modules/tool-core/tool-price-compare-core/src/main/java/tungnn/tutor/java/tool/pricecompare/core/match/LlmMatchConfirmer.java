@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.pricecompare.core.match;
 
 import java.util.Objects;
-import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.ai.chat.client.LlmClient;
 import tungnn.tutor.java.tool.pricecompare.core.extract.LlmVerdict;
 import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.utils.PromptUtils;

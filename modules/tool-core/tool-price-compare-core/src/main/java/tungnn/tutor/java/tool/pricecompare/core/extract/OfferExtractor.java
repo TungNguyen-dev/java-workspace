@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.ai.chat.client.LlmClient;
 import tungnn.tutor.java.tool.pricecompare.core.crawl.PageContentUtils;
 import tungnn.tutor.java.tool.pricecompare.core.model.DiscountType;
 import tungnn.tutor.java.tool.pricecompare.core.model.Offer;

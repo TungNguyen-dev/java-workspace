@@ -16,7 +16,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
-import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.ai.chat.client.LlmClient;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;

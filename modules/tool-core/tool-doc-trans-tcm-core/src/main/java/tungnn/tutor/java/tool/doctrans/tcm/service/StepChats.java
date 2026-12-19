@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.chat.ChatUsage;
+import tungnn.tutor.java.ai.chat.model.ChatUsage;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.MeteringChat;

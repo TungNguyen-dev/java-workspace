@@ -12,7 +12,7 @@ import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.chat.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.embedding.FakeEmbeddingModel;
 

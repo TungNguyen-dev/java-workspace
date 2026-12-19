@@ -10,7 +10,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.chat.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;

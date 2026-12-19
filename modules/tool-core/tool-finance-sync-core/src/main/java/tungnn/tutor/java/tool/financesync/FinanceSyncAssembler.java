@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.chat.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.mail.AppleMailUtils;
 import tungnn.tutor.java.tool.financesync.config.FinanceConfig;

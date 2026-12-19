@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.pricecompare;
 
 import java.time.Clock;
 import java.util.List;
-import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.ai.chat.client.LlmClient;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
 import tungnn.tutor.java.tool.crawler.service.WebCrawlService;
 import tungnn.tutor.java.tool.pricecompare.config.PriceCompareConfig;

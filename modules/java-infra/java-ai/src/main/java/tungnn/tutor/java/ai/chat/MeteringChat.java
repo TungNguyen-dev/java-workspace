@@ -1,5 +1,7 @@
 package tungnn.tutor.java.ai.chat;
 
+import tungnn.tutor.java.ai.chat.model.ChatUsage;
+import tungnn.tutor.java.ai.chat.model.MeteredChatException;
 import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
