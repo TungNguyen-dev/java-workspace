@@ -17,9 +17,11 @@ public final class LlmMarkdownPolisher {
     }
 
     public static LlmMarkdownPolisher of(ConfiguredChat configured) {
-        return configured.maxConcurrency() == null
+        var polisher = configured.maxConcurrency() == null
                 ? new LlmMarkdownPolisher(configured.chat())
                 : new LlmMarkdownPolisher(configured.chat(), configured.maxConcurrency());
+        polisher.engine.evictingWith(configured::evict);
+        return polisher;
     }
 
     public MarkdownTranslation polish(MarkdownDocument source) {

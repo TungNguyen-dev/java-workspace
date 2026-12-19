@@ -15,7 +15,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
 | `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost), `ChatModelFailure`, `TextChatModel` |
 | `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
-| `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
+| `advisor.cache` | `ChatCacheAdvisor`, `FileChatCache`, `CacheMode`: cache of answers per request, attached with `LlmClient.withAdvisors` |
 
 ## Configuration
 

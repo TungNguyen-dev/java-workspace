@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.ai.advisor.cache.CacheKeyUtils;
 import tungnn.tutor.java.ai.config.LlmEffort;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;

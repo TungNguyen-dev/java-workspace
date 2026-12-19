@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
+import tungnn.tutor.java.ai.advisor.cache.CacheKeyUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;

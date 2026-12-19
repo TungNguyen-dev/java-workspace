@@ -16,7 +16,7 @@ flowchart LR
     fac --> model[Spring AI ChatModel]
     model --> client[SpringAiLlmClient]
     client --> chat[LlmClientChat]
-    chat --> cache[CachingTextChat]
+    chat --> cache[ChatCacheAdvisor]
 ```
 
 1. **Chọn provider.** `LlmProvider.from(name)` chấp nhận tên linh hoạt (hoa/thường, `-` hoặc `_`, vài alias như `HF`, `GEMINI`). `LlmEnvConfig.defaultProvider(key)` chọn provider mặc định, xem [../guides/configuration.md](../guides/configuration.md).
@@ -41,7 +41,7 @@ Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi pr
 
 ## Cache câu trả lời
 
-`CachingTextChat` bọc một `TextChat` khác:
+`ChatCacheAdvisor` (`advisor.cache`) là `CallAdvisor` gắn vào `ChatClient` bằng `withAdvisors`, nên lời gọi trúng cache không đi xuống model và cũng không bị `ChatUsageAdvisor` đếm (thứ tự trong `AdvisorOrder`). Khóa lấy từ `system` và `user` của prompt:
 
 - Khóa là SHA-256 của `namespace`, `modelKey`, `system`, `user` (`CacheKeyUtils.sha256`), nên đổi model, prompt hay namespace đều là cache miss.
 - `CacheMode` quyết định đọc/ghi: `mode.reads()`, `mode.writes()`, có `OFF`, `ON`, `REFRESH` (xóa rồi hỏi lại; nếu lần hỏi lại lỗi thì không phục hồi câu trả lời cũ).

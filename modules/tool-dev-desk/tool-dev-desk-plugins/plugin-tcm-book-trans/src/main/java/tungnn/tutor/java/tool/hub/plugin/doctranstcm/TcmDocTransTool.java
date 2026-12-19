@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmProvider;

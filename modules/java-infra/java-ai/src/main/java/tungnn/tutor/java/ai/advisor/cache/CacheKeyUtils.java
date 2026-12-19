@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.chat.cache;
+package tungnn.tutor.java.ai.advisor.cache;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

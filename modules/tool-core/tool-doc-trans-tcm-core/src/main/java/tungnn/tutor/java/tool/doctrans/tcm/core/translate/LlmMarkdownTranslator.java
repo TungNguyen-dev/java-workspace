@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,8 +18,7 @@ import org.slf4j.LoggerFactory;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.chat.cache.CacheKeyUtils;
-import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
+import tungnn.tutor.java.ai.advisor.cache.CacheKeyUtils;
 import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
 import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
@@ -66,6 +66,7 @@ public final class LlmMarkdownTranslator implements TcmTranslator {
     private final int maxPrescriptionChars;
     private final boolean session;
     private final String engineKey;
+    private BiConsumer<String, String> evictor = (system, user) -> {};
 
     public LlmMarkdownTranslator(TextChat chat) {
         this(chat, DEFAULT_CONCURRENCY, DEFAULT_MAX_CHUNK_CHARS);
@@ -97,9 +98,15 @@ public final class LlmMarkdownTranslator implements TcmTranslator {
     }
 
     public static LlmMarkdownTranslator of(ConfiguredChat configured) {
-        return configured.maxConcurrency() == null
-                ? new LlmMarkdownTranslator(configured.chat())
-                : of(configured.chat(), configured.maxConcurrency());
+        return (configured.maxConcurrency() == null
+                        ? new LlmMarkdownTranslator(configured.chat())
+                        : of(configured.chat(), configured.maxConcurrency()))
+                .evictingWith(configured::evict);
+    }
+
+    LlmMarkdownTranslator evictingWith(BiConsumer<String, String> evictor) {
+        this.evictor = evictor;
+        return this;
     }
 
     public static LlmMarkdownTranslator of(TextChat chat, int maxConcurrency) {
@@ -289,8 +296,8 @@ public final class LlmMarkdownTranslator implements TcmTranslator {
 
     private void evict(String systemPrompt, String text) {
         // a rejected answer must not be replayed from the cache on the next run
-        if (systemPrompt != null && chat instanceof CachingTextChat caching) {
-            caching.evict(systemPrompt, text);
+        if (systemPrompt != null) {
+            evictor.accept(systemPrompt, text);
         }
     }
 

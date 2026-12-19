@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.chat.cache;
+package tungnn.tutor.java.ai.advisor.cache;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,9 +7,10 @@ import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 
-class CachingTextChatTest {
+class ChatCacheAdvisorTest {
 
     @TempDir
     Path dir;
@@ -17,8 +18,19 @@ class CachingTextChatTest {
     private final AtomicInteger calls = new AtomicInteger();
     private final TextChat counting = (system, user) -> user + "-" + calls.incrementAndGet();
 
-    private CachingTextChat chat(CacheMode mode, String modelKey) {
-        return new CachingTextChat(counting, new FileChatCache(dir), mode, "translate", modelKey);
+    private record Cached(ConfiguredChat configured, ChatCacheAdvisor advisor) {
+        String chat(String system, String user) {
+            return configured.chat().chat(system, user);
+        }
+    }
+
+    private Cached cached(TextChat answer, CacheMode mode, String namespace, String modelKey) {
+        var advisor = new ChatCacheAdvisor(new FileChatCache(dir), mode, namespace, modelKey);
+        return new Cached(ConfiguredChat.of(answer).withAdvisors(advisor), advisor);
+    }
+
+    private Cached chat(CacheMode mode, String modelKey) {
+        return cached(counting, mode, "translate", modelKey);
     }
 
     @Test
@@ -28,8 +40,8 @@ class CachingTextChatTest {
         var second = chat(CacheMode.ON, "a");
 
         assertThat(second.chat("s", "u")).isEqualTo("u-1");
-        assertThat(second.hits()).isEqualTo(1);
-        assertThat(second.misses()).isZero();
+        assertThat(second.advisor().hits()).isEqualTo(1);
+        assertThat(second.advisor().misses()).isZero();
         assertThat(calls).hasValue(1);
     }
 
@@ -63,19 +75,19 @@ class CachingTextChatTest {
         var chat = chat(CacheMode.ON, "a");
         chat.chat("s", "u");
 
-        chat.evict("s", "u");
+        chat.configured().evict("s", "u");
 
         assertThat(chat.chat("s", "u")).isEqualTo("u-2");
     }
 
     @Test
     void shouldNotStoreABlankAnswer() {
-        var blank = new CachingTextChat((s, u) -> "  ", new FileChatCache(dir), CacheMode.ON, "n", "a");
+        var blank = cached((s, u) -> "  ", CacheMode.ON, "n", "a");
         blank.chat("s", "u");
 
         blank.chat("s", "u");
 
-        assertThat(blank.misses()).isEqualTo(2);
+        assertThat(blank.advisor().misses()).isEqualTo(2);
     }
 
     @Test
@@ -88,23 +100,21 @@ class CachingTextChatTest {
 
     @Test
     void shouldNotStoreAnAnswerThatCleansToNothing() {
-        var thinking =
-                new CachingTextChat((s, u) -> "<think>out of tokens", new FileChatCache(dir), CacheMode.ON, "n", "a");
+        var thinking = cached((s, u) -> "<think>out of tokens", CacheMode.ON, "n", "a");
         thinking.chat("s", "u");
 
         thinking.chat("s", "u");
 
-        assertThat(thinking.misses()).isEqualTo(2);
+        assertThat(thinking.advisor().misses()).isEqualTo(2);
     }
 
     @Test
     void shouldNotBringBackTheOldAnswerAfterAFailedRefresh() {
         chat(CacheMode.ON, "a").chat("s", "u");
-        var failing = new CachingTextChat(
+        var failing = cached(
                 (s, u) -> {
                     throw new IllegalStateException("boom");
                 },
-                new FileChatCache(dir),
                 CacheMode.REFRESH,
                 "translate",
                 "a");

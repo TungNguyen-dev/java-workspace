@@ -15,9 +15,9 @@ import tungnn.tutor.java.ai.advisor.usage.ChatUsage;
 import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
-import tungnn.tutor.java.ai.chat.cache.ChatCache;
+import tungnn.tutor.java.ai.advisor.cache.CacheMode;
+import tungnn.tutor.java.ai.advisor.cache.ChatCacheAdvisor;
+import tungnn.tutor.java.ai.advisor.cache.ChatCache;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
@@ -32,6 +32,7 @@ public final class StepChats {
   private final Map<StepId, ConfiguredChat> created;
   private final Map<StepId, ChatUsage> usages;
   private final Map<StepId, ConfiguredChat> cached = new ConcurrentHashMap<>();
+  private final Map<StepId, ChatCacheAdvisor> cacheAdvisors = new ConcurrentHashMap<>();
   private final ChatCache cache;
   private final CacheMode cacheMode;
 
@@ -103,8 +104,8 @@ public final class StepChats {
   }
 
   public String cacheLine(StepId step) {
-    var chat = cached.get(step);
-    if (chat == null || !(chat.chat() instanceof CachingTextChat caching)) {
+    var caching = cacheAdvisors.get(step);
+    if (caching == null) {
       return null;
     }
     return caching.hits() + caching.misses() == 0
@@ -157,12 +158,11 @@ public final class StepChats {
     // the cache wraps the meter, so an answer served from the cache is not counted as an LLM call
     return cached.computeIfAbsent(
         step,
-        s ->
-            new ConfiguredChat(
-                new CachingTextChat(chat.chat(), cache, cacheMode, s.cacheNamespace(), modelKey),
-                chat.maxConcurrency(),
-                chat.claude(),
-                chat.label()));
+        s -> {
+          var advisor = new ChatCacheAdvisor(cache, cacheMode, s.cacheNamespace(), modelKey);
+          cacheAdvisors.put(s, advisor);
+          return chat.withAdvisors(advisor);
+        });
   }
 
   private ConfiguredChat meteredFor(StepId step) {

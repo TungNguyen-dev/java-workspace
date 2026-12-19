@@ -19,9 +19,9 @@ import org.pf4j.Extension;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
-import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
-import tungnn.tutor.java.ai.chat.cache.FileChatCache;
+import tungnn.tutor.java.ai.advisor.cache.CacheMode;
+import tungnn.tutor.java.ai.advisor.cache.ChatCacheAdvisor;
+import tungnn.tutor.java.ai.advisor.cache.FileChatCache;
 import tungnn.tutor.java.ai.config.LlmEnvConfig;
 import tungnn.tutor.java.ai.config.LlmModel;
 import tungnn.tutor.java.ai.config.LlmProvider;
@@ -179,12 +179,14 @@ public class TextCorrectionTool implements ToolExtension {
         || configured.label() == null) {
       return configured.chat();
     }
-    return new CachingTextChat(
-        configured.chat(),
-        new FileChatCache(ctx.dataDir().resolve("cache")),
-        mode,
-        "text-correct/" + profile.name(),
-        spec + "|" + configured.label() + "|" + LlmChatUtils.endpointOf(spec, env));
+    return configured
+        .withAdvisors(
+            new ChatCacheAdvisor(
+                new FileChatCache(ctx.dataDir().resolve("cache")),
+                mode,
+                "text-correct/" + profile.name(),
+                spec + "|" + configured.label() + "|" + LlmChatUtils.endpointOf(spec, env)))
+        .chat();
   }
 
   private static CacheMode cacheModeOf(Object value) throws ToolException {

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;

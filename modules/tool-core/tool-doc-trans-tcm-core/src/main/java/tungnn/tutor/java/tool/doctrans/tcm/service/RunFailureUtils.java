@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import tungnn.tutor.java.ai.chat.cache.CacheMode;
+import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.doctrans.tcm.service.report.TcmRunReport;
 import tungnn.tutor.java.tool.doctrans.tcm.util.ErrorUtils;
