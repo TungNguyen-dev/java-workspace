@@ -31,13 +31,7 @@ public final class RagAssistant {
         if (StringUtils.isBlank(question)) {
             throw new IllegalArgumentException("question must not be blank");
         }
-        var response = llmClient
-                .chatClient()
-                .prompt()
-                .advisors(advisor)
-                .user(question)
-                .call()
-                .chatClientResponse();
+        var response = llmClient.prompt(null, question).advisors(advisor).call().chatClientResponse();
         var documents = (List<Document>) response.context().get(RetrievalAugmentationAdvisor.DOCUMENT_CONTEXT);
         var sources = documents == null
                 ? List.<SearchHit>of()

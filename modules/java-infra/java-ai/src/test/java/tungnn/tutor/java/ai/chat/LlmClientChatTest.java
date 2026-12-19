@@ -3,19 +3,19 @@ package tungnn.tutor.java.ai.chat;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
-import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.ai.chat.metadata.EmptyUsage;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
-import reactor.core.publisher.Flux;
 import tungnn.tutor.java.ai.client.LlmClient;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmProvider;
 
 class LlmClientChatTest {
@@ -81,41 +81,17 @@ class LlmClientChatTest {
     }
 
     private static LlmClient client(LlmProvider provider, Function<Prompt, ChatResponse> answer) {
-        return new LlmClient() {
+        var model = new ChatModel() {
             @Override
-            public LlmProvider provider() {
-                return provider;
-            }
-
-            @Override
-            public Optional<String> model() {
-                return Optional.of("deepseek-flash");
-            }
-
-            @Override
-            public String chat(String system, String user) {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public ChatResponse chat(Prompt prompt) {
+            public ChatResponse call(Prompt prompt) {
                 return answer.apply(prompt);
             }
 
             @Override
-            public <T> T chat(String system, String user, Class<T> type) {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public Flux<String> stream(String system, String user) {
-                throw new UnsupportedOperationException();
-            }
-
-            @Override
-            public ChatClient chatClient() {
-                throw new UnsupportedOperationException();
+            public ChatOptions getOptions() {
+                return ChatOptions.builder().model("deepseek-flash").build();
             }
         };
+        return LlmClientUtils.of(model, provider);
     }
 }

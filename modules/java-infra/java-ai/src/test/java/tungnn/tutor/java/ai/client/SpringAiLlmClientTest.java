@@ -39,14 +39,23 @@ class SpringAiLlmClientTest {
     @Test
     void chatWithPromptShouldReturnRawResponse() {
         var client = LlmClientUtils.of(new FakeChatModel("raw"), LlmProvider.OLLAMA);
-        var response = client.chat(new Prompt("hi"));
+        var response = client.chatResponse(null, "hi");
         assertThat(response.getResult().getOutput().getText()).isEqualTo("raw");
+    }
+
+    @Test
+    void chatShouldApplyPerCallOptions() {
+        var model = new FakeChatModel("ok");
+        var client = LlmClientUtils.of(model, LlmProvider.OPENAI);
+        client.chat(null, "hi", ChatOptions.builder().model("override").temperature(0.2));
+        assertThat(model.prompts.getFirst().getOptions().getModel()).isEqualTo("override");
+        assertThat(model.prompts.getFirst().getOptions().getTemperature()).isEqualTo(0.2);
     }
 
     @Test
     void chatShouldConvertStructuredOutput() {
         var client = LlmClientUtils.of(new FakeChatModel("{\"name\":\"Tung\",\"age\":30}"), LlmProvider.OPENAI);
-        var person = client.chat(null, "Who?", Person.class);
+        var person = client.entity(null, "Who?", Person.class);
         assertThat(person).isEqualTo(new Person("Tung", 30));
     }
 

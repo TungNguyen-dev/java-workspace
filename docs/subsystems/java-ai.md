@@ -22,7 +22,7 @@ flowchart LR
 1. **Chọn provider.** `LlmProvider.from(name)` chấp nhận tên linh hoạt (hoa/thường, `-` hoặc `_`, vài alias như `HF`, `GEMINI`). `LlmEnvConfig.defaultProvider(key)` chọn provider mặc định, xem [../guides/configuration.md](../guides/configuration.md).
 2. **Dựng thuộc tính.** `LlmClientProperties` là record bất biến: provider, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens`, `timeout` (mặc định 120 giây), `maxRetries`, `extra`. Constructor áp default của provider và ném `IllegalArgumentException` kèm tên biến cần đặt khi thiếu key, model hoặc base URL bắt buộc. `toString()` che API key.
 3. **Dựng model.** `ChatModelUtils.create(properties)` chọn `ChatModelFactory` bằng một `switch` đầy đủ trên `LlmProvider`. Mọi endpoint tương thích OpenAI dùng chung `OpenAiCompatibleChatModelFactory`. Lý do không dùng auto-config: [ADR 0001](../decisions/0001-no-spring-ai-auto-configuration.md).
-4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `chat` (chuỗi, `Prompt`, hoặc entity có kiểu) và `stream`; log thời gian ở mức debug.
+4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `prompt(system, user[, options])` (điểm dựng request duy nhất), `chat`, `chatResponse`, `entity` (kết quả có kiểu) và `stream`, mỗi hàm có overload nhận `ChatOptions.Builder` cho từng lần gọi. `LlmTimingAdvisor` gắn sẵn vào `ChatClient` để log thời gian ở mức debug cho mọi request, kể cả `SessionChat` và `RagAssistant`.
 5. **Bọc chat.** `LlmClientChat` cài cả `TextChat` (chuỗi vào/ra) lẫn `MeteredChat` (`chatWithUsage` trả `ChatReply` có token, chi phí, `finishReason`, `reasoning`).
 
 ## Lớp chat

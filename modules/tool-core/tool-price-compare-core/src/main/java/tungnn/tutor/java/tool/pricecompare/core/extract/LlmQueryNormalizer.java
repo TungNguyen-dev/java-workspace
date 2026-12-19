@@ -24,7 +24,7 @@ public final class LlmQueryNormalizer {
             throw new IllegalArgumentException("Product name must not be blank");
         }
         try {
-            var parsed = client.chat(systemPrompt, name.strip(), LlmQuery.class);
+            var parsed = client.entity(systemPrompt, name.strip(), LlmQuery.class);
             if (parsed == null || parsed.model() == null || parsed.model().isBlank()) {
                 return ProductQuery.raw(name.strip());
             }

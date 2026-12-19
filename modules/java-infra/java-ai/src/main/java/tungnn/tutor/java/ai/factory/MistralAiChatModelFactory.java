@@ -14,10 +14,7 @@ public final class MistralAiChatModelFactory implements ChatModelFactory {
                 .apiKey(properties.apiKey().orElse(null))
                 .restClientBuilder(HttpUtils.restClientBuilder(properties.timeout()))
                 .build();
-        var options = MistralAiChatOptions.builder()
-                .model(properties.model())
-                .temperature(properties.temperature())
-                .maxTokens(properties.maxTokens())
+        var options = ChatModelUtils.commonOptions(MistralAiChatOptions.builder(), properties)
                 .build();
         return MistralAiChatModel.builder()
                 .mistralAiApi(api)

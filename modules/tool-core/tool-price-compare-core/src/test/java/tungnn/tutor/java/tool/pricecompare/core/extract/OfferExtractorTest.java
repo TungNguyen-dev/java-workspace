@@ -212,7 +212,7 @@ class OfferExtractorTest {
     void shouldStillUseStructuredPriceWhenTheModelFails() {
         var content = PageContentUtils.build(FixtureUtils.read("product-jsonld.html"), URL);
         var client = mock(LlmClient.class);
-        when(client.chat(anyString(), anyString(), eq(LlmOfferData.class)))
+        when(client.entity(anyString(), anyString(), eq(LlmOfferData.class)))
                 .thenThrow(new IllegalStateException("down"));
 
         var offer = new OfferExtractor(client, clock())
@@ -260,7 +260,7 @@ class OfferExtractorTest {
 
     private static OfferExtractor extractorReturning(LlmOfferData data) {
         var client = mock(LlmClient.class);
-        when(client.chat(anyString(), anyString(), eq(LlmOfferData.class))).thenReturn(data);
+        when(client.entity(anyString(), anyString(), eq(LlmOfferData.class))).thenReturn(data);
         return new OfferExtractor(client, clock());
     }
 

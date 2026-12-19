@@ -24,7 +24,7 @@ public final class SearchResultExtractor {
             return List.of();
         }
         var user = "Sản phẩm cần tìm: " + searchText + "\n\nDanh sách liên kết (tiêu đề | url):\n" + links;
-        var parsed = client.chat(systemPrompt, user, LlmSearchResults.class);
+        var parsed = client.entity(systemPrompt, user, LlmSearchResults.class);
         if (parsed == null || parsed.results() == null) {
             return List.of();
         }

@@ -13,10 +13,7 @@ public final class OllamaChatModelFactory implements ChatModelFactory {
                 .baseUrl(properties.baseUrl().orElse(null))
                 .restClientBuilder(HttpUtils.restClientBuilder(properties.timeout()))
                 .build();
-        var options = OllamaChatOptions.builder()
-                .model(properties.model())
-                .temperature(properties.temperature())
-                .numPredict(properties.maxTokens())
+        var options = ChatModelUtils.commonOptions(OllamaChatOptions.builder(), properties)
                 .build();
         return OllamaChatModel.builder()
                 .ollamaApi(api)

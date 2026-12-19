@@ -37,7 +37,7 @@ public final class LlmTransactionExtractor implements TransactionExtractor {
 
     @Override
     public ExtractionResult extract(RawDocument document) {
-        var batch = client.chat(systemPrompt, document.text(), LlmExtractedBatch.class);
+        var batch = client.entity(systemPrompt, document.text(), LlmExtractedBatch.class);
         if (batch == null || batch.transactions() == null) {
             return ExtractionResult.of(List.of());
         }

@@ -16,7 +16,7 @@ class LlmQueryNormalizerTest {
     @Test
     void shouldBuildAQueryFromTheModelAnswer() {
         var client = mock(LlmClient.class);
-        when(client.chat(anyString(), eq("iphone 16 pro 256"), eq(LlmQuery.class)))
+        when(client.entity(anyString(), eq("iphone 16 pro 256"), eq(LlmQuery.class)))
                 .thenReturn(new LlmQuery("Apple", "iPhone 16 Pro", "256GB", List.of("iphone"), List.of("cu")));
 
         var query = new LlmQueryNormalizer(client).normalize("iphone 16 pro 256");
@@ -28,7 +28,7 @@ class LlmQueryNormalizerTest {
     @Test
     void shouldFallBackToTheRawNameWhenTheModelFails() {
         var client = mock(LlmClient.class);
-        when(client.chat(anyString(), anyString(), eq(LlmQuery.class))).thenThrow(new IllegalStateException("down"));
+        when(client.entity(anyString(), anyString(), eq(LlmQuery.class))).thenThrow(new IllegalStateException("down"));
 
         var query = new LlmQueryNormalizer(client).normalize("  Sony WH-1000XM5 ");
 

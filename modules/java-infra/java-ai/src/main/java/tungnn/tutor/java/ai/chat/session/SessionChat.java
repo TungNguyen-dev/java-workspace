@@ -2,8 +2,10 @@ package tungnn.tutor.java.ai.chat.session;
 
 import java.util.List;
 import java.util.Objects;
+import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import reactor.core.publisher.Flux;
@@ -20,8 +22,18 @@ public final class SessionChat implements TextChat, MeteredChat {
     private final SessionService service;
     private final List<Advisor> advisors;
     private final String sessionId;
+    private final ChatOptions.Builder<?> options;
 
     public SessionChat(LlmClient client, SessionService service, List<Advisor> advisors, String sessionId) {
+        this(client, service, advisors, sessionId, null);
+    }
+
+    public SessionChat(
+            LlmClient client,
+            SessionService service,
+            List<Advisor> advisors,
+            String sessionId,
+            ChatOptions.Builder<?> options) {
         this.client = Objects.requireNonNull(client, "client must not be null");
         this.service = Objects.requireNonNull(service, "service must not be null");
         this.advisors = List.copyOf(Objects.requireNonNull(advisors, "advisors must not be null"));
@@ -29,6 +41,7 @@ public final class SessionChat implements TextChat, MeteredChat {
             throw new IllegalArgumentException("sessionId must not be blank");
         }
         this.sessionId = sessionId;
+        this.options = options;
     }
 
     public String sessionId() {
@@ -61,12 +74,7 @@ public final class SessionChat implements TextChat, MeteredChat {
         return spec(system, user).stream().content();
     }
 
-    private org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec spec(String system, String user) {
-        Objects.requireNonNull(user, "user message must not be null");
-        var spec = client.chatClient().prompt();
-        if (StringUtils.isNotBlank(system)) {
-            spec = spec.system(system);
-        }
-        return spec.user(user).advisors(advisors).advisors(SessionAdvisors.session(sessionId));
+    private ChatClient.ChatClientRequestSpec spec(String system, String user) {
+        return client.prompt(system, user, options).advisors(advisors).advisors(SessionAdvisors.session(sessionId));
     }
 }

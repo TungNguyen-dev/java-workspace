@@ -75,7 +75,7 @@ public final class OfferExtractor {
         var page = PageContentUtils.section(content, PageContentUtils.PAGE);
         var structured = PageContentUtils.section(content, PageContentUtils.STRUCTURED);
         try {
-            return client.chat(systemPrompt, structured + "\n\n" + page, LlmOfferData.class);
+            return client.entity(systemPrompt, structured + "\n\n" + page, LlmOfferData.class);
         } catch (RuntimeException e) {
             LOGGER.log(System.Logger.Level.WARNING, "Offer extraction by the model failed", e);
             return null;

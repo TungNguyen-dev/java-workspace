@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.session.DefaultSessionService;
 import org.springframework.ai.session.InMemorySessionRepository;
 import org.springframework.ai.session.SessionRepository;
@@ -69,6 +70,15 @@ public final class SessionUtils {
 
     public static SessionChat chat(LlmClient client, SessionService service, List<Advisor> advisors, String sessionId) {
         return new SessionChat(client, service, advisors, sessionId);
+    }
+
+    public static SessionChat chat(
+            LlmClient client,
+            SessionService service,
+            List<Advisor> advisors,
+            String sessionId,
+            ChatOptions.Builder<?> options) {
+        return new SessionChat(client, service, advisors, sessionId, options);
     }
 
     public static String newSessionId() {

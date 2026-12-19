@@ -280,12 +280,12 @@ class PriceCompareServiceTest {
             public void close() {}
         };
         var llm = mock(LlmClient.class);
-        when(llm.chat(anyString(), anyString(), eq(LlmQuery.class))).thenReturn(llmQuery);
-        when(llm.chat(anyString(), anyString(), eq(LlmSearchResults.class))).thenAnswer(invocation -> {
+        when(llm.entity(anyString(), anyString(), eq(LlmQuery.class))).thenReturn(llmQuery);
+        when(llm.entity(anyString(), anyString(), eq(LlmSearchResults.class))).thenAnswer(invocation -> {
             var answer = searchAnswer.apply(invocation.getArgument(1));
             return answer != null ? answer : new LlmSearchResults(List.of());
         });
-        when(llm.chat(anyString(), anyString(), eq(LlmOfferData.class)))
+        when(llm.entity(anyString(), anyString(), eq(LlmOfferData.class)))
                 .thenReturn(offerData != null ? offerData : new LlmOfferData(null, null, null, null, List.of()));
         var clock = Clock.fixed(Instant.parse("2026-12-17T00:00:00Z"), ZoneOffset.UTC);
         var voucher = new Promotion(

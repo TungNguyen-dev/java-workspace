@@ -18,7 +18,7 @@ public final class LlmMatchConfirmer implements MatchConfirmer {
     @Override
     public boolean confirm(ProductQuery query, String title) {
         try {
-            var verdict = client.chat(
+            var verdict = client.entity(
                     systemPrompt, "Sản phẩm cần tìm: " + query.searchText() + "\nTiêu đề: " + title, LlmVerdict.class);
             return verdict != null && verdict.sameProduct();
         } catch (RuntimeException e) {

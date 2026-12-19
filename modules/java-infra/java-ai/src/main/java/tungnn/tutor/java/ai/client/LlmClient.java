@@ -1,9 +1,11 @@
 package tungnn.tutor.java.ai.client;
 
+import java.util.Objects;
 import java.util.Optional;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import reactor.core.publisher.Flux;
 import tungnn.tutor.java.ai.config.LlmProvider;
 
@@ -12,17 +14,46 @@ public interface LlmClient {
 
     Optional<String> model();
 
+    ChatModel chatModel();
+
+    ChatClient chatClient();
+
+    ChatClient.ChatClientRequestSpec prompt(String system, String user, ChatOptions.Builder<?> options);
+
+    default ChatClient.ChatClientRequestSpec prompt(String system, String user) {
+        return prompt(system, user, null);
+    }
+
     default String chat(String user) {
         return chat(null, user);
     }
 
-    String chat(String system, String user);
+    default String chat(String system, String user) {
+        return chat(system, user, null);
+    }
 
-    ChatResponse chat(Prompt prompt);
+    default String chat(String system, String user, ChatOptions.Builder<?> options) {
+        return prompt(system, user, options).call().content();
+    }
 
-    <T> T chat(String system, String user, Class<T> type);
+    default ChatResponse chatResponse(String system, String user) {
+        return chatResponse(system, user, null);
+    }
 
-    Flux<String> stream(String system, String user);
+    default ChatResponse chatResponse(String system, String user, ChatOptions.Builder<?> options) {
+        return prompt(system, user, options).call().chatResponse();
+    }
 
-    ChatClient chatClient();
+    default <T> T entity(String system, String user, Class<T> type) {
+        return prompt(system, user).call().entity(type);
+    }
+
+    default Flux<String> stream(String system, String user) {
+        return stream(system, user, null);
+    }
+
+    default Flux<String> stream(String system, String user, ChatOptions.Builder<?> options) {
+        Objects.requireNonNull(user, "user message must not be null");
+        return Flux.defer(() -> prompt(system, user, options).stream().content());
+    }
 }

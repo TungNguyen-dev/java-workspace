@@ -1,13 +1,11 @@
 package tungnn.tutor.java.ai.client;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
 import org.springframework.ai.chat.metadata.DefaultUsage;
@@ -24,15 +22,13 @@ import reactor.core.scheduler.Schedulers;
 import tungnn.tutor.java.ai.chat.ChatReply;
 import tungnn.tutor.java.ai.chat.ChatUsageUtils;
 import tungnn.tutor.java.ai.chat.MeteredChatException;
+import tungnn.tutor.java.claude.cli.ClaudeCliChat;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliRequest;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
-import tungnn.tutor.java.claude.cli.ClaudeCliChat;
 
 public final class ClaudeCliChatModel implements ChatModel {
-
-    private static final String PROP_ROUND = "claudeCliRound";
 
     private final ClaudeCliOptions options;
     private final Integer maxToolRounds;
@@ -71,7 +67,7 @@ public final class ClaudeCliChatModel implements ChatModel {
     public ChatResponse call(Prompt prompt) {
         var tools = toolsOf(prompt);
         var resolved = resolve(prompt);
-        var earlier = earlierRounds(prompt);
+        var earlier = ClaudeCliRoundUsage.earlier(prompt);
         try {
             var result = ClaudeCliChat.ask(request(prompt, tools), resolved);
             var response = toResponse(result, earlier, !tools.isEmpty(), true);
@@ -79,7 +75,7 @@ public final class ClaudeCliChatModel implements ChatModel {
             return response;
         } catch (ClaudeCliFailure e) {
             // the tool loop drops its accumulated usage on failure, so the earlier rounds are reported here
-            var spent = earlier == null ? e.partialResult() : add(e.partialResult(), earlier);
+            var spent = earlier == null ? e.partialResult() : ClaudeCliRoundUsage.add(e.partialResult(), earlier);
             throw new MeteredChatException(e, ChatReply.ofClaudeCli(spent));
         }
     }
@@ -131,11 +127,11 @@ public final class ClaudeCliChatModel implements ChatModel {
         if (limit == null || !response.hasToolCalls()) {
             return;
         }
-        var round = countEarlierRounds(prompt) + 1;
+        var round = ClaudeCliRoundUsage.countEarlier(prompt) + 1;
         if (round > limit) {
             throw new MeteredChatException(
                     new ToolRoundLimitException("Claude CLI tool loop exceeded " + limit + " rounds"),
-                    ChatReply.ofClaudeCli(add(result, earlier)));
+                    ChatReply.ofClaudeCli(ClaudeCliRoundUsage.add(result, earlier)));
         }
     }
 
@@ -183,83 +179,8 @@ public final class ClaudeCliChatModel implements ChatModel {
 
     private static ChatResponse chunk(String text) {
         return ChatResponse.builder()
-                .generations(List.of(new Generation(new org.springframework.ai.chat.messages.AssistantMessage(text))))
+                .generations(List.of(new Generation(new AssistantMessage(text))))
                 .build();
-    }
-
-    private static ClaudeCliResult earlierRounds(Prompt prompt) {
-        var messages = prompt.getInstructions();
-        ClaudeCliResult total = null;
-        // only the rounds after the latest user message belong to the running tool loop
-        for (int i = messages.size() - 1; i >= 0 && !(messages.get(i) instanceof UserMessage); i--) {
-            if (messages.get(i) instanceof AssistantMessage message
-                    && message.getMetadata().get(PROP_ROUND) instanceof Map<?, ?> round) {
-                total = add(fromProperties(round), total);
-            }
-        }
-        return total;
-    }
-
-    private static int countEarlierRounds(Prompt prompt) {
-        var messages = prompt.getInstructions();
-        var count = 0;
-        for (int i = messages.size() - 1; i >= 0 && !(messages.get(i) instanceof UserMessage); i--) {
-            if (messages.get(i) instanceof AssistantMessage message
-                    && message.getMetadata().get(PROP_ROUND) instanceof Map<?, ?>) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static Map<String, Object> toProperties(ClaudeCliResult result) {
-        var round = new HashMap<String, Object>();
-        round.put("costUsd", result.costUsd());
-        round.put("inputTokens", result.inputTokens());
-        round.put("outputTokens", result.outputTokens());
-        round.put("thinkingTokens", result.thinkingTokens());
-        round.put("cacheReadTokens", result.cacheReadTokens());
-        round.put("cacheCreationTokens", result.cacheCreationTokens());
-        return round;
-    }
-
-    private static ClaudeCliResult fromProperties(Map<?, ?> round) {
-        return new ClaudeCliResult(
-                null,
-                null,
-                round.get("costUsd") instanceof Number cost ? cost.doubleValue() : null,
-                count(round, "inputTokens"),
-                count(round, "outputTokens"),
-                count(round, "thinkingTokens"),
-                count(round, "cacheReadTokens"),
-                count(round, "cacheCreationTokens"),
-                0,
-                null);
-    }
-
-    private static long count(Map<?, ?> round, String key) {
-        return round.get(key) instanceof Number value ? value.longValue() : 0L;
-    }
-
-    private static ClaudeCliResult add(ClaudeCliResult latest, ClaudeCliResult earlier) {
-        if (latest == null || earlier == null) {
-            return latest == null ? earlier : latest;
-        }
-        var cost = latest.costUsd() == null ? earlier.costUsd() : latest.costUsd();
-        if (latest.costUsd() != null && earlier.costUsd() != null) {
-            cost = Double.valueOf(latest.costUsd() + earlier.costUsd());
-        }
-        return new ClaudeCliResult(
-                latest.text(),
-                latest.stopReason(),
-                cost,
-                latest.inputTokens() + earlier.inputTokens(),
-                latest.outputTokens() + earlier.outputTokens(),
-                latest.thinkingTokens() + earlier.thinkingTokens(),
-                latest.cacheReadTokens() + earlier.cacheReadTokens(),
-                latest.cacheCreationTokens() + earlier.cacheCreationTokens(),
-                latest.permissionDenials(),
-                latest.structuredOutput());
     }
 
     private static ChatResponse toResponse(
@@ -270,11 +191,11 @@ public final class ClaudeCliChatModel implements ChatModel {
             output = AssistantMessage.builder()
                     .content(output.getText())
                     .toolCalls(output.getToolCalls())
-                    .properties(Map.of(PROP_ROUND, toProperties(result)))
+                    .properties(Map.of(ClaudeCliRoundUsage.PROP_ROUND, ClaudeCliRoundUsage.toProperties(result)))
                     .build();
         }
         // Spring AI sums the token usage of the tool rounds itself but keeps only the last round's extra metadata
-        var totals = output.hasToolCalls() ? result : add(result, earlier);
+        var totals = output.hasToolCalls() ? result : ClaudeCliRoundUsage.add(result, earlier);
         var usage = new DefaultUsage(
                 (int) (result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens()),
                 (int) result.outputTokens());
