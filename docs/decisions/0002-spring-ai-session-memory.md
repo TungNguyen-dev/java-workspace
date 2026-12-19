@@ -1,10 +1,10 @@
 # 0002. Hội thoại nhiều lượt dùng Session Memory
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Accepted · Cập nhật: 2026-12-19 · Module: `modules/java-infra/java-ai`
 
 ## Bối cảnh
 
-Cần hội thoại nhiều lượt cho `TextChat` / `MeteredChat`. Spring AI 2.1 có hai cơ chế: `ChatMemory` và Session Memory.
+Cần hội thoại nhiều lượt cho `TextChat`. Spring AI 2.1 có hai cơ chế: `ChatMemory` và Session Memory.
 
 ## Quyết định
 

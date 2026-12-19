@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.model.ChatUsage;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsage;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.FileChatCache;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;

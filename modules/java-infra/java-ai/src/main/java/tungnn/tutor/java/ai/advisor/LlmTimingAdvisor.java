@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.client;
+package tungnn.tutor.java.ai.advisor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,15 +8,14 @@ import org.springframework.ai.chat.client.advisor.api.CallAdvisor;
 import org.springframework.ai.chat.client.advisor.api.CallAdvisorChain;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
-import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
-final class LlmTimingAdvisor implements CallAdvisor, StreamAdvisor {
+public final class LlmTimingAdvisor implements CallAdvisor, StreamAdvisor {
     private static final Logger LOGGER = LoggerFactory.getLogger(LlmTimingAdvisor.class);
 
     private final String label;
 
-    LlmTimingAdvisor(String label) {
+    public LlmTimingAdvisor(String label) {
         this.label = label;
     }
 
@@ -27,7 +26,7 @@ final class LlmTimingAdvisor implements CallAdvisor, StreamAdvisor {
 
     @Override
     public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE;
+        return AdvisorOrder.TIMING;
     }
 
     @Override

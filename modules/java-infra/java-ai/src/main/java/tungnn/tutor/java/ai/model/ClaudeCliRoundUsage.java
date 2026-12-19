@@ -41,11 +41,11 @@ final class ClaudeCliRoundUsage {
 
     static Map<String, Object> toProperties(ClaudeCliResult result) {
         var round = new HashMap<String, Object>();
-        round.put(ChatUsageUtils.META_COST_USD, result.costUsd());
+        round.put(ChatMetadataKeys.COST_USD, result.costUsd());
         round.put("inputTokens", result.inputTokens());
         round.put("outputTokens", result.outputTokens());
-        round.put(ChatUsageUtils.META_THINKING_TOKENS, result.thinkingTokens());
-        round.put(ChatUsageUtils.META_CACHE_READ_TOKENS, result.cacheReadTokens());
+        round.put(ChatMetadataKeys.THINKING_TOKENS, result.thinkingTokens());
+        round.put(ChatMetadataKeys.CACHE_READ_TOKENS, result.cacheReadTokens());
         round.put("cacheCreationTokens", result.cacheCreationTokens());
         return round;
     }
@@ -54,11 +54,11 @@ final class ClaudeCliRoundUsage {
         return new ClaudeCliResult(
                 null,
                 null,
-                round.get(ChatUsageUtils.META_COST_USD) instanceof Number cost ? cost.doubleValue() : null,
+                round.get(ChatMetadataKeys.COST_USD) instanceof Number cost ? cost.doubleValue() : null,
                 count(round, "inputTokens"),
                 count(round, "outputTokens"),
-                count(round, ChatUsageUtils.META_THINKING_TOKENS),
-                count(round, ChatUsageUtils.META_CACHE_READ_TOKENS),
+                count(round, ChatMetadataKeys.THINKING_TOKENS),
+                count(round, ChatMetadataKeys.CACHE_READ_TOKENS),
                 count(round, "cacheCreationTokens"),
                 0,
                 null);

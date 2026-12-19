@@ -1,9 +1,12 @@
 package tungnn.tutor.java.tool.doctrans.tcm.service;
 
+import tungnn.tutor.java.ai.model.ClaudeCliSessionChatModel;
+import tungnn.tutor.java.ai.config.LlmProvider;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.chat.LlmClientChat;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
 import java.util.concurrent.atomic.AtomicReference;
-import tungnn.tutor.java.ai.model.ChatUsage;
-import tungnn.tutor.java.ai.chat.MeteringChat;
-import tungnn.tutor.java.ai.chat.session.ClaudeCliSessionChat;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsage;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
 import tungnn.tutor.java.tool.doctrans.service.TranslationService;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
@@ -15,25 +18,25 @@ public final class TcmTranslators implements AutoCloseable {
 
     private final TcmTranslationRequest request;
     private final ClaudeEngineSettings settings;
-    private final ClaudeCliSessionChat sessionChat;
+    private final ClaudeCliSessionChatModel sessionModel;
     private final ChatUsage sessionUsage = new ChatUsage();
     private final AtomicReference<String> skillUsage = new AtomicReference<>();
     private final AtomicReference<TranslationStats> stats = new AtomicReference<>(TranslationStats.NONE);
     private final TranslationService translationService = TranslationService.withoutTextTranslator();
 
     private TcmTranslators(
-            TcmTranslationRequest request, ClaudeEngineSettings settings, ClaudeCliSessionChat sessionChat) {
+            TcmTranslationRequest request, ClaudeEngineSettings settings, ClaudeCliSessionChatModel sessionModel) {
         this.request = request;
         this.settings = settings;
-        this.sessionChat = sessionChat;
+        this.sessionModel = sessionModel;
     }
 
     static TcmTranslators open(TcmTranslationRequest request, ClaudeEngineSettings settings) {
         // one session per document, closed when the document is done
-        var sessionChat = request.usesClaudeSession()
-                ? new ClaudeCliSessionChat(settings.sessionOptions().get())
+        var sessionModel = request.usesClaudeSession()
+                ? new ClaudeCliSessionChatModel(settings.sessionOptions().get())
                 : null;
-        return new TcmTranslators(request, settings, sessionChat);
+        return new TcmTranslators(request, settings, sessionModel);
     }
 
     public static boolean cachesLlmAnswers(TcmTranslationRequest request, StepId step) {
@@ -62,8 +65,8 @@ public final class TcmTranslators implements AutoCloseable {
 
     @Override
     public void close() {
-        if (sessionChat != null) {
-            sessionChat.close();
+        if (sessionModel != null) {
+            sessionModel.close();
         }
     }
 
@@ -71,12 +74,14 @@ public final class TcmTranslators implements AutoCloseable {
         if (request.usesClaudeSkill()) {
             return settings.skillTranslator().get();
         }
-        return sessionChat == null ? llmTranslator(chats) : sessionTranslator();
+        return sessionModel == null ? llmTranslator(chats) : sessionTranslator();
     }
 
     private LlmMarkdownTranslator sessionTranslator() {
-        var engineKey = "claude-session|" + sessionChat.options().model() + "|"
-                + sessionChat.options().effort();
-        return LlmMarkdownTranslator.session(new MeteringChat(sessionChat, sessionUsage), engineKey);
+        var engineKey = "claude-session|" + sessionModel.options().model() + "|"
+                + sessionModel.options().effort();
+        var chat = new LlmClientChat(LlmClientUtils.of(sessionModel, LlmProvider.CLAUDE_CHAT))
+                .withAdvisors(new ChatUsageAdvisor(sessionUsage));
+        return LlmMarkdownTranslator.session(chat, engineKey);
     }
 }

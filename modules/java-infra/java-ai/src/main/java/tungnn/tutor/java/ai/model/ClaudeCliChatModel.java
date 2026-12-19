@@ -73,7 +73,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         } catch (ClaudeCliFailure e) {
             // the tool loop drops its accumulated usage on failure, so the earlier rounds are reported here
             var spent = earlier == null ? e.partialResult() : ClaudeCliRoundUsage.add(e.partialResult(), earlier);
-            throw new MeteredChatException(e, ChatReply.ofClaudeCli(spent));
+            throw new ChatModelFailure(e, partialOf(spent));
         }
     }
 
@@ -92,7 +92,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                             sink.next(toResponse(result, null, false, false));
                             sink.complete();
                         } catch (ClaudeCliFailure e) {
-                            sink.error(new MeteredChatException(e, ChatReply.ofClaudeCli(e.partialResult())));
+                            sink.error(new ChatModelFailure(e, partialOf(e.partialResult())));
                         } catch (RuntimeException e) {
                             sink.error(e);
                         }
@@ -126,9 +126,9 @@ public final class ClaudeCliChatModel implements ChatModel {
         }
         var round = ClaudeCliRoundUsage.countEarlier(prompt) + 1;
         if (round > limit) {
-            throw new MeteredChatException(
+            throw new ChatModelFailure(
                     new ToolRoundLimitException("Claude CLI tool loop exceeded " + limit + " rounds"),
-                    ChatReply.ofClaudeCli(ClaudeCliRoundUsage.add(result, earlier)));
+                    partialOf(ClaudeCliRoundUsage.add(result, earlier)));
         }
     }
 
@@ -180,7 +180,11 @@ public final class ClaudeCliChatModel implements ChatModel {
                 .build();
     }
 
-    private static ChatResponse toResponse(
+    private static ChatResponse partialOf(ClaudeCliResult spent) {
+        return spent == null ? null : toResponse(spent, null, false, false);
+    }
+
+    static ChatResponse toResponse(
             ClaudeCliResult result, ClaudeCliResult earlier, boolean withTools, boolean withText) {
         // the streamed deltas already carried the text, so the closing response only reports usage and finish reason
         var output = withText ? ClaudeCliPromptUtils.toAssistantMessage(result, withTools) : new AssistantMessage("");
@@ -198,10 +202,10 @@ public final class ClaudeCliChatModel implements ChatModel {
                 (int) result.outputTokens());
         var metadata = ChatResponseMetadata.builder()
                 .usage(usage)
-                .keyValue(ChatUsageUtils.META_THINKING_TOKENS, totals.thinkingTokens())
-                .keyValue(ChatUsageUtils.META_CACHE_READ_TOKENS, totals.cacheReadTokens());
+                .keyValue(ChatMetadataKeys.THINKING_TOKENS, totals.thinkingTokens())
+                .keyValue(ChatMetadataKeys.CACHE_READ_TOKENS, totals.cacheReadTokens());
         if (totals.costUsd() != null) {
-            metadata.keyValue(ChatUsageUtils.META_COST_USD, totals.costUsd());
+            metadata.keyValue(ChatMetadataKeys.COST_USD, totals.costUsd());
         }
         var finish = ChatGenerationMetadata.builder()
                 .finishReason(finishReasonOf(result, output.hasToolCalls()))

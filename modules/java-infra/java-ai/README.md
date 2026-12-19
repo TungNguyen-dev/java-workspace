@@ -1,17 +1,19 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config`; `advisor.*` plugs into `client` through `LlmClient.withAdvisors`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../docs/guides/add-llm-provider.md).
 
 | Package | Content |
 | --- | --- |
 | `config` | `LlmClientProperties`, `LlmEnvConfig`, `LlmSettings`, `LlmOptions`, `LlmEffort`, `LlmModel`, `ProviderSpec`, `LlmProvider`: provider settings read from the environment |
-| `chat` | `TextChat`, `ConfiguredChat`, `LlmClientChat`, metering (`MeteredChat`, `MeteringChat`) |
+| `chat` | `TextChat`, `ConfiguredChat`, `LlmClientChat` |
+| `advisor` | Spring AI advisors that add features around a call without touching the core: `LlmTimingAdvisor`, `AdvisorOrder` |
+| `advisor.usage` | `ChatUsageAdvisor`, `ChatUsageListener`, `ChatUsage`, `ChatReply`, `ChatUsageUtils` |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
-| `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory; `ClaudeCliSessionChat`: multi-turn Claude CLI session with per-turn cost |
+| `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory |
 | `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
-| `model` | Result and usage types (`ChatReply`, `ChatUsage`, `MeteredChatException`), `ClaudeCliChatModel` (Claude Code CLI as a chat model) |
+| `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost), `ChatModelFailure`, `TextChatModel` |
 | `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
 | `chat.cache` | `CachingTextChat`, `FileChatCache`, `CacheMode`: cache of answers per request |
 
@@ -65,8 +67,8 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 - Multi-turn: the whole history of the `Prompt` is sent as a transcript, so `SessionChat` and any memory advisor work. Each call is still a separate process.
 - Streaming: `LlmClient.stream` reads `stream-json` and emits text deltas as they arrive.
 - Per-request options: `ClaudeCliChatOptions.builder().model("haiku").effort("low").timeout(...)` overrides the defaults for one call.
-- Tool calling: Java `@Tool` methods work through `ChatClient.tools(...)`. The tool definitions go into the system prompt and the reply is forced into a JSON schema, so Spring AI runs the tools and the CLI built-in tools stay off. Each round is a separate CLI call: the final response (or the `MeteredChatException` of a failed round) reports the cost of the whole loop, so do not add up per-round costs yourself.
-- Tool round limit: Spring AI's tool loop has no limit of its own. `CLAUDE_CLI_MAX_TOOL_ROUNDS` (or `ClaudeCliChatOptions.builder().maxToolRounds(n)` per request) caps it: once a reply asks for round `n + 1`, the call fails with a `MeteredChatException` whose cause is `ToolRoundLimitException` and whose reply holds the cost of every round. Unset means unlimited.
+- Tool calling: Java `@Tool` methods work through `ChatClient.tools(...)`. The tool definitions go into the system prompt and the reply is forced into a JSON schema, so Spring AI runs the tools and the CLI built-in tools stay off. Each round is a separate CLI call: the final response (or the `ChatModelFailure` of a failed round) reports the cost of the whole loop, so do not add up per-round costs yourself.
+- Tool round limit: Spring AI's tool loop has no limit of its own. `CLAUDE_CLI_MAX_TOOL_ROUNDS` (or `ClaudeCliChatOptions.builder().maxToolRounds(n)` per request) caps it: once a reply asks for round `n + 1`, the call fails with a `ChatModelFailure` whose cause is `ToolRoundLimitException` and whose partial response holds the cost of every round. Unset means unlimited.
 
 Limits: the CLI has no temperature, topP or maxTokens flags (they are ignored), and a request with tools is not streamed incrementally.
 

@@ -11,10 +11,10 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.model.ChatUsage;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsage;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
-import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.CachingTextChat;
 import tungnn.tutor.java.ai.chat.cache.ChatCache;
@@ -174,8 +174,7 @@ public final class StepChats {
             return null;
           }
           var usage = usages.computeIfAbsent(s, key -> new ChatUsage());
-          return new ConfiguredChat(
-              new MeteringChat(raw.chat(), usage), raw.maxConcurrency(), raw.claude(), raw.label());
+          return raw.withAdvisors(new ChatUsageAdvisor(usage));
         });
   }
 }

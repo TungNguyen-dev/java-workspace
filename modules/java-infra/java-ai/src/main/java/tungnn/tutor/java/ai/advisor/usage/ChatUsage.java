@@ -1,11 +1,11 @@
-package tungnn.tutor.java.ai.model;
+package tungnn.tutor.java.ai.advisor.usage;
 
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.DoubleAdder;
 import java.util.concurrent.atomic.LongAdder;
 
-public final class ChatUsage {
+public final class ChatUsage implements ChatUsageListener {
 
     private final LongAdder calls = new LongAdder();
     private final LongAdder failures = new LongAdder();
@@ -16,6 +16,20 @@ public final class ChatUsage {
     private final LongAdder cacheReadTokens = new LongAdder();
     private final LongAdder outputTokens = new LongAdder();
     private final LongAdder thinkingTokens = new LongAdder();
+
+    @Override
+    public void onReply(ChatReply reply) {
+        record(reply);
+    }
+
+    @Override
+    public void onFailure(ChatReply partial) {
+        if (partial == null) {
+            recordFailure();
+        } else {
+            recordFailure(partial);
+        }
+    }
 
     public void record(ChatReply reply) {
         calls.increment();
@@ -41,11 +55,6 @@ public final class ChatUsage {
         cacheReadTokens.add(orZero(reply.cacheReadTokens()));
         outputTokens.add(orZero(reply.outputTokens()));
         thinkingTokens.add(orZero(reply.thinkingTokens()));
-    }
-
-    public void recordUnreported() {
-        calls.increment();
-        unreportedCalls.increment();
     }
 
     public void recordFailure() {

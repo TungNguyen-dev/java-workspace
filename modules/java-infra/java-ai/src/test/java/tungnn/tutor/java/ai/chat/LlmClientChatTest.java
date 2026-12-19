@@ -1,5 +1,9 @@
 package tungnn.tutor.java.ai.chat;
 
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageListener;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageAdvisor;
+import tungnn.tutor.java.ai.advisor.usage.ChatReply;
+import java.util.concurrent.atomic.AtomicReference;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
@@ -26,7 +30,7 @@ class LlmClientChatTest {
                 List.of(new Generation(new AssistantMessage("xin chào"))),
                 ChatResponseMetadata.builder().usage(new DefaultUsage(120, 30)).build())));
 
-        var reply = chat.chatWithUsage("system", "user");
+        var reply = reply(chat, "system", "user");
 
         assertThat(reply.text()).isEqualTo("xin chào");
         assertThat(reply.inputTokens()).isEqualTo(120);
@@ -40,7 +44,7 @@ class LlmClientChatTest {
                 List.of(new Generation(new AssistantMessage("ok"))),
                 ChatResponseMetadata.builder().usage(new EmptyUsage()).build())));
 
-        var reply = chat.chatWithUsage(null, "user");
+        var reply = reply(chat, null, "user");
 
         assertThat(reply.text()).isEqualTo("ok");
         assertThat(reply.hasTokens()).isFalse();
@@ -54,8 +58,8 @@ class LlmClientChatTest {
                         .usage(new DefaultUsage(5300, 20, 5320, null, 5000L, 200L))
                         .build());
 
-        var anthropic = new LlmClientChat(client(LlmProvider.ANTHROPIC, answer)).chatWithUsage(null, "u");
-        var openAi = new LlmClientChat(client(LlmProvider.OPENAI, answer)).chatWithUsage(null, "u");
+        var anthropic = reply(client(LlmProvider.ANTHROPIC, answer), null, "u");
+        var openAi = reply(client(LlmProvider.OPENAI, answer), null, "u");
 
         assertThat(anthropic.inputTokens()).isEqualTo(5300);
         assertThat(anthropic.cacheReadTokens()).isEqualTo(5000);
@@ -70,10 +74,29 @@ class LlmClientChatTest {
             return new ChatResponse(List.of());
         }));
 
-        var reply = chat.chatWithUsage("  ", "user");
+        var reply = reply(chat, "  ", "user");
 
         assertThat(seen.get().getInstructions()).hasSize(1);
         assertThat(reply.text()).isNull();
+    }
+
+    private static ChatReply reply(LlmClientChat chat, String system, String user) {
+        var seen = new AtomicReference<ChatReply>();
+        var listener = new ChatUsageListener() {
+            @Override
+            public void onReply(ChatReply reply) {
+                seen.set(reply);
+            }
+
+            @Override
+            public void onFailure(ChatReply partial) {}
+        };
+        chat.withAdvisors(new ChatUsageAdvisor(listener)).chat(system, user);
+        return seen.get();
+    }
+
+    private static ChatReply reply(LlmClient client, String system, String user) {
+        return reply(new LlmClientChat(client), system, user);
     }
 
     private static LlmClient client(Function<Prompt, ChatResponse> answer) {

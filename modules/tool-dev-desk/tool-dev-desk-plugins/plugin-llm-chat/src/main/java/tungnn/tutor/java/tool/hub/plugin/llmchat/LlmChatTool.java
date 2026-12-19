@@ -11,7 +11,8 @@ import java.util.function.UnaryOperator;
 import org.pf4j.Extension;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.session.SessionService;
-import tungnn.tutor.java.ai.model.ChatReply;
+import tungnn.tutor.java.ai.advisor.usage.ChatReply;
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.session.SessionUtils;
@@ -124,13 +125,13 @@ public class LlmChatTool implements ToolExtension {
           var client = clientFor(settings);
           ChatReply reply;
           if (conversation == null) {
-            reply = new LlmClientChat(client).chatWithUsage(system, message);
+            reply = ChatUsageUtils.replyOf(client.chatResponse(system, message));
           } else {
             var chat = SessionUtils.chat(client, sessions, advisors, conversation);
             if (Boolean.TRUE.equals(in.get("reset"))) {
               chat.clear();
             }
-            reply = chat.chatWithUsage(system, message);
+            reply = ChatUsageUtils.replyOf(chat.chatResponse(system, message));
           }
           return new ToolResult(true, reply.text(), describe(settings, reply));
         });

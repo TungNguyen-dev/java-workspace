@@ -1,5 +1,6 @@
 package tungnn.tutor.java.ai.chat.session;
 
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
@@ -107,7 +108,7 @@ class SessionChatTest {
     void shouldReturnTheReportedTokens() {
         var chat = SessionUtils.chat(client(), SessionUtils.inMemoryService(), "s1");
 
-        var reply = chat.chatWithUsage(null, "hello");
+        var reply = ChatUsageUtils.replyOf(chat.chatResponse(null, "hello"));
 
         assertThat(reply.text()).isEqualTo("reply-1");
         assertThat(reply.inputTokens()).isEqualTo(120);

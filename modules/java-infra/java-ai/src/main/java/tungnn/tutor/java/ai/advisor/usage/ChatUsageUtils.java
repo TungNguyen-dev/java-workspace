@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.model;
+package tungnn.tutor.java.ai.advisor.usage;
 
 import java.util.stream.Collectors;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -8,12 +8,9 @@ import org.springframework.ai.chat.metadata.FinishReasonCategory;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import tungnn.tutor.java.ai.model.ChatMetadataKeys;
 
 public final class ChatUsageUtils {
-
-    public static final String META_COST_USD = "costUsd";
-    public static final String META_THINKING_TOKENS = "thinkingTokens";
-    public static final String META_CACHE_READ_TOKENS = "cacheReadTokens";
 
     private ChatUsageUtils() {
         throw new UnsupportedOperationException("cannot instantiate utility class");
@@ -58,11 +55,14 @@ public final class ChatUsageUtils {
         var prompt = usage.getPromptTokens();
         var completion = usage.getCompletionTokens();
         if ((prompt == null || prompt == 0) && (completion == null || completion == 0)) {
-            return ChatReply.withoutUsage(text);
+            // the cost can be known when the provider reports no tokens
+            return meta(metadata, ChatMetadataKeys.COST_USD) instanceof Number cost
+                    ? new ChatReply(text, null, null, null, null, cost.doubleValue())
+                    : ChatReply.withoutUsage(text);
         }
         var cacheRead = usage.getCacheReadInputTokens() != null
                 ? orZero(usage.getCacheReadInputTokens())
-                : (meta(metadata, META_CACHE_READ_TOKENS) instanceof Number n ? n.longValue() : 0L);
+                : (meta(metadata, ChatMetadataKeys.CACHE_READ_TOKENS) instanceof Number n ? n.longValue() : 0L);
         // Spring AI already includes cache read/write tokens in the prompt tokens of every provider
         var input = orZero(prompt);
         return new ChatReply(
@@ -70,8 +70,8 @@ public final class ChatUsageUtils {
                 Math.max(input, cacheRead),
                 cacheRead,
                 completion == null ? null : completion.longValue(),
-                meta(metadata, META_THINKING_TOKENS) instanceof Number n ? Long.valueOf(n.longValue()) : null,
-                meta(metadata, META_COST_USD) instanceof Number n ? Double.valueOf(n.doubleValue()) : null);
+                meta(metadata, ChatMetadataKeys.THINKING_TOKENS) instanceof Number n ? Long.valueOf(n.longValue()) : null,
+                meta(metadata, ChatMetadataKeys.COST_USD) instanceof Number n ? Double.valueOf(n.doubleValue()) : null);
     }
 
     private static Object meta(ChatResponseMetadata metadata, String key) {

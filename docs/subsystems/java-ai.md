@@ -22,18 +22,18 @@ flowchart LR
 1. **Chọn provider.** `LlmProvider.from(name)` chấp nhận tên linh hoạt (hoa/thường, `-` hoặc `_`, vài alias như `HF`, `GEMINI`). `LlmEnvConfig.defaultProvider(key)` chọn provider mặc định, xem [../guides/configuration.md](../guides/configuration.md).
 2. **Dựng thuộc tính.** `LlmClientProperties` là record bất biến: provider, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens`, `timeout` (mặc định 120 giây), `maxRetries`, `extra`. Constructor áp default của provider và ném `IllegalArgumentException` kèm tên biến cần đặt khi thiếu key, model hoặc base URL bắt buộc. `toString()` che API key.
 3. **Dựng model.** `ChatModelUtils.create(properties)` chọn `ChatModelFactory` bằng một `switch` đầy đủ trên `LlmProvider`. Mọi endpoint tương thích OpenAI dùng chung `OpenAiCompatibleChatModelFactory`. Lý do không dùng auto-config: [ADR 0001](../decisions/0001-no-spring-ai-auto-configuration.md).
-4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `prompt(system, user[, options])` (điểm dựng request duy nhất), `chat`, `chatResponse`, `entity` (kết quả có kiểu) và `stream`, mỗi hàm có overload nhận `ChatOptions.Builder` cho từng lần gọi. `LlmTimingAdvisor` gắn sẵn vào `ChatClient` để log thời gian ở mức debug cho mọi request, kể cả `SessionChat` và `RagAssistant`.
-5. **Bọc chat.** `LlmClientChat` cài cả `TextChat` (chuỗi vào/ra) lẫn `MeteredChat` (`chatWithUsage` trả `ChatReply` có token, chi phí, `finishReason`, `reasoning`).
+4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `prompt(system, user[, options])` (điểm dựng request duy nhất), `chat`, `chatResponse`, `entity` (kết quả có kiểu) và `stream`, mỗi hàm có overload nhận `ChatOptions.Builder` cho từng lần gọi. `withAdvisors(...)` trả một client mới dùng chung `ChatModel` kèm advisor bổ sung: đây là cách duy nhất để gắn tính năng advanced, các method core không đổi. `LlmClientUtils.of` gắn sẵn `LlmTimingAdvisor` để log thời gian ở mức debug cho mọi request, kể cả `SessionChat` và `RagAssistant`.
+5. **Bọc chat.** `LlmClientChat` cài `TextChat` (chuỗi vào/ra) và có `withAdvisors(...)`. Usage không đi qua method core mà do `ChatUsageAdvisor` báo cho `ChatUsageListener` (observer).
 
 ## Lớp chat
 
 | Thành phần | Vai trò |
 | --- | --- |
 | `TextChat` | Giao diện tối giản `chat(system, user)` mà tool dùng |
-| `MeteredChat` / `ChatReply` | Thêm số liệu: `inputTokens`, `cacheReadTokens`, `outputTokens`, `thinkingTokens`, `costUsd`; `truncated()` và `filtered()` suy ra từ `finishReason` |
-| `MeteringChat`, `MeteredChatException` | Cộng dồn usage; `MeteredChatException` mang theo `ChatReply` đã tính khi lời gọi lỗi |
+| `ChatReply` (`advisor.usage`) | Số liệu của một lời gọi: `inputTokens`, `cacheReadTokens`, `outputTokens`, `thinkingTokens`, `costUsd`; `truncated()` và `filtered()` suy ra từ `finishReason`; dựng bằng `ChatUsageUtils.replyOf(ChatResponse)` |
+| `ChatUsageAdvisor`, `ChatUsageListener`, `ChatUsage` | Advisor đọc usage từ `ChatResponse` và báo cho listener; `ChatUsage` cộng dồn. Khi model ném `ChatModelFailure` (mang `ChatResponse` đã tốn) advisor báo lỗi kèm phần đã tính rồi ném lại nguyên nhân gốc |
 | `ConfiguredChat` | Một `TextChat` kèm nhãn (`label`), mức song song và cờ Claude, dùng làm khóa cache và báo cáo; `LlmChatUtils.specKey` dựng phần khóa spec + endpoint |
-| `ClaudeCliSessionChat` | Hội thoại nhiều lượt trong một phiên Claude CLI, báo chi phí từng lượt (CLI chỉ trả tổng phiên) |
+| `ClaudeCliSessionChatModel` (`model`) | `ChatModel` giữ một phiên Claude CLI nhiều lượt, báo chi phí từng lượt (CLI chỉ trả tổng phiên); đi qua `ChatClient` nên nhận advisor như model khác |
 | `SessionChat` | Hội thoại nhiều lượt trên Session Memory, xem [ADR 0002](../decisions/0002-spring-ai-session-memory.md) |
 | `LlmChatUtils` | Helper dựng chat từ `LlmSettings` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
 
@@ -72,12 +72,12 @@ Hai đường riêng cho Claude:
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliProcess`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
-  - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `MeteredChatException` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
-  - Trong vòng tool, response cuối (hoặc `MeteredChatException` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
-  - Phiên nhiều lượt: `ClaudeCliSessionChat` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
+  - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `ChatModelFailure` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
+  - Trong vòng tool, response cuối (hoặc `ChatModelFailure` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
+  - Phiên nhiều lượt: `ClaudeCliSessionChatModel` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
 - Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java-infra/java-claude-code/README.md).
 
 ## Điểm mở rộng
 
 - Thêm provider: [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
-- Thêm lớp bọc chat mới: cài `TextChat` (và `MeteredChat` nếu có số liệu) và đặt trong `chat`.
+- Thêm lớp bọc chat mới: cài `TextChat` và đặt trong `chat`. Tính năng chạy quanh lời gọi (cache, usage, log) viết thành `CallAdvisor`/`StreamAdvisor` trong `advisor`, gắn bằng `withAdvisors`.

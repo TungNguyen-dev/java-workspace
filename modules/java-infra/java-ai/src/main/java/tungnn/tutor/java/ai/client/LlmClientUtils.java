@@ -2,6 +2,7 @@ package tungnn.tutor.java.ai.client;
 
 import java.util.function.UnaryOperator;
 import org.springframework.ai.chat.model.ChatModel;
+import tungnn.tutor.java.ai.advisor.LlmTimingAdvisor;
 import tungnn.tutor.java.ai.config.LlmClientProperties;
 import tungnn.tutor.java.ai.config.LlmProvider;
 import tungnn.tutor.java.ai.config.LlmSettings;

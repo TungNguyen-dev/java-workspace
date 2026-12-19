@@ -3,6 +3,7 @@ package tungnn.tutor.java.ai.client;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
@@ -17,6 +18,8 @@ public interface LlmClient {
     ChatModel chatModel();
 
     ChatClient chatClient();
+
+    LlmClient withAdvisors(Advisor... advisors);
 
     ChatClient.ChatClientRequestSpec prompt(String system, String user, ChatOptions.Builder<?> options);
 

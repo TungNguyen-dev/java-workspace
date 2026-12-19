@@ -1,5 +1,6 @@
 package tungnn.tutor.java.ai.model;
 
+import tungnn.tutor.java.ai.advisor.usage.ChatUsageUtils;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -221,10 +222,10 @@ class ClaudeCliChatModelTest {
 
     assertThatThrownBy(() -> request.call().chatResponse())
         .isInstanceOfSatisfying(
-            MeteredChatException.class,
+            ChatModelFailure.class,
             e -> {
-              assertThat(e.reply().costUsd()).isEqualTo(0.75);
-              assertThat(e.reply().inputTokens()).isEqualTo(24);
+              assertThat(ChatUsageUtils.replyOf(e.partial()).costUsd()).isEqualTo(0.75);
+              assertThat(ChatUsageUtils.replyOf(e.partial()).inputTokens()).isEqualTo(24);
             });
   }
 
@@ -307,11 +308,11 @@ class ClaudeCliChatModelTest {
 
     assertThatThrownBy(() -> request.call().chatResponse())
         .isInstanceOfSatisfying(
-            MeteredChatException.class,
+            ChatModelFailure.class,
             e -> {
               assertThat(e.original()).isInstanceOf(ToolRoundLimitException.class);
-              assertThat(e.reply().costUsd()).isEqualTo(0.75);
-              assertThat(e.reply().inputTokens()).isEqualTo(42);
+              assertThat(ChatUsageUtils.replyOf(e.partial()).costUsd()).isEqualTo(0.75);
+              assertThat(ChatUsageUtils.replyOf(e.partial()).inputTokens()).isEqualTo(42);
             });
     assertThat(Calculator.CALLS).hasSize(2);
   }
@@ -330,7 +331,7 @@ class ClaudeCliChatModelTest {
 
     assertThatThrownBy(() -> request.call().chatResponse())
         .isInstanceOfSatisfying(
-            MeteredChatException.class,
+            ChatModelFailure.class,
             e -> assertThat(e.original()).isInstanceOf(ToolRoundLimitException.class));
     assertThat(Calculator.CALLS).hasSize(1);
   }

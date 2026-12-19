@@ -1,5 +1,17 @@
 package tungnn.tutor.java.tool.doctrans.tcm.service;
 
+import tungnn.tutor.java.ai.model.ChatModelFailure;
+import tungnn.tutor.java.ai.model.ChatMetadataKeys;
+import tungnn.tutor.java.ai.client.LlmClientUtils;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.metadata.DefaultUsage;
+import org.springframework.ai.chat.metadata.ChatResponseMetadata;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import java.util.function.Function;
+import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -10,12 +22,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.ai.model.ChatReply;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
-import tungnn.tutor.java.ai.chat.MeteredChat;
-import tungnn.tutor.java.ai.model.MeteredChatException;
-import tungnn.tutor.java.ai.chat.MeteringChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.cache.ChatCache;
@@ -86,7 +94,7 @@ class StepChatsTest {
 
     var chat = chats.forStep(StepId.TRANSLATE);
 
-    assertThat(((MeteringChat) chat.chat()).delegate()).isInstanceOf(LlmClientChat.class);
+    assertThat(chat.chat()).isInstanceOf(LlmClientChat.class);
     assertThat(chat.maxConcurrency()).isEqualTo(3);
     assertThatThrownBy(() -> chats.forStep(StepId.CORRECT_TEXT))
         .hasMessageContaining("No LLM configured");
@@ -166,23 +174,17 @@ class StepChatsTest {
 
   @Test
   void shouldRecordTokensOfAMeteredChatAndFailures() {
-    class Metered implements TextChat, MeteredChat {
-      @Override
-      public String chat(String system, String user) {
-        return chatWithUsage(system, user).text();
-      }
-
-      @Override
-      public ChatReply chatWithUsage(String system, String user) {
-        if ("boom".equals(user)) {
-          throw new IllegalStateException("boom");
-        }
-        return new ChatReply("ok", 1500L, 0L, 500L, null, null);
-      }
-    }
+    var metered =
+        new FakeModel(
+            user -> {
+              if ("boom".equals(user)) {
+                throw new IllegalStateException("boom");
+              }
+              return response("ok", new DefaultUsage(1500, 500), null);
+            });
     var chats =
         StepChats.of(
-            step -> new ConfiguredChat(new Metered(), null, false, "deepseek:deepseek-v4-flash"));
+            step -> new ConfiguredChat(metered.chat(), null, false, "deepseek:deepseek-v4-flash"));
     var chat = chats.forStep(StepId.REFINE_TRANSLATION).chat();
 
     chat.chat("s", "u");
@@ -196,21 +198,16 @@ class StepChatsTest {
 
   @Test
   void shouldKeepTheTokensOfAFailedMeteredCall() {
-    class Failing implements TextChat, MeteredChat {
-      @Override
-      public String chat(String system, String user) {
-        return chatWithUsage(system, user).text();
-      }
-
-      @Override
-      public ChatReply chatWithUsage(String system, String user) {
-        throw new MeteredChatException(
-            new IllegalStateException("truncated"), new ChatReply(null, 900L, 0L, 300L, 0L, 0.02));
-      }
-    }
+    var failing =
+        new FakeModel(
+            user -> {
+              throw new ChatModelFailure(
+                  new IllegalStateException("truncated"),
+                  response(null, new DefaultUsage(900, 300), 0.02));
+            });
     var chats =
         StepChats.of(
-            step -> new ConfiguredChat(new Failing(), null, false, "claude-chat:sonnet@medium"));
+            step -> new ConfiguredChat(failing.chat(), null, false, "claude-chat:sonnet@medium"));
     var chat = chats.forStep(StepId.TRANSLATE).chat();
 
     assertThatThrownBy(() -> chat.chat("s", "u"))
@@ -221,5 +218,25 @@ class StepChatsTest {
         .isEqualTo(
             "translate (claude-chat:sonnet@medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
                 + " out 300, thinking 0");
+  }
+
+  private static ChatResponse response(String text, DefaultUsage usage, Double costUsd) {
+    var metadata = ChatResponseMetadata.builder().usage(usage);
+    if (costUsd != null) {
+      metadata.keyValue(ChatMetadataKeys.COST_USD, costUsd);
+    }
+    return new ChatResponse(
+        List.of(new Generation(new AssistantMessage(text))), metadata.build());
+  }
+
+  private record FakeModel(Function<String, ChatResponse> answer) implements ChatModel {
+    @Override
+    public ChatResponse call(Prompt prompt) {
+      return answer.apply(prompt.getUserMessage().getText());
+    }
+
+    LlmClientChat chat() {
+      return new LlmClientChat(LlmClientUtils.of(this, LlmProvider.DEEPSEEK));
+    }
   }
 }

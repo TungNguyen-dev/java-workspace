@@ -1,12 +1,11 @@
 package tungnn.tutor.java.ai.chat;
 
-import tungnn.tutor.java.ai.model.ChatReply;
-import tungnn.tutor.java.ai.model.ChatUsageUtils;
 import java.util.Objects;
+import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import tungnn.tutor.java.ai.client.LlmClient;
 
-public final class LlmClientChat implements TextChat, MeteredChat {
+public final class LlmClientChat implements TextChat {
 
     private final LlmClient client;
     private final ChatOptions.Builder<?> options;
@@ -24,13 +23,12 @@ public final class LlmClientChat implements TextChat, MeteredChat {
         return client.provider().cliName() + ":" + client.model().orElse("default");
     }
 
-    @Override
-    public String chat(String system, String user) {
-        return chatWithUsage(system, user).text();
+    public LlmClientChat withAdvisors(Advisor... advisors) {
+        return new LlmClientChat(client.withAdvisors(advisors), options);
     }
 
     @Override
-    public ChatReply chatWithUsage(String system, String user) {
-        return ChatUsageUtils.replyOf(client.chatResponse(system, user, options));
+    public String chat(String system, String user) {
+        return client.chat(system, user, options);
     }
 }

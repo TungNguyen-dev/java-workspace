@@ -5,18 +5,16 @@ import java.util.Objects;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.session.SessionService;
 import org.springframework.ai.session.advisor.SessionAdvisors;
 import reactor.core.publisher.Flux;
-import tungnn.tutor.java.ai.model.ChatReply;
-import tungnn.tutor.java.ai.model.ChatUsageUtils;
-import tungnn.tutor.java.ai.chat.MeteredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.core.lib.string.StringUtils;
 
-public final class SessionChat implements TextChat, MeteredChat {
+public final class SessionChat implements TextChat {
 
     private final LlmClient client;
     private final SessionService service;
@@ -62,12 +60,11 @@ public final class SessionChat implements TextChat, MeteredChat {
 
     @Override
     public String chat(String system, String user) {
-        return chatWithUsage(system, user).text();
+        return spec(system, user).call().content();
     }
 
-    @Override
-    public ChatReply chatWithUsage(String system, String user) {
-        return ChatUsageUtils.replyOf(spec(system, user).call().chatResponse());
+    public ChatResponse chatResponse(String system, String user) {
+        return spec(system, user).call().chatResponse();
     }
 
     public Flux<String> stream(String system, String user) {

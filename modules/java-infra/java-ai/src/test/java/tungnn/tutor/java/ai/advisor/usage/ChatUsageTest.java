@@ -1,4 +1,4 @@
-package tungnn.tutor.java.ai.model;
+package tungnn.tutor.java.ai.advisor.usage;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,8 +35,8 @@ class ChatUsageTest {
     void shouldShowUnknownCostAndMissingTokenData() {
         var usage = new ChatUsage();
 
-        usage.recordUnreported();
-        usage.recordUnreported();
+        usage.record(ChatReply.withoutUsage("a"));
+        usage.record(ChatReply.withoutUsage("a"));
 
         assertThat(usage.render("ocr")).isEqualTo("ocr: 2 calls, 0 failed, $n/a, tokens not reported by provider");
 
