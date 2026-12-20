@@ -166,12 +166,25 @@ public class PluginService {
     }
 
     private void registerExtensions(String pluginId) {
-        for (ToolExtension ext : pm.getExtensions(ToolExtension.class, pluginId)) {
+        for (ToolExtension ext : createExtensions(pluginId)) {
             try {
                 registry.register(pluginId, ext, newContext(pluginId));
             } catch (Exception e) {
                 log.error("Unable to register tools of plugin {}", pluginId, e);
             }
+        }
+    }
+
+    private List<ToolExtension> createExtensions(String pluginId) {
+        var thread = Thread.currentThread();
+        var previous = thread.getContextClassLoader();
+        // a constructor may run a ServiceLoader, which would otherwise pick up the host's providers of an
+        // interface that the plugin bundles its own copy of
+        thread.setContextClassLoader(pm.getPlugin(pluginId).getPluginClassLoader());
+        try {
+            return pm.getExtensions(ToolExtension.class, pluginId);
+        } finally {
+            thread.setContextClassLoader(previous);
         }
     }
 
