@@ -67,7 +67,7 @@ class TcmDocTransAppTest {
               "--skill",
               "x"
             });
-    assertThat(args.llm().get("translate").provider()).isEqualTo("claude-skill");
+    assertThat(args.llm().forStep(StepId.TRANSLATE).provider()).isEqualTo("claude-skill");
     assertThat(args.skill()).isEqualTo("x");
   }
 
@@ -106,11 +106,11 @@ class TcmDocTransAppTest {
               "0.4"
             });
 
-    assertThat(args.llm().get("default"))
+    assertThat(args.llm().defaults())
         .isEqualTo(new LlmOptions("deepseek", "deepseek-v4-flash", "high", null));
-    assertThat(args.llm().get("translate"))
+    assertThat(args.llm().forStep(StepId.TRANSLATE))
         .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.5", null, null));
-    assertThat(args.llm().get("refine-translation"))
+    assertThat(args.llm().forStep(StepId.REFINE_TRANSLATION))
         .isEqualTo(new LlmOptions(null, null, null, "0.4"));
   }
 

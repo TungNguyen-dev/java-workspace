@@ -15,6 +15,12 @@
                  th:open="${g.hasError(errors)}">
             <summary th:text="${g.name}">group</summary>
             <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+            <details th:each="sg : ${g.subgroups}" class="group subgroup" th:open="${sg.hasError(errors)}">
+                <summary th:text="${sg.name}">subgroup</summary>
+                <div class="subgroup-fields">
+                    <th:block th:each="f : ${sg.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
+                </div>
+            </details>
         </details>
         <fieldset th:if="${g.name != null and !g.collapsible}" class="group"
                   th:classappend="${g.allCheckboxes() ? 'group-checks' : ''}">

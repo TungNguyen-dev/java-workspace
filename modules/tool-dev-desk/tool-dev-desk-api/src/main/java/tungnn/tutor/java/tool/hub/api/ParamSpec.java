@@ -19,6 +19,7 @@ public record ParamSpec(
         String optionsBy,
         Map<String, List<String>> optionsByValue) {
     public static final String ADVANCED = "Advanced";
+    public static final String GROUP_SEPARATOR = "/";
 
     public ParamSpec {
         if (visibleWhen != null && visibleWhen.indexOf('=') < 1) {
@@ -96,6 +97,10 @@ public record ParamSpec(
 
     public ParamSpec(String name, String type, boolean required, String description) {
         this(name, type, required, description, null, null, null, null, null, false);
+    }
+
+    public static String advancedSubgroup(String name) {
+        return ADVANCED + GROUP_SEPARATOR + name;
     }
 
     public ParamSpec withVisibleWhen(String condition) {

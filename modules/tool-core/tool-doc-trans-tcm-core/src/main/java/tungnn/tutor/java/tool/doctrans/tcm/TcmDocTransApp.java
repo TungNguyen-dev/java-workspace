@@ -3,10 +3,8 @@ package tungnn.tutor.java.tool.doctrans.tcm;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
@@ -14,6 +12,7 @@ import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
+import tungnn.tutor.java.tool.doctrans.tcm.core.StepLlmOptions;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepModels;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySource;
@@ -101,7 +100,7 @@ public class TcmDocTransApp {
     var refine = true;
     GlossarySource glossary = null;
     Path glossaryDir = null;
-    var llm = new LinkedHashMap<String, LlmOptions>();
+    var llm = StepLlmOptions.NONE;
     String skill = null;
     var cache = CacheMode.ON;
     for (int i = sources.size(); i < args.length; i++) {
@@ -120,9 +119,7 @@ public class TcmDocTransApp {
         case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
         case "--skill" -> skill = value(args, ++i, "--skill");
         default -> {
-          if (!addLlm(llm, args[i], i + 1 < args.length ? args[i + 1] : null)) {
-            throw new IllegalArgumentException("Unknown option: " + args[i]);
-          }
+          llm = addLlm(llm, args[i], i + 1 < args.length ? args[i + 1] : null);
           i++;
         }
       }
@@ -144,9 +141,9 @@ public class TcmDocTransApp {
     return new Args(sources, request, llm, skill);
   }
 
-  private static boolean addLlm(Map<String, LlmOptions> llm, String option, String value) {
+  private static StepLlmOptions addLlm(StepLlmOptions llm, String option, String value) {
     if (!option.startsWith("--")) {
-      return false;
+      throw new IllegalArgumentException("Unknown option: " + option);
     }
     var name = option.substring(2);
     var key = ChatSpecUtils.DEFAULT_KEY;
@@ -157,14 +154,12 @@ public class TcmDocTransApp {
       field = name.substring(dash + 1);
     }
     if (!LlmOptions.isField(field)) {
-      return false;
+      throw new IllegalArgumentException("Unknown option: " + option);
     }
     if (value == null) {
       throw new IllegalArgumentException("Option " + option + " needs a value");
     }
-    ChatSpecUtils.checkKey(key);
-    llm.put(key, llm.getOrDefault(key, LlmOptions.NONE).with(field, value.strip()));
-    return true;
+    return llm.with(key, field, value.strip());
   }
 
   private static String value(String[] args, int index, String option) {
@@ -189,6 +184,6 @@ public class TcmDocTransApp {
   record Args(
       List<Path> sources,
       TcmTranslationRequest request,
-      Map<String, LlmOptions> llm,
+      StepLlmOptions llm,
       String skill) {}
 }

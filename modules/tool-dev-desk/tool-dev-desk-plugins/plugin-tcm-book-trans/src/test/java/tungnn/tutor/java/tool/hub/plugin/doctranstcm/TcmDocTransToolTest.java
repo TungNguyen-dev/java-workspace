@@ -27,6 +27,7 @@ import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GateResult;
 import tungnn.tutor.java.tool.doctrans.tcm.service.report.TcmBatchReport;
 import tungnn.tutor.java.tool.doctrans.tcm.service.report.TcmRunReport;
+import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
@@ -214,11 +215,10 @@ class TcmDocTransToolTest {
             null,
             Map.of("provider", "claude-session", "model", "claude-opus-5.5", "effort", "high"));
 
-    assertThat(overrides)
-        .containsEntry(
-            "translate", new LlmOptions("claude-session", "claude-opus-5.5", "high", null))
-        .containsEntry(
-            "correct-text", new LlmOptions("claude-chat", "claude-opus-5.5", "high", null));
+    assertThat(overrides.forStep(StepId.TRANSLATE))
+        .isEqualTo(new LlmOptions("claude-session", "claude-opus-5.5", "high", null));
+    assertThat(overrides.forStep(StepId.CORRECT_TEXT))
+        .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.5", "high", null));
   }
 
   @Test
@@ -227,9 +227,26 @@ class TcmDocTransToolTest {
 
     var overrides = TcmDocTransTool.llmOverrides(fallback, Map.of("llm-translate-effort", "max"));
 
-    assertThat(overrides.get("translate")).isEqualTo(new LlmOptions(null, null, "max", null));
-    assertThat(overrides.get("default").provider()).isEqualTo("deepseek");
-    assertThat(overrides.get("refine-translation").model()).isEqualTo("deepseek-v4-flash");
+    assertThat(overrides.forStep(StepId.TRANSLATE)).isEqualTo(new LlmOptions(null, null, "max", null));
+    assertThat(overrides.defaults().provider()).isEqualTo("deepseek");
+    assertThat(overrides.forStep(StepId.REFINE_TRANSLATION).model()).isEqualTo("deepseek-v4-flash");
+  }
+
+  @Test
+  void shouldGroupTheLlmFieldsOfEachStepUnderAdvanced() {
+    var fields =
+        tool.params().stream().filter(p -> p.name().startsWith("llm-translate-")).toList();
+
+    assertThat(fields)
+        .extracting(ParamSpec::name)
+        .containsExactly(
+            "llm-translate-provider",
+            "llm-translate-model",
+            "llm-translate-effort",
+            "llm-translate-temperature");
+    assertThat(fields)
+        .extracting(ParamSpec::group)
+        .containsOnly(ParamSpec.advancedSubgroup("LLM translate"));
   }
 
   @Test

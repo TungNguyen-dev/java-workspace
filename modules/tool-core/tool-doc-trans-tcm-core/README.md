@@ -275,7 +275,7 @@ Root package: `tungnn.tutor.java.tool.doctrans.tcm`. The code is split into laye
 | `service.report` | `TcmRunReport`, `TcmBatchReport`, `StepReport`, `StepStatus`: the content of `report.md` |
 | `service.pipeline` | The interceptors that wrap every step (see [Pipeline engine](#pipeline-engine)), `StepRecorder` and `StepCaching` |
 | `step` | One `WorkflowStep` per step (`ingest-document`, `read-source`, `correct-text`, `scan-source`, `rebuild-structure`, `load-glossary`, `translate`, `localize-headings`, `refine-translation`, `format-formulas`, `scan-translation`, `verify-doses`, `export-docx`), the shared `PipelineState` and `StepContextKeys` |
-| `core` | The domain: `StepId`, `Stage`, `TranslationEngine`, `StepModels`, `ChatSpecUtils`, and the packages below |
+| `core` | The domain: `StepId`, `Stage`, `TranslationEngine`, `StepLlmOptions` (the LLM settings given by the CLI or the form: a default and one `LlmOptions` per LLM step), `StepModels`, `ChatSpecUtils`, and the packages below |
 | `core.cache` | `StepCache`, `FileStepCache`, `CachedStep`, `CachedBlock`, `StepSnapshot`: the per-step answers kept between runs |
 | `core.glossary` | `GlossarySource` and its sources (`ClasspathGlossarySource`, `FileGlossarySource`, `DirectoryGlossarySource`, `CompositeGlossarySource`), `GlossarySourceUtils`, `GlossaryFormatUtils` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
 | `core.translate` | The `TcmTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |

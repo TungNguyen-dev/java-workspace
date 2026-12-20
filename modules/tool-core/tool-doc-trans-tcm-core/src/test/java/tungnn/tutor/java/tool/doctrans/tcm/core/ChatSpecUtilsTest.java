@@ -24,7 +24,7 @@ class ChatSpecUtilsTest {
 
   @Test
   void shouldRequireAModelWhenNothingIsConfigured() {
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), key -> null))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, key -> null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("DEV_DESK_DEFAULT_PROVIDER")
         .hasMessageContaining("--provider");
@@ -35,7 +35,7 @@ class ChatSpecUtilsTest {
     var env =
         Map.of("DEV_DESK_DEFAULT_PROVIDER", "gemini", "DEV_DESK_DEFAULT_MODEL", "gemini-3.6-flash");
 
-    var specs = ChatSpecUtils.resolve(Map.of(), env::get);
+    var specs = ChatSpecUtils.resolve(StepLlmOptions.NONE, env::get);
 
     assertThat(specs.get(StepId.CORRECT_TEXT)).isEqualTo(GEMINI);
   }
@@ -47,9 +47,9 @@ class ChatSpecUtilsTest {
         Map.of(
             "DEV_DESK_DEFAULT_PROVIDER", "deepseek", "DEV_DESK_DEFAULT_MODEL", "gemini-3.6-flash");
 
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), legacy::get))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, legacy::get))
         .hasMessageContaining("provider is missing");
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), mismatch::get))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, mismatch::get))
         .hasMessageContaining("does not run gemini-3.6-flash");
   }
 
@@ -66,7 +66,7 @@ class ChatSpecUtilsTest {
             "TCM_LLM_FORMAT_FORMULAS_PROVIDER", "deepseek",
             "TCM_LLM_FORMAT_FORMULAS_MODEL", "deepseek-v4-flash");
 
-    assertThat(ChatSpecUtils.resolve(Map.of(), env::get)).hasSize(4);
+    assertThat(ChatSpecUtils.resolve(StepLlmOptions.NONE, env::get)).hasSize(4);
   }
 
   @Test
@@ -82,11 +82,11 @@ class ChatSpecUtilsTest {
 
     var specs =
         ChatSpecUtils.resolve(
-            Map.of(
-                "translate",
-                new LlmOptions("claude-chat", "claude-opus-5.5", "high", null),
-                "correct-text",
-                of("deepseek", "deepseek-v4-flash")),
+            StepLlmOptions.NONE
+                .withStep(
+                    StepId.TRANSLATE,
+                    new LlmOptions("claude-chat", "claude-opus-5.5", "high", null))
+                .withStep(StepId.CORRECT_TEXT, of("deepseek", "deepseek-v4-flash")),
             env::get);
 
     assertThat(specs.get(StepId.TRANSLATE))
@@ -105,7 +105,9 @@ class ChatSpecUtilsTest {
 
     var specs =
         ChatSpecUtils.resolve(
-            Map.of("default", defaults, "translate", new LlmOptions(null, null, "high", null)),
+            StepLlmOptions.NONE
+                .withDefaults(defaults)
+                .withStep(StepId.TRANSLATE, new LlmOptions(null, null, "high", null)),
             key -> null);
 
     assertThat(specs.get(StepId.TRANSLATE).effort()).isEqualTo(LlmEffort.HIGH);
@@ -115,30 +117,42 @@ class ChatSpecUtilsTest {
 
   @Test
   void shouldRejectStepsWithoutAnLlm() {
-    assertThatThrownBy(
-            () ->
-                ChatSpecUtils.resolve(
-                    Map.of("rebuild-structure", of("deepseek", "deepseek-v4-flash")), key -> null))
+    assertThatThrownBy(() -> StepLlmOptions.NONE.with("rebuild-structure", "model", "x"))
         .hasMessageContaining("does not use an LLM");
-    assertThatThrownBy(
-            () ->
-                ChatSpecUtils.resolve(
-                    Map.of("dich", of("deepseek", "deepseek-v4-flash")), key -> null))
+    assertThatThrownBy(() -> StepLlmOptions.NONE.with("dich", "model", "x"))
         .hasMessageContaining("Unknown step");
   }
 
   @Test
+  void shouldMergeTheFieldsGivenOneByOneAndStayImmutable() {
+    var options =
+        StepLlmOptions.NONE
+            .with("default", "provider", "deepseek")
+            .with("default", "model", "deepseek-v4-flash")
+            .with("translate", "effort", "high")
+            .with("translate", "model", "x");
+
+    assertThat(options.defaults()).isEqualTo(of("deepseek", "deepseek-v4-flash"));
+    assertThat(options.forStep(StepId.TRANSLATE))
+        .isEqualTo(new LlmOptions(null, "x", "high", null));
+    assertThat(options.forStep(StepId.CORRECT_TEXT)).isEqualTo(LlmOptions.NONE);
+    assertThatThrownBy(() -> options.steps().clear())
+        .isInstanceOf(UnsupportedOperationException.class);
+    assertThat(StepLlmOptions.NONE.steps()).isEmpty();
+  }
+
+  @Test
   void shouldRejectTheLegacyVariables() {
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), Map.of("TCM_LLM_DEFAULT", "x")::get))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, Map.of("TCM_LLM_DEFAULT", "x")::get))
         .hasMessageContaining("TCM_LLM_DEFAULT is no longer supported")
         .hasMessageContaining("TCM_LLM_DEFAULT_PROVIDER");
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), Map.of("TCM_LLM_TRANSLATE", "x")::get))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, Map.of("TCM_LLM_TRANSLATE", "x")::get))
         .hasMessageContaining("TCM_LLM_TRANSLATE is no longer supported");
     assertThatThrownBy(
-            () -> ChatSpecUtils.resolve(Map.of(), Map.of("CLAUDE_CLI_EFFORT", "low")::get))
+            () -> ChatSpecUtils.resolve(StepLlmOptions.NONE, Map.of("CLAUDE_CLI_EFFORT", "low")::get))
         .hasMessageContaining("CLAUDE_CLI_EFFORT is no longer supported");
     assertThatThrownBy(
-            () -> ChatSpecUtils.resolve(Map.of(), Map.of("TCM_CLAUDE_SKILL_EFFORT", "low")::get))
+            () -> ChatSpecUtils.resolve(StepLlmOptions.NONE, Map.of("TCM_CLAUDE_SKILL_EFFORT", "low")::get))
         .hasMessageContaining("TCM_CLAUDE_SKILL_EFFORT is no longer supported");
   }
 
@@ -146,10 +160,7 @@ class ChatSpecUtilsTest {
   void shouldRejectAnOverrideGivenUnderTheNameOfARenamedStep() {
     for (var old :
         new String[] {"translate-segments", "format-translation", "fix-ocr", "text-correct"}) {
-      assertThatThrownBy(
-              () ->
-                  ChatSpecUtils.resolve(
-                      Map.of(old, of("anthropic", "claude-sonnet-5.5")), key -> null))
+      assertThatThrownBy(() -> StepLlmOptions.NONE.with(old, "provider", "anthropic"))
           .hasMessageContaining("Unknown step '" + old + "'");
     }
   }
@@ -158,7 +169,8 @@ class ChatSpecUtilsTest {
   void shouldApplyAnEngineProviderOfTheDefaultToTranslateOnly() {
     var models =
         ChatSpecUtils.models(
-            Map.of("default", new LlmOptions("claude-session", "claude-opus-5.5", "high", null)),
+            StepLlmOptions.NONE.withDefaults(
+                new LlmOptions("claude-session", "claude-opus-5.5", "high", null)),
             key -> null,
             null);
     var chat =
@@ -178,7 +190,7 @@ class ChatSpecUtilsTest {
 
     var models =
         ChatSpecUtils.models(
-            Map.of("default", of("deepseek", "deepseek-v4-flash")), env::get, "dich-sach-dong-y");
+            StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash")), env::get, "dich-sach-dong-y");
 
     assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SKILL);
     assertThat(models.translateSkill()).isEqualTo("dich-sach-dong-y");
@@ -192,7 +204,7 @@ class ChatSpecUtilsTest {
     assertThatThrownBy(
             () ->
                 ChatSpecUtils.models(
-                    Map.of("default", of("deepseek", "deepseek-v4-flash")), key -> null, "dich"))
+                    StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash")), key -> null, "dich"))
         .hasMessageContaining("claude-skill provider");
   }
 
@@ -201,7 +213,8 @@ class ChatSpecUtilsTest {
     assertThatThrownBy(
             () ->
                 ChatSpecUtils.resolve(
-                    Map.of("correct-text", of("claude-session", "claude-opus-5.5")), key -> null))
+                    StepLlmOptions.NONE.withStep(
+                        StepId.CORRECT_TEXT, of("claude-session", "claude-opus-5.5")), key -> null))
         .hasMessageContaining("only for translate");
     var env =
         Map.of(
@@ -209,7 +222,7 @@ class ChatSpecUtilsTest {
             "TCM_LLM_CORRECT_TEXT_MODEL", "claude-sonnet-5.5",
             "DEV_DESK_DEFAULT_PROVIDER", "deepseek",
             "DEV_DESK_DEFAULT_MODEL", "deepseek-v4-flash");
-    assertThatThrownBy(() -> ChatSpecUtils.resolve(Map.of(), env::get))
+    assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, env::get))
         .hasMessageContaining("only for translate");
   }
 }

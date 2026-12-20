@@ -1,7 +1,6 @@
 package tungnn.tutor.java.tool.doctrans.tcm.core;
 
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
@@ -21,26 +20,17 @@ public final class ChatSpecUtils {
     throw new UnsupportedOperationException("Utility class");
   }
 
-  public static void checkKey(String key) {
-    var step = DEFAULT_KEY.equals(key) ? null : StepId.byCliName(key);
-    if (step != null && !step.usesLlm()) {
-      throw new IllegalArgumentException("Step '" + key + "' does not use an LLM");
-    }
-  }
-
   public static Map<StepId, LlmSettings> resolve(
-      Map<String, LlmOptions> overrides, UnaryOperator<String> env) {
+      StepLlmOptions overrides, UnaryOperator<String> env) {
     return models(overrides, env, null).specs();
   }
 
   public static StepModels models(
-      Map<String, LlmOptions> overrides, UnaryOperator<String> env, String skill) {
-    overrides.keySet().forEach(ChatSpecUtils::checkKey);
+      StepLlmOptions overrides, UnaryOperator<String> env, String skill) {
     requireNoLegacy(env);
-    var byName = canonicalKeys(overrides);
     var inherited = LlmSettings.fromEnv(env, ENV_DEV_DESK_DEFAULT);
     inherited = LlmSettings.fromEnv(env, ENV_DEFAULT, inherited);
-    var defaults = resolve(byName.get(DEFAULT_KEY), inherited);
+    var defaults = resolve(overrides.defaults(), inherited);
     var specs = new EnumMap<StepId, LlmSettings>(StepId.class);
     var engine = TranslationEngine.LLM;
     String translateSkill = null;
@@ -49,7 +39,7 @@ public final class ChatSpecUtils {
         continue;
       }
       var prefix = ENV_STEP_PREFIX + step.envName();
-      var override = byName.getOrDefault(step.cliName(), LlmOptions.NONE);
+      var override = overrides.forStep(step);
       var settings = resolve(override, LlmSettings.fromEnv(env, prefix, defaults));
       if (settings == null) {
         throw noLlm(step);
@@ -85,11 +75,7 @@ public final class ChatSpecUtils {
   }
 
   private static LlmSettings resolve(LlmOptions override, LlmSettings fallback) {
-    var given = override == null ? LlmOptions.NONE : override;
-    return fallback == null
-        ? LlmSettings.of(given.provider(), given.model(), given.effort(), given.temperature())
-        : LlmSettings.resolve(
-            given.provider(), given.model(), given.effort(), given.temperature(), fallback);
+    return fallback == null ? override.settings() : override.settings(fallback);
   }
 
   private static void requireNoLegacy(UnaryOperator<String> env) {
@@ -133,18 +119,5 @@ public final class ChatSpecUtils {
     }
     return ClaudeCliOptions.fromEnv(env, settings.modelId())
         .withEffort(settings.effort() == null ? null : settings.effort().key());
-  }
-
-  private static Map<String, LlmOptions> canonicalKeys(Map<String, LlmOptions> overrides) {
-    var result = new HashMap<String, LlmOptions>();
-    overrides.forEach(
-        (key, value) -> {
-          if (DEFAULT_KEY.equals(key)) {
-            result.put(key, value);
-            return;
-          }
-          result.put(StepId.byCliName(key).cliName(), value);
-        });
-    return result;
   }
 }

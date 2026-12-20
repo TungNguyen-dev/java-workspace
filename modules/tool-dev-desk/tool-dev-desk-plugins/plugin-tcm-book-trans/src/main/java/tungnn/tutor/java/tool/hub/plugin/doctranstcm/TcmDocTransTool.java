@@ -23,6 +23,7 @@ import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
+import tungnn.tutor.java.tool.doctrans.tcm.core.StepLlmOptions;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GateResult;
@@ -239,24 +240,6 @@ public class TcmDocTransTool implements ToolExtension {
               .withMcpHint(stepHint(step));
       params.add(step.selectable() ? param : param.withLocked());
     }
-    boolean firstLlmStep = true;
-    for (StepId step : StepId.values()) {
-      if (step.usesLlm()) {
-        var stepSpecs =
-            LlmParamUtils.specs(
-                LLM_PREFIX + step.cliName(),
-                "LLM " + step.cliName(),
-                false,
-                LlmProvider.modelKeysByProvider(step != StepId.TRANSLATE),
-                LlmModel.effortKeysByModel(),
-                null,
-                null,
-                ParamSpec.ADVANCED);
-        stepSpecs.set(0, stepSpecs.getFirst().withMcpHint(firstLlmStep ? LLM_STEP_HINT : null));
-        params.addAll(stepSpecs);
-        firstLlmStep = false;
-      }
-    }
     params.add(
         new ParamSpec(
                 "cache",
@@ -269,6 +252,24 @@ public class TcmDocTransTool implements ToolExtension {
             .withMcpHint(
                 "ON reuses finished LLM answers and steps."
                     + " REFRESH asks the LLM again and stores the new answers."));
+    boolean firstLlmStep = true;
+    for (StepId step : StepId.values()) {
+      if (step.usesLlm()) {
+        var stepSpecs =
+            LlmParamUtils.specs(
+                LLM_PREFIX + step.cliName(),
+                "LLM " + step.cliName(),
+                false,
+                LlmProvider.modelKeysByProvider(step != StepId.TRANSLATE),
+                LlmModel.effortKeysByModel(),
+                null,
+                null,
+                ParamSpec.advancedSubgroup("LLM " + step.cliName()));
+        stepSpecs.set(0, stepSpecs.getFirst().withMcpHint(firstLlmStep ? LLM_STEP_HINT : null));
+        params.addAll(stepSpecs);
+        firstLlmStep = false;
+      }
+    }
     params.add(
         new ParamSpec("zipOutputs", "boolean", false, "Zip outputs", "true")
             .withMcpHint(
@@ -276,7 +277,7 @@ public class TcmDocTransTool implements ToolExtension {
     return params;
   }
 
-  static Map<String, LlmOptions> llmOverrides(LlmSettings fallback, Map<String, Object> in)
+  static StepLlmOptions llmOverrides(LlmSettings fallback, Map<String, Object> in)
       throws ToolException {
     var values = LlmParamUtils.values(in, "");
     LlmSettings resolved;
@@ -297,8 +298,7 @@ public class TcmDocTransTool implements ToolExtension {
     // an engine provider such as claude-session is for translate, the other steps get the same
     // claude-chat model
     var plain = optionsOf(resolved.asChat());
-    var overrides = new LinkedHashMap<String, LlmOptions>();
-    overrides.put(ChatSpecUtils.DEFAULT_KEY, full);
+    var overrides = StepLlmOptions.NONE.withDefaults(full);
     for (StepId step : StepId.values()) {
       if (!step.usesLlm()) {
         continue;
@@ -307,9 +307,12 @@ public class TcmDocTransTool implements ToolExtension {
       var options = new LlmOptions(own[0], own[1], own[2], own[3]);
       // every step gets an override, so a TCM_LLM_<STEP>_* variable cannot replace what the form
       // shows
-      overrides.put(
-          step.cliName(),
-          LlmOptions.NONE.equals(options) ? (step == StepId.TRANSLATE ? full : plain) : options);
+      overrides =
+          overrides.withStep(
+              step,
+              LlmOptions.NONE.equals(options)
+                  ? (step == StepId.TRANSLATE ? full : plain)
+                  : options);
     }
     return overrides;
   }

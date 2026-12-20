@@ -89,4 +89,26 @@ class ToolViewTest {
         assertFalse(g.hasError(Map.of("other", "bad")));
         assertTrue(g.hasError(Map.of("x", "bad")));
     }
+
+    @Test
+    void advancedSubgroupsAreNestedAndShortenTheirLabels() {
+        ToolView v = view(List.of(
+                new ParamSpec("a-p", "string", false, "LLM a provider", null, null, ParamSpec.advancedSubgroup("LLM a")),
+                new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED),
+                new ParamSpec("b-p", "string", false, "Other", null, null, ParamSpec.advancedSubgroup("LLM b")),
+                new ParamSpec("s", "string", false, "S", null, null, "Step 1: a/b")));
+
+        List<FieldGroup> groups = v.groupsOf(v.fields());
+
+        assertEquals(List.of("Step 1: a/b", "Advanced"), groups.stream().map(FieldGroup::name).toList());
+        FieldGroup advanced = groups.get(1);
+        assertEquals(List.of("x"), advanced.fields().stream().map(FieldView::name).toList());
+        assertEquals(
+                List.of("LLM a", "LLM b"),
+                advanced.subgroups().stream().map(FieldGroup::name).toList());
+        assertEquals("Provider", advanced.subgroups().get(0).fields().getFirst().label());
+        assertEquals("Other", advanced.subgroups().get(1).fields().getFirst().label());
+        assertTrue(advanced.hasError(Map.of("b-p", "bad")));
+        assertFalse(advanced.subgroups().get(0).hasError(Map.of("b-p", "bad")));
+    }
 }

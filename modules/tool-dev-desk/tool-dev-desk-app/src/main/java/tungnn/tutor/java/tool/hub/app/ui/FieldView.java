@@ -24,6 +24,26 @@ public record FieldView(
         Map<String, List<String>> optionsByValue) {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    public FieldView withLabel(String text) {
+        return new FieldView(
+                name,
+                text,
+                widget,
+                options,
+                required,
+                description,
+                defaultValue,
+                hint,
+                group,
+                multiple,
+                directory,
+                visibleWhen,
+                mcpHint,
+                locked,
+                optionsBy,
+                optionsByValue);
+    }
+
     public Optional<List<String>> allowedOptions(Object controllerValue) {
         if (optionsBy == null || controllerValue == null || String.valueOf(controllerValue).isBlank()) {
             return Optional.empty();

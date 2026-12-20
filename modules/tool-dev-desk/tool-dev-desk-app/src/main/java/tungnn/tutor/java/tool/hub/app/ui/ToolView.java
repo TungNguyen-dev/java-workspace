@@ -2,8 +2,10 @@ package tungnn.tutor.java.tool.hub.app.ui;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
@@ -53,25 +55,53 @@ public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldV
     public List<FieldGroup> groupsOf(List<FieldView> subset) {
         List<String> names = new ArrayList<>();
         List<List<FieldView>> members = new ArrayList<>();
+        List<Map<String, List<FieldView>>> children = new ArrayList<>();
         for (FieldView f : subset) {
-            int idx = f.group() == null ? -1 : names.indexOf(f.group());
-            boolean extendsPlain = f.group() == null && !names.isEmpty() && names.get(names.size() - 1) == null;
-            if (idx >= 0) {
+            String name = f.group();
+            String child = null;
+            var prefix = ParamSpec.ADVANCED + ParamSpec.GROUP_SEPARATOR;
+            // only Advanced nests, so a "/" in any other group name stays part of the name
+            if (name != null && name.startsWith(prefix)) {
+                child = name.substring(prefix.length());
+                name = ParamSpec.ADVANCED;
+            }
+            int idx = name == null ? -1 : names.indexOf(name);
+            boolean extendsPlain = name == null && !names.isEmpty() && names.get(names.size() - 1) == null;
+            if (extendsPlain) {
+                idx = names.size() - 1;
+            }
+            if (idx < 0) {
+                idx = names.size();
+                names.add(name);
+                members.add(new ArrayList<>());
+                children.add(new LinkedHashMap<>());
+            }
+            if (child == null) {
                 members.get(idx).add(f);
-            } else if (extendsPlain) {
-                members.get(members.size() - 1).add(f);
             } else {
-                names.add(f.group());
-                members.add(new ArrayList<>(List.of(f)));
+                children.get(idx).computeIfAbsent(child, key -> new ArrayList<>()).add(inSubgroup(child, f));
             }
         }
         List<FieldGroup> groups = new ArrayList<>();
         for (int i = 0; i < names.size(); i++) {
             String name = names.get(i);
-            groups.add(new FieldGroup(name, ParamSpec.ADVANCED.equals(name), members.get(i)));
+            var subgroups = children.get(i).entrySet().stream()
+                    .map(entry -> new FieldGroup(entry.getKey(), true, entry.getValue(), List.of()))
+                    .toList();
+            groups.add(new FieldGroup(name, ParamSpec.ADVANCED.equals(name), members.get(i), subgroups));
         }
         // the collapsed Advanced group goes last, so it sits right above the Run button
         groups.sort(Comparator.comparing(FieldGroup::collapsible));
         return groups;
+    }
+
+    // the subgroup title already says what the field belongs to, so the label drops it
+    private static FieldView inSubgroup(String subgroup, FieldView field) {
+        var prefix = subgroup + " ";
+        if (!field.label().startsWith(prefix) || field.label().length() == prefix.length()) {
+            return field;
+        }
+        var rest = field.label().substring(prefix.length());
+        return field.withLabel(Character.toUpperCase(rest.charAt(0)) + rest.substring(1));
     }
 }
