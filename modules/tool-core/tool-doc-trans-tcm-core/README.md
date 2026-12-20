@@ -179,7 +179,7 @@ source,target,context
 生地,Sinh địa,vị thuốc
 ```
 
-`translate` then adds to its system prompt, for each section, only the entries whose source term appears in that section (the longest term wins, so `生石膏` does not also match `石膏`). When a term has several rows, all of them are listed with their context and the LLM picks the one that fits. `04_load_glossary.md` lists the entries found in the document for review.
+`translate` then adds to its system prompt, for each section, only the entries whose source term appears in that section (the longest term wins, so `生石膏` does not also match `石膏`). When a term has several rows, all of them are listed with their context and the LLM picks the one that fits. `05_load_glossary.md` lists the entries found in the document for review.
 
 ### translate
 
