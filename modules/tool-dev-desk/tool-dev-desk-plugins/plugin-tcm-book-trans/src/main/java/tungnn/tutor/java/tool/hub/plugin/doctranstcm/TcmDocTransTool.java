@@ -23,6 +23,7 @@ import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
+import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GateResult;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.QualityGateException;
@@ -172,7 +173,8 @@ public class TcmDocTransTool implements ToolExtension {
       case CORRECT_TEXT -> "Fix OCR and spelling errors in the source text";
       case SCAN_SOURCE -> "Scan the source for suspicious text (always runs)";
       case REBUILD_STRUCTURE -> "Rebuild headings and structure of the source";
-      case LOAD_GLOSSARY -> "Load the glossary for the translation (always runs)";
+      case LOAD_GLOSSARY -> "Load the glossary for the translation,"
+              + " with the files of TCM_GLOSSARY_DIR (always runs)";
       case TRANSLATE -> "Translate the document";
       case LOCALIZE_HEADINGS ->
           "Set the Vietnamese section labels from the Chinese headings (always runs, target VI only)";
@@ -515,6 +517,8 @@ public class TcmDocTransTool implements ToolExtension {
                   lookup, models.translateSpec(), models.translateSkill()));
       var request =
           new TcmTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
+              .withGlossarySource(
+                  GlossarySourceUtils.userSource(GlossarySourceUtils.glossaryDir(lookup), null))
               .withCache(cache, data.resolve("cache"))
               .withTranslationEngine(models.engine());
       boolean zip = !Boolean.FALSE.equals(in.get("zipOutputs"));

@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-20 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. Danh sách đầy đủ tên biến nằm ở `.env.example` (root). Bảng giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -24,6 +24,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `TCM_LLM_DEFAULT_*`, `TCM_LLM_<STEP>_*` (hậu tố `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-doc-trans-tcm-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_SKILL_MARKDOWN`, `DOCTRANS_CLAUDE_SKILL_DOCX`, `DOCTRANS_CLAUDE_SKILL_FILE`, `DOCTRANS_CLAUDE_SKILL_TIMEOUT_SECONDS`, `DOCTRANS_CLAUDE_SKILL_MAX_TURNS` | `plugin-doc-trans` | `TranslatorFactory` | Chỉ dùng khi provider là `claude-skill`: tên skill theo loại file (`.md`/`.txt`, `.docx`) khi trường `skill` trống, và giới hạn của một lần chạy |
 | `CLAUDE_CLI_CONCURRENCY` | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |
+| `TCM_GLOSSARY_DIR` | `tool-doc-trans-tcm-core` | `GlossarySourceUtils` (`ENV_GLOSSARY_DIR`) | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#load-glossary) |
 | `TCM_CLAUDE_SKILL*` | `tool-doc-trans-tcm-core` | `ClaudeSkillTranslator` | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine) |
 | `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage) |
 | `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java-infra/java-selenium/README.md) |

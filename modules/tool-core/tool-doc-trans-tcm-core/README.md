@@ -1,6 +1,6 @@
 # tool-doc-trans-tcm-core
 
-A workflow (not a core library): it chains several tool cores into a multi-step process for Traditional Chinese Medicine textbooks. Its environment variables use the prefix `TCM_`: `TCM_LLM_*` choose the LLM per step and `TCM_CLAUDE_SKILL*` configure the claude-skill engine.
+A workflow (not a core library): it chains several tool cores into a multi-step process for Traditional Chinese Medicine textbooks. Its environment variables use the prefix `TCM_`: `TCM_LLM_*` choose the LLM per step, `TCM_CLAUDE_SKILL*` configure the claude-skill engine and `TCM_GLOSSARY_DIR` adds a [directory of glossaries](#load-glossary).
 
 Translates Traditional Chinese Medicine documents, such as textbooks scanned from print and OCR'd, from Chinese into a target language (Vietnamese by default). It writes a DOCX and a report that lists what was fixed, what was skipped and what still looks suspicious.
 
@@ -56,7 +56,7 @@ All 13 steps are always in the pipeline, in this order. Seven of them always run
 | 02 | `correct-text` | `preprocess` | yes | yes | `02_correct_text.md` | Cleans the OCR and spelling errors of the Chinese text with the LLM. Left out, the text stays as `read-source` read it. Dropped with the Claude skill, which repairs the OCR errors itself |
 | 03 | `scan-source` | `preprocess` | no, always runs | no | `03_scan_source.md` | Scans the Chinese text for stray characters, cut-off paragraphs and suspicious herb doses, and lists the suspects in `report.md`. Skipped when no step needs Chinese text |
 | 04 | `rebuild-structure` | `preprocess` | yes | no | `04_rebuild_structure.md` | Rebuilds the headings of the Chinese text (chapter, section, formula and `【...】` parts) and removes the learning objectives and the `文献摘要` / `病案` sections |
-| 05 | `load-glossary` | `preprocess` | no, always runs | no | `05_load_glossary.md` | Loads the term table (built-in for `VI`, plus an optional `--glossary` file) that `translate` adds to its prompt. Skipped for target `ZH`, without `translate`, or without a glossary |
+| 05 | `load-glossary` | `preprocess` | no, always runs | no | `05_load_glossary.md` | Loads the term table (built-in for `VI`, plus the optional `TCM_GLOSSARY_DIR` / `--glossary-dir` files and `--glossary` file) that `translate` adds to its prompt. Skipped for target `ZH`, without `translate`, or without a glossary |
 | 06 | `translate` | `translate` | yes | yes | `06_translate.md` | Translates the document into the target language, one section per LLM call. The result is the raw translation |
 | 07 | `localize-headings` | `translate` | no, always runs | no | `07_localize_headings.md` | Sets the Vietnamese section labels from the Chinese headings, adds `## Đại cương` and upper-cases the formula names. Skipped unless the target is `VI`, `translate` runs and `rebuild-structure` ran |
 | 08 | `refine-translation` | `translate` | yes | yes | `08_refine_translation.md` | Rewrites the stiff Vietnamese translation into a friendlier, natural style (target `VI` only) |
@@ -157,9 +157,13 @@ Each step is wrapped by `safe(...)`: if a step throws, it is skipped, the docume
 
 ### load-glossary
 
-`core.glossary.GlossarySource` loads a prepared `Glossary` before `translate` (not for target `ZH`, only when `translate` is selected). It always runs and cannot be selected. There is no LLM call. The implementations are `ClasspathGlossarySource` (the built-in `glossary/glossary.csv`), `FileGlossarySource` (`--glossary <file>`) and `CompositeGlossarySource` (merges several sources, the later one wins per term). A database or vector-search source can implement the same interface later.
+`core.glossary.GlossarySource` loads a prepared `Glossary` before `translate` (not for target `ZH`, only when `translate` is selected). It always runs and cannot be selected. There is no LLM call. The implementations are `ClasspathGlossarySource` (the built-in `glossary/glossary.csv`), `FileGlossarySource` (`--glossary <file>`), `DirectoryGlossarySource` (every glossary file of a directory, see below) and `CompositeGlossarySource` (merges several sources, the later one wins per term). A database or vector-search source can implement the same interface later.
 
-For target `VI` the built-in `src/main/resources/glossary/glossary.csv` is always loaded; a `--glossary` file is merged on top of it, and when a term appears in both, the rows of the user file replace every built-in row of that term. For other targets only the `--glossary` file is used, and without one the step is skipped. The prompts under `prompts/` only hold general rules: the terms (formula, herb and book names, fixed section labels, ancient units, the "bài thuốc" rule) live in the glossary, and the Vietnamese style rules in `prompts/translate-tcm-text.vi.md`, which is added to the translate prompt for target `VI`.
+The prompts under `prompts/` only hold general rules: the terms (formula, herb and book names, fixed section labels, ancient units, the "bài thuốc" rule) live in the glossary, and the Vietnamese style rules in `prompts/translate-tcm-text.vi.md`, which is added to the translate prompt for target `VI`.
+
+For target `VI` the built-in `src/main/resources/glossary/glossary.csv` is always loaded. The files of the glossary directory are merged on top of it, then the `--glossary` file; when a term appears in several sources, the rows of the later one replace every earlier row of that term. For other targets only the directory and the `--glossary` file are used, and without both the step is skipped.
+
+The directory is set with `--glossary-dir <dir>` (CLI) or `TCM_GLOSSARY_DIR`; the option wins over the variable. The CLI reads the variable from the environment only; in Dev Desk it can also come from Vault or `llm.properties`. Use an absolute path: `~` is not expanded. The directory is scanned recursively for `.csv`, `.tsv` and `.md` files in the order of their relative path (a later file wins), and hidden files and folders are ignored. A missing directory stops the run.
 
 File formats (UTF-8):
 
@@ -273,7 +277,7 @@ Root package: `tungnn.tutor.java.tool.doctrans.tcm`. The code is split into laye
 | `step` | One `WorkflowStep` per step (`ingest-document`, `read-source`, `correct-text`, `scan-source`, `rebuild-structure`, `load-glossary`, `translate`, `localize-headings`, `refine-translation`, `format-formulas`, `scan-translation`, `verify-doses`, `export-docx`), the shared `PipelineState` and `StepContextKeys` |
 | `core` | The domain: `StepId`, `Stage`, `TranslationEngine`, `StepModels`, `ChatSpecUtils`, and the packages below |
 | `core.cache` | `StepCache`, `FileStepCache`, `CachedStep`, `CachedBlock`, `StepSnapshot`: the per-step answers kept between runs |
-| `core.glossary` | `GlossarySource` and its sources (`ClasspathGlossarySource`, `FileGlossarySource`, `CompositeGlossarySource`), `GlossarySourceUtils`, `GlossaryFormatUtils` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
+| `core.glossary` | `GlossarySource` and its sources (`ClasspathGlossarySource`, `FileGlossarySource`, `DirectoryGlossarySource`, `CompositeGlossarySource`), `GlossarySourceUtils`, `GlossaryFormatUtils` (`Glossary` and `GlossaryEntry` live in `tool-doc-trans-core`): the prepared term table used by `translate` |
 | `core.translate` | The `TcmTranslator`s (each a `DocumentTranslator`): `LlmMarkdownTranslator` (through `TextChat`, section by section) and `ClaudeSkillTranslator` |
 | `core.markdown` | `MarkdownActionUtils`, `MarkdownRefinerUtils`: medical/Vietnamese/Chinese Markdown rules. `OcrCleaner` (medical normalization, then LLM OCR correction from `tool-text-correction-core`) and `FormatPipelineUtils` (the structure recipe for the Chinese text and the refine recipe for Vietnamese) build on them. Generic `MarkdownAction`, `MarkdownPipeline`, `MarkdownRefiner`, `MarkdownTransformUtils` live in java-document |
 | `core.quality` | `GatePolicy`, `GateResult`, `QualityGateException`: the quality gate of each stage; `Suspect`, `DoseMismatch`: the results of the checks that detect text and doses that need a manual check; `QualityGateUtils`, `DoseCheckUtils`, `SuspiciousTextUtils` |
@@ -353,7 +357,7 @@ Notes:
 Arguments of `TcmDocTransApp`:
 
 ```
-TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps correct-text,rebuild-structure,translate,refine-translation,format-formulas,export-docx] [--no-refine] [--glossary file.csv|tsv|md]
+TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps correct-text,rebuild-structure,translate,refine-translation,format-formulas,export-docx] [--no-refine] [--glossary file.csv|tsv|md] [--glossary-dir dir]
 ```
 
 | Option | Default | Meaning |

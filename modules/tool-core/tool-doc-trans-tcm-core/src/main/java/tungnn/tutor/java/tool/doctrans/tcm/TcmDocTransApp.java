@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -16,6 +17,7 @@ import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepModels;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.FileGlossarySource;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySource;
+import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.doctrans.tcm.service.ClaudeEngineSettings;
@@ -27,7 +29,7 @@ import tungnn.tutor.java.tool.doctrans.tcm.service.TcmTranslationService;
 public class TcmDocTransApp {
 
   private static final String USAGE =
-      "Usage: TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md]"
+      "Usage: TcmDocTransApp <input.docx|md|txt>... [--lang VI] [--out dir] [--steps %s] [--no-refine] [--glossary file.csv|tsv|md] [--glossary-dir dir]"
               .formatted(StepId.validNames().replace(", ", ","))
           + " [--cache on|off|refresh] [--provider p] [--model m] [--effort e] [--temperature t]"
           + " [--<correct-text|translate|refine-translation|format-formulas>-<provider|model|effort|temperature> v]..."
@@ -38,7 +40,7 @@ public class TcmDocTransApp {
     Args parsed;
     StepModels models;
     try {
-      parsed = parse(args);
+      parsed = parse(args, System::getenv);
       models = ChatSpecUtils.models(parsed.llm(), System::getenv, parsed.skill());
     } catch (IllegalArgumentException e) {
       System.err.println(e.getMessage());
@@ -84,6 +86,10 @@ public class TcmDocTransApp {
   }
 
   static Args parse(String[] args) {
+    return parse(args, key -> null);
+  }
+
+  static Args parse(String[] args, UnaryOperator<String> env) {
     var sources = Arrays.stream(args).takeWhile(arg -> !arg.startsWith("-")).map(Path::of).toList();
     if (sources.isEmpty()) {
       throw new IllegalArgumentException("Missing input file");
@@ -94,6 +100,7 @@ public class TcmDocTransApp {
     Set<StepId> steps = StepId.all();
     var refine = true;
     GlossarySource glossary = null;
+    Path glossaryDir = null;
     var llm = new LinkedHashMap<String, LlmOptions>();
     String skill = null;
     var cache = CacheMode.ON;
@@ -109,6 +116,7 @@ public class TcmDocTransApp {
         case "--no-refine" -> refine = false;
         case "--glossary" ->
             glossary = new FileGlossarySource(Path.of(value(args, ++i, "--glossary")));
+        case "--glossary-dir" -> glossaryDir = Path.of(value(args, ++i, "--glossary-dir"));
         case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
         case "--skill" -> skill = value(args, ++i, "--skill");
         default -> {
@@ -127,7 +135,12 @@ public class TcmDocTransApp {
         throw new IllegalArgumentException("--no-refine leaves no step to run");
       }
     }
-    var request = new TcmTranslationRequest(source, lang, out, steps, glossary, cache, null, null);
+    if (glossaryDir == null) {
+      glossaryDir = GlossarySourceUtils.glossaryDir(env);
+    }
+    var userGlossary = GlossarySourceUtils.userSource(glossaryDir, glossary);
+    var request =
+        new TcmTranslationRequest(source, lang, out, steps, userGlossary, cache, null, null);
     return new Args(sources, request, llm, skill);
   }
 

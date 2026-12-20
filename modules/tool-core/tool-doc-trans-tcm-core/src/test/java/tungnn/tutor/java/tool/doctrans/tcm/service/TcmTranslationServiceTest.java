@@ -31,6 +31,7 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.TranslationEngine;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.FileGlossarySource;
+import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.doctrans.tcm.core.translate.ClaudeSkillTranslator;
@@ -977,6 +978,21 @@ class TcmTranslationServiceTest {
 
         assertThat(viPrompts).anyMatch(p -> p.contains("- 石膏 → Gypsum riêng") && !p.contains("Thạch cao"));
         assertThat(prompts).noneMatch(p -> p.contains("Không dùng từ \"tễ\""));
+    }
+
+    @Test
+    void shouldLoadTheGlossaryDirectoryIntoTheRun() throws IOException {
+        var source = dir.resolve("directory.md");
+        Files.writeString(source, "# 章\n\n石膏30g\n");
+        var terms = Files.createDirectories(dir.resolve("terms"));
+        Files.writeString(terms.resolve("mine.csv"), "source,target\n石膏,Gypsum riêng\n");
+        var request = request(source, LanguageCode.EN, EnumSet.of(StepId.TRANSLATE))
+                .withGlossarySource(GlossarySourceUtils.userSource(terms, null));
+
+        lenient(llm(text -> text, text -> text.replace("石膏30g", "Gypsum 30 g").replace("章", "Chapter")))
+                .run(request);
+
+        assertThat(singleRunDir().resolve("05_load_glossary.md")).content().contains("Gypsum riêng");
     }
 
     @Test

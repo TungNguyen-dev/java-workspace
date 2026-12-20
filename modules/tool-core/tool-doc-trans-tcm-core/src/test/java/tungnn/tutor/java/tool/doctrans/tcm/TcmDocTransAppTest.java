@@ -149,4 +149,16 @@ class TcmDocTransAppTest {
     assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"a.md", "-lang", "EN"}))
         .hasMessageContaining("Unknown option: -lang");
   }
+
+  @Test
+  void shouldTakeTheGlossaryDirectoryFromTheOptionBeforeTheEnvironment() {
+    var fromEnv = TcmDocTransApp.parse(new String[] {"book.md"}, key -> "terms-env").request();
+    var fromOption =
+        TcmDocTransApp.parse(
+                new String[] {"book.md", "--glossary-dir", "terms-option"}, key -> "terms-env")
+            .request();
+
+    assertThat(fromEnv.glossarySource().describe()).isEqualTo("directory terms-env");
+    assertThat(fromOption.glossarySource().describe()).isEqualTo("directory terms-option");
+  }
 }

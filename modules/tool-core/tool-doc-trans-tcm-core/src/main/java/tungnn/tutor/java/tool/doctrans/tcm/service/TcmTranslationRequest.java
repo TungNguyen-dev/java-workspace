@@ -76,6 +76,11 @@ public record TcmTranslationRequest(
                 source, targetLanguage, outputDir, newSteps, glossarySource, cacheMode, cacheDir, translateEngine);
     }
 
+    public TcmTranslationRequest withGlossarySource(GlossarySource newGlossarySource) {
+        return new TcmTranslationRequest(
+                source, targetLanguage, outputDir, steps, newGlossarySource, cacheMode, cacheDir, translateEngine);
+    }
+
     public TcmTranslationRequest withCache(CacheMode mode, Path directory) {
         return new TcmTranslationRequest(
                 source, targetLanguage, outputDir, steps, glossarySource, mode, directory, translateEngine);

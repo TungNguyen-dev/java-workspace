@@ -17,8 +17,15 @@ public final class GlossaryFormatUtils {
     private static final Pattern SEPARATOR_CELL = Pattern.compile(":?-{3,}:?");
     private static final List<String> HEADER_NAMES = List.of("source", "中文", "原文");
 
+    private static final List<String> EXTENSIONS = List.of(".csv", ".tsv", ".md");
+
     private GlossaryFormatUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
+    }
+
+    public static boolean isSupported(String fileName) {
+        var name = fileName.toLowerCase(Locale.ROOT);
+        return EXTENSIONS.stream().anyMatch(name::endsWith);
     }
 
     public static Glossary parse(String fileName, Reader reader) throws IOException {
