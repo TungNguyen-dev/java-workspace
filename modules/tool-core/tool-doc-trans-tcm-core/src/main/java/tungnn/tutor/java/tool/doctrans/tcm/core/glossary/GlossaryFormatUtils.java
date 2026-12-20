@@ -28,7 +28,12 @@ public final class GlossaryFormatUtils {
         return EXTENSIONS.stream().anyMatch(name::endsWith);
     }
 
-    public static Glossary parse(String fileName, Reader reader) throws IOException {
+    static boolean isGlossaryPath(String relativePath) {
+        return !relativePath.startsWith(".") && !relativePath.contains("/.") && isSupported(relativePath);
+    }
+
+    public static Glossary parse(String fileName, Reader input) throws IOException {
+        var reader = skipByteOrderMark(input);
         var name = fileName.toLowerCase(Locale.ROOT);
         if (name.endsWith(".csv")) {
             return fromCsv(fileName, reader, ',');
@@ -40,6 +45,16 @@ public final class GlossaryFormatUtils {
             return fromMarkdown(reader);
         }
         throw new IllegalArgumentException("Unsupported glossary file '" + fileName + "'. Use .csv, .tsv or .md");
+    }
+
+    private static Reader skipByteOrderMark(Reader input) throws IOException {
+        var reader = new BufferedReader(input);
+        reader.mark(1);
+        // Excel saves UTF-8 CSV with a BOM, which would otherwise become part of the first header name
+        if (reader.read() != '\uFEFF') {
+            reader.reset();
+        }
+        return reader;
     }
 
     private static Glossary fromCsv(String fileName, Reader reader, char delimiter) throws IOException {

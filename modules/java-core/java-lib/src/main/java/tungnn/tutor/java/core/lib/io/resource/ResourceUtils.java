@@ -1,6 +1,7 @@
 package tungnn.tutor.java.core.lib.io.resource;
 
 import java.io.*;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
@@ -11,6 +12,10 @@ public final class ResourceUtils {
     private static ClassLoader getClassLoader() {
         ClassLoader cl = Thread.currentThread().getContextClassLoader();
         return (cl != null) ? cl : ResourceUtils.class.getClassLoader();
+    }
+
+    public static URL getResource(String resourceName) {
+        return getClassLoader().getResource(resourceName);
     }
 
     public static InputStream getResourceAsStream(String resourceName) {

@@ -1,0 +1,1054 @@
+﻿source,target,context
+白虎汤,Bạch hổ thang,
+白虎加人参汤,Bạch hổ gia Nhân sâm thang,
+白虎加桂枝汤,Bạch hổ gia Quế chi thang,
+导赤散,Đạo xích tán,
+玉女煎,Ngọc nữ tiễn,
+石膏,Thạch cao,
+知母,Tri mẫu,
+粳米,Ngạnh mễ,
+甘草,Cam thảo,
+人参,Nhân sâm,
+桂枝,Quế chi,
+黄连,Hoàng liên,
+黄芩,Hoàng cầm,
+黄柏,Hoàng bách,
+大黄,Đại hoàng,
+栀子,Chi tử,
+竹叶,Trúc diệp,
+薄荷,Bạc hà,
+连翘,Liên kiều,
+生地,Sinh địa,vị thuốc
+生地黄,Sinh địa hoàng,
+木通,Mộc thông,
+龙胆草,Long đởm thảo,
+车前子,Xa tiền tử,
+犀角,Tê giác,
+水牛角,Thủy ngưu giác,
+伤寒论,Thương hàn luận,tên sách; giữ dấu 《》 như bản gốc
+金匮要略,Kim quỹ yếu lược,tên sách; giữ dấu 《》 như bản gốc
+温病条辨,Ôn bệnh điều biện,tên sách; giữ dấu 《》 như bản gốc
+温热经纬,Ôn nhiệt kinh vĩ,tên sách; giữ dấu 《》 như bản gốc
+医宗金鉴,Y tông kim giám,tên sách; giữ dấu 《》 như bản gốc
+君臣佐使,"quân, thần, tá, sứ",
+气分,khí phận,
+营分,dinh phận,
+血分,huyết phận,
+组成,Thành phần,tên mục cố định của một bài thuốc
+用法,Cách dùng,tên mục cố định của một bài thuốc
+功用,Công dụng,tên mục cố định của một bài thuốc
+主治,Chủ trị,tên mục cố định của một bài thuốc
+方解,Giải nghĩa bài thuốc,tên mục cố định của một bài thuốc
+运用,Vận dụng lâm sàng,tên mục cố định của một bài thuốc
+附方,Các bài thuốc biến phương gia giảm,tên mục cố định của một bài thuốc
+本方的配伍特点,Đặc điểm phối ngũ của phương này,tên mục cố định
+方剂学,Phương thuốc học,"tên môn học/sách; không dịch là ""Phương tễ học"""
+方剂,bài thuốc,"không dùng ""phương tễ"""
+剂,bài thuốc,"hậu tố chỉ nhóm bài thuốc, ví dụ 清热剂 → Bài thuốc thanh nhiệt; không dùng ""tễ"""
+清热剂,Bài thuốc thanh nhiệt,
+和解剂,Bài thuốc hòa giải,
+解表剂,Bài thuốc giải biểu,
+泻下剂,Bài thuốc tả hạ,
+温里剂,Bài thuốc ôn lý,
+补益剂,Bài thuốc bổ ích,
+钱,tiền,đơn vị liều cổ khi đứng sau số
+两,lạng,"đơn vị liều cổ khi đứng sau số; không áp dụng khi nghĩa là ""hai"""
+斤,cân,đơn vị liều cổ khi đứng sau số
+升,thăng,đơn vị liều cổ khi đứng sau số
+斗,đấu,đơn vị liều cổ khi đứng sau số
+合,hợp,đơn vị liều cổ khi đứng sau số
+正气,chính khí,thuật ngữ đã chốt
+邪气,tà khí,thuật ngữ đã chốt
+辨证,biện chứng,thuật ngữ đã chốt
+虚实,hư thực,thuật ngữ đã chốt
+标本,tiêu bản,thuật ngữ đã chốt
+治标,trị tiêu,thuật ngữ đã chốt
+治本,trị bản,thuật ngữ đã chốt
+脘,thượng vị,"thuật ngữ đã chốt; không dùng ""quản"" hay ""hoành cách"""
+肌热,cơ phu nóng,thuật ngữ đã chốt
+舌光,lưỡi bóng,thuật ngữ đã chốt
+虚羸,gầy yếu,thuật ngữ đã chốt
+淡渗,đạm thẩm,thuật ngữ đã chốt
+渗湿,thẩm thấp,thuật ngữ đã chốt
+糯米,nhu mễ,thuật ngữ đã chốt
+生晒参,sinh sái sâm,thuật ngữ đã chốt
+王焘,Vương Đào,thuật ngữ đã chốt
+温煦,ôn húc,thuật ngữ đã chốt
+表现,biểu hiện,"thuật ngữ đã chốt; không dùng ""hình tượng"""
+征象,biểu hiện,"thuật ngữ đã chốt; không dùng ""hình tượng"""
+按语,Án ngữ,tên mục cố định
+四君子汤,Tứ quân tử thang,
+归脾汤,Quy tỳ thang,
+太平惠民和剂局方,Thái bình huệ dân hòa tễ cục phương,"tên sách; giữ dấu 《》 như bản gốc; giữ chữ ""tễ"" trong tên sách này và ghi vào báo cáo"
+腠理不固,tấu lý bất cố,cụm Hán-Việt cố định; giữ nguyên
+封藏失职,phong tàng thất chức,cụm Hán-Việt cố định; giữ nguyên
+标本兼治,tiêu bản kiêm trị,cụm Hán-Việt cố định; giữ nguyên
+攻补兼施,công bổ kiêm thi,"cụm Hán-Việt cố định; giữ nguyên, lần đầu giải thích trong ngoặc: vừa công tà vừa bổ hư"
+培土生金,bồi thổ sinh kim,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+阳中求阴,dương trung cầu âm,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+佐金平木,tá kim bình mộc,cụm Hán-Việt cố định; lần đầu giải thích trong ngoặc: dùng kim để chế mộc
+扶土抑木,phù thổ ức mộc,cụm Hán-Việt cố định; lần đầu giải thích trong ngoặc: bồi thổ để chế mộc
+阴火,âm hỏa,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+补法,bổ pháp,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+八法,bát pháp,cụm Hán-Việt cố định; không đặt trong ngoặc kép
+标本兼顾,chữa cả tiêu lẫn bản,nói rõ nghĩa thay vì dịch từng chữ
+照顾脾胃,chú ý bảo vệ tỳ vị,nói rõ nghĩa thay vì dịch từng chữ
+补其所生,bổ vào phần sinh ra nó (tức bổ tạng mẹ),nói rõ nghĩa thay vì dịch từng chữ
+收功,đạt công hiệu,nói rõ nghĩa thay vì dịch từng chữ
+奏效,đạt hiệu quả,nói rõ nghĩa thay vì dịch từng chữ
+虚则补之,hư tắc bổ chi,"câu trích kinh điển: phiên âm Hán-Việt sát nguyên văn, giữ trong “ ”"
+有形之血不能速生，无形之气所当急固,"hữu hình chi huyết bất năng tốc sinh, vô hình chi khí sở đương cấp cố","câu trích kinh điển: phiên âm Hán-Việt sát nguyên văn, giữ trong “ ”"
+涎唾多,diên thóa đa,"câu trích kinh điển: phiên âm Hán-Việt sát nguyên văn, giữ trong “ ”; không viết ""dãi nhiều"""
+三拗汤,Tam ẩu thang,phụ phương; Ch.1 Giải biểu; nguồn 《太平惠民和剂局方》
+九味羌活汤,Cửu vị khương hoạt thang,bài chính; Ch.1 Giải biểu; nguồn 《此事难知》
+仓廪散,Thương lẫm tán,phụ phương; Ch.1 Giải biểu; nguồn 《普济方》; chưa thấy trong bản dịch thủ công
+再造散,Tái tạo tán,bài chính; Ch.1 Giải biểu; nguồn 《伤寒六书》; chưa thấy trong bản dịch thủ công
+加减葳蕤汤,Gia giảm Uy nhuy thang,bài chính; Ch.1 Giải biểu; nguồn 《通俗伤寒论》; chưa thấy trong bản dịch thủ công
+加味香苏散,Gia vị hương tô tán,phụ phương; Ch.1 Giải biểu; nguồn 《医学心悟》
+升麻葛根汤,Thăng ma cát căn thang,bài chính; Ch.1 Giải biểu; nguồn 《太平惠民和剂局方》
+华盖散,Hoa cái tán,phụ phương; Ch.1 Giải biểu; nguồn 《博济方》
+参苏饮,Sâm tô ẩm,bài chính; Ch.1 Giải biểu; nguồn 《太平惠民和剂局方》
+大青龙汤,Đại thanh long thang,phụ phương; Ch.1 Giải biểu; nguồn 《伤寒论》
+小青龙汤,Tiểu thanh long thang,bài chính; Ch.1 Giải biểu; nguồn 《伤寒论》
+柴葛解肌汤,Sài cát giải cơ thang,bài chính; Ch.1 Giải biểu
+桂枝加厚朴杏子汤,Quế chi gia Hậu phác hạnh tử thang,phụ phương; Ch.1 Giải biểu; nguồn 《伤寒论》
+桂枝加桂汤,Quế chi gia Quế thang,phụ phương; Ch.1 Giải biểu; nguồn 《伤寒论》
+桂枝加芍药汤,Quế chi gia Thược dược thang,phụ phương; Ch.1 Giải biểu; nguồn 《伤寒论》
+桂枝加葛根汤,Quế chi gia Cát căn thang,phụ phương; Ch.1 Giải biểu; nguồn 《伤寒论》
+桂枝汤,Quế chi thang,bài chính; Ch.1 Giải biểu; nguồn 《伤寒论》
+桑菊饮,Tang cúc ẩm,bài chính; Ch.1 Giải biểu; nguồn 《温病条辨》
+止嗽散,Chỉ thấu tán,bài chính; Ch.1 Giải biểu; nguồn 《医学心悟》
+正柴胡饮,Chính sài hồ ẩm,bài chính; Ch.1 Giải biểu; nguồn 《景岳全书》
+荆防败毒散,Kinh phòng bại độc tán,phụ phương; Ch.1 Giải biểu; nguồn 《摄生众妙方》; chưa thấy trong bản dịch thủ công
+败毒散,Bại độc tán,bài chính; Ch.1 Giải biểu; nguồn 《太平惠民和剂局方》
+银翘散,Ngân kiều tán,bài chính; Ch.1 Giải biểu; nguồn 《温病条辨》
+防风通圣散,Phòng phong thông thánh tán,bài chính; Ch.1 Giải biểu; nguồn 《黄帝素问宣明论方》; chưa thấy trong bản dịch thủ công
+香苏散,Hương tô tán,bài chính; Ch.1 Giải biểu; nguồn 《太平惠民和剂局方》
+香苏葱豉汤,Hương tô thông xị thang,phụ phương; Ch.1 Giải biểu; nguồn 《重订通俗伤寒论》
+麻黄加术汤,Ma hoàng gia Truật thang,phụ phương; Ch.1 Giải biểu; nguồn 《金匮要略》
+麻黄杏仁甘草石膏汤,Ma hoàng hạnh nhân cam thảo thạch cao thang,bài chính; Ch.1 Giải biểu
+麻黄杏仁薏苡甘草汤,Ma hoàng hạnh nhân ý dĩ cam thảo thang,phụ phương; Ch.1 Giải biểu; nguồn 《金匮要略》
+麻黄汤,Ma hoàng thang,bài chính; Ch.1 Giải biểu; nguồn 《伤寒论》
+麻黄细辛附子汤,Ma hoàng tế tân phụ tử thang,bài chính; Ch.1 Giải biểu; chưa thấy trong bản dịch thủ công
+十枣汤,Thập táo thang,bài chính; Ch.2 Tả hạ; nguồn 《伤寒论》; chương chưa dịch
+复方大承气汤,Phục phương đại thừa khí thang,phụ phương; Ch.2 Tả hạ; nguồn 《中西医结合治疗急腹症》; chương chưa dịch
+大承气汤,Đại thừa khí thang,bài chính; Ch.2 Tả hạ; nguồn 《伤寒论》; chương chưa dịch
+大陷胸汤,Đại hãm hung thang,bài chính; Ch.2 Tả hạ; chương chưa dịch
+大黄牡丹汤,Đại hoàng mẫu đơn thang,bài chính; Ch.2 Tả hạ; chương chưa dịch
+大黄附子汤,Đại hoàng phụ tử thang,bài chính; Ch.2 Tả hạ; chương chưa dịch
+小承气汤,Tiểu thừa khí thang,phụ phương; Ch.2 Tả hạ; nguồn 《伤寒论》; chương chưa dịch
+控涎丹,Khống diên đan,phụ phương; Ch.2 Tả hạ; nguồn 《三因极一病证方论》; chương chưa dịch
+新加黄龙汤,Tân gia Hoàng long thang,phụ phương; Ch.2 Tả hạ; nguồn 《温病条辨》; chương chưa dịch
+济川煎,Tế xuyên tiễn,bài chính; Ch.2 Tả hạ; chương chưa dịch
+清肠饮,Thanh trường ẩm,phụ phương; Ch.2 Tả hạ; nguồn 《辨证录》; chương chưa dịch
+温脾汤,Ôn tỳ thang,bài chính; Ch.2 Tả hạ; chương chưa dịch
+疏凿饮子,Sơ tạc ẩm tử,phụ phương; Ch.2 Tả hạ; nguồn 《济生方》; chương chưa dịch
+调胃承气汤,Điều vị thừa khí thang,phụ phương; Ch.2 Tả hạ; nguồn 《伤寒论》; chương chưa dịch
+阑尾化瘀汤,Lan vĩ hóa ứ thang,phụ phương; Ch.2 Tả hạ; nguồn 《新急腹症学》; chương chưa dịch
+阑尾清化汤,Lan vĩ thanh hóa thang,phụ phương; Ch.2 Tả hạ; nguồn 《新急腹症学》; chương chưa dịch
+阑尾清解汤,Lan vĩ thanh giải thang,phụ phương; Ch.2 Tả hạ; nguồn 《新急腹症学》; chương chưa dịch
+麻子仁丸,Ma tử nhân hoàn,bài chính; Ch.2 Tả hạ; chương chưa dịch
+加味逍遥散,Gia vị tiêu dao tán,phụ phương; Ch.3 Hòa giải; nguồn 《内科摘要》
+半夏泻心汤,Bán hạ tả tâm thang,bài chính; Ch.3 Hòa giải
+四逆散,Tứ nghịch tán,bài chính; Ch.3 Hòa giải
+大柴胡汤,Đại sài hồ thang,bài chính; Ch.3 Hòa giải; nguồn 《金匮要略》
+小柴胡汤,Tiểu sài hồ thang,bài chính; Ch.3 Hòa giải
+柴胡达原饮,Sài hồ đạt nguyên ẩm,phụ phương; Ch.3 Hòa giải; nguồn 《通俗伤寒论》
+清脾饮,Thanh tỳ ẩm,phụ phương; Ch.3 Hòa giải; nguồn 《济生方》
+甘草泻心汤,Cam thảo tả tâm thang,phụ phương; Ch.3 Hòa giải; nguồn 《伤寒论》
+生姜泻心汤,Sinh khương tả tâm thang,phụ phương; Ch.3 Hòa giải; nguồn 《伤寒论》
+痛泻要方,Thống tả yếu phương,bài chính; Ch.3 Hòa giải
+蒿芩清胆汤,Cao cầm thanh đởm thang,bài chính; Ch.3 Hòa giải; nguồn 《通俗伤寒论》
+达原饮,Đạt nguyên ẩm,bài chính; Ch.3 Hòa giải; nguồn 《温疫论》
+逍遥散,Tiêu dao tán,bài chính; Ch.3 Hòa giải; nguồn 《太平惠民和剂局方》
+黄连汤,Hoàng liên thang,phụ phương; Ch.3 Hòa giải; nguồn 《伤寒论》
+黑逍遥散,Hắc tiêu dao tán,phụ phương; Ch.3 Hòa giải; nguồn 《医略六书·女科指要》
+五味消毒饮,Ngũ vị tiêu độc ẩm,phụ phương; Ch.4 Thanh nhiệt; nguồn 《医宗金鉴》
+仙方活命饮,Tiên phương hoạt mệnh ẩm,bài chính; Ch.4 Thanh nhiệt; nguồn 《校注妇人良方》
+凉膈散,Lương cách tán,bài chính; Ch.4 Thanh nhiệt; nguồn 《太平惠民和剂局方》
+化斑汤,Hóa ban thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《温病条辨》
+四妙勇安汤,Tứ diệu dũng an thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《验方新编》
+左金丸,Tả kim hoàn,bài chính; Ch.4 Thanh nhiệt
+当归六黄汤,Đương quy lục hoàng thang,bài chính; Ch.4 Thanh nhiệt
+当归龙荟丸,Đương quy long hội hoàn,phụ phương; Ch.4 Thanh nhiệt; nguồn 《黄帝素问宣明论方》
+戊己丸,Mậu kỷ hoàn,phụ phương; Ch.4 Thanh nhiệt; nguồn 《太平惠民和剂局方》
+普济消毒饮,Phổ tế tiêu độc ẩm,bài chính; Ch.4 Thanh nhiệt
+栀子金花汤,Chi tử kim hoa thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《医宗金鉴》
+泻心汤,Tả tâm thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《金匮要略》
+泻白散,Tả bạch tán,bài chính; Ch.4 Thanh nhiệt
+泻青丸,Tả thanh hoàn,phụ phương; Ch.4 Thanh nhiệt; nguồn 《小儿药证直诀》
+清宫汤,Thanh cung thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《温病条辨》
+清瘟败毒饮,Thanh ôn bại độc ẩm,phụ phương; Ch.4 Thanh nhiệt; nguồn 《疫疹一得》
+清胃散,Thanh vị tán,bài chính; Ch.4 Thanh nhiệt; nguồn 《脾胃论》
+清营汤,Thanh dinh thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《温病条辨》
+清骨散,Thanh cốt tán,bài chính; Ch.4 Thanh nhiệt
+犀角地黄汤,Tê giác địa hoàng thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《外台秘要》
+白头翁汤,Bạch đầu ông thang,bài chính; Ch.4 Thanh nhiệt
+白虎加苍术汤,Bạch hổ gia Thương truật thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《类证活人书》
+神犀丹,Thần tê đan,phụ phương; Ch.4 Thanh nhiệt; nguồn 《温热经纬》
+竹叶石膏汤,Trúc diệp thạch cao thang,bài chính; Ch.4 Thanh nhiệt
+芍药汤,Thược dược thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《素问病机气宜保命集》
+苇茎汤,Vĩ kinh thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《古今录验方》
+葛根黄芩黄连汤,Cát căn hoàng cầm hoàng liên thang,bài chính; Ch.4 Thanh nhiệt
+青蒿鳖甲汤,Thanh cao miết giáp thang,"bài chính; Ch.4 Thanh nhiệt; nguồn 《温病条辨》; bản dịch thủ công ghi ""THANH HAO MIẾT GIÁP THANG"""
+香连丸,Hương liên hoàn,phụ phương; Ch.4 Thanh nhiệt; nguồn 《太平惠民和剂局方》
+黄芩汤,Hoàng cầm thang,phụ phương; Ch.4 Thanh nhiệt; nguồn 《伤寒论》
+黄连解毒汤,Hoàng liên giải độc thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《肘后备急方》
+龙胆泻肝汤,Long đởm tả can thang,bài chính; Ch.4 Thanh nhiệt; nguồn 《医方集解》
+六一散,Lục nhất tán,bài chính; Ch.5 Trừ thử; nguồn 《黄帝素问宣明论方》
+桂苓甘露散,Quế linh cam lộ tán,bài chính; Ch.5 Trừ thử; nguồn 《黄帝素问宣明论方》
+清暑益气汤,Thanh thử ích khí thang,bài chính; Ch.5 Trừ thử; nguồn 《温热经纬》
+清络饮,Thanh lạc ẩm,bài chính; Ch.5 Trừ thử; nguồn 《温病条辨》
+益元散,Ích nguyên tán,phụ phương; Ch.5 Trừ thử; nguồn 《伤寒直格》
+碧玉散,Bích ngọc tán,phụ phương; Ch.5 Trừ thử; nguồn 《伤寒直格》
+香薷散,Hương nhu tán,bài chính; Ch.5 Trừ thử
+鸡苏散,Kê tô tán,phụ phương; Ch.5 Trừ thử; nguồn 《伤寒直格》
+参附汤,Sâm phụ thang,bài chính; Ch.6 Ôn lý; nguồn 《济生续方》
+吴茱萸汤,Ngô thù du thang,bài chính; Ch.6 Ôn lý
+四逆加人参汤,Tứ nghịch gia Nhân sâm thang,phụ phương; Ch.6 Ôn lý; nguồn 《伤寒论》
+四逆汤,Tứ nghịch thang,bài chính; Ch.6 Ôn lý
+回阳救急汤,Hồi dương cứu cấp thang,bài chính; Ch.6 Ôn lý
+大建中汤,Đại kiến trung thang,phụ phương; Ch.6 Ôn lý; nguồn 《金匮要略》
+小建中汤,Tiểu kiến trung thang,bài chính; Ch.6 Ôn lý
+当归四逆汤,Đương quy tứ nghịch thang,bài chính; Ch.6 Ôn lý
+当归建中汤,Đương quy kiến trung thang,phụ phương; Ch.6 Ôn lý; nguồn 《千金翼方》
+桂枝人参汤,Quế chi nhân sâm thang,phụ phương; Ch.6 Ôn lý; nguồn 《伤寒论》
+理中丸,Lý trung hoàn,bài chính; Ch.6 Ôn lý; nguồn 《伤寒论》
+白通汤,Bạch thông thang,phụ phương; Ch.6 Ôn lý; nguồn 《伤寒论》
+通脉四逆汤,Thông mạch tứ nghịch thang,phụ phương; Ch.6 Ôn lý; nguồn 《伤寒论》
+阳和汤,Dương hòa thang,bài chính; Ch.6 Ôn lý; nguồn 《外科证治全生集》
+附子理中丸,Phụ tử lý trung hoàn,phụ phương; Ch.6 Ôn lý; nguồn 《太平惠民和剂局方》
+黄芪建中汤,Hoàng kỳ kiến trung thang,phụ phương; Ch.6 Ôn lý; nguồn 《金匮要略》
+黄芪桂枝五物汤,Hoàng kỳ quế chi ngũ vật thang,phụ phương; Ch.6 Ôn lý; nguồn 《金匮要略》
+一贯煎,Nhất quán tiễn,bài chính; Ch.7 Bổ ích; nguồn 《续名医类案》
+举元煎,Cử nguyên tiễn,phụ phương; Ch.7 Bổ ích; nguồn 《景岳全书》
+人参养荣汤,Nhân sâm dưỡng vinh thang,phụ phương; Ch.7 Bổ ích; nguồn 《三因极一病证方论》
+人参蛤蚧散,Nhân sâm cáp giới tán,bài chính; Ch.7 Bổ ích; nguồn 《博济方》
+保产无忧散,Bảo sản vô ưu tán,phụ phương; Ch.7 Bổ ích; nguồn 《增补内经拾遗方论》
+保元汤,Bảo nguyên thang,phụ phương; Ch.7 Bổ ích; nguồn 《博爱心鉴》
+八珍汤,Bát trân thang,bài chính; Ch.7 Bổ ích; nguồn 《瑞竹堂经验方》
+六君子汤,Lục quân tử thang,phụ phương; Ch.7 Bổ ích; nguồn 《医学正传》
+六味地黄丸,Lục vị địa hoàng hoàn,bài chính; Ch.7 Bổ ích; nguồn 《小儿药证直诀》
+加味肾气丸,Gia vị thận khí hoàn,phụ phương; Ch.7 Bổ ích; nguồn 《严氏济生方》
+十全大补汤,Thập toàn đại bổ thang,phụ phương; Ch.7 Bổ ích; nguồn 《传信适用方》
+升阳益胃汤,Thăng dương ích vị thang,phụ phương; Ch.7 Bổ ích; nguồn 《内外伤辨惑论》
+升陷汤,Thăng hãm thang,phụ phương; Ch.7 Bổ ích; nguồn 《医学衷中参西录》
+参苓白术散,Sâm linh bạch truật tán,bài chính; Ch.7 Bổ ích; nguồn 《太平惠民和剂局方》
+右归丸,Hữu quy hoàn,bài chính; Ch.7 Bổ ích; nguồn 《景岳全书》
+四物汤,Tứ vật thang,bài chính; Ch.7 Bổ ích; nguồn 《仙授理伤续断秘方》
+圣愈汤,Thánh dũ thang,phụ phương; Ch.7 Bổ ích; nguồn 《脉因症治》
+地黄饮子,Địa hoàng ẩm tử,bài chính; Ch.7 Bổ ích; nguồn 《圣济总录》
+大补阴丸,Đại bổ âm hoàn,bài chính; Ch.7 Bổ ích; nguồn 《丹溪心法》
+完带汤,Hoàn đới thang,bài chính; Ch.7 Bổ ích; nguồn 《傅青主女科》
+左归丸,Tả quy hoàn,bài chính; Ch.7 Bổ ích; nguồn 《景岳全书》
+异功散,Dị công tán,phụ phương; Ch.7 Bổ ích; nguồn 《小儿药证直诀》
+当归补血汤,Đương quy bổ huyết thang,bài chính; Ch.7 Bổ ích; nguồn 《内外伤辨惑论》
+杞菊地黄丸,Kỷ cúc địa hoàng hoàn,phụ phương; Ch.7 Bổ ích; nguồn 《麻疹全书》
+桃红四物汤,Đào hồng tứ vật thang,phụ phương; Ch.7 Bổ ích; nguồn 《医垒元戎》
+泰山磐石散,Thái sơn bàn thạch tán,phụ phương; Ch.7 Bổ ích; nguồn 《古今医统大全》
+炙甘草汤,Chích cam thảo thang,bài chính; Ch.7 Bổ ích; nguồn 《伤寒论》
+独参汤,Độc sâm thang,phụ phương; Ch.7 Bổ ích; nguồn 《是斋百一选方》
+玉屏风散,Ngọc bình phong tán,bài chính; Ch.7 Bổ ích; nguồn 《究原方》
+生脉散,Sinh mạch tán,bài chính; Ch.7 Bổ ích; nguồn 《医学启源》
+知柏地黄丸,Tri bá địa hoàng hoàn,phụ phương; Ch.7 Bổ ích; nguồn 《医方考》
+肾气丸,Thận khí hoàn,bài chính; Ch.7 Bổ ích; nguồn 《金匮要略》
+胶艾汤,Giao ngải thang,phụ phương; Ch.7 Bổ ích; nguồn 《金匮要略》
+补中益气汤,Bổ trung ích khí thang,bài chính; Ch.7 Bổ ích; nguồn 《内外伤辨惑论》
+都气丸,Đô khí hoàn,phụ phương; Ch.7 Bổ ích; nguồn 《症因脉治》
+香砂六君子汤,Hương sa lục quân tử thang,phụ phương; Ch.7 Bổ ích; nguồn 《古今名医方论》
+麦味地黄丸,Mạch vị địa hoàng hoàn,phụ phương; Ch.7 Bổ ích; nguồn 《体仁汇编》
+龟鹿二仙胶,Quy lộc nhị tiên giao,bài chính; Ch.7 Bổ ích; nguồn 《医便》
+九仙散,Cửu tiên tán,bài chính; Ch.8 Cố sáp; nguồn 《卫生宝鉴》; chương chưa dịch
+四神丸,Tứ thần hoàn,bài chính; Ch.8 Cố sáp; nguồn 《内科摘要》; chương chưa dịch
+固冲汤,Cố xung thang,bài chính; Ch.8 Cố sáp; nguồn 《医学衷中参西录》; chương chưa dịch
+固经丸,Cố kinh hoàn,bài chính; Ch.8 Cố sáp; nguồn 《丹溪心法》; chương chưa dịch
+易黄汤,Dịch hoàng thang,bài chính; Ch.8 Cố sáp; nguồn 《傅青主女科》; chương chưa dịch
+桑螵蛸散,Tang phiêu tiêu tán,bài chính; Ch.8 Cố sáp; nguồn 《本草衍义》; chương chưa dịch
+牡蛎散,Mẫu lệ tán,bài chính; Ch.8 Cố sáp; nguồn 《太平惠民和剂局方》; chương chưa dịch
+真人养脏汤,Chân nhân dưỡng tạng thang,bài chính; Ch.8 Cố sáp; nguồn 《太平惠民和剂局方》; chương chưa dịch
+金锁固精丸,Kim tỏa cố tinh hoàn,bài chính; Ch.8 Cố sáp; nguồn 《医方集解》; chương chưa dịch
+孔圣枕中丹,Khổng thánh chẩm trung đan,phụ phương; Ch.9 An thần; nguồn 《备急千金要方》
+朱砂安神丸,Chu sa an thần hoàn,bài chính; Ch.9 An thần; nguồn 《内外伤辨惑论》
+柏子养心丸,Bá tử dưỡng tâm hoàn,phụ phương; Ch.9 An thần; nguồn 《体仁汇编》
+珍珠母丸,Trân châu mẫu hoàn,"bài chính; Ch.9 An thần; nguồn 《普济本事方》; bản dịch thủ công ghi ""CHÂN CHÂU MẪU HOÀN"""
+甘麦大枣汤,Cam mạch đại táo thang,phụ phương; Ch.9 An thần; nguồn 《金匮要略》
+磁朱丸,Từ chu hoàn,phụ phương; Ch.9 An thần; nguồn 《备急千金要方》; chưa thấy trong bản dịch thủ công
+酸枣仁汤,Toan táo nhân thang,bài chính; Ch.9 An thần; nguồn 《金匮要略》
+冠心苏合丸,Quan tâm tô hợp hoàn,phụ phương; Ch.10 Khai khiếu; nguồn 《中华人民共和国药典》
+安宫牛黄丸,An cung ngưu hoàng hoàn,bài chính; Ch.10 Khai khiếu; nguồn 《温病条辨》
+牛黄清心丸,Ngưu hoàng thanh tâm hoàn,phụ phương; Ch.10 Khai khiếu; nguồn 《痘疹世医心法》
+紫雪,Tử tuyết,bài chính; Ch.10 Khai khiếu
+至宝丹,Chí bảo đan,bài chính; Ch.10 Khai khiếu; nguồn 《苏沈良方》
+苏合香丸,Tô hợp hương hoàn,bài chính; Ch.10 Khai khiếu; nguồn 《广济方》
+行军散,Hành quân tán,phụ phương; Ch.10 Khai khiếu; nguồn 《随息居霍乱论》
+加味乌药汤,Gia vị ô dược thang,bài chính; Ch.11 Lý khí; nguồn 《济阴纲目》; chương chưa dịch
+半夏厚朴汤,Bán hạ hậu phác thang,bài chính; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+厚朴温中汤,Hậu phác ôn trung thang,bài chính; Ch.11 Lý khí; chương chưa dịch
+大半夏汤,Đại bán hạ thang,phụ phương; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+天台乌药散,Thiên đài ô dược tán,bài chính; Ch.11 Lý khí; chương chưa dịch
+定喘汤,Định suyễn thang,bài chính; Ch.11 Lý khí; nguồn 《摄生众妙方》; chương chưa dịch
+小半夏汤,Tiểu bán hạ thang,bài chính; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+延胡索汤,Diên hồ sách thang,phụ phương; Ch.11 Lý khí; nguồn 《济生方》; chương chưa dịch
+旋覆代赭汤,Toàn phúc đại giả thang,bài chính; Ch.11 Lý khí; nguồn 《伤寒论》; chương chưa dịch
+暖肝煎,Noãn can tiễn,bài chính; Ch.11 Lý khí; nguồn 《景岳全书》; chương chưa dịch
+枳实薤白桂枝汤,Chỉ thực giới bạch quế chi thang,bài chính; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+柴胡疏肝散,Sài hồ sơ can tán,bài chính; Ch.11 Lý khí; nguồn 《医学统旨》; chương chưa dịch
+橘核丸,Quất hạch hoàn,bài chính; Ch.11 Lý khí; nguồn 《济生方》; chương chưa dịch
+橘皮竹茹汤,Quất bì trúc nhự thang,bài chính; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+瓜蒌薤白半夏汤,Qua lâu giới bạch bán hạ thang,phụ phương; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+瓜蒌薤白白酒汤,Qua lâu giới bạch bạch tửu thang,phụ phương; Ch.11 Lý khí; nguồn 《金匮要略》; chương chưa dịch
+苏子降气汤,Tô tử giáng khí thang,bài chính; Ch.11 Lý khí; nguồn 《太平惠民和剂局方》; chương chưa dịch
+越鞠丸,Việt cúc hoàn,bài chính; Ch.11 Lý khí; chương chưa dịch
+金铃子散,Kim linh tử tán,bài chính; Ch.11 Lý khí; nguồn 《袖珍方》; chương chưa dịch
+下瘀血汤,Hạ ứ huyết thang,phụ phương; Ch.12 Lý huyết; nguồn 《金匮要略》; chương chưa dịch
+十灰散,Thập hôi tán,bài chính; Ch.12 Lý huyết; nguồn 《十药神书》; chương chưa dịch
+咳血方,Khái huyết phương,bài chính; Ch.12 Lý huyết; nguồn 《丹溪心法》; chương chưa dịch
+复元活血汤,Phục nguyên hoạt huyết thang,bài chính; Ch.12 Lý huyết; nguồn 《医学发明》; chương chưa dịch
+大黄䗪虫丸,Đại hoàng trùng hoàn,bài chính; Ch.12 Lý huyết; nguồn 《金匮要略》; chương chưa dịch
+失笑散,Thất tiếu tán,bài chính; Ch.12 Lý huyết; nguồn 《太平惠民和剂局方》; chương chưa dịch
+宫外孕方,Cung ngoại dựng phương,phụ phương; Ch.12 Lý huyết; nguồn 《山西医学院附属一院中西医结合治疗小组经验方》; chương chưa dịch
+少腹逐瘀汤,Thiếu phúc trục ứ thang,phụ phương; Ch.12 Lý huyết; nguồn 《医林改错》; chương chưa dịch
+桂枝茯苓丸,Quế chi phục linh hoàn,bài chính; Ch.12 Lý huyết; nguồn 《金匮要略》; chương chưa dịch
+槐花散,Hòe hoa tán,bài chính; Ch.12 Lý huyết; nguồn 《普济本事方》; chương chưa dịch
+槐角丸,Hòe giác hoàn,phụ phương; Ch.12 Lý huyết; nguồn 《太平惠民和剂局方》; chương chưa dịch
+活络效灵丹,Hoạt lạc hiệu linh đan,phụ phương; Ch.12 Lý huyết; nguồn 《医学衷中参西录》; chương chưa dịch
+温经汤,Ôn kinh thang,bài chính; Ch.12 Lý huyết; nguồn 《金匮要略》; chương chưa dịch
+生化汤,Sinh hóa thang,bài chính; Ch.12 Lý huyết; nguồn 《傅青主女科》; chương chưa dịch
+膈下逐瘀汤,Cách hạ trục ứ thang,phụ phương; Ch.12 Lý huyết; nguồn 《医林改错》; chương chưa dịch
+艾附暖宫丸,Ngải phụ noãn cung hoàn,phụ phương; Ch.12 Lý huyết; nguồn 《仁斋直指方论》; chương chưa dịch
+血府逐瘀汤,Huyết phủ trục ứ thang,bài chính; Ch.12 Lý huyết; nguồn 《医林改错》; chương chưa dịch
+补阳还五汤,Bổ dương hoàn ngũ thang,bài chính; Ch.12 Lý huyết; chương chưa dịch
+身痛逐瘀汤,Thân thống trục ứ thang,phụ phương; Ch.12 Lý huyết; nguồn 《医林改错》; chương chưa dịch
+通窍活血汤,Thông khiếu hoạt huyết thang,phụ phương; Ch.12 Lý huyết; nguồn 《医林改错》; chương chưa dịch
+鳖甲煎丸,Miết giáp tiễn hoàn,phụ phương; Ch.12 Lý huyết; nguồn 《金匮要略》; chương chưa dịch
+黄土汤,Hoàng thổ thang,bài chính; Ch.12 Lý huyết; chương chưa dịch
+三甲复脉汤,Tam giáp phục mạch thang,phụ phương; Ch.13 Trị phong; nguồn 《温病条辨》; chưa thấy trong bản dịch thủ công
+大定风珠,Đại định phong châu,bài chính; Ch.13 Trị phong; nguồn 《温病条辨》
+大活络丹,Đại hoạt lạc đan,phụ phương; Ch.13 Trị phong; nguồn 《兰台轨范》
+大秦艽汤,Đại tần giao thang,"bài chính; Ch.13 Trị phong; bản dịch thủ công ghi ""ĐẠI TẦN CỬU THANG"""
+天麻钩藤饮,Thiên ma câu đằng ẩm,bài chính; Ch.13 Trị phong; nguồn 《杂病证治新义》
+小活络丹,Tiểu hoạt lạc đan,bài chính; Ch.13 Trị phong
+川芎茶调散,Xuyên khung trà điều tán,bài chính; Ch.13 Trị phong
+止痉散,Chỉ kính tán,phụ phương; Ch.13 Trị phong; nguồn 《流行性乙型脑炎中医治疗法》; chưa thấy trong bản dịch thủ công
+消风散,Tiêu phong tán,bài chính; Ch.13 Trị phong; nguồn 《外科正宗》
+牵正散,Khiên chính tán,bài chính; Ch.13 Trị phong
+玉真散,Ngọc chân tán,bài chính; Ch.13 Trị phong
+羚角钩藤汤,Linh giác câu đằng thang,bài chính; Ch.13 Trị phong; nguồn 《通俗伤寒论》
+镇肝熄风汤,Trấn can tức phong thang,bài chính; Ch.13 Trị phong; nguồn 《医学衷中参西录》
+阿胶鸡子黄汤,A giao kê tử hoàng thang,phụ phương; Ch.13 Trị phong; nguồn 《通俗伤寒论》; chưa thấy trong bản dịch thủ công
+增液汤,Tăng dịch thang,bài chính; Ch.14 Trị táo
+杏苏散,Hạnh tô tán,bài chính; Ch.14 Trị táo; nguồn 《温病条辨》
+桑杏汤,Tang hạnh thang,bài chính; Ch.14 Trị táo
+清燥救肺汤,Thanh táo cứu phế thang,bài chính; Ch.14 Trị táo; nguồn 《医门法律》
+百合固金汤,Bách hợp cố kim thang,bài chính; Ch.14 Trị táo
+益胃汤,Ích vị thang,bài chính; Ch.14 Trị táo
+补肺阿胶汤,Bổ phế a giao thang,phụ phương; Ch.14 Trị táo; nguồn 《小儿药证直诀》
+麦门冬汤,Mạch môn đông thang,bài chính; Ch.14 Trị táo; nguồn 《金匮要略》
+三仁汤,Tam nhân thang,bài chính; Ch.15 Trừ thấp; nguồn 《温病条辨》
+三妙丸,Tam diệu hoàn,phụ phương; Ch.15 Trừ thấp; nguồn 《医学正传》
+三痹汤,Tam tý thang,phụ phương; Ch.15 Trừ thấp; nguồn 《校注妇人良方》
+二妙散,Nhị diệu tán,bài chính; Ch.15 Trừ thấp; nguồn 《丹溪心法》
+五皮散,Ngũ bì tán,bài chính; Ch.15 Trừ thấp; nguồn 《华氏中藏经》
+五苓散,Ngũ linh tán,bài chính; Ch.15 Trừ thấp
+八正散,Bát chính tán,bài chính; Ch.15 Trừ thấp; nguồn 《太平惠民和剂局方》
+四妙丸,Tứ diệu hoàn,phụ phương; Ch.15 Trừ thấp; nguồn 《成方便读》
+四苓散,Tứ linh tán,phụ phương; Ch.15 Trừ thấp; nguồn 《丹溪心法》
+实脾散,Thực tỳ tán,bài chính; Ch.15 Trừ thấp
+当归拈痛汤,Đương quy niêm thống thang,bài chính; Ch.15 Trừ thấp
+春泽汤,Xuân trạch thang,phụ phương; Ch.15 Trừ thấp; nguồn 《世医得效方》
+栀子柏皮汤,Chi tử bá bì thang,phụ phương; Ch.15 Trừ thấp; nguồn 《伤寒论》
+独活寄生汤,Độc hoạt ký sinh thang,bài chính; Ch.15 Trừ thấp
+猪苓汤,Trư linh thang,bài chính; Ch.15 Trừ thấp
+甘草干姜茯苓白术汤,Cam thảo can khương phục linh bạch truật thang,phụ phương; Ch.15 Trừ thấp; nguồn 《金匮要略》
+甘露消毒丹,Cam lộ tiêu độc đan,bài chính; Ch.15 Trừ thấp
+真武汤,Chân vũ thang,bài chính; Ch.15 Trừ thấp
+羌活胜湿汤,Khương hoạt thắng thấp thang,bài chính; Ch.15 Trừ thấp; nguồn 《脾胃论》
+胃苓汤,Vị linh thang,phụ phương; Ch.15 Trừ thấp; nguồn 《世医得效方》
+苓桂术甘汤,Linh quế truật cam thang,"bài chính; Ch.15 Trừ thấp; bản dịch thủ công ghi ""LINH QUẾ THUẬT CAM THANG"""
+茵陈五苓散,Nhân trần ngũ linh tán,phụ phương; Ch.15 Trừ thấp; nguồn 《金匮要略》
+茵陈四逆汤,Nhân trần tứ nghịch thang,phụ phương; Ch.15 Trừ thấp; nguồn 《伤寒微旨论》
+茵陈蒿汤,Nhân trần cao thang,bài chính; Ch.15 Trừ thấp
+萆薢分清散,Tỳ giải phân thanh tán,"bài chính; Ch.15 Trừ thấp; nguồn 《杨氏家藏方》; bản dịch thủ công ghi ""THẢO TỲ PHÂN THANH TÁN"""
+萆薢分清饮,Tỳ giải phân thanh ẩm,phụ phương; Ch.15 Trừ thấp; nguồn 《医学心悟》
+藿朴夏苓汤,Hoắc phác hạ linh thang,phụ phương; Ch.15 Trừ thấp; nguồn 《感证辑要》
+藿香正气散,Hoắc hương chính khí tán,bài chính; Ch.15 Trừ thấp
+连朴饮,Liên phác ẩm,bài chính; Ch.15 Trừ thấp; nguồn 《霍乱论》
+防己黄芪汤,Phòng kỷ hoàng kỳ thang,bài chính; Ch.15 Trừ thấp
+附子汤,Phụ tử thang,phụ phương; Ch.15 Trừ thấp; nguồn 《伤寒论》
+麻黄连轺赤小豆汤,Ma hoàng liên kiều xích tiểu đậu thang,phụ phương; Ch.15 Trừ thấp; nguồn 《伤寒论》
+黄芩滑石汤,Hoàng cầm hoạt thạch thang,phụ phương; Ch.15 Trừ thấp; nguồn 《温病条辨》
+三子养亲汤,Tam tử dưỡng thân thang,bài chính; Ch.16 Trừ đàm; nguồn 《皆效方》
+二陈汤,Nhị trần thang,bài chính; Ch.16 Trừ đàm
+十味温胆汤,Thập vị ôn đởm thang,phụ phương; Ch.16 Trừ đàm; nguồn 《世医得效方》
+半夏白术天麻汤,Bán hạ bạch truật thiên ma thang,bài chính; Ch.16 Trừ đàm; nguồn 《医学心悟》
+定痫丸,Định giản hoàn,"bài chính; Ch.16 Trừ đàm; nguồn 《医学心悟》; bản dịch thủ công ghi ""ĐỊNH HUYỄN HOÀN"""
+导痰汤,Đạo đàm thang,phụ phương; Ch.16 Trừ đàm; nguồn 《济生方》
+小陷胸汤,Tiểu hãm hung thang,bài chính; Ch.16 Trừ đàm
+柴胡陷胸汤,Sài hồ hãm hung thang,phụ phương; Ch.16 Trừ đàm; nguồn 《重订通俗伤寒论》; chưa thấy trong bản dịch thủ công
+泽泻汤,Trạch tả thang,phụ phương; Ch.16 Trừ đàm; nguồn 《金匮要略》
+涤痰汤,Địch đàm thang,phụ phương; Ch.16 Trừ đàm; nguồn 《奇效良方》; chưa thấy trong bản dịch thủ công
+清气化痰丸,Thanh khí hóa đàm hoàn,bài chính; Ch.16 Trừ đàm
+温胆汤,Ôn đởm thang,bài chính; Ch.16 Trừ đàm
+滚痰丸,Cổn đàm hoàn,bài chính; Ch.16 Trừ đàm; nguồn 《玉机微义》
+苓甘五味姜辛汤,Linh cam ngũ vị khương tân thang,bài chính; Ch.16 Trừ đàm
+茯苓丸,Phục linh hoàn,bài chính; Ch.16 Trừ đàm; nguồn 《全生指迷方》
+金水六君煎,Kim thủy lục quân tiễn,phụ phương; Ch.16 Trừ đàm; nguồn 《景岳全书》
+黄连温胆汤,Hoàng liên ôn đởm thang,phụ phương; Ch.16 Trừ đàm; nguồn 《六因条辨》
+保和丸,Bảo hòa hoàn,bài chính; Ch.17 Tiêu thực; nguồn 《丹溪心法》
+健脾丸,Kiện tỳ hoàn,bài chính; Ch.17 Tiêu thực; nguồn 《证治准绳》
+大安丸,Đại an hoàn,phụ phương; Ch.17 Tiêu thực; nguồn 《丹溪心法》
+木香槟榔丸,Mộc hương tân lang hoàn,phụ phương; Ch.17 Tiêu thực; nguồn 《儒门事亲》; chưa thấy trong bản dịch thủ công
+枳实导滞丸,Chỉ thực đạo trệ hoàn,bài chính; Ch.17 Tiêu thực; nguồn 《内外伤辨惑论》
+枳实消痞丸,Chỉ thực tiêu bĩ hoàn,bài chính; Ch.17 Tiêu thực; nguồn 《兰室秘藏》
+枳术丸,Chỉ truật hoàn,phụ phương; Ch.17 Tiêu thực; nguồn 《内外伤辨惑论》; chưa thấy trong bản dịch thủ công
+葛花解酲汤,Cát hoa giải trình thang,"bài chính; Ch.17 Tiêu thực; nguồn 《内外伤辨惑论》; bản dịch thủ công ghi ""CÁT HOA GIẢI TỈNH THANG"""
+乌梅丸,Ô mai hoàn,bài chính; Ch.18 Trừ trùng; nguồn 《伤寒论》
+化虫丸,Hóa trùng hoàn,bài chính; Ch.18 Trừ trùng; nguồn 《太平惠民和剂局方》
+理中安蛔汤,Lý trung an hồi thang,phụ phương; Ch.18 Trừ trùng; nguồn 《类证治裁》
+连梅安蛔汤,Liên mai an hồi thang,phụ phương; Ch.18 Trừ trùng; nguồn 《通俗伤寒论》
+三圣散,Tam thánh tán,phụ phương; Ch.19 Dũng thổ (gây nôn); nguồn 《儒门事亲》
+急救稀涎散,Cấp cứu hy diên tán,phụ phương; Ch.19 Dũng thổ (gây nôn); nguồn 《圣济总录》; chưa thấy trong bản dịch thủ công
+瓜蒂散,Qua đế tán,bài chính; Ch.19 Dũng thổ (gây nôn); nguồn 《伤寒论》
+茯苓,Phục linh,"vị thuốc; Ch.1, Ch.3, Ch.5, Ch.6, Ch.7, Ch.9, Ch.11, Ch.12, Ch.13, Ch.14, Ch.15, Ch.16, Ch.17, Ch.18"
+白术,Bạch truật,"vị thuốc; Ch.1, Ch.3, Ch.5, Ch.6, Ch.7, Ch.8, Ch.13, Ch.15, Ch.16, Ch.17, Ch.18"
+当归,Đương quy,"vị thuốc; Ch.2, Ch.3, Ch.4, Ch.6, Ch.7, Ch.8, Ch.9, Ch.11, Ch.12, Ch.13, Ch.15, Ch.16"
+生姜,Sinh khương,"vị thuốc; Ch.1, Ch.3, Ch.6, Ch.7, Ch.11, Ch.12, Ch.14, Ch.15, Ch.16"
+芍药,Thược dược,"vị thuốc; Ch.1, Ch.2, Ch.3, Ch.4, Ch.6, Ch.7, Ch.11, Ch.12, Ch.15"
+半夏,Bán hạ,"vị thuốc; Ch.3, Ch.4, Ch.6, Ch.7, Ch.11, Ch.12, Ch.14, Ch.15, Ch.16, Ch.17"
+川芎,Xuyên khung,"vị thuốc; Ch.1, Ch.7, Ch.11, Ch.12, Ch.13, Ch.15"
+大枣,Đại táo,"vị thuốc; Ch.1, Ch.3, Ch.6, Ch.7, Ch.9, Ch.11, Ch.14, Ch.16"
+干姜,Can khương,"vị thuốc; Ch.1, Ch.2, Ch.3, Ch.6, Ch.11, Ch.15, Ch.16, Ch.18"
+杏仁,Hạnh nhân,"vị thuốc; Ch.1, Ch.2, Ch.11, Ch.12, Ch.14, Ch.15"
+柴胡,Sài hồ,"vị thuốc; Ch.1, Ch.3, Ch.4, Ch.7, Ch.11, Ch.12, Ch.16"
+防风,Phòng phong,"vị thuốc; Ch.1, Ch.3, Ch.7, Ch.12, Ch.13, Ch.15, Ch.19"
+陈皮,Trần bì,"vị thuốc; Ch.1, Ch.4, Ch.7, Ch.15, Ch.16, Ch.17"
+桃仁,Đào nhân,"vị thuốc; Ch.2, Ch.4, Ch.12"
+泽泻,Trạch tả,"vị thuốc; Ch.2, Ch.4, Ch.5, Ch.7, Ch.15, Ch.16, Ch.17"
+羌活,Khương hoạt,"vị thuốc; Ch.1, Ch.2, Ch.4, Ch.7, Ch.12, Ch.13, Ch.15"
+附子,Phụ tử,"vị thuốc; Ch.1, Ch.2, Ch.6, Ch.7, Ch.15, Ch.18"
+厚朴,Hậu phác,"vị thuốc; Ch.2, Ch.3, Ch.11, Ch.15"
+熟地黄,Thục địa hoàng,"vị thuốc; Ch.4, Ch.6, Ch.7, Ch.9, Ch.13, Ch.16"
+麦冬,Mạch đông,"vị thuốc; Ch.2, Ch.4, Ch.5, Ch.7, Ch.13, Ch.14, Ch.16; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+麻黄,Ma hoàng,"vị thuốc; Ch.1, Ch.6, Ch.11, Ch.13, Ch.15"
+木香,Mộc hương,"vị thuốc; Ch.2, Ch.4, Ch.7, Ch.8, Ch.11, Ch.13, Ch.17"
+细辛,Tế tân,"vị thuốc; Ch.1, Ch.2, Ch.6, Ch.13, Ch.16, Ch.18"
+黄芪,Hoàng kỳ,"vị thuốc; Ch.1, Ch.6, Ch.7, Ch.15"
+牡丹皮,Mẫu đơn bì,"vị thuốc; Ch.2, Ch.4, Ch.7, Ch.12"
+生甘草,Sinh cam thảo,"vị thuốc; Ch.1, Ch.2, Ch.4, Ch.6, Ch.13"
+白芍药,Bạch thược dược,"vị thuốc; Ch.7, Ch.8, Ch.13, Ch.15"
+白茯苓,Bạch phục linh,"vị thuốc; Ch.4, Ch.7, Ch.13, Ch.16, Ch.17"
+五味子,Ngũ vị tử,"vị thuốc; Ch.1, Ch.6, Ch.7, Ch.8, Ch.13, Ch.16"
+桔梗,Cát cánh,"vị thuốc; Ch.1, Ch.4, Ch.7, Ch.8, Ch.12, Ch.14, Ch.16"
+猪苓,Trư linh,"vị thuốc; Ch.5, Ch.15"
+玄参,Huyền sâm,"vị thuốc; Ch.2, Ch.4, Ch.9, Ch.10, Ch.13, Ch.14"
+苍术,Thương truật,"vị thuốc; Ch.1, Ch.4, Ch.7, Ch.11, Ch.13, Ch.15"
+阿胶,A giao,"vị thuốc; Ch.7, Ch.8, Ch.12, Ch.13"
+干地黄,Can địa hoàng,"vị thuốc; Ch.7, Ch.12, Ch.13, Ch.15"
+炙甘草,Chích cam thảo,"vị thuốc; Ch.7, Ch.9, Ch.13, Ch.16, Ch.17; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+红花,Hồng hoa,"vị thuốc; Ch.7, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+芒硝,Mang tiêu,"vị thuốc; Ch.1, Ch.2, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+赤芍,Xích thược,"vị thuốc; Ch.2, Ch.12, Ch.13"
+升麻,Thăng ma,"vị thuốc; Ch.1, Ch.4, Ch.7, Ch.10, Ch.15"
+枳壳,Chỉ xác,"vị thuốc; Ch.1, Ch.7, Ch.12, Ch.14, Ch.17"
+秦艽,Tần giao,"vị thuốc; Ch.1, Ch.2, Ch.4, Ch.12, Ch.13, Ch.15"
+苦桔梗,Khổ cát cánh,"vị thuốc; Ch.1, Ch.3, Ch.14, Ch.15, Ch.16"
+远志,Viễn chí,"vị thuốc; Ch.7, Ch.8, Ch.9, Ch.16"
+麦门冬,Mạch môn đông,"vị thuốc; Ch.4, Ch.7, Ch.9, Ch.14"
+官桂,Quan quế,"vị thuốc; Ch.4, Ch.7, Ch.12, Ch.13"
+朱砂,Chu sa,"vị thuốc; Ch.9, Ch.10"
+滑石,Hoạt thạch,"vị thuốc; Ch.1, Ch.5, Ch.10, Ch.15"
+牛膝,Ngưu tất,"vị thuốc; Ch.12, Ch.15"
+独活,Độc hoạt,"vị thuốc; Ch.1, Ch.7, Ch.15"
+葛根,Cát căn,"vị thuốc; Ch.1, Ch.4, Ch.13, Ch.15"
+薏苡仁,Ý dĩ nhân,"vị thuốc; Ch.1, Ch.2, Ch.4, Ch.7, Ch.15"
+银花,Ngân hoa,"vị thuốc; Ch.1, Ch.2, Ch.4; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+青皮,Thanh bì,"vị thuốc; Ch.3, Ch.13, Ch.17"
+香附,Hương phụ,"vị thuốc; Ch.1, Ch.8, Ch.11, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+吴茱萸,Ngô thù du,"vị thuốc; Ch.4, Ch.6, Ch.12"
+大腹皮,Đại phúc bì,"vị thuốc; Ch.2, Ch.15"
+槟榔,Tân lang,"vị thuốc; Ch.2, Ch.3, Ch.17; bản dịch thủ công dùng tên: Binh lang"
+橘皮,Quất bì,"vị thuốc; Ch.7, Ch.11, Ch.14; bản dịch thủ công dùng tên: Trần bì"
+橘红,Quất hồng,"vị thuốc; Ch.16; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+沉香,Trầm hương,"vị thuốc; Ch.9, Ch.10, Ch.13, Ch.16"
+没药,Một dược,"vị thuốc; Ch.11, Ch.12, Ch.13"
+熟地,Thục địa,"vị thuốc; Ch.4, Ch.7, Ch.14, Ch.16"
+白蔻仁,Bạch khấu nhân,"vị thuốc; Ch.15; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+竹茹,Trúc nhự,"vị thuốc; Ch.11, Ch.16"
+细生地,Tế sinh địa,"vị thuốc; Ch.2, Ch.4, Ch.14; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+茯神,Phục thần,"vị thuốc; Ch.8, Ch.9, Ch.16"
+贝母,Bối mẫu,"vị thuốc; Ch.7, Ch.8, Ch.14, Ch.16"
+麝香,Xạ hương,"vị thuốc; Ch.4, Ch.10"
+丹参,Đan sâm,"vị thuốc; Ch.4, Ch.12, Ch.15"
+丹皮,Đơn bì,"vị thuốc; Ch.4, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+乌梅,Ô mai,"vị thuốc; Ch.8, Ch.18"
+乳香,Nhũ hương,"vị thuốc; Ch.10, Ch.11, Ch.13"
+元参,Huyền sâm,"vị thuốc; Ch.2, Ch.4"
+前胡,Tiền hồ,"vị thuốc; Ch.1, Ch.11, Ch.14"
+地龙,Địa long,"vị thuốc; Ch.12, Ch.13"
+天南星,Thiên nam tinh,"vị thuốc; Ch.13, Ch.16"
+天麻,Thiên ma,"vị thuốc; Ch.13, Ch.16"
+山栀,Sơn chi,"vị thuốc; Ch.10, Ch.12, Ch.13"
+川棟子,Xuyên luyện tử,"vị thuốc; Ch.2, Ch.11, Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+川牛膝,Xuyên ngưu tất,"vị thuốc; Ch.7, Ch.13, Ch.15; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+延胡索,Diên hồ sách,"vị thuốc; Ch.11, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+杜仲,Đỗ trọng,"vị thuốc; Ch.13, Ch.15"
+枳实,Chỉ thực,"vị thuốc; Ch.3, Ch.11, Ch.17"
+枸杞子,Câu kỷ tử,"vị thuốc; Ch.7, Ch.9"
+桂心,Quế tâm,"vị thuốc; Ch.6, Ch.7, Ch.11"
+桑白皮,Tang bạch bì,"vị thuốc; Ch.1, Ch.7, Ch.8"
+淡豆豉,Đạm đậu xị,"vị thuốc; Ch.1, Ch.15; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+炙草,Chích thảo,"vị thuốc; Ch.1, Ch.3, Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+牛黄,Ngưu hoàng,vị thuốc; Ch.10
+生牡蛎,Sinh mẫu lệ,"vị thuốc; Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+生白芍,Sinh bạch thược,"vị thuốc; Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+白芍,Bạch thược,"vị thuốc; Ch.4, Ch.7"
+白芥子,Bạch giới tử,"vị thuốc; Ch.2, Ch.6, Ch.16"
+白芷,Bạch chỉ,"vị thuốc; Ch.4, Ch.13, Ch.15"
+砂仁,Sa nhân,"vị thuốc; Ch.7, Ch.17"
+肉桂,Nhục quế,"vị thuốc; Ch.7, Ch.11, Ch.12"
+苏子,Tô tử,"vị thuốc; Ch.11, Ch.15, Ch.16"
+茵陈,Nhân trần,"vị thuốc; Ch.13, Ch.15"
+薤白,Giới bạch,"vị thuốc; Ch.11; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+藿香,Hoắc hương,"vị thuốc; Ch.13, Ch.15"
+通草,Thông thảo,"vị thuốc; Ch.6, Ch.15"
+麻仁,Ma nhân,"vị thuốc; Ch.7, Ch.13"
+龙骨,Long cốt,"vị thuốc; Ch.8, Ch.9; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+丁香,Đinh hương,"vị thuốc; Ch.10, Ch.13"
+全蝎,Toàn yết,vị thuốc; Ch.13
+地骨皮,Địa cốt bì,vị thuốc; Ch.4
+安息香,An tức hương,vị thuốc; Ch.10
+山茱萸,Sơn thù du,vị thuốc; Ch.7
+山药,Sơn dược,vị thuốc; Ch.7
+川当归,Xuyên đương quy,"vị thuốc; Ch.7, Ch.11"
+川独活,Xuyên độc hoạt,"vị thuốc; Ch.13, Ch.15"
+川续断,Xuyên tục đoạn,"vị thuốc; Ch.7, Ch.15"
+川贝母,Xuyên bối mẫu,"vị thuốc; Ch.15, Ch.16"
+当归身,Đương quy thân,"vị thuốc; Ch.14, Ch.15"
+板蓝根,Bản lam căn,vị thuốc; Ch.4
+桑叶,Tang diệp,"vị thuốc; Ch.1, Ch.14"
+桑寄生,Tang ký sinh,"vị thuốc; Ch.13, Ch.15"
+款冬花,Khoản đông hoa,"vị thuốc; Ch.8, Ch.11; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+沙参,Sa sâm,vị thuốc; Ch.14
+淡竹茹,Đạm trúc nhự,"vị thuốc; Ch.3, Ch.13"
+清炙草,Thanh chích thảo,"vị thuốc; Ch.1, Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+炒珠,Sao châu,"vị thuốc; Ch.7; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+瓜蒂,Qua đế,vị thuốc; Ch.19
+瓜蒌仁,Qua lâu nhân,"vị thuốc; Ch.12, Ch.16"
+瓜蒌实,Qua lâu thực,"vị thuốc; Ch.11; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+甘遂,Cam toại,"vị thuốc; Ch.2; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+生枳壳,Sinh chỉ xác,vị thuốc; Ch.3
+生黄芪,Sinh hoàng kỳ,"vị thuốc; Ch.7, Ch.8; bản dịch thủ công dùng tên: Hoàng kỳ sống"
+真珠,Trân châu,vị thuốc; Ch.10; bản dịch thủ công dùng tên: Nhất chân châu
+石莒蒲,Thạch xương bồ,"vị thuốc; Ch.15, Ch.16; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+石菖蒲,Thạch xương bồ,"vị thuốc; Ch.4, Ch.15"
+磁石,Từ thạch,"vị thuốc; Ch.9, Ch.10; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+紫苏,Tử tô,"vị thuốc; Ch.1, Ch.15"
+紫苏叶,Tử tô diệp,vị thuốc; Ch.1
+红枣,Hồng táo,"vị thuốc; Ch.1, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+缩砂仁,Súc sa nhân,"vị thuốc; Ch.7, Ch.17; bản dịch thủ công còn ghi: Tô sa nhân"
+肉豆蔻,Nhục đậu khấu,"vị thuốc; Ch.8; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+胡黄连,Hồ hoàng liên,"vị thuốc; Ch.4, Ch.18"
+胶饴,Giao di,vị thuốc; Ch.6
+艾叶,Ngải diệp,vị thuốc; Ch.7
+苏叶,Tô diệp,"vị thuốc; Ch.11, Ch.14"
+茯神木,Phục thần mộc,"vị thuốc; Ch.13; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+茯苓皮,Phục linh bì,"vị thuốc; Ch.2, Ch.15"
+荆芥,Kinh giới,vị thuốc; Ch.1
+荆芥穗,Kinh giới tuệ,"vị thuốc; Ch.7, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+莲子心,Liên tử tâm,"vị thuốc; Ch.4, Ch.15"
+菊花,Cúc hoa,"vị thuốc; Ch.1, Ch.7; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+菖蒲,Xương bồ,"vị thuốc; Ch.7, Ch.8"
+菟丝子,Thỏ ty tử,vị thuốc; Ch.7
+蔓荆子,Mạn kinh tử,"vị thuốc; Ch.1, Ch.15"
+蜀椒,Thục tiêu,"vị thuốc; Ch.6, Ch.18"
+西瓜翠衣,Tây qua thúy y,vị thuốc; Ch.5
+诃子,Kha tử,"vị thuốc; Ch.8, Ch.12; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+赤小豆,Xích tiểu đậu,"vị thuốc; Ch.15, Ch.19"
+赤茯苓,Xích phục linh,"vị thuốc; Ch.1, Ch.3"
+郁金,Uất kim,vị thuốc; Ch.10
+金银花,Kim ngân hoa,vị thuốc; Ch.4
+雄黄,Hùng hoàng,vị thuốc; Ch.10
+青木香,Thanh mộc hương,"vị thuốc; Ch.10; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+青蒿,Thanh cao,"vị thuốc; Ch.4; phiên âm tự động, chưa đối chiếu được với bản dịch thủ công – cần duyệt"
+飞滑石,Phi hoạt thạch,vị thuốc; Ch.15
+香豉,Hương xị,"vị thuốc; Ch.4, Ch.14"
+龙脑,Long não,"vị thuốc; Ch.4, Ch.10"
+丝瓜皮,Ty qua bì,vị thuốc; Ch.5
+乌梢蛇,Ô tiêu xà,vị thuốc; Ch.13; bản dịch thủ công còn ghi: Ô sao xà
+乌药,Ô dược,vị thuốc; Ch.13
+二薰陆香,Nhị huân lục hương,vị thuốc; Ch.10
+仙半夏,Tiên bán hạ,vị thuốc; Ch.3
+僵蚕,Cương tàm,vị thuốc; Ch.4
+元参心,Huyền sâm tâm,vị thuốc; Ch.4; bản dịch thủ công còn ghi: Nguyên sâm tâm
+制半夏,Chế bán hạ,vị thuốc; Ch.15
+制厚朴,Chế hậu phác,vị thuốc; Ch.15
+制附子,Chế phụ tử,vị thuốc; Ch.7
+北沙参,Bắc sa sâm,vị thuốc; Ch.7
+半夏曲,Bán hạ khúc,vị thuốc; Ch.15
+吃力伽,Cật lực già,vị thuốc; Ch.10; bản dịch thủ công còn ghi: Xỉ lực già
+吴白芷,Ngô bạch chỉ,vị thuốc; Ch.13
+大怀熟地,Đại hoài thục địa,vị thuốc; Ch.7
+威灵仙,Uy linh tiên,vị thuốc; Ch.13
+安息香酒熬,An tức hương tửu ngao,vị thuốc; Ch.13; bản dịch thủ công còn ghi: An tức hương chưng rượu
+安门冬七开,An môn đông thất khai,vị thuốc; Ch.14; bản dịch thủ công dùng tên: Mạch môn
+射干,Xạ can,vị thuốc; Ch.15
+山楂,Sơn tra,vị thuốc; Ch.17
+山萸肉,Sơn du nhục,vị thuốc; Ch.7; bản dịch thủ công dùng tên: Sơn thù du
+川乌,Xuyên ô,vị thuốc; Ch.13
+川大黄,Xuyên đại hoàng,vị thuốc; Ch.4
+川朴,Xuyên phác,vị thuốc; Ch.3
+川楝子,Xuyên luyện tử,vị thuốc; Ch.7
+川羌活,Xuyên khương hoạt,vị thuốc; Ch.13
+巴戟天,Ba kích thiên,vị thuốc; Ch.7
+干山药,Can sơn dược,vị thuốc; Ch.7
+干生姜,Can sinh khương,vị thuốc; Ch.17
+当门子,Đương môn tử,vị thuốc; Ch.10
+明天麻,Minh thiên ma,vị thuốc; Ch.16
+明雄黄,Minh hùng hoàng,vị thuốc; Ch.10
+木瓜,Mộc qua,vị thuốc; Ch.15
+朴硝,Phác tiêu,vị thuốc; Ch.4
+松脂,Tùng chi,vị thuốc; Ch.13
+枇杷叶,Tỳ bà diệp,vị thuốc; Ch.14
+枸杞,Câu kỷ,vị thuốc; Ch.7
+栀皮,Chi bì,vị thuốc; Ch.14; bản dịch thủ công dùng tên: Chi tử bì
+梅片,Mai phiến,vị thuốc; Ch.10
+梗米,Ngạnh mễ,vị thuốc; Ch.14
+梨皮,Lê bì,vị thuốc; Ch.14
+淡黄芩,Đạm hoàng cầm,vị thuốc; Ch.15
+火硝,Hỏa tiêu,vị thuốc; Ch.10
+炮姜炭,Bào khương thán,vị thuốc; Ch.6
+熟附子,Thục phụ tử,vị thuốc; Ch.6
+玉竹,Ngọc trúc,vị thuốc; Ch.14
+琥珀,Hổ phách,vị thuốc; Ch.10
+甘草节,Cam thảo tiết,vị thuốc; Ch.4
+生姜皮,Sinh khương bì,vị thuốc; Ch.15
+生玳瑁,Sinh đại mạo,vị thuốc; Ch.10
+生薏苡仁,Sinh ý dĩ nhân,vị thuốc; Ch.15
+白头翁,Bạch đầu ông,vị thuốc; Ch.4
+白檀香,Bạch đàn hương,vị thuốc; Ch.10
+白矾枯,Bạch phàn khô,vị thuốc; Ch.18
+白花蛇,Bạch hoa xà,vị thuốc; Ch.13
+白通草,Bạch thông thảo,vị thuốc; Ch.15
+真贝母,Chân bối mẫu,vị thuốc; Ch.7; bản dịch thủ công còn ghi: Xuyên bối mẫu
+真阿胶,Chân a giao,vị thuốc; Ch.14
+石斛,Thạch hộc,vị thuốc; Ch.5
+石莲肉,Thạch liên nhục,vị thuốc; Ch.4
+神曲,Thần khúc,vị thuốc; Ch.17
+竹叶卷心,Trúc diệp quyển tâm,vị thuốc; Ch.4
+绵茵陈,Miên nhân trần,vị thuốc; Ch.15
+肉桂心,Nhục quế tâm,vị thuốc; Ch.15
+胡粉,Hồ phấn,vị thuốc; Ch.18
+芦根,Lô căn,vị thuốc; Ch.15
+苇茎,Vĩ kinh,vị thuốc; Ch.4
+草乌,Thảo ô,vị thuốc; Ch.13
+草果,Thảo quả,vị thuốc; Ch.3
+草果仁,Thảo quả nhân,vị thuốc; Ch.3
+荷叶梗,Hà diệp ngạnh,vị thuốc; Ch.3; bản dịch thủ công còn ghi: Hà diệp cánh
+莱菔子,Lai phục tử,vị thuốc; Ch.16
+薯蓣,Thự dự,vị thuốc; Ch.7; bản dịch thủ công dùng tên: Thục dục
+西洋参,Tây dương sâm,vị thuốc; Ch.5
+西牛黄,Tây ngưu hoàng,vị thuốc; Ch.10
+象贝,Tượng bối,vị thuốc; Ch.14
+贯众,Quán chúng,vị thuốc; Ch.13
+连翘心,Liên kiều tâm,vị thuốc; Ch.4
+银柴胡,Ngân sài hồ,vị thuốc; Ch.4
+防己,Phòng kỷ,vị thuốc; Ch.15
+陈广皮,Trần quảng bì,vị thuốc; Ch.3
+风化朴硝,Phong hóa phác tiêu,vị thuốc; Ch.16
+香白芷,Hương bạch chỉ,vị thuốc; Ch.1
+香薷,Hương nhu,vị thuốc; Ch.5
+香附子,Hương phụ tử,vị thuốc; Ch.1
+骨碎补,Cốt toái bổ,vị thuốc; Ch.13
+鳖甲,Miết giáp,vị thuốc; Ch.4
+鹿角胶,Lộc giác giao,vị thuốc; Ch.6
+黑芥穗,Hắc giới tuệ,vị thuốc; Ch.7
+黑附子,Hắc phụ tử,vị thuốc; Ch.13
+龙眼肉,Long nhãn nhục,vị thuốc; Ch.7
+景岳全书,Cảnh nhạc toàn thư,tên sách; giữ dấu 《》 như bản gốc; 16 lần trong bản ZH; 13 lần trong bản dịch thủ công
+丹溪心法,Đan khê tâm pháp,tên sách; giữ dấu 《》 như bản gốc; 14 lần trong bản ZH; 12 lần trong bản dịch thủ công
+医学心悟,Y học tâm ngộ,tên sách; giữ dấu 《》 như bản gốc; 11 lần trong bản ZH; 10 lần trong bản dịch thủ công
+素问·至真要大论,Tố vấn · Chí chân yếu đại luận,tên sách; giữ dấu 《》 như bản gốc; 11 lần trong bản ZH; 26 lần trong bản dịch thủ công
+内外伤辨惑论,Nội ngoại thương biện hoặc luận,tên sách; giữ dấu 《》 như bản gốc; 11 lần trong bản ZH; 7 lần trong bản dịch thủ công
+医学衷中参西录,Y học trung trung tham tây lục,tên sách; giữ dấu 《》 như bản gốc; 9 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+济生方,Tế sinh phương,tên sách; giữ dấu 《》 như bản gốc; 9 lần trong bản ZH; 6 lần trong bản dịch thủ công
+医方考,Y phương khảo,tên sách; giữ dấu 《》 như bản gốc; 9 lần trong bản ZH; 6 lần trong bản dịch thủ công
+小儿药证直诀,Tiểu nhi dược chứng trực quyết,tên sách; giữ dấu 《》 như bản gốc; 9 lần trong bản ZH; 8 lần trong bản dịch thủ công
+傅青主女科,Phó thanh chủ nữ khoa,tên sách; giữ dấu 《》 như bản gốc; 9 lần trong bản ZH; 2 lần trong bản dịch thủ công
+通俗伤寒论,Thông tục thương hàn luận,tên sách; giữ dấu 《》 như bản gốc; 8 lần trong bản ZH; 7 lần trong bản dịch thủ công
+外台秘要,Ngoại đài bí yếu,tên sách; giữ dấu 《》 như bản gốc; 8 lần trong bản ZH; 8 lần trong bản dịch thủ công
+医方集解,Y phương tập giải,tên sách; giữ dấu 《》 như bản gốc; 8 lần trong bản ZH; 5 lần trong bản dịch thủ công
+续名医类案,Tục danh y loại án,tên sách; giữ dấu 《》 như bản gốc; 8 lần trong bản ZH; 1 lần trong bản dịch thủ công
+成方便读,Thành phương tiện độc,tên sách; giữ dấu 《》 như bản gốc; 8 lần trong bản ZH; 2 lần trong bản dịch thủ công
+素问·阴阳应象大论,Tố vấn · Âm dương ứng tượng đại luận,tên sách; giữ dấu 《》 như bản gốc; 7 lần trong bản ZH; 26 lần trong bản dịch thủ công
+古今名医方论,Cổ kim danh y phương luận,tên sách; giữ dấu 《》 như bản gốc; 6 lần trong bản ZH; 1 lần trong bản dịch thủ công
+内经,Nội kinh,tên sách; giữ dấu 《》 như bản gốc; 6 lần trong bản ZH; 2 lần trong bản dịch thủ công
+黄帝素问宣明论方,Hoàng đế tố vấn tuyên minh luận phương,tên sách; giữ dấu 《》 như bản gốc; 5 lần trong bản ZH; 3 lần trong bản dịch thủ công
+内科摘要,Nội khoa trích yếu,tên sách; giữ dấu 《》 như bản gốc; 5 lần trong bản ZH; 1 lần trong bản dịch thủ công
+圣济总录,Thánh tế tổng lục,tên sách; giữ dấu 《》 như bản gốc; 5 lần trong bản ZH; 3 lần trong bản dịch thủ công
+普济本事方,Phổ tế bản sự phương,tên sách; giữ dấu 《》 như bản gốc; 5 lần trong bản ZH; 2 lần trong bản dịch thủ công
+医林改错,Y lâm cải thác,tên sách; giữ dấu 《》 như bản gốc; 5 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+博济方,Bác tế phương,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 3 lần trong bản dịch thủ công
+本草纲目,Bản thảo cương mục,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 2 lần trong bản dịch thủ công
+重订通俗伤寒论,Trùng đính thông tục thương hàn luận,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 1 lần trong bản dịch thủ công
+脾胃论,Tỳ vị luận,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 4 lần trong bản dịch thủ công
+医宗金鉴·删补名医方论,Y tông kim giám · San bổ danh y phương luận,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 7 lần trong bản dịch thủ công
+儒门事亲,Nho môn sự thân,tên sách; giữ dấu 《》 như bản gốc; 4 lần trong bản ZH; 2 lần trong bản dịch thủ công
+伤寒六书,Thương hàn lục thư,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 2 lần trong bản dịch thủ công
+新急腹症学,Tân cấp phúc chứng học,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+三因极一病证方论,Tam nhân cực nhất bệnh chứng phương luận,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 3 lần trong bản dịch thủ công
+校注妇人良方,Hiệu chú phụ nhân lương phương,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 2 lần trong bản dịch thủ công
+卫生宝鉴,Vệ sinh bảo giám,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 1 lần trong bản dịch thủ công
+伤寒直格,Thương hàn trực cách,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 3 lần trong bản dịch thủ công
+医学正传,Y học chính truyền,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 2 lần trong bản dịch thủ công
+是斋百一选方,Thị trai bách nhất tuyển phương,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 2 lần trong bản dịch thủ công
+古今医案按,Cổ kim y án án,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+玉机微义,Ngọc cơ vi nghĩa,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 1 lần trong bản dịch thủ công
+世医得效方,Thế y đắc hiệu phương,tên sách; giữ dấu 《》 như bản gốc; 3 lần trong bản ZH; 3 lần trong bản dịch thủ công
+伤寒来苏集·伤寒附翼,Thương hàn lai tô tập · Thương hàn phụ dực,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+此事难知,Thử sự nan tri,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+经方实验录,Kinh phương thực nghiệm lục,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+摄生众妙方,Nhiếp sinh chúng diệu phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+温疫论,Ôn dịch luận,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+素问病机气宜保命集,Tố vấn bệnh cơ khí nghi bảo mệnh tập,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+临证指南医案,Lâm chứng chỉ nam y án,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+外科证治全生集,Ngoại khoa chứng trị toàn sinh tập,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+类经,Loại kinh,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+古今医鉴,Cổ kim y giám,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+医方集解·补养之剂,Y phương tập giải · Bổ dưỡng chi tễ,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 5 lần trong bản dịch thủ công
+医学启源,Y học khải nguyên,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医方类聚,Y phương loại tụ,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+类证治裁,Loại chứng trị tài,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+仙授理伤续断秘方,Tiên thụ lý thương tục đoạn bí phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+正体类要,Chính thể loại yếu,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+瑞竹堂经验方,Thụy trúc đường kinh nghiệm phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+症因脉治,Chứng nhân mạch trị,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+体仁汇编,Thể nhân hối biên,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医学举要,Y học cử yếu,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+中风斠诠,Trung phong giác thuyên,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+严氏济生方,Nghiêm thị tế sinh phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 3 lần trong bản dịch thủ công
+程杏轩医案,Trình hạnh hiên y án,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+金匮,Kim quỹ,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 28 lần trong bản dịch thủ công
+医便,Y tiện,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 5 lần trong bản dịch thủ công
+灵枢·本脏篇,Linh khu · Bản tạng thiên,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草求真,Bản thảo cầu chân,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本经逢原,Bản kinh phùng nguyên,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草衍义,Bản thảo diễn nghĩa,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+历代名医良方注释,Lịch đại danh y lương phương chú thích,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+备急千金要方,Bị cấp thiên kim yếu phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 3 lần trong bản dịch thủ công
+痘疹世医心法,Đậu chẩn thế y tâm pháp,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+苏沈良方,Tô thẩm lương phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+广济方,Quảng tế phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+丹溪心法附余,Đan khê tâm pháp phụ dư,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+袖珍方,Tụ trân phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+济阴纲目,Tế âm cương mục,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+妇人大全良方,Phụ nhân đại toàn lương phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+妇人良方,Phụ nhân lương phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 3 lần trong bản dịch thủ công
+良方,Lương phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 6 lần trong bản dịch thủ công
+血证论,Huyết chứng luận,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+时方歌括,Thời phương ca quát,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问,Tố vấn,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 26 lần trong bản dịch thủ công
+本经,Bản kinh,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+外科正宗,Ngoại khoa chính tông,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+伤寒论·辨阳明病脉证并治,Thương hàn luận · Biện dương minh bệnh mạch chứng tịnh trị,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 59 lần trong bản dịch thủ công
+霍乱论,Hoắc loạn luận,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 3 lần trong bản dịch thủ công
+华氏中藏经,Hoa thị trung tàng kinh,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医略六书·杂病证治,Y lược lục thư · Tạp bệnh chứng trị,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 1 lần trong bản dịch thủ công
+杨氏家藏方,Dương thị gia tàng phương,tên sách; giữ dấu 《》 như bản gốc; 2 lần trong bản ZH; 2 lần trong bản dịch thủ công
+金匮要略论注,Kim quỹ yếu lược luận chú,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+顾松园医镜,Cố tùng viên y kính,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医方论,Y phương luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 4 lần trong bản dịch thủ công
+温热论,Ôn nhiệt luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+明医指掌,Minh y chỉ chưởng,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+先醒斋医学广笔记,Tiên tỉnh trai y học quảng bút ký,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+普济方,Phổ tế phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+植法,Thực pháp,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+中西医结合治疗急腹症,Trung tây y kết hợp trị liệu cấp phúc chứng,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+辨证录,Biện chứng lục,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医宗金鉴删补名医方论,Y tông kim giám san bổ danh y phương luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+针经,Châm kinh,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医略六书·女科指要,Y lược lục thư · Nữ khoa chỉ yếu,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+类证活人书,Loại chứng hoạt nhân thư,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+疫疹一得,Dịch chẩn nhất đắc,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+验方新编,Nghiệm phương tân biên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+古今录验方,Cổ kim lục nghiệm phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+金匮要略方论,Kim quỹ yếu lược phương luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·热论,Tố vấn · Nhiệt luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+温热经纬·薛生白湿热病篇,Ôn nhiệt kinh vĩ · Tiết sinh bạch thấp nhiệt bệnh thiên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 5 lần trong bản dịch thủ công
+明医杂著,Minh y tạp trứ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医方集解清暑之剂,Y phương tập giải thanh thử chi tễ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+千金翼方,Thiên kim dực phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·生气通天论篇,Tố vấn · Sinh khí thông thiên luận thiên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+济生续方,Tế sinh tục phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+中国中西医结合急教杂志,Trung quốc trung tây y kết hợp cấp giáo tạp chí,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+伤寒论三注,Thương hàn luận tam chú,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·三部九候论,Tố vấn · Tam bộ cửu hậu luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+博爱心鉴,Bác ái tâm giám,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+伤寒绪论,Thương hàn tự luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+究原方,Cứu nguyên phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+友渔斋医话·橘旁杂论,Hữu ngư trai y thoại · Quất bàng tạp luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+陕西中医,Thiểm tây trung y,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+脉因症治,Mạch nhân chứng trị,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医垒元戎,Y lũy nguyên nhung,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+古今医统大全,Cổ kim y thống đại toàn,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+增补内经拾遗方论,Tăng bổ nội kinh thập di phương luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+伤寒论·辨太阳病脉证并治,Thương hàn luận · Biện thái dương bệnh mạch chứng tịnh trị,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 59 lần trong bản dịch thủ công
+伤寒溯源集,Thương hàn tố nguyên tập,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草,Bản thảo,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 4 lần trong bản dịch thủ công
+麻疹全书,Ma chẩn toàn thư,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医部全录,Y bộ toàn lục,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+江苏中医杂志,Giang tô trung y tạp chí,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+山东中医杂志,Sơn đông trung y tạp chí,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+成方切用,Thành phương thiết dụng,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+金匮要略·消渴小便不利淋病脉证并治,Kim quỹ yếu lược · Tiêu khát tiểu tiện bất lợi lâm bệnh mạch chứng tịnh trị,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 28 lần trong bản dịch thủ công
+己任编,Kỷ nhâm biên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+洄溪医案,Hồi khê y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+积善堂方,Tích thiện đường phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+中国中医药信息杂志,Trung quốc trung y dược tín tức tạp chí,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+孟河丁甘仁医案,Mạnh hà đinh cam nhân y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+中医治法与方剂,Trung y trị pháp dữ phương tễ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+许氏医案,Hứa thị y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+素问·六节藏象论,Tố vấn · Lục tiết tàng tượng luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+千金要方,Thiên kim yếu phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 3 lần trong bản dịch thủ công
+素问·阴阳别论,Tố vấn · Âm dương biệt luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+医林纂要探源,Y lâm toản yếu thám nguyên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+叶熙春医案,Diệp hy xuân y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+杂病源流犀烛,Tạp bệnh nguyên lưu tê chúc,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医门法律·卷二,Y môn pháp luật · Quyển nhị,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 2 lần trong bản dịch thủ công
+敬修堂药说,Kính tu đường dược thuyết,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+绛雪园古方选注,Giáng tuyết viên cổ phương tuyển chú,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+温病全书,Ôn bệnh toàn thư,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+随息居霍乱论,Tùy tức cư hoắc loạn luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·举痛论,Tố vấn · Cử thống luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+医学统旨,Y học thống chỉ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+证治准绳·类方,Chứng trị chuẩn thằng · Loại phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 2 lần trong bản dịch thủ công
+雷公炮炙论,Lôi công bào chích luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+中国古今医案类编·心肾病类,Trung quốc cổ kim y án loại biên · Tâm thận bệnh loại,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+良方集腋,Lương phương tập dịch,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+浙江中医杂志,Chiết giang trung y tạp chí,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+灵枢·营卫生会第十八,Linh khu · Dinh vệ sinh hội đệ thập bát,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+难经·二十二难,Nan kinh · Nhị thập nhị nan,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+灵枢·刺节真邪第七十五,Linh khu · Thích tiết chân tà đệ thất thập ngũ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医学发明,Y học phát minh,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+仁斋直指方论,Nhân trai trực chỉ phương luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+素问·宣明五气篇,Tố vấn · Tuyên minh ngũ khí thiên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+神农本草经,Thần nông bản thảo kinh,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+金匮心典,Kim quỹ tâm điển,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+十药神书,Thập dược thần thư,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医说,Y thuyết,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+素问·气厥论,Tố vấn · Khí quyết luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+名老中医医案,Danh lão trung y y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+兰台轨范,Lan đài quỹ phạm,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+流行性乙型脑炎中医治疗法,Lưu hành tính ất hình não viêm trung y trị liệu pháp,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草经疏,Bản thảo kinh sơ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+杂病证治新义,Tạp bệnh chứng trị tân nghĩa,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+谦斋医学讲稿,Khiêm trai y học giảng cảo,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+吴鞠通医案,Ngô cúc thông y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医门法律,Y môn pháp luật,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 2 lần trong bản dịch thủ công
+重楼玉钥,Trùng lâu ngọc thược,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+二续名医类案·外科·咳血·柳宝话,Nhị tục danh y loại án · Ngoại khoa · Khái huyết · Liễu bảo thoại,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+简要济众方,Giản yếu tế chúng phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+易简方,Dịch giản phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医方集解·和解之剂,Y phương tập giải · Hòa giải chi tễ,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 5 lần trong bản dịch thủ công
+伤寒微旨论,Thương hàn vi chỉ luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+肯堂医论·杂记,Khẳng đường y luận · Tạp ký,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+医林纂要探源·药性,Y lâm toản yếu thám nguyên · Dược tính,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+湿热论,Thấp nhiệt luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+感证辑要,Cảm chứng tập yếu,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+医原,Y nguyên,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 5 lần trong bản dịch thủ công
+本草拾遗,Bản thảo thập di,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·灵兰秘典论,Tố vấn · Linh lan bí điển luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+岳美中医案集,Nhạc mỹ trung y án tập,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+麻科活人全书,Ma khoa hoạt nhân toàn thư,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+岳美中医话集,Nhạc mỹ trung y thoại tập,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+名医别录,Danh y biệt lục,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+重订严氏济生方·水肿口,Trùng đính nghiêm thị tế sinh phương · Thủy thũng khẩu,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+湖南省老中医医案选·朱卓夫医案,Hồ nam tỉnh lão trung y y án tuyển · Chu trác phu y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+奇效良方,Kỳ hiệu lương phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+明清十八家名医医案,Minh thanh thập bát gia danh y y án,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+集验方,Tập nghiệm phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+六因条辨,Lục nhân điều biện,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+全生指迷方,Toàn sinh chỉ mê phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+指迷方,Chỉ mê phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+徐大椿医书全集·杂病证治,Từ đại xuân y thư toàn tập · Tạp bệnh chứng trị,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草问答,Bản thảo vấn đáp,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+素问至真要大论,Tố vấn chí chân yếu đại luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; chưa gặp trong bản dịch thủ công
+本草汇言,Bản thảo hối ngôn,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+张氏医通,Trương thị y thông,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+皆效方,Giai hiệu phương,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+杂病广要,Tạp bệnh quảng yếu,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+韩氏医通,Hàn thị y thông,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 1 lần trong bản dịch thủ công
+素问·痹论,Tố vấn · Tý luận,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 26 lần trong bản dịch thủ công
+证治准绳,Chứng trị chuẩn thằng,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 2 lần trong bản dịch thủ công
+兰室秘藏,Lan thất bí tàng,tên sách; giữ dấu 《》 như bản gốc; 1 lần trong bản ZH; 2 lần trong bản dịch thủ công
+发汗解表,phát hãn giải biểu,công dụng/phép trị
+宣肺平喘,tuyên phế bình suyễn,công dụng/phép trị
+解肌发表,giải cơ phát biểu,công dụng/phép trị
+调和营卫,điều hòa dinh vệ,công dụng/phép trị; bản dịch thủ công còn ghi: điều hòa doanh vệ
+发汗祛湿,phát hãn khu thấp,công dụng/phép trị; bản dịch thủ công còn ghi: phát hãn trừ thấp
+兼清里热,kiêm thanh lý nhiệt,công dụng/phép trị
+疏散风寒,sơ tán phong hàn,công dụng/phép trị
+理气和中,lý khí hòa trung,công dụng/phép trị
+解表散寒,giải biểu tán hàn,công dụng/phép trị
+温肺化饮,ôn phế hóa ẩm,công dụng/phép trị
+宣利肺气,tuyên lợi phế khí,công dụng/phép trị
+疏风止咳,sơ phong chỉ khái,công dụng/phép trị
+散寒祛湿,tán hàn khu thấp,công dụng/phép trị; bản dịch thủ công còn ghi: tán hàn trừ thấp
+和解少阳,hòa giải thiếu dương,công dụng/phép trị
+内泻热结,nội tả nhiệt kết,công dụng/phép trị
+清胆利湿,thanh đởm lợi thấp,công dụng/phép trị
+和胃化痰,hòa vị hóa đàm,công dụng/phép trị
+开达膜原,khai đạt mạc nguyên,công dụng/phép trị
+透邪解郁,thấu tà giải uất,công dụng/phép trị
+疏肝理脾,sơ can lý tỳ,công dụng/phép trị
+补脾抑肝,bổ tỳ ức can,công dụng/phép trị
+祛湿止泻,khu thấp chỉ tả,công dụng/phép trị
+散结除痞,tán kết trừ bĩ,công dụng/phép trị
+燥湿运脾,táo thấp vận tỳ,công dụng/phép trị; bản dịch thủ công còn ghi: táo thấp kiện tỳ
+行气和胃,hành khí hòa vị,công dụng/phép trị
+解表化湿,giải biểu hóa thấp,công dụng/phép trị
+清热,thanh nhiệt,công dụng/phép trị
+利湿,lợi thấp,công dụng/phép trị
+退黄,thoái hoàng,công dụng/phép trị
+清热泻火,thanh nhiệt tả hỏa,công dụng/phép trị
+利水通淋,lợi thủy thông lâm,công dụng/phép trị
+宣畅气机,tuyên sướng khí cơ,công dụng/phép trị
+清利湿热,thanh lợi thấp nhiệt,công dụng/phép trị
+利湿化浊,lợi thấp hóa trọc,công dụng/phép trị
+清热解毒,thanh nhiệt giải độc,công dụng/phép trị
+清热化湿,thanh nhiệt hóa thấp,công dụng/phép trị
+利湿清热,lợi thấp thanh nhiệt,công dụng/phép trị
+疏风止痛,sơ phong chỉ thống,công dụng/phép trị
+清热燥湿,thanh nhiệt táo thấp,công dụng/phép trị
+利水渗湿,lợi thủy thẩm thấp,công dụng/phép trị
+温阳化气,ôn dương hóa khí,công dụng/phép trị
+利水,lợi thủy,công dụng/phép trị
+养阴,dưỡng âm,công dụng/phép trị
+益气祛风,ích khí khu phong,công dụng/phép trị
+健脾利水,kiện tỳ lợi thủy,công dụng/phép trị
+利水消肿,lợi thủy tiêu thũng,công dụng/phép trị
+理气健脾,lý khí kiện tỳ,công dụng/phép trị
+温阳化饮,ôn dương hóa ẩm,công dụng/phép trị
+健脾利湿,kiện tỳ lợi thấp,công dụng/phép trị
+温阳利水,ôn dương lợi thủy,công dụng/phép trị
+温阳健脾,ôn dương kiện tỳ,công dụng/phép trị
+行气利水,hành khí lợi thủy,công dụng/phép trị
+温肾利湿,ôn thận lợi thấp,công dụng/phép trị
+分清化浊,phân thanh hóa trọc,công dụng/phép trị
+祛风,khu phong,công dụng/phép trị
+胜湿,thắng thấp,công dụng/phép trị
+止痛,chỉ thống,công dụng/phép trị
+祛风湿,khu phong thấp,công dụng/phép trị
+止痹痛,chỉ tý thống,công dụng/phép trị
+益肝肾,ích can thận,công dụng/phép trị
+补气血,bổ khí huyết,công dụng/phép trị
+益气健脾,ích khí kiện tỳ,công dụng/phép trị
+渗湿止泻,thẩm thấp chỉ tả,công dụng/phép trị
+补中益气,bổ trung ích khí,công dụng/phép trị
+升阳举陷,thăng dương cử hãm,công dụng/phép trị
+敛阴止汗,liễm âm chỉ hãn,công dụng/phép trị
+益气固表,ích khí cố biểu,công dụng/phép trị
+补血和血,bổ huyết hòa huyết,công dụng/phép trị
+补气生血,bổ khí sinh huyết,công dụng/phép trị
+益气补血,ích khí bổ huyết,công dụng/phép trị
+健脾养心,kiện tỳ dưỡng tâm,công dụng/phép trị
+益气养血,ích khí dưỡng huyết,công dụng/phép trị
+通阳复脉,thông dương phục mạch,công dụng/phép trị
+滋阴补肺,tư âm bổ phế,công dụng/phép trị
+滋阴补肾,tư âm bổ thận,công dụng/phép trị
+滋阴降火,tư âm giáng hỏa,công dụng/phép trị
+滋阴疏肝,tư âm sơ can,công dụng/phép trị
+补肾助阳,bổ thận trợ dương,công dụng/phép trị
+温补肾阳,ôn bổ thận dương,công dụng/phép trị
+滋肾阴,tư thận âm,công dụng/phép trị
+补肾阳,bổ thận dương,công dụng/phép trị
+化痰开窍,hóa đàm khai khiếu,công dụng/phép trị
+益气壮阳,ích khí tráng dương,công dụng/phép trị
+开窍醒神,khai khiếu tỉnh thần,công dụng/phép trị; bản dịch thủ công còn ghi: khai khiếu an thần
+化浊开窍,hóa trọc khai khiếu,công dụng/phép trị
+芳香开窍,phương hương khai khiếu,công dụng/phép trị
+行气止痛,hành khí chỉ thống,công dụng/phép trị
+清热生津,thanh nhiệt sinh tân,công dụng/phép trị
+益气和胃,ích khí hòa vị,công dụng/phép trị
+清营解毒,thanh dinh giải độc,công dụng/phép trị; bản dịch thủ công còn ghi: thanh doanh giải độc
+透热养阴,thấu nhiệt dưỡng âm,công dụng/phép trị
+凉血散瘀,lương huyết tán ứ,công dụng/phép trị
+泻火解毒,tả hỏa giải độc,công dụng/phép trị
+泻火通便,tả hỏa thông tiện,công dụng/phép trị
+清上泻下,thanh thượng tả hạ,công dụng/phép trị
+清心利水养阴,thanh tâm lợi thủy dưỡng âm,công dụng/phép trị
+清利肝经湿热,thanh lợi can kinh thấp nhiệt,công dụng/phép trị
+清泻肝火,thanh tả can hỏa,công dụng/phép trị
+降逆止呕,giáng nghịch chỉ ẩu,công dụng/phép trị
+清泻肺热,thanh tả phế nhiệt,công dụng/phép trị
+止咳平喘,chỉ khái bình suyễn,công dụng/phép trị
+清胃凉血,thanh vị lương huyết,công dụng/phép trị
+清胃热,thanh vị nhiệt,công dụng/phép trị
+解表清里,giải biểu thanh lý,công dụng/phép trị
+凉血止痢,lương huyết chỉ lỵ,công dụng/phép trị
+养阴透热,dưỡng âm thấu nhiệt,công dụng/phép trị
+清虚热,thanh hư nhiệt,công dụng/phép trị
+退骨蒸,thoái cốt chưng,công dụng/phép trị
+滋阴泻火,tư âm tả hỏa,công dụng/phép trị
+固表止汗,cố biểu chỉ hãn,công dụng/phép trị
+消食和胃,tiêu thực hòa vị,công dụng/phép trị
+消导化积,tiêu đạo hóa tích,công dụng/phép trị
+清热利湿,thanh nhiệt lợi thấp,công dụng/phép trị
+健脾和胃,kiện tỳ hòa vị,công dụng/phép trị
+消食止泻,tiêu thực chỉ tả,công dụng/phép trị
+消痞除满,tiêu bĩ trừ mãn,công dụng/phép trị
+分消酒湿,phân tiêu tửu thấp,công dụng/phép trị
+祛风清热,khu phong thanh nhiệt,công dụng/phép trị
+养血活血,dưỡng huyết hoạt huyết,công dụng/phép trị
+祛风除湿,khu phong trừ thấp,công dụng/phép trị
+化痰通络,hóa đàm thông lạc,công dụng/phép trị
+活血止痛,hoạt huyết chỉ thống,công dụng/phép trị
+清宣温燥,thanh tuyên ôn táo,công dụng/phép trị
+润肺止咳,nhuận phế chỉ khái,công dụng/phép trị
+清燥润肺,thanh táo nhuận phế,công dụng/phép trị
+养阴益气,dưỡng âm ích khí,công dụng/phép trị
+滋养肺胃,tư dưỡng phế vị,công dụng/phép trị; bản dịch thủ công còn ghi: thanh dưỡng phế vị
+滋养肺肾,tư dưỡng phế thận,công dụng/phép trị
+化痰止咳,hóa đàm chỉ khái,công dụng/phép trị
+祛暑清热,khu thử thanh nhiệt,công dụng/phép trị; bản dịch thủ công còn ghi: trừ thử thanh nhiệt
+法暑解表,pháp thử giải biểu,công dụng/phép trị; bản dịch thủ công còn ghi: trừ thử giải biểu
+化湿和中,hóa thấp hòa trung,công dụng/phép trị
+清暑利湿,thanh thử lợi thấp,công dụng/phép trị
+清暑解热,thanh thử giải nhiệt,công dụng/phép trị
+化气利湿,hóa khí lợi thấp,công dụng/phép trị
+清暑益气,thanh thử ích khí,công dụng/phép trị
+养阴生津,dưỡng âm sinh tân,công dụng/phép trị
+温脏安蛔,ôn tạng an hồi,công dụng/phép trị
+燥湿化痰,táo thấp hóa đàm,công dụng/phép trị
+理气化痰,lý khí hóa đàm,công dụng/phép trị
+和胃利胆,hòa vị lợi đởm,công dụng/phép trị
+燥湿行气,táo thấp hành khí,công dụng/phép trị
+清热化痰,thanh nhiệt hóa đàm,công dụng/phép trị
+理气止咳,lý khí chỉ khái,công dụng/phép trị
+宽胸散结,khoan hung tán kết,công dụng/phép trị
+润肺清热,nhuận phế thanh nhiệt,công dụng/phép trị
+利气化痰,lợi khí hóa đàm,công dụng/phép trị
+祛痰,khu đàm,công dụng/phép trị
+降气,giáng khí,công dụng/phép trị
+消食,tiêu thực,công dụng/phép trị
+化痰熄风,hóa đàm tức phong,công dụng/phép trị
+健脾祛湿,kiện tỳ khu thấp,công dụng/phép trị; bản dịch thủ công còn ghi: kiện tỳ trừ thấp
+涤痰熄风,địch đàm tức phong,công dụng/phép trị; bản dịch thủ công còn ghi: trừ đàm tức phong
+开窍安神,khai khiếu an thần,công dụng/phép trị
+温中祛寒,ôn trung khu hàn,công dụng/phép trị; bản dịch thủ công còn ghi: ôn trung trừ hàn
+补气健脾,bổ khí kiện tỳ,công dụng/phép trị
+温中补虚,ôn trung bổ hư,công dụng/phép trị
+回阳救逆,hồi dương cứu nghịch,công dụng/phép trị
+益气,ích khí,công dụng/phép trị
+回阳,hồi dương,công dụng/phép trị
+固脱,cố thoát,công dụng/phép trị
+回阳固脱,hồi dương cố thoát,công dụng/phép trị
+益气生脉,ích khí sinh mạch,công dụng/phép trị
+温经散寒,ôn kinh tán hàn,công dụng/phép trị
+养血通脉,dưỡng huyết thông mạch,công dụng/phép trị
+温阳补血,ôn dương bổ huyết,công dụng/phép trị
+散寒通滞,tán hàn thông trệ,công dụng/phép trị; bản dịch thủ công còn ghi: tán hàn thông ứ
+镇心安神,trấn tâm an thần,công dụng/phép trị
+清热养血,thanh nhiệt dưỡng huyết,công dụng/phép trị
+滋阴潜阳,tư âm tiềm dương,công dụng/phép trị
+养血安神,dưỡng huyết an thần,công dụng/phép trị
+清热除烦,thanh nhiệt trừ phiền,công dụng/phép trị

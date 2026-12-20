@@ -39,21 +39,13 @@ public final class DirectoryGlossarySource implements GlossarySource {
         var root = directory.toRealPath();
         try (var paths = Files.walk(root)) {
             return paths.filter(Files::isRegularFile)
-                    .filter(path -> !isHidden(root.relativize(path)))
-                    .filter(path ->
-                            GlossaryFormatUtils.isSupported(path.getFileName().toString()))
-                    .sorted(Comparator.comparing(
-                            path -> root.relativize(path).toString().replace('\\', '/')))
+                    .filter(path -> GlossaryFormatUtils.isGlossaryPath(relativeName(root, path)))
+                    .sorted(Comparator.comparing(path -> relativeName(root, path)))
                     .toList();
         }
     }
 
-    private static boolean isHidden(Path relative) {
-        for (var segment : relative) {
-            if (segment.toString().startsWith(".")) {
-                return true;
-            }
-        }
-        return false;
+    private static String relativeName(Path root, Path file) {
+        return root.relativize(file).toString().replace('\\', '/');
     }
 }

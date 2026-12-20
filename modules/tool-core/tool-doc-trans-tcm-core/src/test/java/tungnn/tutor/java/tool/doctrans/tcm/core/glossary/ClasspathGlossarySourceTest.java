@@ -2,13 +2,20 @@ package tungnn.tutor.java.tool.doctrans.tcm.core.glossary;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.jar.JarEntry;
+import java.util.jar.JarOutputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.glossary.GlossaryEntry;
 
 class ClasspathGlossarySourceTest {
@@ -62,6 +69,55 @@ class ClasspathGlossarySourceTest {
         assertThat(glossary.matching("附方"))
                 .extracting(GlossaryEntry::target)
                 .containsExactly("Các bài thuốc biến phương gia giảm");
+    }
+
+    @Test
+    void shouldLoadTheGlossariesOfTheSubFolders() throws IOException {
+        var glossary = ClasspathGlossarySource.defaults().load();
+
+        assertThat(glossary.matching("三拗汤")).extracting(GlossaryEntry::target).containsExactly("Tam ẩu thang");
+        assertThat(glossary.matching("伤寒论")).extracting(GlossaryEntry::target).containsExactly("Thương hàn luận");
+    }
+
+    @Test
+    void shouldLoadTheGlossaryDirectoryInsideAJar() throws IOException {
+        var jar = dir.resolve("glossaries.jar");
+        try (var out = new JarOutputStream(Files.newOutputStream(jar))) {
+            addEntry(out, "jar-glossary/glossary.csv", "source,target\n麻黄,first\n桂枝,Quế chi\n");
+            addEntry(out, "jar-glossary/sub/more.csv", "\uFEFFsource,target\n麻黄,Ma hoàng\n");
+            addEntry(out, "jar-glossary/.hidden/terms.csv", "source,target\n甘草,x\n");
+            addEntry(out, "jar-glossary/notes.txt", "甘草");
+        }
+        var thread = Thread.currentThread();
+        var original = thread.getContextClassLoader();
+        try (var loader = new URLClassLoader(new URL[] {jar.toUri().toURL()}, null)) {
+            thread.setContextClassLoader(loader);
+
+            var glossary = new ClasspathGlossarySource("jar-glossary").load();
+
+            assertThat(glossary.entries())
+                    .extracting(GlossaryEntry::source, GlossaryEntry::target)
+                    .containsExactly(tuple("桂枝", "Quế chi"), tuple("麻黄", "Ma hoàng"));
+        } finally {
+            thread.setContextClassLoader(original);
+        }
+    }
+
+    @Test
+    void shouldLetTheExternalDirectoryOverrideTheBuiltInGlossary() throws IOException {
+        Files.writeString(dir.resolve("mine.csv"), "source,target\n三拗汤,mine\n");
+        var source = GlossarySourceUtils.forTarget(LanguageCode.VI, GlossarySourceUtils.userSource(dir, null));
+
+        var glossary = source.load();
+
+        assertThat(glossary.matching("三拗汤")).extracting(GlossaryEntry::target).containsExactly("mine");
+        assertThat(glossary.matching("伤寒论")).extracting(GlossaryEntry::target).containsExactly("Thương hàn luận");
+    }
+
+    private static void addEntry(JarOutputStream out, String name, String content) throws IOException {
+        out.putNextEntry(new JarEntry(name));
+        out.write(content.getBytes(StandardCharsets.UTF_8));
+        out.closeEntry();
     }
 
     @Test
