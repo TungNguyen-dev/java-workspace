@@ -16,6 +16,8 @@ java -jar target/tool-price-compare-core-*-all.jar "iPhone 16 Pro 256GB" [--inpu
 
 `--input` is a text file with one product name per line (`#` starts a comment). The LLM comes from the flags above or from `PRICE_COMPARE_LLM_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`. The report is written to `report.md` and `report.csv` under `--out` (default `storage/tool-price-compare-core`). Shopee and Lazada block headless browsers, so a window opens and the run waits for Enter so you can log in; `--headless` skips that and those shops may fail.
 
+Applications that embed the tool call `service.PriceCompareService` through a `PriceCompareSession`; `BrowserPriceCompareSession.open` builds one with its own browser pool.
+
 ## How prices are found
 
 - The product page is crawled by `PriceWebCrawler`, which keeps `<script type="application/ld+json">` and price `<meta>` tags that the Markdown conversion of `tool-crawler-core` would drop. A schema.org `Product` price wins over anything the model says.
