@@ -1,6 +1,6 @@
 # Quy ước code và đặt tên
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: toàn workspace
 
 Đây là các quy ước của repo, đúc kết từ code hiện có và cấu hình build. Phần lớn code mới tuân theo chúng, nhưng code cũ có thể lệch; khi sửa code cũ không cần dọn hàng loạt.
 
@@ -32,7 +32,8 @@
 
 ## Module và phụ thuộc
 
-- Plugin Dev Desk chỉ phụ thuộc `tool-dev-desk-api` (scope `provided`) và core tool của nó. Không phụ thuộc `tool-dev-desk-core`.
+- Mỗi phụ thuộc nội bộ phải đi xuống một lớp thấp hơn, không đi ngang và không nhảy nhóm; `workspace-rules` kiểm tra, quy tắc ở [../architecture/overview.md](../architecture/overview.md#quy-tắc-phân-lớp).
+- Plugin Dev Desk chỉ phụ thuộc `tool-dev-desk-api` (scope `provided`) và module của `tool-core`. Không phụ thuộc `tool-dev-desk-core`.
 - Trong `java-infra`, version của Spring AI và Jackson khai báo một lần ở `modules/java-infra/pom.xml`, không lặp trong submodule. Dev Desk (`modules/tool-dev-desk/pom.xml`) có bản khai báo riêng của hai version này, nên khi nâng phiên bản phải sửa cả hai nơi.
 - Thêm phụ thuộc giữa các module thì cập nhật [../architecture/overview.md](../architecture/overview.md).
 

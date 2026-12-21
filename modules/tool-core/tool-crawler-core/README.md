@@ -6,7 +6,7 @@ Selenium based web crawlers that turn pages into Markdown. Root package: `tungnn
 | --- | --- |
 | `core` | `WebCrawler`, `AbstractWebCrawler`, `WebCrawlerRegistry` |
 | `core.impl` | `GenericWebCrawler`, `SpringDocWebCrawler`, `AwsDocSdkWebCrawler`, `JavaJlsWebCrawler`, `CourseraWebCrawler`, `YoutubeWebCrawler` |
-| `service` | `WebCrawlService`, `DefaultWebCrawlService` |
+| `service` | `WebCrawlService`, `DefaultWebCrawlService`, `BrowserCrawlService`, `PooledWebCrawlService` (crawl service with its own browser pool) |
 | `output` | `FileCrawlResultWriter`, `ObsidianCrawlResultWriter`, `WebClipUtils` |
 | `refine` | `LlmTranscriptRefiner`: LLM clean-up of transcripts |
 | `course` | `Course`, `CourseFileUtils` |

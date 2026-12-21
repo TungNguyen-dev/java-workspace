@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/java-infra/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -57,7 +57,7 @@ Mọi nơi chọn LLM (cờ CLI `--provider/--model/--effort/--temperature`, cá
 - Ba provider Claude CLI dùng chung bộ model Claude và cấu hình `CLAUDE_CLI_*`: `claude-chat` (mỗi request là một lệnh `claude` độc lập, không dùng chung session), `claude-session` (các section gửi lần lượt trong một session) và `claude-skill` (skill chạy trên cả file). Hai provider sau là engine dịch do tool dịch xử lý; chỗ nào chỉ cần chat thì `LlmSettings.asChat()` đổi về `claude-chat` cùng model và effort. Effort trống thì Claude CLI dùng `medium`.
 - Effort đi tới từng backend qua factory: Claude CLI `--effort`, Anthropic `effort(...)`, OpenAI-compatible `reasoningEffort(...)`, Gemini `thinkingLevel(...)`, DeepSeek `reasoningEffort(...)`.
 - Model id của mỗi hằng `LlmModel` lấy trực tiếp từ thư viện chính thức, không viết tay: `com.anthropic.models.messages.Model`, `DeepSeekApi.ChatModel`, `GoogleGenAiChatModel.ChatModel`, `OllamaModel`. Chỉ viết tay khi thư viện không có hằng; nâng thư viện mà đổi hoặc bỏ hằng thì compile lỗi ngay, và `LlmModelTest` so từng id với thư viện. Provider chưa có model nào (OpenAI, Groq, Bedrock, ...) chưa dùng được từ tool.
-- Các plugin Dev Desk đưa `LlmProvider.modelKeysByProvider(chatOnly)` và `LlmModel.effortKeysByModel()` vào các trường `enum:...` (`LlmParamUtils`): model chỉ hiện theo provider đã chọn, effort theo model, và form lẫn MCP từ chối giá trị ngoài danh sách. `chatOnly` bỏ hai provider engine `claude-session` và `claude-skill`.
+- Các plugin Dev Desk đưa `LlmProvider.modelKeysByProvider(chatOnly)` và `LlmModel.effortKeysByModel()` (lấy qua `LlmCatalogUtils` của `tool-llm-core`) vào các trường `enum:...` (`LlmParamUtils`): model chỉ hiện theo provider đã chọn, effort theo model, và form lẫn MCP từ chối giá trị ngoài danh sách. `chatOnly` bỏ hai provider engine `claude-session` và `claude-skill`.
 - `LlmEnvConfig.defaultSettings(prefix)` đọc `<prefix>_PROVIDER/_MODEL/_EFFORT/_TEMPERATURE` từ biến môi trường (hoặc `llm.properties`); `requireSettings(prefix, provider, model, effort, temperature)` gộp giá trị từ form với mặc định đó và ném lỗi nêu tên biến cần đặt khi vẫn thiếu; `defaultSettingsOrNull` trả `null` khi chưa đặt provider và model, còn giá trị đặt sai thì báo lỗi (không tự chọn provider theo API key).
 - Cache key của câu trả lời LLM tính từ `LlmSettings.toString()` (`provider:model-id[@effort][~temperature]`, `LlmChatUtils.specKey`), không từ tên hằng. Dùng `--effort` thay cho `CLAUDE_CLI_EFFORT` làm khóa có thêm `@effort`, nên cache cũ miss một lần.
 

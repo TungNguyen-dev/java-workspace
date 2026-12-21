@@ -5,6 +5,7 @@ Report of usage, balance and cost of AI provider accounts. The providers live in
 | Class | Content |
 | --- | --- |
 | `AiUsageApp` | Command line entry point |
+| `AiUsageService` | Entry point for applications: parameters in, rows and summary out |
 | `AiUsageArgsUtils` | Parses the provider and days parameters |
 | `UsageRowUtils` | Flat table rows and the one-line summary |
 

@@ -1,6 +1,6 @@
 # Dev Desk: plugin runtime, classloader, pipeline
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool-dev-desk`
 
 Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
@@ -11,7 +11,7 @@ Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng 
 | `tool-dev-desk-api` | Hợp đồng plugin: `ToolExtension` (extends `org.pf4j.ExtensionPoint`), `ToolDescriptor`, `ParamSpec`, `ToolResult`, `ToolContext`, `ToolFile`, `ToolLayout`, `@Experimental` |
 | `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline` |
 | `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `ResultViewFactory`, gói `mcp` |
-| `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` |
+| `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core` |
 
 ## Vòng đời plugin
 
@@ -102,5 +102,5 @@ Xem [../guides/add-dev-desk-plugin.md](../guides/add-dev-desk-plugin.md).
 ## Dropdown phụ thuộc và tham số LLM
 
 - `ParamSpec.withOptionsBy(controller, map)` làm một trường `enum:` chỉ nhận các option ứng với giá trị hiện tại của trường điều khiển (`controller`). Form lọc option bằng `initDependentOptions` trong `app.js` (các select đứng theo thứ tự DOM nên đổi provider kéo theo model và effort trong một lượt); `ParamBinder` và `McpInputBinder` từ chối giá trị ngoài danh sách. Trường điều khiển trống thì không lọc.
-- `LlmParamUtils.specs(...)` dựng bốn trường provider, model, effort, temperature từ `LlmProvider.modelKeysByProvider(chatOnly)` và `LlmModel.effortKeysByModel()`: model phụ thuộc provider, effort phụ thuộc model. `LlmParamUtils.ENV_DEFAULT_PREFIX` (`DEV_DESK_DEFAULT`) là tiền tố biến môi trường mặc định cho mọi plugin; `LlmEnvConfig.requireSettings` gộp trường form với mặc định và báo lỗi khi thiếu provider hoặc model.
+- `LlmParamUtils.specs(...)` dựng bốn trường provider, model, effort, temperature từ `LlmCatalogUtils.modelKeysByProvider(chatOnly)` và `LlmCatalogUtils.effortKeysByModel()`: model phụ thuộc provider, effort phụ thuộc model. `LlmParamUtils.ENV_DEFAULT_PREFIX` (`DEV_DESK_DEFAULT`) là tiền tố biến môi trường mặc định cho mọi plugin; `LlmEnv.requireChoice` gộp trường form với mặc định và báo lỗi khi thiếu provider hoặc model.
 - Plugin `llm-chat` ([README](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-llm-chat/README.md)) chat trực tiếp với một LLM: không có `conversation` thì mỗi tin là một lượt riêng, có `conversation` thì dùng `SessionChat` trên session trong bộ nhớ (giữ 1 giờ, nén sau 20 lượt), `reset` xóa trước khi gửi.

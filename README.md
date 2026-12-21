@@ -20,11 +20,12 @@ mvn clean install -DskipTests
 | `modules/java-core` | Language samples, utilities, design patterns, algorithms, architecture | [README](modules/java-core/README.md) |
 | `modules/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java-infra/README.md) |
 | `modules/java-benchmark` | JMH benchmarks | [README](modules/java-benchmark/README.md) |
-| `modules/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage | [README](modules/tool-core/README.md) |
+| `modules/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades | [README](modules/tool-core/README.md) |
 | `modules/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring-core/README.md) |
 | `modules/spring-boot` | Spring Boot demos (minimal app, actuator) | [README](modules/spring-boot/README.md) |
 | `modules/spring-projects` | Demos of Spring projects (data, security, batch, integration, Kafka, AMQP, Vault) | [README](modules/spring-projects/README.md) |
 | `modules/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool-dev-desk/README.md) |
+| `modules/workspace-rules` | Tests that enforce the module layering rules | [README](modules/workspace-rules/README.md) |
 
 Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` the technical docs (Vietnamese): architecture, guides, subsystems and design decisions, see [docs/README.md](docs/README.md).
 

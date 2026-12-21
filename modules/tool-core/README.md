@@ -2,10 +2,12 @@
 
 Libraries shared by the tool applications. A `-core` module does one reusable job; a `-workflow` module chains several cores into a multi-step process with domain knowledge. Several are also runnable jars (`-all` shaded jar) and are hosted as plugins by [tool-dev-desk](../tool-dev-desk/README.md).
 
-Rule: a module here depends only on `java-core`, `java-infra` and other modules of `tool-core`, never on `tool-dev-desk` or any application. Applications (Dev Desk plugins, CLI jars) depend on the cores, not the other way round.
+Rule: a module here depends only on `java-infra`, `java-lib` and lower layers of `tool-core`, never on `tool-dev-desk` or any application (see [layers](../../docs/architecture/overview.md)). Applications (Dev Desk plugins, CLI jars) depend on the cores, not the other way round.
 
 | Module | Content | Runnable |
 | --- | --- | --- |
+| [`tool-llm-core`](tool-llm-core/README.md) | LLM choice, configuration and chat without depending on `java-ai` directly | no |
+| [`tool-document-converter-core`](tool-document-converter-core/README.md) | DOCX ↔ Markdown and text extraction | no |
 | [`tool-ai-usage-core`](tool-ai-usage-core/README.md) | Usage, balance and cost report of AI provider accounts | `AiUsageApp` |
 | [`tool-ai-history-core`](tool-ai-history-core/README.md) | Work blocks from the local history of AI coding tools | `AiHistoryApp` |
 | [`tool-citation-check-core`](tool-citation-check-core/README.md) | Checks the citations of a document against its reference list and online sources | yes |

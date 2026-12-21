@@ -1,6 +1,6 @@
 # Thêm một plugin vào Dev Desk
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool-dev-desk`
 
 Một plugin là một zip, nạp lúc runtime bởi pf4j. Mỗi `ToolExtension` trong plugin trở thành một tool, và giao diện của nó được dựng tự động từ `params()`. Mẫu nhỏ nhất để bắt chước: `plugin-base64`.
 
@@ -24,6 +24,7 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
    - `pf4j` nằm trong `annotationProcessorPaths` của `maven-compiler-plugin`, để sinh file `extensions.idx` cho `@Extension`.
    - `maven-assembly-plugin` chạy ở phase `package` với descriptor `src/main/assembly/plugin.xml`, `appendAssemblyId=false`.
    - Thêm core tool mà plugin dùng làm phụ thuộc bình thường (ví dụ `tool-ai-usage-core`); chúng được đóng vào `lib/` của zip.
+   - Plugin chỉ phụ thuộc `tool-dev-desk-api` và module trong `tool-core`, không gọi thẳng `java-infra`; thiếu gì thì thêm vào core. Thêm plugin vào `modules/workspace-rules/src/test/resources/layers.properties`, xem [ADR 0006](../decisions/0006-module-layers.md).
 2. **plugin.properties**:
 
    ```properties
@@ -47,10 +48,10 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
 ## Điều cần chú ý
 
 - **Classloader.** Code chạy trong plugin cần `ServiceLoader` hoặc tài nguyên của plugin phải dùng classloader của chính class plugin. Bọc phần thực thi bằng `PluginClassLoaderUtils.withPluginClassLoader(<Class>.class, ...)` như `AiUsageTool.execute`. Xem [ADR 0004](../decisions/0004-plugin-classloader-rules.md).
-- **Cấu hình LLM.** Dùng `LlmEnvConfig.of(dataDir, dataDir.getParent()).lookup()` để cùng một `llm.properties` ở data root phục vụ mọi plugin, như `AiUsageTool.init`.
-- **Tham số LLM.** Dùng `LlmParamUtils.specs("", "LLM", required, LlmProvider.modelKeysByProvider(true), LlmModel.effortKeysByModel(), defaultProvider, defaultModel, group)` để form lọc model theo provider và effort theo model, rồi `LlmEnvConfig.requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, provider, model, effort, temperature)` để gộp với mặc định `DEV_DESK_DEFAULT_*`; mẫu: `LlmChatTool`.
+- **Cấu hình LLM.** Dùng `LlmEnv.of(dataDir, dataDir.getParent())` (`tool-llm-core`) để cùng một `llm.properties` ở data root phục vụ mọi plugin, như `AiUsageTool.init`.
+- **Tham số LLM.** Dùng `LlmParamUtils.specs("", "LLM", required, LlmCatalogUtils.modelKeysByProvider(true), LlmCatalogUtils.effortKeysByModel(), defaultProvider, defaultModel, group)` để form lọc model theo provider và effort theo model, rồi `LlmEnv.requireChoice(LlmParamUtils.ENV_DEFAULT_PREFIX, provider, model, effort, temperature)` để gộp với mặc định `DEV_DESK_DEFAULT_*`; mẫu: `LlmChatTool`.
 - **Nhóm con.** Đặt `group` là `ParamSpec.advancedSubgroup("LLM translate")` để gom các field vào một hộp thu gọn bên trong Advanced (chỉ Advanced có nhóm con). Trên form, nhãn bắt đầu bằng tên nhóm (mọi nhóm có tên, gồm cả nhóm con) được rút gọn ("LLM translate provider" thành "Provider"); MCP vẫn nhận nhãn đầy đủ. Mẫu: `TcmDocTransTool`.
 - **Tool thử nghiệm.** Gắn `@Experimental` lên class tool để ẩn nó cho tới khi `DEV_DESK_SHOW_EXPERIMENTAL=true`.
-- **Kiểm thử.** Cho phụ thuộc vào constructor package-private để test không cần mạng, như `AiUsageTool(UsageService, UnaryOperator<String>, Clock)`.
+- **Kiểm thử.** Cho phụ thuộc vào constructor package-private để test không cần mạng, như `AiUsageTool(AiUsageService, UnaryOperator<String>, Clock)`.
 - **Giới hạn plugin được nạp.** `DEV_DESK_ALLOWED_PLUGINS` (danh sách `plugin.id` cách nhau bằng dấu phẩy); rỗng nghĩa là cho phép tất cả.
 - **Pipeline.** Tool có tham số kiểu `file` có thể làm bước trong pipeline, xem [../subsystems/dev-desk.md](../subsystems/dev-desk.md#pipeline).

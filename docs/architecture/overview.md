@@ -1,112 +1,153 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
-## Các tầng
+## Quy tắc phân lớp
 
-| Tầng | Module | Vai trò |
+Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Thứ tự nhóm từ trên xuống: ứng dụng (`app`), `tool`, `infra`, `core`. `java-logging`, `java-testing`, `java-lib` được dùng từ mọi nơi; code và phụ thuộc scope `test` không bị kiểm tra.
+
+| Nhóm | Bậc | Module |
 | --- | --- | --- |
-| Nền | `java-logging` | Backend Log4j2 và `log4j2.xml` dùng chung, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
-| Nền | `java-testing` | Test dependencies, test config và helper dùng chung (`StubServer`, `FixtureUtils`), xem [ADR 0005](../decisions/0005-shared-testing-module.md) |
-| Thư viện | `java-core/*`, `java-infra/*` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba. Mỗi submodule của `java-infra` là một thư viện độc lập |
-| Core và workflow của tool | `tool-core/*` | Logic của từng tool: `-core` làm một việc, `-workflow` ghép nhiều core. Một số chạy được như jar (`-all` shaded jar). Chỉ phụ thuộc `java-core`/`java-infra`, không phụ thuộc `tool-dev-desk` hay ứng dụng nào |
-| Ứng dụng | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
-| Ngoài cây Maven | `tools/`, `storage/`, `docs/` | Script chạy/đóng gói, dữ liệu vào/ra cục bộ, tài liệu |
+| app | 10 | `tool-dev-desk-app` |
+| app | 9 | `tool-dev-desk-core`, `plugin-*` |
+| app | 8 | `tool-dev-desk-api` |
+| tool | 7 | `tool-doc-trans-tcm-core`, `tool-price-compare-core` |
+| tool | 6 | Các module còn lại của `tool-core` |
+| tool | 5 | `tool-llm-core` |
+| infra | 4 | `java-embedding` |
+| infra | 3 | `java-ai`, `java-obsidian`, `java-aws` |
+| infra | 2 | Các module còn lại của `java-infra` |
+| core | 1 | `java-lib` |
 
-Module `java-benchmark` (JMH) và các module `modules/spring-core`, `modules/spring-boot`, `modules/spring-projects` (demo Spring) đứng riêng, không là phụ thuộc của module nào khác.
+Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spring-core`, `spring-boot`, `spring-projects` (demo Spring) đứng riêng: chỉ được dùng ba module miễn trừ và không là phụ thuộc của module nào khác (ngoại trừ ba module đó).
+
+`modules/workspace-rules` kiểm tra quy tắc này bằng `LayerRulesTest`, xem [README](../../modules/workspace-rules/README.md) và [ADR 0006](../decisions/0006-module-layers.md).
+
+## Vai trò các nhóm
+
+| Nhóm | Vai trò |
+| --- | --- |
+| Nền | `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md) |
+| `java-core`, `java-infra` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba |
+| `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
+| `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
+| Ngoài cây Maven | `tools/`, `storage/`, `docs/`: script, dữ liệu cục bộ, tài liệu |
 
 ## Sơ đồ phụ thuộc
 
 ```mermaid
 flowchart TD
+    subgraph app[tool-dev-desk]
+        dapp[tool-dev-desk-app]
+        dcore[tool-dev-desk-core]
+        plugins[plugin-*]
+        api[tool-dev-desk-api]
+    end
+
+    subgraph wf[tool, bậc 7]
+        med[tool-doc-trans-tcm-core]
+        pc[tool-price-compare-core]
+    end
+
+    subgraph core[tool, bậc 6]
+        dt[tool-doc-trans-core]
+        tc[tool-text-correction-core]
+        cit[tool-citation-check-core]
+        cr[tool-crawler-core]
+        fin[tool-finance-sync-core]
+        usage[tool-ai-usage-core]
+        hist[tool-ai-history-core]
+        conv[tool-document-converter-core]
+    end
+
+    llm[tool-llm-core]
+
     subgraph infra[java-infra]
-        claude[java-claude-code]
-        ai[java-ai]
         embed[java-embedding]
+        ai[java-ai]
+        obs[java-obsidian]
+        aws[java-aws]
+        claude[java-claude-code]
         doc[java-document]
         sel[java-selenium]
-        obs[java-obsidian]
         jackson[java-jackson]
         csv[java-csv]
         mail[java-mail]
-        aws[java-aws]
         ini[java-ini]
         pipe[java-pipeline]
     end
 
-    ai --> claude
-    embed --> ai
-    embed --> doc
-    obs --> jackson
-    aws --> ini
+    dapp --> dcore
+    dapp --> api
+    dcore --> api
+    plugins --> api
+    plugins --> med
+    plugins --> pc
+    plugins --> dt
+    plugins --> tc
+    plugins --> cit
+    plugins --> cr
+    plugins --> usage
+    plugins --> conv
+    plugins --> llm
 
-    subgraph core[tool-core]
-        dt[tool-doc-trans-core]
-        tc[tool-text-correction-core]
-        med[tool-doc-trans-tcm-core]
-        cit[tool-citation-check-core]
-        cr[tool-crawler-core]
-        pc[tool-price-compare-core]
-        fin[tool-finance-sync-core]
-        todo[tool-todo-core]
-        usage[tool-ai-usage-core]
-        hist[tool-ai-history-core]
-    end
-
-    usage --> ai
-    hist --> ai
-    hist --> jackson
-    dt --> ai
-    dt --> doc
-    tc --> ai
-    tc --> doc
     med --> dt
     med --> tc
+    med --> llm
+    pc --> cr
+    pc --> llm
+    dt --> llm
+    tc --> llm
+    llm --> ai
+
     med --> ai
     med --> claude
     med --> pipe
+    med --> doc
+    med --> csv
+    med --> jackson
+    pc --> ai
+    pc --> sel
+    pc --> doc
+    pc --> csv
+    pc --> jackson
+    dt --> ai
+    dt --> doc
+    dt --> csv
+    dt --> jackson
+    tc --> ai
+    tc --> doc
     cit --> doc
     cr --> ai
     cr --> sel
     cr --> obs
+    cr --> doc
     fin --> ai
     fin --> mail
     fin --> sel
-    pc --> cr
-    pc --> ai
-    pc --> jackson
-    pc --> csv
+    fin --> doc
+    fin --> csv
+    fin --> jackson
+    usage --> ai
+    hist --> ai
+    hist --> jackson
+    conv --> doc
 
-    subgraph desk[tool-dev-desk]
-        api[tool-dev-desk-api]
-        dcore[tool-dev-desk-core]
-        app[tool-dev-desk-app]
-        plugins[plugin-*]
-    end
-
-    dcore --> api
-    app --> dcore
-    plugins --> api
-    plugins --> usage
-    plugins --> ai
-    plugins --> dt
-    plugins --> tc
-    plugins --> med
-    plugins --> cit
-    plugins --> cr
-    plugins --> pc
-    plugins --> doc
-    plugins --> sel
+    embed --> ai
+    embed --> doc
+    ai --> claude
+    obs --> jackson
+    aws --> ini
 ```
 
 Cách đọc:
 
-- Mũi tên `A --> B` nghĩa là A phụ thuộc B. Sơ đồ chỉ vẽ các cạnh chính, không vẽ mọi phụ thuộc vào `java-lib`, `java-jackson`, `java-csv`.
-- Mọi submodule của `java-infra` kế thừa `java-lib` (từ `java-core`) qua pom cha.
+- Mũi tên `A --> B` nghĩa là A phụ thuộc B. Sơ đồ không vẽ `java-lib`, `java-logging`, `java-testing`.
+- Mọi submodule của `java-infra` kế thừa `java-lib` qua pom cha.
 - `app` của Dev Desk không phụ thuộc trực tiếp vào plugin: plugin được nạp lúc runtime từ zip, xem [../subsystems/dev-desk.md](../subsystems/dev-desk.md).
-- Mỗi `plugin-*` chỉ phụ thuộc `tool-dev-desk-api` và core tool của nó. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool-dev-desk/README.md#plugins).
+- Plugin chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core`. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool-dev-desk/README.md#plugins).
 
 ## Ứng dụng
 

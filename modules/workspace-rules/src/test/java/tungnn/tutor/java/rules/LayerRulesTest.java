@@ -4,11 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
@@ -58,8 +56,7 @@ class LayerRulesTest {
             }
         }
 
-        // a line that is no longer violated must be removed, so that the list only shrinks
-        assertThat(violations).containsExactlyInAnyOrderElementsOf(knownViolations());
+        assertThat(violations).isEmpty();
     }
 
     private static Path workspaceRoot() {
@@ -81,16 +78,6 @@ class LayerRulesTest {
             result.put(name, new Layer(parts[0].strip(), Integer.parseInt(parts[1].strip())));
         }
         return result;
-    }
-
-    private static List<String> knownViolations() throws IOException {
-        try (var in = resource("/known-violations.txt")) {
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8)
-                    .lines()
-                    .map(String::strip)
-                    .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-                    .toList();
-        }
     }
 
     private static InputStream resource(String name) {

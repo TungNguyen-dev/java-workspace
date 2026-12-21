@@ -8,6 +8,7 @@ Design and internals (Vietnamese): [docs/subsystems/document-translation.md](../
 | --- | --- |
 | `service` | `TranslationService`, the single entry point for text, document and Markdown translation |
 | `core` | `LanguageCode`, `TranslationOptions`, `TranslationError`, `TranslationErrorCode`, `TranslationStats`, `TranslationOutputNameUtils` |
+| `core.translator` | `LlmTranslatorUtils`: translators built from an `LlmChoice` |
 | `core.translator.text` | `TextTranslator`, requests, results, `BatchPolicy`, `BatchOverride` |
 | `core.translator.text.impl` | `LlmTextTranslator`, `DummyTextTranslator` |
 | `core.translator.document` | `DocumentFormat`, `DocumentTranslator` and its request/result types |
