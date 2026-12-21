@@ -1,14 +1,12 @@
 package tungnn.tutor.java.tool.hub.plugin.docconv;
 
-import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.pf4j.Extension;
-import tungnn.tutor.java.infra.document.converter.MarkdownDocxConverterUtils;
-import tungnn.tutor.java.infra.document.converter.MarkdownDocxConverterUtils.Options;
+import tungnn.tutor.java.tool.docconverter.DocumentConverterUtils;
+import tungnn.tutor.java.tool.docconverter.DocxStyle;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -22,8 +20,8 @@ import tungnn.tutor.java.tool.hub.api.ToolResult;
 public class MarkdownToDocxTool implements ToolExtension {
     private static final String DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-    private static Options options(Map<String, Object> in) throws ToolException {
-        Options d = Options.defaults();
+    private static DocxStyle style(Map<String, Object> in) throws ToolException {
+        DocxStyle d = DocxStyle.defaults();
         String font = in.get("bodyFont") == null
                 ? d.bodyFont()
                 : in.get("bodyFont").toString().strip();
@@ -36,7 +34,7 @@ public class MarkdownToDocxTool implements ToolExtension {
             }
             if (size < 6 || size > 72) throw new ToolException("Font size must be between 6 and 72 pt");
         }
-        return new Options(font, d.codeFont(), size, d.lineSpacing(), d.headings());
+        return new DocxStyle(font, size);
     }
 
     @Override
@@ -51,7 +49,7 @@ public class MarkdownToDocxTool implements ToolExtension {
 
     @Override
     public List<ParamSpec> params() {
-        Options d = Options.defaults();
+        DocxStyle d = DocxStyle.defaults();
         return List.of(
                 new ParamSpec("file", "file", false, "Markdown file", null, "Leave empty if you paste the content below"),
                 new ParamSpec("markdown", "text", false, "Or paste Markdown content"),
@@ -77,14 +75,9 @@ public class MarkdownToDocxTool implements ToolExtension {
         } else {
             throw new ToolException("Upload an .md file or paste Markdown content");
         }
-        Options options = options(in);
-        byte[] docx = ConverterSupport.withPluginClassLoader(() -> {
-            try (XWPFDocument doc = MarkdownDocxConverterUtils.toDocument(markdown, options);
-                    ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-                doc.write(out);
-                return out.toByteArray();
-            }
-        });
+        DocxStyle style = style(in);
+        byte[] docx = ConverterSupport.withPluginClassLoader(
+                () -> DocumentConverterUtils.markdownToDocx(markdown, style));
         if (ctx != null) ctx.logger().info("md→docx {} ({} chars → {} bytes)", name, markdown.length(), docx.length);
         return ToolResult.ok(new ToolFile(name + ".docx", DOCX_TYPE, docx));
     }

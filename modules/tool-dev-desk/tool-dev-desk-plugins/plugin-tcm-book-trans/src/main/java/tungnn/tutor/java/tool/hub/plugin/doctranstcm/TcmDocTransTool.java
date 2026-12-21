@@ -14,7 +14,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
-import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepLlmOptions;
@@ -447,7 +446,7 @@ public class TcmDocTransTool implements ToolExtension {
           // the folder is missing when it could not even be created
           if (Files.isDirectory(failed.runDir())) {
             entries.put(
-                prefix + "failed-" + SourceMarkdownUtils.baseName(failed.source()),
+                prefix + "failed-" + failed.sourceBaseName(),
                 failed.runDir());
           }
         }

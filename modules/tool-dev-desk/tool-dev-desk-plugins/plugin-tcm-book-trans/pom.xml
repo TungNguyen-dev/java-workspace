@@ -15,8 +15,8 @@
         <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <doctrans-core.version>0.0.1-SNAPSHOT</doctrans-core.version>
         <doc-trans-tcm-core.version>0.0.1-SNAPSHOT</doc-trans-tcm-core.version>
-        <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
         <guava.version>33.4.0-jre</guava.version>
+        <commons-io.version>2.18.0</commons-io.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -53,6 +53,12 @@
                 <artifactId>guava</artifactId>
                 <version>${guava.version}</version>
             </dependency>
+            <!-- commons-csv asks for an older commons-io than POI needs -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     <dependencies>
@@ -87,11 +93,6 @@
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
             </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-document</artifactId>
-            <version>${java-infra.version}</version>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>

@@ -10,10 +10,10 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>plugin-document-converter</artifactId>
-    <description>Plugin that converts documents (DOCX ↔ Markdown, text extraction) using the java-document converters
+    <description>Plugin that converts documents (DOCX ↔ Markdown, text extraction) using tool-document-converter-core
     </description>
     <properties>
-        <java-document.version>1.0.0-SNAPSHOT</java-document.version>
+        <document-converter-core.version>0.0.1-SNAPSHOT</document-converter-core.version>
     </properties>
     <dependencies>
         <dependency>
@@ -26,15 +26,10 @@
             <artifactId>pf4j</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- Java Infrastructure -->
         <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-document</artifactId>
-            <version>${java.workspace.infra.version}</version>
-            <exclusions>
-                <!-- Exclude the Log4j2 implementation to leave it to Spring Boot / the main app -->
-                <!-- Exclude the SLF4J -> Log4j2 binding to avoid duplicate/conflicting bindings -->
-            </exclusions>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-document-converter-core</artifactId>
+            <version>${document-converter-core.version}</version>
         </dependency>
     </dependencies>
     <build>

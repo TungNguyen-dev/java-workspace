@@ -1,11 +1,9 @@
 package tungnn.tutor.java.tool.hub.plugin.docconv;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 import org.pf4j.Extension;
-import tungnn.tutor.java.infra.document.ingestion.TikaUtils;
+import tungnn.tutor.java.tool.docconverter.DocumentConverterUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -37,11 +35,7 @@ public class ExtractTextTool implements ToolExtension {
     @Override
     public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
         ToolFile file = (ToolFile) in.get("file");
-        String text = ConverterSupport.withPluginClassLoader(() -> {
-            try (InputStream is = new ByteArrayInputStream(file.content())) {
-                return TikaUtils.extractContent(is);
-            }
-        });
+        String text = ConverterSupport.withPluginClassLoader(() -> DocumentConverterUtils.extractText(file.content()));
         text = text == null ? "" : text.strip();
         if (text.isEmpty()) {
             return new ToolResult(true, "", "Unable to extract any text (image/scanned file?)");

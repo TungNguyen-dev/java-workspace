@@ -4,7 +4,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.pf4j.Extension;
-import tungnn.tutor.java.infra.document.converter.DocxMarkdownConverterUtils;
+import tungnn.tutor.java.tool.docconverter.DocumentConverterUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
@@ -40,7 +40,7 @@ public class DocxToMarkdownTool implements ToolExtension {
         String markdown = ConverterSupport.withPluginClassLoader(() -> {
             Path tmp = ConverterSupport.toTempFile(ctx, file, ".docx");
             try {
-                return DocxMarkdownConverterUtils.toMarkdown(tmp);
+                return DocumentConverterUtils.docxToMarkdown(tmp);
             } finally {
                 ConverterSupport.deleteQuietly(tmp);
             }

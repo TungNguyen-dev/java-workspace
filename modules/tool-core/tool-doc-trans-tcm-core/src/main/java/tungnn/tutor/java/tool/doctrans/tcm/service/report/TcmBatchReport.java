@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GateResult;
 
 public record TcmBatchReport(Path batchDir, List<Item> items, List<Path> notRun, String llmTotal) {
@@ -150,5 +151,9 @@ public record TcmBatchReport(Path batchDir, List<Item> items, List<Path> notRun,
         }
     }
 
-    public record Failed(Path source, Path runDir, String error, String report, String llmTotal) implements Item {}
+    public record Failed(Path source, Path runDir, String error, String report, String llmTotal) implements Item {
+        public String sourceBaseName() {
+            return SourceMarkdownUtils.baseName(source);
+        }
+    }
 }

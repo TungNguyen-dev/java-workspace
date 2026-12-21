@@ -104,6 +104,7 @@
 
     <modules>
         <module>tool-llm-core</module>
+        <module>tool-document-converter-core</module>
         <module>tool-crawler-core</module>
         <module>tool-doc-trans-core</module>
         <module>tool-text-correction-core</module>

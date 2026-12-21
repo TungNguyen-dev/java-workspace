@@ -1,3 +1,1 @@
 # Dependencies that still break the layer rules. Remove a line as soon as it is fixed; never add one.
-plugin-document-converter -> java-document
-plugin-tcm-book-trans -> java-document
