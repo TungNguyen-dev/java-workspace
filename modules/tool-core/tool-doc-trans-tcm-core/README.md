@@ -439,7 +439,7 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TCM_CLAUDE_SKILL` | `dich-sach-dong-y` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill** field wins over it |
+| `TCM_CLAUDE_SKILL` | `dich-sach-dong-y` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill** field wins over it. When only the translate step uses `claude-skill`, the dev-desk field is **LLM translate skill**, which wins over **Skill** |
 | `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |

@@ -59,6 +59,8 @@ public class TcmDocTransTool implements ToolExtension {
   private static final String LLM_PREFIX = "llm-";
   private static final String SKILL_PARAM = "skill";
   private static final String LLM_GROUP = "LLM";
+  private static final String TRANSLATE_PREFIX = LLM_PREFIX + StepId.TRANSLATE.cliName();
+  private static final String TRANSLATE_SKILL_PARAM = TRANSLATE_PREFIX + "-" + SKILL_PARAM;
 
   private volatile TcmLlmClientFactory factory;
 
@@ -268,6 +270,26 @@ public class TcmDocTransTool implements ToolExtension {
                 ParamSpec.advancedSubgroup("LLM " + step.cliName()));
         stepSpecs.set(0, stepSpecs.getFirst().withMcpHint(firstLlmStep ? LLM_STEP_HINT : null));
         params.addAll(stepSpecs);
+        // the Skill field above only shows for the shared provider, this one for the translate step
+        if (step == StepId.TRANSLATE) {
+          params.add(
+              new ParamSpec(
+                      TRANSLATE_SKILL_PARAM,
+                      "text",
+                      false,
+                      "LLM translate skill",
+                      null,
+                      null,
+                      ParamSpec.advancedSubgroup("LLM " + step.cliName()))
+                  .withMcpHint(
+                      "Empty = the Skill field, else "
+                          + ClaudeSkillTranslator.SKILL_ENV
+                          + ", else the built-in one")
+                  .withVisibleWhen(
+                      LlmParamUtils.name(TRANSLATE_PREFIX, LlmParamUtils.PROVIDER)
+                          + "="
+                          + LlmProvider.CLAUDE_SKILL.cliName()));
+        }
         firstLlmStep = false;
       }
     }
@@ -276,6 +298,16 @@ public class TcmDocTransTool implements ToolExtension {
             .withMcpHint(
                 "Return a zip of every step output and the report. Unchecked = only the final file."));
     return params;
+  }
+
+  static String skillOf(Map<String, Object> in) {
+    for (var name : List.of(TRANSLATE_SKILL_PARAM, SKILL_PARAM)) {
+      var value = in.get(name);
+      if (value != null && !value.toString().isBlank()) {
+        return value.toString();
+      }
+    }
+    return null;
   }
 
   static StepLlmOptions llmOverrides(LlmSettings fallback, Map<String, Object> in)
@@ -510,7 +542,7 @@ public class TcmDocTransTool implements ToolExtension {
     try {
       var inputs = writeInputs(jobDir, files);
       var lookup = factory().lookup();
-      var skill = in.get(SKILL_PARAM) == null ? null : in.get(SKILL_PARAM).toString();
+      var skill = skillOf(in);
       var models =
           ChatSpecUtils.models(llmOverrides(factory().defaultSettings(), in), lookup, skill);
       var service =

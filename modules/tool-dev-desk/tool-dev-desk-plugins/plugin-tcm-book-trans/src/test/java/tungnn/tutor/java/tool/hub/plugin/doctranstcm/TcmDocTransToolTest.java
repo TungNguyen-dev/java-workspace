@@ -101,6 +101,18 @@ class TcmDocTransToolTest {
         .doesNotContain("claude-session", "claude-skill");
     assertThat(refine.required()).isFalse();
     assertThat(skill.visibleWhen()).isEqualTo("provider=claude-skill");
+    var translateSkill =
+        params.stream().filter(p -> p.name().equals("llm-translate-skill")).findFirst().orElseThrow();
+    assertThat(translateSkill.visibleWhen()).isEqualTo("llm-translate-provider=claude-skill");
+  }
+
+  @Test
+  void shouldPreferTheSkillOfTheTranslateStep() {
+    assertThat(TcmDocTransTool.skillOf(Map.of("skill", "shared", "llm-translate-skill", "own")))
+        .isEqualTo("own");
+    assertThat(TcmDocTransTool.skillOf(Map.of("skill", "shared", "llm-translate-skill", " ")))
+        .isEqualTo("shared");
+    assertThat(TcmDocTransTool.skillOf(Map.of())).isNull();
   }
 
   @Test
@@ -244,7 +256,8 @@ class TcmDocTransToolTest {
             "llm-translate-provider",
             "llm-translate-model",
             "llm-translate-effort",
-            "llm-translate-temperature");
+            "llm-translate-temperature",
+            "llm-translate-skill");
     assertThat(fields)
         .extracting(ParamSpec::group)
         .containsOnly(ParamSpec.advancedSubgroup("LLM translate"));
