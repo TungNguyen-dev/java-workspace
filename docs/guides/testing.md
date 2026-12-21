@@ -25,10 +25,10 @@ Live IT không chạy trong build thường vì surefire chỉ nhặt `*Test` th
 
 ```bash
 mvn test                                         # unit test toàn workspace
-mvn -pl modules/java-infra/java-ai -am test      # một module và phụ thuộc của nó
+mvn -pl modules/java/java-infra/java-ai -am test      # một module và phụ thuộc của nó
 
 set -a; source dev.env; set +a
-mvn -pl modules/java-infra/java-ai verify -Dtest=UsageProviderLiveIT -Dsurefire.failIfNoSpecifiedTests=false
+mvn -pl modules/java/java-infra/java-ai verify -Dtest=UsageProviderLiveIT -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 Lệnh cuối lấy từ README `java-ai`. Khi chạy live IT, nạp `dev.env` trước để các biến điều kiện có mặt.

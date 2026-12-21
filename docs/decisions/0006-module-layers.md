@@ -1,6 +1,6 @@
 # 0006. Phụ thuộc module đi xuống từng lớp
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/workspace-rules`, `modules/tool-core`
+> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/workspace-rules`, `modules/tool/tool-core`
 
 ## Bối cảnh
 

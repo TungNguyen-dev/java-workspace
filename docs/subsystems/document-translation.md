@@ -1,8 +1,8 @@
 # Dịch văn bản và tài liệu
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-doc-trans-tcm-core`
+> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-doc-trans-tcm-core`
 
-`tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/tool-core/tool-doc-trans-core/README.md).
+`tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/tool/tool-core/tool-doc-trans-core/README.md).
 
 | Hàm | Dùng bởi |
 | --- | --- |
@@ -10,7 +10,7 @@
 | `translateDocument` (chọn translator theo `DocumentFormat`, Tika chỉ là fallback) | `DocumentTranslateTool` của `doc-trans` |
 | `translateDocument(DocumentTranslator, request)` (translator do caller mang tới) | `TranslateStep` của `tool-doc-trans-tcm-core` |
 
-`tool-doc-trans-tcm-core` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md).
+`tool-doc-trans-tcm-core` có hai engine: `LlmMarkdownTranslator` (LLM và Claude session) và `ClaudeSkillTranslator`. Lỗi của engine được ném nguyên vẹn để runner đọc được chi phí đã trả. Bước `refine-translation` không phải dịch nên không đi qua `TranslationService`. Workflow chi tiết (nhiều bước, cổng chất lượng, prompt) nằm ở [README tcm-book-trans](../../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md).
 
 ## Hai tầng trừu tượng
 

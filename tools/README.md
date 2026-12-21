@@ -33,11 +33,11 @@ tools/build-jar.sh tool-dev-desk-app
 tools/run-jar.sh tool-dev-desk-app-1.0-SNAPSHOT
 ```
 
-`DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.env` should be absolute paths, e.g. to `tools/bin/plugins` and `modules/tool-dev-desk/dist/data`; relative paths resolve against the working directory. Each plugin build writes its zip to `modules/tool-dev-desk/dist/plugins`, so re-run `build-jar.sh`, or copy that zip to `DEV_DESK_PLUGINS_DIR`, after rebuilding a plugin; with `DEV_DESK_WATCH=true` the app hot-reloads the new zip.
+`DEV_DESK_PLUGINS_DIR` and `DEV_DESK_DATA_DIR` in `dev.env` should be absolute paths, e.g. to `tools/bin/plugins` and `modules/tool/tool-dev-desk/dist/data`; relative paths resolve against the working directory. Each plugin build writes its zip to `modules/tool/tool-dev-desk/dist/plugins`, so re-run `build-jar.sh`, or copy that zip to `DEV_DESK_PLUGINS_DIR`, after rebuilding a plugin; with `DEV_DESK_WATCH=true` the app hot-reloads the new zip.
 
-The `DEV_DESK_*` variables and their defaults are listed in [tool-dev-desk-app](../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
+The `DEV_DESK_*` variables and their defaults are listed in [tool-dev-desk-app](../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
-Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings: [modules/tool-dev-desk/README.md](../modules/tool-dev-desk/README.md).
+Open http://127.0.0.1:8080 after startup. Pipelines, plugins and their settings: [modules/tool/tool-dev-desk/README.md](../modules/tool/tool-dev-desk/README.md).
 
 ## Run tool-doc-trans-tcm-core
 
@@ -60,17 +60,17 @@ Use the `-all` jar (the shaded executable one). `caffeinate` keeps the Mac awake
 | `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL` | none (required) | LLM provider and model, e.g. `deepseek` and `deepseek-v4-flash`; optional `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE` |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | none | API key; required even for `--steps export` |
 
-Details of each step: [modules/tool-core/tool-doc-trans-tcm-core/README.md](../modules/tool-core/tool-doc-trans-tcm-core/README.md).
+Details of each step: [modules/tool/tool-core/tool-doc-trans-tcm-core/README.md](../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md).
 
 ## Other executable jars
 
 | Module | Build | Run | Details |
 | --- | --- | --- | --- |
-| `tool-todo-core` | `tools/build-jar.sh tool-todo-core` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/tool-core/tool-todo-core/README.md) |
-| `tool-ai-usage-core` | `tools/build-jar.sh tool-ai-usage-core` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/tool-core/tool-ai-usage-core/README.md) |
-| `tool-ai-history-core` | `tools/build-jar.sh tool-ai-history-core` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool-core/tool-ai-history-core/README.md) |
-| `tool-price-compare-core` | `tools/build-jar.sh tool-price-compare-core` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --provider <provider> --model <model>` | [README](../modules/tool-core/tool-price-compare-core/README.md) |
-| `tool-finance-sync-core` | `tools/build-jar.sh tool-finance-sync-core` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool-core/tool-finance-sync-core/README.md) |
+| `tool-todo-core` | `tools/build-jar.sh tool-todo-core` | `tools/run-jar.sh tool-todo-core-<version>-all list` | [README](../modules/tool/tool-core/tool-todo-core/README.md) |
+| `tool-ai-usage-core` | `tools/build-jar.sh tool-ai-usage-core` | `tools/run-jar.sh tool-ai-usage-core-<version>-all --days 7` | [README](../modules/tool/tool-core/tool-ai-usage-core/README.md) |
+| `tool-ai-history-core` | `tools/build-jar.sh tool-ai-history-core` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool/tool-core/tool-ai-history-core/README.md) |
+| `tool-price-compare-core` | `tools/build-jar.sh tool-price-compare-core` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --provider <provider> --model <model>` | [README](../modules/tool/tool-core/tool-price-compare-core/README.md) |
+| `tool-finance-sync-core` | `tools/build-jar.sh tool-finance-sync-core` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool/tool-core/tool-finance-sync-core/README.md) |
 
 ## Build portable app
 

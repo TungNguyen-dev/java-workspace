@@ -12,7 +12,7 @@ Repo là một multi-module Maven nhưng các module không có cùng vòng đ�
 | Tool CLI | `tool-core/tool-*-core`, `tool-doc-trans-tcm-core` | [tool-cli.md](tool-cli.md) |
 | Plugin Dev Desk | `tool-dev-desk/tool-dev-desk-plugins/plugin-*` | [dev-desk-plugin.md](dev-desk-plugin.md) |
 | Ứng dụng Spring Boot | `tool-dev-desk/tool-dev-desk-app` (cùng `-api`, `-core`) | [spring-boot-app.md](spring-boot-app.md) |
-| Demo Spring | `modules/spring-core`, `modules/spring-boot`, `modules/spring-projects` | [spring-demo.md](spring-demo.md) |
+| Demo Spring | `modules/spring/spring-core`, `modules/spring/spring-boot`, `modules/spring/spring-projects` | [spring-demo.md](spring-demo.md) |
 | Benchmark | `java-benchmark` | [benchmark.md](benchmark.md) |
 
 Loại mới: bắt đầu từ [../templates/sdlc.md](../templates/sdlc.md).

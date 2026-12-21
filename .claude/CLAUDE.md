@@ -39,7 +39,7 @@ Running jars and packaging: [tools/README.md](../tools/README.md).
 
 - `storage/` and `.data/` hold personal tool input and output: do not read or modify them unless asked.
 - Never read `dev.env`, other `*.env` files or `.aws/` (denied in settings); do not `cat` or `grep` them either. `.env.example` is fine.
-- `target/`, `tools/bin/` and `modules/tool-dev-desk/dist/` are build output.
+- `target/`, `tools/bin/` and `modules/tool/tool-dev-desk/dist/` are build output.
 
 ## Keep docs in sync
 

@@ -148,7 +148,7 @@ Cách đọc:
 - Mũi tên `A --> B` nghĩa là A phụ thuộc B. Sơ đồ không vẽ `java-lib`, `java-logging`, `java-testing`.
 - Mọi submodule của `java-infra` kế thừa `java-lib` qua pom cha.
 - `app` của Dev Desk không phụ thuộc trực tiếp vào plugin: plugin được nạp lúc runtime từ zip, xem [../subsystems/dev-desk.md](../subsystems/dev-desk.md).
-- Plugin chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core`. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool-dev-desk/README.md#plugins).
+- Plugin chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core`. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool/tool-dev-desk/README.md#plugins).
 
 ## Ứng dụng
 

@@ -1,6 +1,6 @@
 # 0001. Dựng ChatModel thủ công, không dùng auto-config của Spring AI
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java/java-infra/java-ai`
 
 ## Bối cảnh
 
@@ -23,5 +23,5 @@ Có một lý do được ghi cho một tình huống cụ thể. Plan Hugging F
 
 ## Nguồn
 
-- `modules/java-infra/java-ai/README.md`
+- `modules/java/java-infra/java-ai/README.md`
 - `docs/plans/2026-10-24-huggingface-text-translator.md`, mục 1

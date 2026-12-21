@@ -1,6 +1,6 @@
 # 0005. Module `java-testing` dùng chung cho test
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java-testing`, `pom.xml`
+> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java/java-core/java-testing`, `pom.xml`
 
 ## Bối cảnh
 
@@ -23,4 +23,4 @@ Một nơi duy nhất để đổi version test stack và cấu hình test; modu
 
 ## Nguồn
 
-- `modules/java-testing/README.md`, `pom.xml` ở root
+- `modules/java/java-core/java-testing/README.md`, `pom.xml` ở root

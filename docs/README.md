@@ -30,11 +30,11 @@ Mỗi loại thông tin chỉ được mô tả đầy đủ ở một file. Nơ
 | Loại thông tin | File sở hữu |
 | --- | --- |
 | Lệnh build/run jar, đóng gói portable | [tools/README.md](../tools/README.md) |
-| Biến môi trường và default của một app | README của module app, ví dụ [tool-dev-desk-app](../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
-| Biến môi trường của provider LLM | README [java-ai](../modules/java-infra/java-ai/README.md) và `LlmProvider` trong code |
+| Biến môi trường và default của một app | README của module app, ví dụ [tool-dev-desk-app](../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
+| Biến môi trường của provider LLM | README [java-ai](../modules/java/java-infra/java-ai/README.md) và `LlmProvider` trong code |
 | Danh sách tên biến có thể đặt | `.env.example` ở root (chỉ tên, không có giá trị thật) |
 | Bảng class/package của module | README của module đó |
-| Workflow chi tiết của tcm-book-trans | [tool-doc-trans-tcm-core/README.md](../modules/tool-core/tool-doc-trans-tcm-core/README.md) |
+| Workflow chi tiết của tcm-book-trans | [tool-doc-trans-tcm-core/README.md](../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md) |
 | Kiến trúc, luồng xử lý, how-to mở rộng | `docs/` |
 | Pha, Definition of Done và khác biệt vòng đời theo loại project | [sdlc/](sdlc/README.md) |
 | Lý do thiết kế | [decisions/](decisions/README.md) |

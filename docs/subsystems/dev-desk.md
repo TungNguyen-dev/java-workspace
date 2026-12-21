@@ -1,8 +1,8 @@
 # Dev Desk: plugin runtime, classloader, pipeline
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool/tool-dev-desk`
 
-Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
+Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
 ## Các lớp
 
@@ -64,7 +64,7 @@ Thứ tự tool và nhóm ở sidebar cấu hình bằng `hub.sidebar.categories
 
 ## MCP server
 
-Spring AI MCP server (Streamable HTTP, endpoint `/mcp`) biến mỗi `ToolExtension` trong `ToolRegistry` thành một MCP tool, để AI client gọi cùng các tool với web UI. Cách dùng và biến cấu hình: [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#mcp-server).
+Spring AI MCP server (Streamable HTTP, endpoint `/mcp`) biến mỗi `ToolExtension` trong `ToolRegistry` thành một MCP tool, để AI client gọi cùng các tool với web UI. Cách dùng và biến cấu hình: [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#mcp-server).
 
 1. `McpToolBridge` đồng bộ tool khi app khởi động và mỗi khi `ToolRegistry` đổi (listener `addChangeListener`, bắn sau `register` và `unregisterPlugin`). Tool `@Experimental` bị ẩn theo `ToolCatalog`. Chỉ tool có schema hoặc mô tả đổi mới bị gỡ rồi thêm lại; SDK tự gửi `tools/list_changed`.
 2. `McpSchemaUtils` dựng JSON Schema từ `FieldView` (cùng nguồn với form web, kèm đoạn mô tả các option phụ thuộc `optionsBy`). Field có `default` hoặc `visibleWhen` không vào `required`; `McpInputBinder` điền default và kiểm tra lại giống `ParamBinder`. `file`, `files`, `folder` nhận đường dẫn local và được đọc thành `ToolFile` (tối đa 20 MB mỗi file, 1000 file mỗi thư mục).
@@ -93,7 +93,7 @@ Pipeline nối nhiều tool: file mà một bước trả về là file đầu v
 - Bước nào trả `incomplete` thì pipeline dừng, giữ lại file đã có cho người dùng nhưng không đưa sang bước sau. Bước lỗi ném `ToolException` có dạng `Step N (<toolId>): <lý do>`.
 - Bước không phải bước cuối phải trả đúng một file (`ToolFile`, hoặc `Map` có đúng một giá trị là `ToolFile`).
 
-Định dạng JSON của pipeline và ví dụ `tcm-book-zh-vi`: [README Dev Desk](../../modules/tool-dev-desk/README.md#tool-pipelines).
+Định dạng JSON của pipeline và ví dụ `tcm-book-zh-vi`: [README Dev Desk](../../modules/tool/tool-dev-desk/README.md#tool-pipelines).
 
 ## Thêm plugin
 
@@ -103,4 +103,4 @@ Xem [../guides/add-dev-desk-plugin.md](../guides/add-dev-desk-plugin.md).
 
 - `ParamSpec.withOptionsBy(controller, map)` làm một trường `enum:` chỉ nhận các option ứng với giá trị hiện tại của trường điều khiển (`controller`). Form lọc option bằng `initDependentOptions` trong `app.js` (các select đứng theo thứ tự DOM nên đổi provider kéo theo model và effort trong một lượt); `ParamBinder` và `McpInputBinder` từ chối giá trị ngoài danh sách. Trường điều khiển trống thì không lọc.
 - `LlmParamUtils.specs(...)` dựng bốn trường provider, model, effort, temperature từ `LlmCatalogUtils.modelKeysByProvider(chatOnly)` và `LlmCatalogUtils.effortKeysByModel()`: model phụ thuộc provider, effort phụ thuộc model. `LlmParamUtils.ENV_DEFAULT_PREFIX` (`DEV_DESK_DEFAULT`) là tiền tố biến môi trường mặc định cho mọi plugin; `LlmEnv.requireChoice` gộp trường form với mặc định và báo lỗi khi thiếu provider hoặc model.
-- Plugin `llm-chat` ([README](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-llm-chat/README.md)) chat trực tiếp với một LLM: không có `conversation` thì mỗi tin là một lượt riêng, có `conversation` thì dùng `SessionChat` trên session trong bộ nhớ (giữ 1 giờ, nén sau 20 lượt), `reset` xóa trước khi gửi.
+- Plugin `llm-chat` ([README](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-llm-chat/README.md)) chat trực tiếp với một LLM: không có `conversation` thì mỗi tin là một lượt riêng, có `conversation` thì dùng `SessionChat` trên session trong bộ nhớ (giữ 1 giờ, nén sau 20 lượt), `reset` xóa trước khi gửi.

@@ -15,25 +15,25 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 
 | Prefix / biến | Module sở hữu | Nơi code resolve | Giá trị và mặc định |
 | --- | --- | --- | --- |
-| `DEV_DESK_*` | `tool-dev-desk-app` | `src/main/resources/application.yaml` → `HubProperties` (prefix `hub`) | [README tool-dev-desk-app](../../modules/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
-| `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java-infra/java-ai/README.md#configuration) |
+| `DEV_DESK_*` | `tool-dev-desk-app` | `src/main/resources/application.yaml` → `HubProperties` (prefix `hub`) | [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
+| `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-ai/README.md#configuration) |
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`) | `LlmProvider.CLAUDE_CHAT`, `CLAUDE_SESSION`, `CLAUDE_SKILL` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MAX_TOOL_ROUNDS` (model và effort lấy từ `LlmSettings`, không từ biến này) |
 | `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | Gợi ý hiển thị ngay trên form của tool |
 | `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL`, `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE` (LLM mặc định: provider như `deepseek`, model là một key của `LlmModel` như `deepseek-v4-flash`; effort và temperature tuỳ chọn) | `plugin-doc-trans`, `plugin-tcm-book-trans`, `plugin-text-correction`, CLI `tool-doc-trans-tcm-core` | `TranslatorFactory`, `TcmLlmClientFactory`, `TextCorrectionTool`, `ChatSpecUtils` (đọc qua `LlmEnvConfig`, không qua `application.yaml`) | Giá trị sai (provider không chạy model đó, effort hoặc temperature không hợp lệ) báo lỗi nêu giá trị hợp lệ. Nếu thiếu: các dropdown để trống (`plugin-doc-trans` dùng `dummy`) |
-| `TCM_LLM_DEFAULT_*`, `TCM_LLM_<STEP>_*` (hậu tố `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-doc-trans-tcm-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step) |
+| `TCM_LLM_DEFAULT_*`, `TCM_LLM_<STEP>_*` (hậu tố `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-doc-trans-tcm-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_SKILL_FILE`, `DOCTRANS_CLAUDE_SKILL_TIMEOUT_SECONDS`, `DOCTRANS_CLAUDE_SKILL_MAX_TURNS` | `plugin-doc-trans` | `TranslatorFactory` | Chỉ dùng khi provider là `claude-skill`: file `SKILL.md` thay cho việc gọi skill theo tên, và giới hạn của một lần chạy |
 | `CLAUDE_CLI_CONCURRENCY` | `java-ai` | `LlmChatUtils.CLAUDE_CLI_CONCURRENCY_ENV` | Số lời gọi Claude CLI song song |
-| `TCM_GLOSSARY_DIR` | `tool-doc-trans-tcm-core` | `GlossarySourceUtils` (`ENV_GLOSSARY_DIR`) | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#load-glossary) |
-| `TCM_CLAUDE_SKILL*` | `tool-doc-trans-tcm-core` | `ClaudeSkillTranslator` | [README tcm-book-trans](../../modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine) |
-| `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java-infra/java-ai/README.md#provider-usage) |
-| `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java-infra/java-selenium/README.md) |
-| `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |
-| `PRICE_COMPARE_CONFIG`, `PRICE_COMPARE_LLM_*` (`_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-price-compare-core` | `PriceCompareConfig.CONFIG_ENV`, `PriceCompareApp` (`MODEL_ENV`) | [README tool-price-compare-core](../../modules/tool-core/tool-price-compare-core/README.md#config) |
-| `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java-infra/java-obsidian/README.md) |
-| `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java-infra/java-ocr/README.md) |
-| `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java-infra/java-aws/README.md) |
-| `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java-infra/java-ai/README.md#configuration) |
+| `TCM_GLOSSARY_DIR` | `tool-doc-trans-tcm-core` | `GlossarySourceUtils` (`ENV_GLOSSARY_DIR`) | [README tcm-book-trans](../../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#load-glossary) |
+| `TCM_CLAUDE_SKILL*` | `tool-doc-trans-tcm-core` | `ClaudeSkillTranslator` | [README tcm-book-trans](../../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine) |
+| `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_BILLING_*` | `java-ai` | từng `UsageProvider` | [README java-ai](../../modules/java/java-infra/java-ai/README.md#provider-usage) |
+| `WEBDRIVER_*` | `java-selenium` | pool và `ChromeDriverUtils` | [README java-selenium](../../modules/java/java-infra/java-selenium/README.md) |
+| `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |
+| `PRICE_COMPARE_CONFIG`, `PRICE_COMPARE_LLM_*` (`_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-price-compare-core` | `PriceCompareConfig.CONFIG_ENV`, `PriceCompareApp` (`MODEL_ENV`) | [README tool-price-compare-core](../../modules/tool/tool-core/tool-price-compare-core/README.md#config) |
+| `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java/java-infra/java-obsidian/README.md) |
+| `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-ocr/README.md) |
+| `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-aws/README.md) |
+| `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-ai/README.md#configuration) |
 | `DB_URL`, `DB_USER`, `DB_PASS` | `java-lib`, `java-jasper`, `java-liquibase` | mẫu kết nối DB | README module tương ứng |
 
 ## Thứ tự tra giá trị của `java-ai`

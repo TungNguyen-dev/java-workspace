@@ -1,13 +1,13 @@
 # Thêm một plugin vào Dev Desk
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool/tool-dev-desk`
 
 Một plugin là một zip, nạp lúc runtime bởi pf4j. Mỗi `ToolExtension` trong plugin trở thành một tool, và giao diện của nó được dựng tự động từ `params()`. Mẫu nhỏ nhất để bắt chước: `plugin-base64`.
 
 ## Cấu trúc module
 
 ```text
-modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
+modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
 ├── pom.xml
 └── src/main/
     ├── assembly/plugin.xml          # đóng gói zip, copy từ plugin-base64
@@ -41,9 +41,9 @@ modules/tool-dev-desk/tool-dev-desk-plugins/plugin-<tên>/
    - `execute(ToolContext, Map<String,Object>)` trả `ToolResult.ok(data)` hoặc `ToolResult.fail(msg)`; `ToolResult.incomplete(data, msg)` cho kết quả một phần. Ném `ToolException` cho lỗi người dùng cần thấy.
    - `init(ToolContext)` và `destroy()` là tùy chọn. `ToolContext` có `logger()` và `dataDir()` (thư mục dữ liệu riêng của plugin).
    - Kiểu của `data` quyết định cách hiển thị: chuỗi/số → text, `Map` → bảng Key/Value, danh sách `Map` → bảng nhiều cột, `ToolFile` → nút tải về, kiểu khác → JSON. Xem `ResultViewFactory`.
-4. **Đăng ký module**: thêm `<module>tool-dev-desk-plugins/plugin-<tên></module>` vào `modules/tool-dev-desk/pom.xml` (trước `tool-dev-desk-app`).
-5. **Build và nạp**: `mvn -f modules/tool-dev-desk/pom.xml clean package -DskipTests` ghi zip vào `modules/tool-dev-desk/dist/plugins`. Copy zip vào `DEV_DESK_PLUGINS_DIR` (xem [tools/README.md](../../tools/README.md#run-dev-desk)); với `DEV_DESK_WATCH=true` app tự nạp lại.
-6. **Tài liệu**: thêm dòng vào bảng Plugins ở [README Dev Desk](../../modules/tool-dev-desk/README.md#plugins), tạo README ngắn cho plugin, và thêm module vào lệnh `mvn -pl ...` trong `tools/README.md` nếu plugin nằm trong bộ chạy mặc định.
+4. **Đăng ký module**: thêm `<module>tool-dev-desk-plugins/plugin-<tên></module>` vào `modules/tool/tool-dev-desk/pom.xml` (trước `tool-dev-desk-app`).
+5. **Build và nạp**: `mvn -f modules/tool/tool-dev-desk/pom.xml clean package -DskipTests` ghi zip vào `modules/tool/tool-dev-desk/dist/plugins`. Copy zip vào `DEV_DESK_PLUGINS_DIR` (xem [tools/README.md](../../tools/README.md#run-dev-desk)); với `DEV_DESK_WATCH=true` app tự nạp lại.
+6. **Tài liệu**: thêm dòng vào bảng Plugins ở [README Dev Desk](../../modules/tool/tool-dev-desk/README.md#plugins), tạo README ngắn cho plugin, và thêm module vào lệnh `mvn -pl ...` trong `tools/README.md` nếu plugin nằm trong bộ chạy mặc định.
 
 ## Điều cần chú ý
 
