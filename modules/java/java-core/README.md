@@ -2,6 +2,7 @@
 
 | Module | Content | Root package |
 | --- | --- | --- |
+| `java-parent` | Build settings shared by the root pom, `java-logging` and `java-testing` | none |
 | [`java-logging`](java-logging/README.md) | Shared logging stack and `log4j2.xml` | none |
 | [`java-testing`](java-testing/README.md) | Shared test dependencies, configuration and helpers | `tungnn.tutor.java.testing` |
 | [`java-benchmark`](java-benchmark/README.md) | JMH benchmarks | `tungnn.tutor.java.benchmark` |

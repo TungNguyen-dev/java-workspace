@@ -15,6 +15,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>java-parent</module>
         <module>java-logging</module>
         <module>java-testing</module>
         <module>java-jls</module>

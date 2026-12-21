@@ -1,12 +1,12 @@
 # Tech stack
 
-> Trạng thái: Active · Cập nhật: 2026-12-06 · Module: `pom.xml`, `modules/java/java-infra/pom.xml`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `pom.xml`, `modules/java/java-infra/pom.xml`
 
 Phiên bản trong bảng lấy từ các `pom.xml` (cột Ghi chú nêu file) tại thời điểm cập nhật. `pom.xml` là nguồn đúng; khi nâng phiên bản, sửa bảng này.
 
 | Thành phần | Phiên bản | Ghi chú |
 | --- | --- | --- |
-| JDK | 25 | `java.version` ở root pom |
+| JDK | 25 | `java.version` ở `java-parent` |
 | Spring Boot | 4.2.0 (`modules/spring/spring-core`: 4.1.1) | `spring-boot.version` ở `modules/tool/tool-dev-desk/pom.xml`; `modules/spring/spring-core/pom.xml` vẫn ở 4.1.1 |
 | Spring AI | 2.1.0 | `modules/java/java-infra/pom.xml` và `modules/tool/tool-dev-desk/pom.xml` |
 | anthropic-java | 3.8.0 | `modules/java/java-infra/java-claude-code/pom.xml` |

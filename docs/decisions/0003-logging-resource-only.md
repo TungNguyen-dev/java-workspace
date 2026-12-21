@@ -1,6 +1,6 @@
 # 0003. `java-logging` cung cấp đầy đủ logging (backend Log4j2 và config)
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-08 · Module: `modules/java/java-core/java-logging`, `pom.xml`
+> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/java/java-core/java-logging`, `pom.xml`
 
 ## Bối cảnh
 
@@ -14,7 +14,7 @@ Các module cần logging chung. Trước đây `java-logging` chỉ chứa `log
 
 - Có `java-logging` là có đủ logging, kể cả module không kế thừa root pom.
 - Module Spring Boot chạy được và kế thừa root pom phải khai báo lại `java-logging` với `<optional>false</optional>`.
-- `log4j2.version` có ở hai nơi (root pom và `java-logging`, vì `java-logging` không có parent); đổi phiên bản phải sửa cả hai.
+- `log4j2.version` khai báo một lần ở `java-parent`, pom cha của root pom và `java-logging`.
 
 ## Nguồn
 

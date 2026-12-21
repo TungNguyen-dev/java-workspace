@@ -4,7 +4,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Intentionally has no parent: the workspace root depends on this module, so inheriting from it would create a cycle. -->
+    <parent>
+        <groupId>tungnn.tutor.java</groupId>
+        <artifactId>java-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../java-parent/pom.xml</relativePath>
+    </parent>
+
     <groupId>tungnn.tutor.java</groupId>
     <artifactId>java-logging</artifactId>
     <version>1.0.0-SNAPSHOT</version>
@@ -12,12 +18,6 @@
 
     <name>java-logging</name>
     <description>Logging stack of the workspace: Log4j2 backend and the shared log4j2.xml</description>
-
-    <properties>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Keep in step with the root pom, which cannot be inherited here -->
-        <log4j2.version>2.26.1</log4j2.version>
-    </properties>
 
     <dependencies>
         <dependency>
