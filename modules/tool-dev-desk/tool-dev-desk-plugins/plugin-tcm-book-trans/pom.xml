@@ -12,6 +12,7 @@
     <artifactId>plugin-tcm-book-trans</artifactId>
     <description>Plugin that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks with an LLM, using tool-doc-trans-tcm-core</description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <doctrans-core.version>0.0.1-SNAPSHOT</doctrans-core.version>
         <doc-trans-tcm-core.version>0.0.1-SNAPSHOT</doc-trans-tcm-core.version>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
@@ -91,6 +92,11 @@
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-document</artifactId>
             <version>${java-infra.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
         </dependency>
     </dependencies>
     <build>

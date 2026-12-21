@@ -1,8 +1,5 @@
 package tungnn.tutor.java.tool.hub.plugin.doctranstcm;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.provider.LlmModel;
@@ -33,6 +32,8 @@ import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+
 
 class TcmDocTransToolTest {
 
@@ -240,7 +241,8 @@ class TcmDocTransToolTest {
 
   @Test
   void shouldKeepTheOwnFieldsOfAStepAndTheFallbackOfTheForm() throws ToolException {
-    var fallback = new LlmSettings(LlmProvider.DEEPSEEK, LlmModel.DEEPSEEK_V4_FLASH);
+    var fallback =
+        LlmChoice.of(new LlmSettings(LlmProvider.DEEPSEEK, LlmModel.DEEPSEEK_V4_FLASH));
 
     var overrides = TcmDocTransTool.llmOverrides(fallback, Map.of("llm-translate-effort", "max"));
 

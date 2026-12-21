@@ -9,6 +9,7 @@ import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.TranslationEngine;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySource;
+import tungnn.tutor.java.tool.llm.LlmCacheMode;
 
 public record TcmTranslationRequest(
         Path source,
@@ -79,6 +80,10 @@ public record TcmTranslationRequest(
     public TcmTranslationRequest withGlossarySource(GlossarySource newGlossarySource) {
         return new TcmTranslationRequest(
                 source, targetLanguage, outputDir, steps, newGlossarySource, cacheMode, cacheDir, translateEngine);
+    }
+
+    public TcmTranslationRequest withCache(LlmCacheMode mode, Path directory) {
+        return withCache(mode.toCacheMode(), directory);
     }
 
     public TcmTranslationRequest withCache(CacheMode mode, Path directory) {

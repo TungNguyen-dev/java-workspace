@@ -1,8 +1,5 @@
 package tungnn.tutor.java.tool.hub.plugin.textcorrection;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,11 +12,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
+import tungnn.tutor.java.tool.textcorrection.TextCorrectionService;
+
 
 class TextCorrectionToolTest {
 
@@ -27,7 +28,8 @@ class TextCorrectionToolTest {
       new ToolFile("book.md", "text/markdown", "# teh title".getBytes(StandardCharsets.UTF_8));
 
   private static TextCorrectionTool toolWith(TextChat chat) {
-    return new TextCorrectionTool((spec, env) -> new ConfiguredChat(chat, 1, false, "fake"));
+    return new TextCorrectionTool(
+        new TextCorrectionService((spec, env) -> new ConfiguredChat(chat, 1, false, "fake")));
   }
 
   @Test

@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.cache.CsvFileTranslationCache;
@@ -19,6 +17,7 @@ import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
 
 final class TransSupport {
   static final String LANGUAGE_TYPE;
@@ -74,7 +73,7 @@ final class TransSupport {
                 "LLM",
                 true,
                 TranslatorFactory.providerModels(withSkill),
-                LlmModel.effortKeysByModel(),
+                LlmCatalogUtils.effortKeysByModel(),
                 provider,
                 defaultModel,
                 null));
@@ -111,7 +110,7 @@ final class TransSupport {
                   null,
                   "Name of an installed Claude Code skill. Empty = "
                       + TranslatorFactory.DEFAULT_SKILL)
-              .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
+              .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_SKILL));
     }
     return specs;
   }

@@ -6,15 +6,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
-import tungnn.tutor.java.ai.usage.UsageService;
-import tungnn.tutor.java.ai.usage.model.UsageQuery;
-import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.tool.aiusage.AiUsageArgsUtils;
-import tungnn.tutor.java.tool.aiusage.UsageRowUtils;
+import tungnn.tutor.java.tool.aiusage.AiUsageService;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -23,19 +18,20 @@ import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmEnv;
 
 @Extension
 public class AiUsageTool implements ToolExtension {
 
     private final Clock clock;
-    private volatile UsageService service;
+    private volatile AiUsageService service;
     private volatile UnaryOperator<String> lookup;
 
     public AiUsageTool() {
         this(null, null, Clock.systemUTC());
     }
 
-    AiUsageTool(UsageService service, UnaryOperator<String> lookup, Clock clock) {
+    AiUsageTool(AiUsageService service, UnaryOperator<String> lookup, Clock clock) {
         this.service = service;
         this.lookup = lookup;
         this.clock = clock;
@@ -46,7 +42,7 @@ public class AiUsageTool implements ToolExtension {
         if (lookup == null && ctx != null && ctx.dataDir() != null) {
             var dir = ctx.dataDir().toAbsolutePath();
             // The parent is the hub data root, so one llm.properties there serves every plugin
-            lookup = LlmEnvConfig.of(dir, dir.getParent()).lookup();
+            lookup = LlmEnv.of(dir, dir.getParent()).lookup();
         }
     }
 
@@ -69,52 +65,42 @@ public class AiUsageTool implements ToolExtension {
                 new ParamSpec("provider", "enum:" + String.join("|", ids), true,
                         "Provider",
                         AiUsageArgsUtils.ALL,
-                        AiUsageArgsUtils.configHint(service())),
+                        service().configHint()),
                 new ParamSpec(
                         "days",
                         "number",
                         false,
                         "Days",
                         Integer.toString(AiUsageArgsUtils.DEFAULT_DAYS),
-                        "Look back this many days (1-" + UsageQuery.MAX_DAYS + "). Balance is always current."));
+                        "Look back this many days (1-" + AiUsageService.MAX_DAYS + "). Balance is always current."));
     }
 
     @Override
     public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
-        var providers = providers(in.get("provider"));
-        var query = query(in.get("days"));
+        var request = request(in);
         return PluginClassLoaderUtils.withPluginClassLoader(AiUsageTool.class, () -> {
-            var context = new UsageContext(lookup(), UsageContext.DEFAULT_TIMEOUT, clock);
-            var report = service().fetch(query, context, providers);
-            var rows = UsageRowUtils.toRows(report);
-            var summary = UsageRowUtils.summary(report);
-            return report.hasErrors() ? ToolResult.incomplete(rows, summary) : new ToolResult(true, rows, summary);
+            var result = service().fetch(request, lookup(), clock);
+            return result.hasErrors()
+                    ? ToolResult.incomplete(result.rows(), result.summary())
+                    : new ToolResult(true, result.rows(), result.summary());
         });
     }
 
-    private Set<String> providers(Object value) throws ToolException {
+    private AiUsageService.Request request(Map<String, Object> in) throws ToolException {
         try {
-            return AiUsageArgsUtils.providers(value, service());
+            return service().request(in.get("provider"), in.get("days"), clock);
         } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage(), e);
         }
     }
 
-    private UsageQuery query(Object value) throws ToolException {
-        try {
-            return AiUsageArgsUtils.query(value, clock);
-        } catch (IllegalArgumentException e) {
-            throw new ToolException(e.getMessage(), e);
-        }
-    }
-
-    private UsageService service() {
+    private AiUsageService service() {
         var current = service;
         if (current == null) {
             synchronized (this) {
                 current = service;
                 if (current == null) {
-                    current = UsageService.loadInstalled();
+                    current = AiUsageService.installed();
                     service = current;
                 }
             }
@@ -125,7 +111,7 @@ public class AiUsageTool implements ToolExtension {
     private UnaryOperator<String> lookup() {
         var current = lookup;
         if (current == null) {
-            current = LlmEnvConfig.of(new Path[0]).lookup();
+            current = LlmEnv.of().lookup();
             lookup = current;
         }
         return current;

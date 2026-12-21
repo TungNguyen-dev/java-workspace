@@ -12,6 +12,7 @@
     <artifactId>plugin-text-correction</artifactId>
     <description>Plugin that fixes spelling and OCR errors of Markdown documents with an LLM, using tool-text-correction-core</description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <text-correction-core.version>0.0.1-SNAPSHOT</text-correction-core.version>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
         <guava.version>33.4.0-jre</guava.version>
@@ -74,6 +75,11 @@
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
         </dependency>
     </dependencies>
     <build>

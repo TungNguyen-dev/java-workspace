@@ -10,22 +10,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.BiFunction;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.advisor.cache.CacheMode;
-import tungnn.tutor.java.ai.advisor.cache.ChatCacheAdvisor;
-import tungnn.tutor.java.ai.advisor.cache.FileChatCache;
-import tungnn.tutor.java.ai.chat.ConfiguredChat;
-import tungnn.tutor.java.ai.chat.LlmChatUtils;
-import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
@@ -36,10 +24,15 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmCacheMode;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.llm.LlmEnv;
 import tungnn.tutor.java.tool.textcorrection.CorrectionProfile;
 import tungnn.tutor.java.tool.textcorrection.CorrectionReportUtils;
 import tungnn.tutor.java.tool.textcorrection.MarkdownTextCorrector;
 import tungnn.tutor.java.tool.textcorrection.SourceCorrection;
+import tungnn.tutor.java.tool.textcorrection.TextCorrectionService;
 
 @Extension
 public class TextCorrectionTool implements ToolExtension {
@@ -47,15 +40,15 @@ public class TextCorrectionTool implements ToolExtension {
   private static final String MARKDOWN_TYPE = "text/markdown";
   private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
-  private final BiFunction<LlmSettings, UnaryOperator<String>, ConfiguredChat> chatFactory;
-  private volatile LlmEnvConfig config;
+  private final TextCorrectionService corrections;
+  private volatile LlmEnv config;
 
   public TextCorrectionTool() {
-    this(LlmChatUtils::create);
+    this(new TextCorrectionService());
   }
 
-  TextCorrectionTool(BiFunction<LlmSettings, UnaryOperator<String>, ConfiguredChat> chatFactory) {
-    this.chatFactory = chatFactory;
+  TextCorrectionTool(TextCorrectionService corrections) {
+    this.corrections = corrections;
   }
 
   @Override
@@ -63,7 +56,7 @@ public class TextCorrectionTool implements ToolExtension {
     if (ctx != null && ctx.dataDir() != null) {
       var dir = ctx.dataDir().toAbsolutePath();
       // The parent is the hub data root, so one llm.properties there serves every plugin
-      config = LlmEnvConfig.of(dir, dir.getParent());
+      config = LlmEnv.of(dir, dir.getParent());
     }
   }
 
@@ -92,16 +85,16 @@ public class TextCorrectionTool implements ToolExtension {
             "Correction profile",
             CorrectionProfile.ZH_OCR.name(),
             "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."));
-    var defaults = config().defaultSettingsOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
+    var defaults = config().defaultChoiceOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
     params.addAll(
         LlmParamUtils.specs(
             "",
             "LLM",
             true,
-            LlmProvider.modelKeysByProvider(true),
-            LlmModel.effortKeysByModel(),
-            defaults == null ? null : defaults.provider().cliName(),
-            defaults == null ? null : defaults.model().key(),
+            LlmCatalogUtils.modelKeysByProvider(true),
+            LlmCatalogUtils.effortKeysByModel(),
+            defaults == null ? null : defaults.provider(),
+            defaults == null ? null : defaults.model(),
             null));
     params.addAll(
         List.of(
@@ -110,7 +103,7 @@ public class TextCorrectionTool implements ToolExtension {
                 "enum:ON|OFF|REFRESH",
                 false,
                 "Cache",
-                CacheMode.ON.name(),
+                LlmCacheMode.ON.name(),
                 "ON reuses earlier LLM answers. REFRESH asks the LLM again and stores the new answers.",
                 ParamSpec.ADVANCED),
             new ParamSpec(
@@ -134,19 +127,13 @@ public class TextCorrectionTool implements ToolExtension {
           "Unsupported file '" + file.filename() + "'. Supported: .md, .markdown, .txt");
     }
     var profile = profileOf(in.get("profile"));
-    var spec = specOf(in);
+    var choice = choiceOf(in);
     var cacheMode = cacheModeOf(in.get("cache"));
     return PluginClassLoaderUtils.withPluginClassLoader(
         TextCorrectionTool.class,
         () -> {
-          var configured = createChat(spec);
-          var concurrency =
-              configured.maxConcurrency() == null
-                  ? MarkdownTextCorrector.DEFAULT_CONCURRENCY
-                  : configured.maxConcurrency();
-          var chat = cached(ctx, configured, spec, config().lookup(), profile, cacheMode);
           var correction =
-              new MarkdownTextCorrector(chat, profile, concurrency)
+              corrector(ctx, choice, profile, cacheMode)
                   .correctSource(new String(file.content(), StandardCharsets.UTF_8));
           var result = correction.result();
           if (result.checkedTexts() > 0 && result.failedTexts() == result.checkedTexts()) {
@@ -157,54 +144,34 @@ public class TextCorrectionTool implements ToolExtension {
         });
   }
 
-  private ConfiguredChat createChat(LlmSettings spec) throws ToolException {
+  private MarkdownTextCorrector corrector(
+      ToolContext ctx, LlmChoice choice, CorrectionProfile profile, LlmCacheMode cacheMode)
+      throws ToolException {
+    var cacheDir = ctx == null || ctx.dataDir() == null ? null : ctx.dataDir().resolve("cache");
     try {
-      return chatFactory.apply(spec, config().lookup());
+      return corrections.open(choice, config().lookup(), profile, cacheMode, cacheDir);
     } catch (IllegalArgumentException | IllegalStateException e) {
       throw new ToolException(
           "Incomplete LLM configuration: " + e.getMessage() + ". " + config().configHint(), e);
     }
   }
 
-  private static TextChat cached(
-      ToolContext ctx,
-      ConfiguredChat configured,
-      LlmSettings spec,
-      UnaryOperator<String> env,
-      CorrectionProfile profile,
-      CacheMode mode) {
-    if (ctx == null
-        || ctx.dataDir() == null
-        || mode == CacheMode.OFF
-        || configured.label() == null) {
-      return configured.chat();
-    }
-    return configured
-        .withAdvisors(
-            new ChatCacheAdvisor(
-                new FileChatCache(ctx.dataDir().resolve("cache")),
-                mode,
-                "text-correct/" + profile.name(),
-                spec + "|" + configured.label() + "|" + LlmChatUtils.endpointOf(spec, env)))
-        .chat();
-  }
-
-  private static CacheMode cacheModeOf(Object value) throws ToolException {
+  private static LlmCacheMode cacheModeOf(Object value) throws ToolException {
     if (value == null || value.toString().isBlank()) {
-      return CacheMode.ON;
+      return LlmCacheMode.ON;
     }
     try {
-      return CacheMode.parse(value.toString());
+      return LlmCacheMode.parse(value.toString());
     } catch (IllegalArgumentException e) {
       throw new ToolException(e.getMessage(), e);
     }
   }
 
-  private LlmSettings specOf(Map<String, Object> in) throws ToolException {
+  private LlmChoice choiceOf(Map<String, Object> in) throws ToolException {
     var values = LlmParamUtils.values(in, "");
     try {
       return config()
-          .requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
+          .requireChoice(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid LLM: " + e.getMessage(), e);
     }
@@ -267,10 +234,10 @@ public class TextCorrectionTool implements ToolExtension {
     return bytes.toByteArray();
   }
 
-  private LlmEnvConfig config() {
+  private LlmEnv config() {
     var current = config;
     if (current == null) {
-      current = LlmEnvConfig.of(Path.of(System.getProperty("java.io.tmpdir"), "text-correction"));
+      current = LlmEnv.of(Path.of(System.getProperty("java.io.tmpdir"), "text-correction"));
       config = current;
     }
     return current;

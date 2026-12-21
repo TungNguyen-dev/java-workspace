@@ -14,6 +14,7 @@
         tool-doc-trans-core
     </description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <doctrans-core.version>0.0.1-SNAPSHOT</doctrans-core.version>
         <guava.version>33.4.0-jre</guava.version>
         <commons-io.version>2.18.0</commons-io.version>
@@ -82,6 +83,11 @@
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
         </dependency>
     </dependencies>
     <build>

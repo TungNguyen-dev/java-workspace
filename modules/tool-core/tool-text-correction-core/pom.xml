@@ -17,6 +17,11 @@
     <description>LLM spelling and OCR error correction for Markdown documents</description>
     <dependencies>
         <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-ai</artifactId>
         </dependency>

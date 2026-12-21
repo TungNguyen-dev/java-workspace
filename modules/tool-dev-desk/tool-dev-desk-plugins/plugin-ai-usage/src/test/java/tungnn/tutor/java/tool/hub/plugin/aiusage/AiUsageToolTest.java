@@ -1,8 +1,5 @@
 package tungnn.tutor.java.tool.hub.plugin.aiusage;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -10,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import tungnn.tutor.java.ai.usage.UsageService;
 import tungnn.tutor.java.ai.usage.model.UsageQuery;
 import tungnn.tutor.java.ai.usage.model.UsageSnapshot;
@@ -17,7 +16,9 @@ import tungnn.tutor.java.ai.usage.spi.UsageCapability;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
 import tungnn.tutor.java.ai.usage.spi.UsageException;
 import tungnn.tutor.java.ai.usage.spi.UsageProvider;
+import tungnn.tutor.java.tool.aiusage.AiUsageService;
 import tungnn.tutor.java.tool.hub.api.ToolException;
+
 
 class AiUsageToolTest {
 
@@ -54,7 +55,7 @@ class AiUsageToolTest {
     }
 
     private static AiUsageTool tool(Fake... providers) {
-        return new AiUsageTool(new UsageService(List.of(providers)), key -> null, CLOCK);
+        return new AiUsageTool(new AiUsageService(new UsageService(List.of(providers))), key -> null, CLOCK);
     }
 
     @Test

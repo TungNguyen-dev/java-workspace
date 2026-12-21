@@ -12,6 +12,7 @@
     <artifactId>plugin-ai-usage</artifactId>
     <description>Plugin that shows usage, balance and cost of AI provider accounts, using tool-ai-usage-core</description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <ai-usage-core.version>0.0.1-SNAPSHOT</ai-usage-core.version>
     </properties>
     <dependencyManagement>
@@ -61,6 +62,11 @@
             <groupId>tungnn.tutor.java.tool</groupId>
             <artifactId>tool-ai-usage-core</artifactId>
             <version>${ai-usage-core.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
         </dependency>
     </dependencies>
     <build>

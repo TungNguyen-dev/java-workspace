@@ -13,14 +13,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.ai.provider.LlmProvider;
-import tungnn.tutor.java.ai.skill.LlmSkillUtils;
+import tungnn.tutor.java.tool.doctrans.core.translator.LlmTranslatorUtils;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
-import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchOverride;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
@@ -28,6 +23,8 @@ import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.DummyTextTransl
 import tungnn.tutor.java.tool.doctrans.core.translator.text.impl.LlmTextTranslator;
 import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ToolException;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
 
 final class TranslatorFactory {
 
@@ -74,9 +71,9 @@ final class TranslatorFactory {
     }
   }
 
-  LlmSettings defaultSettings() {
+  LlmChoice defaultSettings() {
     try {
-      return LlmSettings.fromEnv(lookup(), ENV_DEFAULT_PREFIX);
+      return LlmChoice.fromEnv(lookup(), ENV_DEFAULT_PREFIX);
     } catch (IllegalArgumentException e) {
       return null;
     }
@@ -84,21 +81,19 @@ final class TranslatorFactory {
 
   String defaultProvider(boolean withSkill) {
     var settings = defaultSettings();
-    var name = settings == null ? null : settings.provider().cliName();
+    var name = settings == null ? null : settings.provider();
     return name != null && providerOptions(withSkill).contains(name) ? name : DUMMY;
   }
 
   String defaultModelKey() {
     var settings = defaultSettings();
-    return settings == null ? null : settings.model().key();
+    return settings == null ? null : settings.model();
   }
 
   static Map<String, List<String>> providerModels(boolean withSkill) {
-    var options = new LinkedHashMap<>(LlmProvider.modelKeysByProvider(true));
+    var options = new LinkedHashMap<>(LlmCatalogUtils.modelKeysByProvider(true));
     if (withSkill) {
-      options.put(
-          LlmProvider.CLAUDE_SKILL.cliName(),
-          LlmProvider.CLAUDE_SKILL.models().stream().map(LlmModel::key).toList());
+      options.put(LlmCatalogUtils.CLAUDE_SKILL, LlmCatalogUtils.claudeSkillModelKeys());
     }
     options.put(DUMMY, List.of());
     return options;
@@ -112,14 +107,14 @@ final class TranslatorFactory {
     return provider != null && DUMMY.equalsIgnoreCase(provider.strip());
   }
 
-  LlmSettings settingsOf(Map<String, Object> in) throws ToolException {
+  LlmChoice settingsOf(Map<String, Object> in) throws ToolException {
     var values = LlmParamUtils.values(in, "");
     if (isDummy(values[0])) {
       return null;
     }
     try {
       var settings =
-          LlmSettings.resolve(values[0], values[1], values[2], values[3], defaultSettings());
+          LlmChoice.resolve(values[0], values[1], values[2], values[3], defaultSettings());
       if (settings == null) {
         throw new ToolException(
             "Choose an LLM provider and model, or set "
@@ -136,8 +131,8 @@ final class TranslatorFactory {
   }
 
   Optional<DocumentTranslator> documentTranslator(
-      LlmSettings settings, String skill, DocumentFormat format) throws ToolException {
-    if (settings == null || settings.provider() != LlmProvider.CLAUDE_SKILL) {
+      LlmChoice settings, String skill, DocumentFormat format) throws ToolException {
+    if (settings == null || !settings.isClaudeSkill()) {
       return Optional.empty();
     }
     return Optional.of(
@@ -145,38 +140,35 @@ final class TranslatorFactory {
           case MARKDOWN, DOCX -> skillTranslator(settings, skill);
           case XLSX, PPTX ->
               throw new ToolException(
-                  LlmProvider.CLAUDE_SKILL.cliName() + " supports only .md, .txt and .docx files");
+                  LlmCatalogUtils.CLAUDE_SKILL + " supports only .md, .txt and .docx files");
         });
   }
 
-  private DocumentTranslator skillTranslator(LlmSettings settings, String skill)
+  private DocumentTranslator skillTranslator(LlmChoice settings, String skill)
       throws ToolException {
-    UnaryOperator<String> lookup = lookup();
     try {
-      var client = LlmSkillUtils.create(settings, lookup, SKILL_ENV_PREFIX);
-      return ClaudeSkillDocumentTranslator.create(
-          lookup, SKILL_ENV_PREFIX, null, DEFAULT_SKILL, skill, client);
+      return LlmTranslatorUtils.skillTranslator(
+          settings, lookup(), SKILL_ENV_PREFIX, DEFAULT_SKILL, skill);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid Claude skill settings: " + e.getMessage());
     }
   }
 
-  TextTranslator create(LlmSettings settings) throws ToolException {
+  TextTranslator create(LlmChoice settings) throws ToolException {
     if (settings == null) {
       return new DummyTextTranslator();
     }
-    if (settings.provider().isEngine()) {
+    if (settings.isEngine()) {
       throw new ToolException(
-          settings.provider().cliName()
-              + " translates whole documents only, pick another provider here");
+          settings.provider() + " translates whole documents only, pick another provider here");
     }
     UnaryOperator<String> lookup = lookup();
     try {
-      var client = LlmClientUtils.create(settings, lookup);
+      var translator = LlmTranslatorUtils.textTranslator(settings, lookup);
       Integer concurrency = parseInt(lookup.apply(ENV_MAX_CONCURRENCY));
       var prompts = prompts(lookup);
       try {
-        return LlmTextTranslator.create(client, concurrency, prompts);
+        return translator.apply(concurrency, prompts);
       } catch (IllegalArgumentException e) {
         throw new ToolException("Invalid translator settings: " + e.getMessage());
       }

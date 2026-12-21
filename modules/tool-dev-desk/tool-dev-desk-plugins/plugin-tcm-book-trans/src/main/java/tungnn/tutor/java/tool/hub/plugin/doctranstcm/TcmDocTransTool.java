@@ -14,26 +14,18 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.advisor.cache.CacheMode;
-import tungnn.tutor.java.ai.config.LlmOptions;
-import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
-import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepLlmOptions;
+import tungnn.tutor.java.tool.doctrans.tcm.core.StepOverridesUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.GlossarySourceUtils;
-import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GatePolicy;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.GateResult;
 import tungnn.tutor.java.tool.doctrans.tcm.core.quality.QualityGateException;
 import tungnn.tutor.java.tool.doctrans.tcm.core.translate.ClaudeSkillTranslator;
-import tungnn.tutor.java.tool.doctrans.tcm.service.ClaudeEngineSettings;
-import tungnn.tutor.java.tool.doctrans.tcm.service.StepChats;
 import tungnn.tutor.java.tool.doctrans.tcm.service.TcmRunException;
+import tungnn.tutor.java.tool.doctrans.tcm.service.TcmSetup;
 import tungnn.tutor.java.tool.doctrans.tcm.service.TcmTranslationRequest;
-import tungnn.tutor.java.tool.doctrans.tcm.service.TcmTranslationService;
 import tungnn.tutor.java.tool.doctrans.tcm.service.report.TcmBatchReport;
 import tungnn.tutor.java.tool.doctrans.tcm.service.report.TcmRunReport;
 import tungnn.tutor.java.tool.doctrans.tcm.util.ErrorUtils;
@@ -46,6 +38,10 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmCacheMode;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.llm.LlmInput;
 
 @Extension
 public class TcmDocTransTool implements ToolExtension {
@@ -208,10 +204,10 @@ public class TcmDocTransTool implements ToolExtension {
                 "",
                 "LLM",
                 true,
-                LlmProvider.modelKeysByProvider(false),
-                LlmModel.effortKeysByModel(),
-                defaults == null ? null : defaults.provider().cliName(),
-                defaults == null ? null : defaults.model().key(),
+                LlmCatalogUtils.modelKeysByProvider(false),
+                LlmCatalogUtils.effortKeysByModel(),
+                defaults == null ? null : defaults.provider(),
+                defaults == null ? null : defaults.model(),
                 LLM_GROUP));
     llm.set(
         0,
@@ -232,7 +228,7 @@ public class TcmDocTransTool implements ToolExtension {
                     + ClaudeSkillTranslator.SKILL_ENV
                     + ", else "
                     + ClaudeSkillTranslator.DEFAULT_SKILL)
-            .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
+            .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_SKILL));
     for (StepId step : StepId.values()) {
       var param =
           new ParamSpec(
@@ -252,7 +248,7 @@ public class TcmDocTransTool implements ToolExtension {
                 "enum:ON|OFF|REFRESH",
                 false,
                 "Cache",
-                CacheMode.ON.name(),
+                LlmCacheMode.ON.name(),
                 null,
                 ParamSpec.ADVANCED)
             .withMcpHint(
@@ -266,8 +262,8 @@ public class TcmDocTransTool implements ToolExtension {
                 LLM_PREFIX + step.cliName(),
                 "LLM " + step.cliName(),
                 false,
-                LlmProvider.modelKeysByProvider(step != StepId.TRANSLATE),
-                LlmModel.effortKeysByModel(),
+                LlmCatalogUtils.modelKeysByProvider(step != StepId.TRANSLATE),
+                LlmCatalogUtils.effortKeysByModel(),
                 null,
                 null,
                 ParamSpec.advancedSubgroup("LLM " + step.cliName()));
@@ -292,7 +288,7 @@ public class TcmDocTransTool implements ToolExtension {
                   .withVisibleWhen(
                       LlmParamUtils.name(TRANSLATE_PREFIX, LlmParamUtils.PROVIDER)
                           + "="
-                          + LlmProvider.CLAUDE_SKILL.cliName()));
+                          + LlmCatalogUtils.CLAUDE_SKILL));
         }
         firstLlmStep = false;
       }
@@ -315,12 +311,12 @@ public class TcmDocTransTool implements ToolExtension {
     return null;
   }
 
-  static StepLlmOptions llmOverrides(LlmSettings fallback, Map<String, Object> in)
+  static StepLlmOptions llmOverrides(LlmChoice fallback, Map<String, Object> in)
       throws ToolException {
     var values = LlmParamUtils.values(in, "");
-    LlmSettings resolved;
+    LlmChoice resolved;
     try {
-      resolved = new LlmOptions(values[0], values[1], values[2], values[3]).settings(fallback);
+      resolved = LlmChoice.resolve(values[0], values[1], values[2], values[3], fallback);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid LLM: " + e.getMessage(), e);
     }
@@ -332,35 +328,12 @@ public class TcmDocTransTool implements ToolExtension {
               + LlmParamUtils.ENV_DEFAULT_PREFIX
               + "_MODEL.");
     }
-    var full = optionsOf(resolved);
-    // an engine provider such as claude-session is for translate, the other steps get the same
-    // claude-chat model
-    var plain = optionsOf(resolved.asChat());
-    var overrides = StepLlmOptions.NONE.withDefaults(full);
-    for (StepId step : StepId.values()) {
-      if (!step.usesLlm()) {
-        continue;
-      }
-      var own = LlmParamUtils.values(in, LLM_PREFIX + step.cliName());
-      var options = new LlmOptions(own[0], own[1], own[2], own[3]);
-      // every step gets an override, so a TCM_LLM_<STEP>_* variable cannot replace what the form
-      // shows
-      overrides =
-          overrides.withStep(
-              step,
-              LlmOptions.NONE.equals(options)
-                  ? (step == StepId.TRANSLATE ? full : plain)
-                  : options);
-    }
-    return overrides;
-  }
-
-  private static LlmOptions optionsOf(LlmSettings settings) {
-    return new LlmOptions(
-        settings.provider().cliName(),
-        settings.model().key(),
-        settings.effort() == null ? null : settings.effort().key(),
-        settings.temperature() == null ? null : String.valueOf(settings.temperature()));
+    return StepOverridesUtils.of(
+        resolved,
+        step -> {
+          var own = LlmParamUtils.values(in, LLM_PREFIX + step.cliName());
+          return new LlmInput(own[0], own[1], own[2], own[3]);
+        });
   }
 
   static String resultMessage(TcmRunReport report) {
@@ -503,12 +476,12 @@ public class TcmDocTransTool implements ToolExtension {
         message);
   }
 
-  private static CacheMode cacheMode(Object value) throws ToolException {
+  private static LlmCacheMode cacheMode(Object value) throws ToolException {
     if (value == null || value.toString().isBlank()) {
-      return CacheMode.ON;
+      return LlmCacheMode.ON;
     }
     try {
-      return CacheMode.parse(value.toString());
+      return LlmCacheMode.parse(value.toString());
     } catch (IllegalArgumentException e) {
       throw new ToolException(e.getMessage(), e);
     }
@@ -537,7 +510,7 @@ public class TcmDocTransTool implements ToolExtension {
       throw new ToolException("Unsupported language: " + in.get("targetLang"), e);
     }
     Set<StepId> steps = selectedSteps(in);
-    CacheMode cache = cacheMode(in.get("cache"));
+    LlmCacheMode cache = cacheMode(in.get("cache"));
 
     Path data = dataDir(ctx);
     Path jobDir = data.resolve("jobs").resolve(UUID.randomUUID().toString());
@@ -548,25 +521,18 @@ public class TcmDocTransTool implements ToolExtension {
       var inputs = writeInputs(jobDir, files);
       var lookup = factory().lookup();
       var skill = skillOf(in);
-      var models =
-          ChatSpecUtils.models(llmOverrides(factory().defaultSettings(), in), lookup, skill);
-      var service =
-          new TcmTranslationService(
-              StepChats.of(models.specs(), lookup),
-              GatePolicy.defaults(),
-              ClaudeEngineSettings.fromEnv(
-                  lookup, models.translateSpec(), models.translateSkill()));
+      var setup = TcmSetup.of(llmOverrides(factory().defaultSettings(), in), lookup, skill);
       var request =
           new TcmTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
               .withGlossarySource(
                   GlossarySourceUtils.userSource(GlossarySourceUtils.glossaryDir(lookup), null))
               .withCache(cache, data.resolve("cache"))
-              .withTranslationEngine(models.engine());
+              .withTranslationEngine(setup.engine());
       boolean zip = !Boolean.FALSE.equals(in.get("zipOutputs"));
       if (inputs.size() > 1) {
-        return batchResult(service.runAll(inputs, request), zip);
+        return batchResult(setup.service().runAll(inputs, request), zip);
       }
-      var report = service.run(request);
+      var report = setup.service().run(request);
       return successResult(report, resultMessage(report), zip);
     } catch (ToolException e) {
       throw e;

@@ -2,20 +2,20 @@ package tungnn.tutor.java.tool.hub.plugin.doctranstcm;
 
 import java.nio.file.Path;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.llm.LlmEnv;
 
 final class TcmLlmClientFactory {
 
-  private final LlmEnvConfig config;
+  private final LlmEnv config;
 
   TcmLlmClientFactory(Path... configDirs) {
-    this.config = LlmEnvConfig.of(configDirs);
+    this.config = LlmEnv.of(configDirs);
   }
 
-  LlmSettings defaultSettings() {
-    return config.defaultSettingsOrNull(ChatSpecUtils.ENV_DEV_DESK_DEFAULT);
+  LlmChoice defaultSettings() {
+    return config.defaultChoiceOrNull(ChatSpecUtils.ENV_DEV_DESK_DEFAULT);
   }
 
   String configHint() {
