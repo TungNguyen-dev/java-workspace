@@ -16,12 +16,15 @@ import org.junit.jupiter.api.Test;
 
 class LayerRulesTest {
 
-    private static final Set<String> SHARED = Set.of("java-logging", "java-testing", "java-lib");
     private static final Map<String, Integer> GROUP_ORDER = Map.of("core", 0, "infra", 1, "tool", 2, "app", 3);
 
     record Layer(String group, int tier) {
 
         boolean mayUse(Layer target) {
+            // core is the foundation that the root pom hands to every module, standalone ones included
+            if (target.group.equals("core") && !group.equals("core")) {
+                return true;
+            }
             var order = GROUP_ORDER.get(group);
             var targetOrder = GROUP_ORDER.get(target.group);
             if (order == null || targetOrder == null || target.tier >= tier) {
@@ -50,7 +53,7 @@ class LayerRulesTest {
         var violations = new TreeSet<String>();
         for (var module : workspace.artifactIds()) {
             for (var dependency : workspace.dependenciesOf(module)) {
-                if (!SHARED.contains(dependency) && !layers.get(module).mayUse(layers.get(dependency))) {
+                if (!layers.get(module).mayUse(layers.get(dependency))) {
                     violations.add(module + " -> " + dependency);
                 }
             }

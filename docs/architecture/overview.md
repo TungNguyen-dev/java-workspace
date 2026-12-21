@@ -6,7 +6,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 
 ## Quy tắc phân lớp
 
-Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Thứ tự nhóm từ trên xuống: ứng dụng (`app`), `tool`, `infra`, `core`. `java-logging`, `java-testing`, `java-lib` được dùng từ mọi nơi; code và phụ thuộc scope `test` không bị kiểm tra.
+Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Thứ tự nhóm từ trên xuống: ứng dụng (`app`), `tool`, `infra`, `core`. Nhóm `core` là nền, mọi nhóm đều được dùng; code và phụ thuộc scope `test` không bị kiểm tra.
 
 | Nhóm | Bậc | Module |
 | --- | --- | --- |
@@ -20,8 +20,9 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | infra | 3 | `java-ai`, `java-obsidian`, `java-aws` |
 | infra | 2 | Các module còn lại của `java-infra` |
 | core | 1 | `java-lib` |
+| core | 0 | `java-logging`, `java-testing` |
 
-Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spring-core`, `spring-boot`, `spring-projects` (demo Spring) đứng riêng: chỉ được dùng ba module miễn trừ và không là phụ thuộc của module nào khác (ngoại trừ ba module đó).
+Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spring-core`, `spring-boot`, `spring-projects` (demo Spring) đứng riêng: chỉ được dùng module của nhóm `core` và không là phụ thuộc của module nào khác.
 
 `modules/workspace-rules` kiểm tra quy tắc này bằng `LayerRulesTest`, xem [README](../../modules/workspace-rules/README.md) và [ADR 0006](../decisions/0006-module-layers.md).
 
@@ -29,8 +30,8 @@ Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spr
 
 | Nhóm | Vai trò |
 | --- | --- |
-| Nền | `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md) |
-| `java-core`, `java-infra` | Mẫu ngôn ngữ, tiện ích (`java-lib`) và wrapper quanh thư viện/dịch vụ bên thứ ba |
+| `core` | `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). `java-lib`: tiện ích dùng chung |
+| `java-core`, `java-infra` | Mẫu ngôn ngữ và wrapper quanh thư viện/dịch vụ bên thứ ba |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
 | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/`: script, dữ liệu cục bộ, tài liệu |

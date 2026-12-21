@@ -41,7 +41,7 @@ final class WorkspaceModules {
                 continue;
             }
             var artifactId = childText(project, "artifactId").orElseThrow();
-            var declared = declaredWithAncestors(root, pom);
+            var declared = declaredWithParents(pom);
             workspace.modules.put(artifactId, new Module(artifactId, pom.getParent(), declared));
         }
         for (var module : workspace.modules.values()) {
@@ -117,16 +117,34 @@ final class WorkspaceModules {
         }
     }
 
-    // dependencies declared in an aggregator pom are inherited, so they count for every module below it
-    private static Set<String> declaredWithAncestors(Path root, Path pom) {
+    // follows the Maven <parent> chain, not the folders: a module without a parent inherits nothing from the root pom
+    private static Set<String> declaredWithParents(Path pom) {
         var declared = new LinkedHashSet<String>();
-        for (var directory = pom.getParent(); directory.startsWith(root); directory = directory.getParent()) {
-            var candidate = directory.resolve("pom.xml");
-            if (Files.exists(candidate)) {
-                declared.addAll(declaredIn(parse(candidate)));
-            }
+        for (var current = Optional.of(pom);
+                current.isPresent();
+                current = parentPom(current.get())) {
+            declared.addAll(declaredIn(parse(current.get())));
         }
         return declared;
+    }
+
+    private static Optional<Path> parentPom(Path pom) {
+        for (var parent : children(parse(pom), "parent")) {
+            var relativePath = childText(parent, "relativePath").orElse("../pom.xml");
+            if (relativePath.isEmpty()) {
+                return Optional.empty();
+            }
+            var candidate = pom.getParent().resolve(relativePath).normalize();
+            if (Files.isDirectory(candidate)) {
+                candidate = candidate.resolve("pom.xml");
+            }
+            // an external parent such as spring-boot-starter-parent does not match what sits at relativePath
+            if (Files.exists(candidate)
+                    && childText(parse(candidate), "artifactId").equals(childText(parent, "artifactId"))) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
     }
 
     private static List<String> declaredIn(Element project) {

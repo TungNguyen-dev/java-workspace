@@ -18,7 +18,8 @@ Người duy trì repo yêu cầu lớp trên chỉ phụ thuộc lớp dưới,
 
 - Plugin cần gì từ `java-infra` thì thêm vào module trong `tool-core`, ví dụ `tool-llm-core`.
 - Module mới phải có dòng trong `layers.properties`.
-- `java-lib`, `java-logging`, `java-testing` và code test được miễn.
+- `java-lib` (bậc 1), `java-logging` và `java-testing` (bậc 0) nằm ở nhóm `core`, mọi lớp đều được dùng.
+- Code và phụ thuộc scope `test` không bị kiểm tra.
 - Kiểm tra dựa trên `import`, không thấy kiểu chỉ dùng qua `var` hay tên đầy đủ: khi viết plugin vẫn phải tránh giữ giá trị mang kiểu của `java-infra`.
 
 ## Nguồn
