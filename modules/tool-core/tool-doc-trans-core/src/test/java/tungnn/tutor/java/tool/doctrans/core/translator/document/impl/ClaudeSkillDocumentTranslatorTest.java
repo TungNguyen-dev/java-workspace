@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.claude.cli.ClaudeCliResult;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.glossary.Glossary;
@@ -26,8 +26,8 @@ class ClaudeSkillDocumentTranslatorTest {
     @TempDir
     Path dir;
 
-    private static ClaudeCliResult answer(String text, int denials) {
-        return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0, denials, null);
+    private static LlmSkillResult answer(String text, int denials) {
+        return new LlmSkillResult(text, 0.1, 1, 2, denials);
     }
 
     private static ClaudeSkillDocumentTranslator writing(String fileName, byte[] content, List<String> prompts) {

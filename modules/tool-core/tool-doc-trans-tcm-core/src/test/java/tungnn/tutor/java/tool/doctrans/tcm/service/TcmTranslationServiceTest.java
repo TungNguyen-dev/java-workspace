@@ -21,12 +21,12 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
+import tungnn.tutor.java.ai.skill.LlmSkillFailure;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
-import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
-import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.TranslationEngine;
@@ -130,7 +130,7 @@ class TcmTranslationServiceTest {
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
-                    return new ClaudeCliResult("short report", "end_turn", 0.25, 10, 20, 0, 0, 0, 0, null);
+                    return new LlmSkillResult("short report", 0.25, 10, 20, 0);
                 },
                 "my-skill",
                 null,
@@ -1207,8 +1207,7 @@ class TcmTranslationServiceTest {
     void shouldReportTheCostOfASkillRunThatFailed() throws Exception {
         var translator = new ClaudeSkillTranslator(
                 (skillName, prompt, system, workDir) -> {
-                    throw new ClaudeCliFailure(
-                            "turn limit", new ClaudeCliResult("", "tool_use", 0.25, 10, 20, 0, 0, 0, 0, null));
+                    throw new LlmSkillFailure("turn limit", new LlmSkillResult("", 0.25, 10, 20, 0), null);
                 },
                 "my-skill",
                 null,

@@ -17,6 +17,7 @@ import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.provider.LlmModel;
 import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.skill.LlmSkillUtils;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentFormat;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslator;
 import tungnn.tutor.java.tool.doctrans.core.translator.document.impl.ClaudeSkillDocumentTranslator;
@@ -152,11 +153,9 @@ final class TranslatorFactory {
       throws ToolException {
     UnaryOperator<String> lookup = lookup();
     try {
-      var options =
-          ClaudeSkillDocumentTranslator.options(
-              lookup, SKILL_ENV_PREFIX, settings.model(), settings.effort());
+      var client = LlmSkillUtils.create(settings, lookup, SKILL_ENV_PREFIX);
       return ClaudeSkillDocumentTranslator.create(
-          lookup, SKILL_ENV_PREFIX, null, DEFAULT_SKILL, skill, options);
+          lookup, SKILL_ENV_PREFIX, null, DEFAULT_SKILL, skill, client);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid Claude skill settings: " + e.getMessage());
     }

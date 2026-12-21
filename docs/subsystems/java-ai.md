@@ -75,6 +75,7 @@ Hai đường riêng cho Claude:
   - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `ChatModelFailure` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
   - Trong vòng tool, response cuối (hoặc `ChatModelFailure` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
   - Phiên nhiều lượt: `ClaudeCliSessionChatModel` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
+- Chạy skill của Claude Code không phải lời gọi chat nên không đi qua `LlmClient`: dùng package `skill`, `LlmSkillUtils.create(settings, env, prefix)` (chỉ nhận `claude-skill`) rồi `LlmSkillClient.run(LlmSkillRequest)`, trong đó tên skill là input của request. `ClaudeSkillDocumentTranslator` gọi skill qua API này.
 - Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java-infra/java-claude-code/README.md).
 
 ## Điểm mở rộng

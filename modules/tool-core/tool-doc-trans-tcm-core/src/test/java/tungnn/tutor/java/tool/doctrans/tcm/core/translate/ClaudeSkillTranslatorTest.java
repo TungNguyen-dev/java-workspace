@@ -12,9 +12,9 @@ import java.util.ArrayList;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
 import tungnn.tutor.java.ai.provider.LlmEffort;
 import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.claude.cli.ClaudeCliResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -27,8 +27,8 @@ class ClaudeSkillTranslatorTest {
 
   @TempDir Path dir;
 
-  private static ClaudeCliResult answer(String text) {
-    return new ClaudeCliResult(text, "end_turn", 0.1, 1, 2, 0, 0, 0, 0, null);
+  private static LlmSkillResult answer(String text) {
+    return new LlmSkillResult(text, 0.1, 1, 2, 0);
   }
 
   private MarkdownDocument source() throws IOException {

@@ -1,6 +1,6 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`; `skill` uses only `config`, `provider` and `java-claude-code`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../docs/guides/add-llm-provider.md).
 
@@ -17,6 +17,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../docs/su
 | `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
 | `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost), `ChatModelFailure`, `TextChatModel` |
 | `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
+| `skill` | Runs a Claude Code skill (provider `claude-skill`) with the skill name as input: `LlmSkillUtils`, `LlmSkillClient`, `LlmSkillRequest`, `LlmSkillResult`, `LlmSkillFailure` |
 | `advisor.cache` | `ChatCacheAdvisor`, `FileChatCache`, `CacheMode`: cache of answers per request, attached with `LlmClient.withAdvisors` |
 
 ## Configuration
@@ -39,6 +40,15 @@ The secret is read once per `lookup()` call with a 3 second timeout. A failed re
 Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Bearer` instead of `X-Api-Key`, so a proxy set through `ANTHROPIC_BASE_URL` must accept Bearer tokens. Cached tokens are already included in the prompt tokens Spring AI reports, for every provider.
 
 For Claude only, with SDK features such as prompt caching and token counting, see [java-claude-code](../java-claude-code/README.md).
+
+## Skills
+
+```java
+var client = LlmSkillUtils.create(LlmSettings.of("claude-skill", "claude-opus-5.5", "high", null), System::getenv, "MY_SKILL");
+var result = client.run(new LlmSkillRequest("dich-sach-dong-y", "Translate /path/book.md", null, workDir));
+```
+
+A skill run is not a chat call, so it does not go through `LlmClient`. The settings are read from `CLAUDE_CLI_PATH`, `<prefix>_TIMEOUT_SECONDS` (default 3600) and `<prefix>_MAX_TURNS`; the effort is `medium` when none is set. A run that stops after it has been paid for throws `LlmSkillFailure`, which keeps the partial result.
 
 ## Session memory
 

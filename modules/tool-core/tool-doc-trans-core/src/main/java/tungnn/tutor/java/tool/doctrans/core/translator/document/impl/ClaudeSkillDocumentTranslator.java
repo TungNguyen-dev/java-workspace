@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,12 +14,10 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.provider.LlmEffort;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
-import tungnn.tutor.java.claude.cli.ClaudeCliResult;
-import tungnn.tutor.java.claude.cli.ClaudeCliSkill;
-import tungnn.tutor.java.claude.cli.ClaudeCliSkillRequest;
+import tungnn.tutor.java.ai.skill.LlmSkillClient;
+import tungnn.tutor.java.ai.skill.LlmSkillRequest;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
+import tungnn.tutor.java.ai.skill.LlmSkillUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
@@ -40,7 +37,6 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
   public static final String REPORT_PREFIX = "Skill report: ";
   public static final String SKILL_REPORT = "claude_skill_report.md";
 
-  private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(60);
   private static final int MAX_ANSWER_CHARS = 500;
   private static final String OUTPUT_NAME = "translated.";
   private static final String SKILL_OUTPUT_GLOB = "*_ban_dich_*.";
@@ -60,7 +56,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
 
   @FunctionalInterface
   public interface SkillRunner {
-    ClaudeCliResult run(String skillName, String prompt, String appendSystemPrompt, Path workDir);
+    LlmSkillResult run(String skillName, String prompt, String appendSystemPrompt, Path workDir);
   }
 
   public record SkillRun(
@@ -76,36 +72,12 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     this.runner = Objects.requireNonNull(runner, "runner must not be null");
     this.skill = Objects.requireNonNull(skill, "skill must not be null");
     try {
-      ClaudeCliSkill.name(skill);
+      LlmSkillUtils.name(skill);
     } catch (IllegalArgumentException e) {
       throw new IllegalArgumentException(e.getMessage() + " (" + setupHint + ")", e);
     }
     this.instructions = instructions;
     this.setupHint = Objects.requireNonNull(setupHint, "setupHint must not be null");
-  }
-
-  public static ClaudeCliOptions options(
-      UnaryOperator<String> env, String prefix, LlmModel model, LlmEffort effort) {
-    if (model == null) {
-      throw new IllegalArgumentException("claude-skill needs a model, one of " + LlmModel.keys());
-    }
-    var maxTurnsEnv = prefix + "_MAX_TURNS";
-    // the generic turn limit is meant for single answers and would cut a skill run short
-    return ClaudeCliOptions.fromEnv(
-            name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name),
-            model.id())
-        .withEffort(effort == null ? null : effort.key())
-        .withTimeout(timeout(env, prefix + "_TIMEOUT_SECONDS"))
-        .withMaxTurns(ClaudeCliOptions.parseMaxTurns(maxTurnsEnv, env.apply(maxTurnsEnv)));
-  }
-
-  public static ClaudeSkillDocumentTranslator create(
-      UnaryOperator<String> env,
-      String prefix,
-      String skillEnv,
-      String defaultSkill,
-      ClaudeCliOptions options) {
-    return create(env, prefix, skillEnv, defaultSkill, null, options);
   }
 
   public static ClaudeSkillDocumentTranslator create(
@@ -114,7 +86,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
       String skillEnv,
       String defaultSkill,
       String skillOverride,
-      ClaudeCliOptions options) {
+      LlmSkillClient client) {
     var skill =
         skillOverride != null && !skillOverride.isBlank() || skillEnv == null
             ? skillOverride
@@ -123,8 +95,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     var skillFile = env.apply(skillFileEnv);
     return new ClaudeSkillDocumentTranslator(
         (skillName, prompt, system, workDir) ->
-            ClaudeCliSkill.run(
-                ClaudeCliSkillRequest.of(skillName, prompt, system, workDir), options),
+            client.run(new LlmSkillRequest(skillName, prompt, system, workDir)),
         skill == null || skill.isBlank() ? defaultSkill : skill.strip().replaceFirst("^/", ""),
         skillFile == null || skillFile.isBlank()
             ? null
@@ -132,20 +103,19 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         "set " + (skillEnv == null ? "" : skillEnv + " or ") + skillFileEnv);
   }
 
-  public static String usageOf(ClaudeCliResult cli) {
+  public static String usageOf(LlmSkillResult result) {
     var cost =
-        cli.costUsd() == null ? "unknown" : String.format(Locale.ROOT, "$%.4f", cli.costUsd());
+        result.costUsd() == null
+            ? "unknown"
+            : String.format(Locale.ROOT, "$%.4f", result.costUsd());
     return "cost %s, in %d / out %d tokens"
-        .formatted(
-            cost,
-            cli.inputTokens() + cli.cacheReadTokens() + cli.cacheCreationTokens(),
-            cli.outputTokens());
+        .formatted(cost, result.inputTokens(), result.outputTokens());
   }
 
   public String fingerprint() {
     return String.join(
         "\n",
-        ClaudeCliSkill.COMMAND_FORMAT,
+        LlmSkillUtils.COMMAND_FORMAT,
         FILE_COMMAND,
         TASK,
         skill,
@@ -244,7 +214,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
     return instructions == null ? extra : instructions + "\n\n" + extra;
   }
 
-  private Path findOutput(Path input, Path expected, String extensions, ClaudeCliResult cli)
+  private Path findOutput(Path input, Path expected, String extensions, LlmSkillResult cli)
       throws IOException {
     var candidates = new ArrayList<Path>();
     candidates.add(expected);
@@ -282,18 +252,6 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
   private static String extensionOf(Path file) {
     var name = file.getFileName().toString();
     return name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
-  }
-
-  private static Duration timeout(UnaryOperator<String> env, String name) {
-    var raw = env.apply(name);
-    if (raw == null || raw.isBlank()) {
-      return DEFAULT_TIMEOUT;
-    }
-    try {
-      return Duration.ofSeconds(Long.parseLong(raw.strip()));
-    } catch (NumberFormatException e) {
-      throw new IllegalArgumentException("Invalid value for " + name + ": '" + raw + "'", e);
-    }
   }
 
   private static String read(Path file, String envName) {

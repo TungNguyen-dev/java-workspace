@@ -8,9 +8,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.advisor.cache.CacheKeyUtils;
+import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.provider.LlmEffort;
 import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.claude.cli.ClaudeCliResult;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
+import tungnn.tutor.java.ai.skill.LlmSkillUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.infra.document.converter.SourceMarkdownUtils;
@@ -54,19 +57,23 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
 
   public static ClaudeSkillTranslator fromEnv(
       UnaryOperator<String> env, LlmModel model, LlmEffort effort, String skill) {
-    var options = ClaudeSkillDocumentTranslator.options(env, ENV_PREFIX, model, effort);
+    if (model == null) {
+      throw new IllegalArgumentException("claude-skill needs a model, one of " + LlmModel.keys());
+    }
+    var settings = new LlmSettings(LlmProvider.CLAUDE_SKILL, model, effort, null);
+    var client = LlmSkillUtils.create(settings, env, ENV_PREFIX);
     return new ClaudeSkillTranslator(
         ClaudeSkillDocumentTranslator.create(
-            env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, options),
+            env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, client),
         "claude-skill|"
             + (skill == null ? "" : skill + "|")
-            + options.model()
+            + client.model()
             + ":"
-            + options.effort());
+            + client.effort());
   }
 
-  public static String usageOf(ClaudeCliResult cli) {
-    return ClaudeSkillDocumentTranslator.usageOf(cli);
+  public static String usageOf(LlmSkillResult result) {
+    return ClaudeSkillDocumentTranslator.usageOf(result);
   }
 
   @Override

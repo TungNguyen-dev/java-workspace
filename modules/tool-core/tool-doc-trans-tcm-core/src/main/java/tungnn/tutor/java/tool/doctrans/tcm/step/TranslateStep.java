@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
-import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
+import tungnn.tutor.java.ai.skill.LlmSkillFailure;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.model.MarkdownElement.MarkdownDocument;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
@@ -158,8 +158,8 @@ public final class TranslateStep implements WorkflowStep {
 
     private IOException rethrow(DocumentTranslationResult.Failure failure) {
         // a run stopped by the turn limit or truncated has still been paid for
-        if (failure.cause() instanceof ClaudeCliFailure cli) {
-            recordUsage(ClaudeSkillTranslator.usageOf(cli.partialResult()));
+        if (failure.cause() instanceof LlmSkillFailure skill) {
+            recordUsage(ClaudeSkillTranslator.usageOf(skill.partialResult()));
         }
         if (failure.cause() instanceof RuntimeException e) {
             throw e;
