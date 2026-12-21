@@ -28,6 +28,7 @@ final class ClaudeCliProcess {
     }
 
     static <T> T withSystemFile(String system, Function<Path, T> action) {
+        LOGGER.debug("Claude CLI system prompt:\n{}", system);
         var file = writeSystemPrompt(system == null ? "" : system);
         try {
             return action.apply(file);
@@ -103,6 +104,11 @@ final class ClaudeCliProcess {
         }
     }
 
+    private static void logRequest(List<String> command, String stdinText) {
+        LOGGER.debug("Claude CLI command: {}", command);
+        LOGGER.debug("Claude CLI prompt:\n{}", stdinText);
+    }
+
     private static Process start(List<String> command, Path workDir, ClaudeCliOptions options) {
         try {
             return new ProcessBuilder(command).directory(workDir.toFile()).start();
@@ -129,6 +135,7 @@ final class ClaudeCliProcess {
     }
 
     static String execute(List<String> command, String stdinText, Path workDir, ClaudeCliOptions options) {
+        logRequest(command, stdinText);
         var process = start(command, workDir, options);
         var stdout = new ByteArrayOutputStream();
         var stderr = new ByteArrayOutputStream();
@@ -158,6 +165,7 @@ final class ClaudeCliProcess {
 
     static ClaudeCliResult streamProcess(
             List<String> command, String stdinText, ClaudeCliOptions options, Consumer<String> onText) {
+        logRequest(command, stdinText);
         var process = start(command, options.workDir(), options);
         var stderr = new ByteArrayOutputStream();
         var errReader = pump(process.getErrorStream(), stderr);
