@@ -93,23 +93,24 @@ final class TransSupport {
     specs.set(
         1,
         new ParamSpec(
-            model.name(),
-            model.type(),
-            false,
-            model.description(),
-            model.defaultValue(),
-            "Needed for every provider except dummy",
-            model.group())
+                model.name(),
+                model.type(),
+                false,
+                model.description(),
+                model.defaultValue(),
+                "Needed for every provider except dummy",
+                model.group())
             .withOptionsBy(model.optionsBy(), model.optionsByValue()));
     if (withSkill) {
       specs.add(
           new ParamSpec(
                   TranslatorFactory.SKILL_PARAM,
-                  "text",
+                  "string",
                   false,
-                  "Skill",
+                  "Skill name",
                   null,
-                  "Empty = dich-sach-dong-y")
+                  "Name of an installed Claude Code skill. Empty = "
+                      + TranslatorFactory.DEFAULT_SKILL)
               .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
     }
     return specs;

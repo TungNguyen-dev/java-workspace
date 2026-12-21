@@ -154,8 +154,8 @@ public class TcmDocTransTool implements ToolExtension {
     return new ToolDescriptor(
         "tcm-book-trans",
         "TCM Book Translator",
-        "Convert Dong y textbooks (.docx/.md/.txt) to Markdown, fix OCR errors, translate them with an LLM"
-            + " and get a DOCX per file plus a report of doubtful passages",
+        "Convert Dong y textbooks (.docx/.md/.txt) to Markdown, fix OCR errors, translate them with"
+            + " an LLM and get a DOCX per file plus a report of doubtful passages",
         "translation",
         ToolLayout.FILE);
   }
@@ -177,11 +177,12 @@ public class TcmDocTransTool implements ToolExtension {
       case CORRECT_TEXT -> "Fix OCR and spelling errors in the source text";
       case SCAN_SOURCE -> "Scan the source for suspicious text (always runs)";
       case REBUILD_STRUCTURE -> "Rebuild headings and structure of the source";
-      case LOAD_GLOSSARY -> "Load the glossary for the translation,"
-              + " with the files of TCM_GLOSSARY_DIR (always runs)";
+      case LOAD_GLOSSARY ->
+          "Load the glossary for the translation, with the files of TCM_GLOSSARY_DIR (always runs)";
       case TRANSLATE -> "Translate the document";
       case LOCALIZE_HEADINGS ->
-          "Set the Vietnamese section labels from the Chinese headings (always runs, target VI only)";
+          "Set the Vietnamese section labels from the Chinese headings (always runs, target VI"
+              + " only)";
       case REFINE_TRANSLATION -> "Polish the translated text";
       case FORMAT_FORMULAS -> "Format the formula sections of the translation (target VI only)";
       case SCAN_TRANSLATION -> "Scan the translation for suspicious text (always runs)";
@@ -219,16 +220,18 @@ public class TcmDocTransTool implements ToolExtension {
                 "Default of these fields: DEV_DESK_DEFAULT_PROVIDER, _MODEL, _EFFORT,"
                     + " _TEMPERATURE.\nclaude needs no key, it uses the local Claude Code login.\n"
                     + MODEL_FORMAT
-                    + "\nUsed by every step without its own LLM under Advanced; TCM_LLM_<STEP>_* variables"
-                    + " do not apply here.\n"
+                    + "\n"
+                    + "Used by every step without its own LLM under Advanced; TCM_LLM_<STEP>_*"
+                    + " variables do not apply here.\n"
                     + factory().configHint()));
     params.addAll(llm);
     params.add(
-        new ParamSpec(SKILL_PARAM, "text", false, "Skill", null, null, LLM_GROUP)
+        new ParamSpec(SKILL_PARAM, "string", false, "Skill name", null, null, LLM_GROUP)
             .withMcpHint(
-                "Empty = the skill of "
+                "Name of an installed Claude Code skill. Empty = "
                     + ClaudeSkillTranslator.SKILL_ENV
-                    + ", else the built-in one")
+                    + ", else "
+                    + ClaudeSkillTranslator.DEFAULT_SKILL)
             .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
     for (StepId step : StepId.values()) {
       var param =
@@ -275,16 +278,17 @@ public class TcmDocTransTool implements ToolExtension {
           params.add(
               new ParamSpec(
                       TRANSLATE_SKILL_PARAM,
-                      "text",
+                      "string",
                       false,
-                      "LLM translate skill",
+                      "LLM translate skill name",
                       null,
                       null,
                       ParamSpec.advancedSubgroup("LLM " + step.cliName()))
                   .withMcpHint(
-                      "Empty = the Skill field, else "
+                      "Name of an installed Claude Code skill. Empty = the Skill name field, else "
                           + ClaudeSkillTranslator.SKILL_ENV
-                          + ", else the built-in one")
+                          + ", else "
+                          + ClaudeSkillTranslator.DEFAULT_SKILL)
                   .withVisibleWhen(
                       LlmParamUtils.name(TRANSLATE_PREFIX, LlmParamUtils.PROVIDER)
                           + "="
@@ -296,7 +300,8 @@ public class TcmDocTransTool implements ToolExtension {
     params.add(
         new ParamSpec("zipOutputs", "boolean", false, "Zip outputs", "true")
             .withMcpHint(
-                "Return a zip of every step output and the report. Unchecked = only the final file."));
+                "Return a zip of every step output and the report. Unchecked = only the final"
+                    + " file."));
     return params;
   }
 

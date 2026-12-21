@@ -60,5 +60,6 @@ class DocumentTranslateToolTest {
         .contains("claude-chat", "claude-skill", "dummy");
     assertThat(text.type()).contains("claude-chat", "dummy").doesNotContain("claude-skill");
     assertThat(skill.visibleWhen()).isEqualTo("provider=claude-skill");
+    assertThat(skill.type()).isEqualTo("string");
   }
 }

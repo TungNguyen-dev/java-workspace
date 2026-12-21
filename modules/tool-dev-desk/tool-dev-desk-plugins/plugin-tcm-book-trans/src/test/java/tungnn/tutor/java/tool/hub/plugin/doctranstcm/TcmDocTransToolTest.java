@@ -102,8 +102,12 @@ class TcmDocTransToolTest {
     assertThat(refine.required()).isFalse();
     assertThat(skill.visibleWhen()).isEqualTo("provider=claude-skill");
     var translateSkill =
-        params.stream().filter(p -> p.name().equals("llm-translate-skill")).findFirst().orElseThrow();
+        params.stream()
+            .filter(p -> p.name().equals("llm-translate-skill"))
+            .findFirst()
+            .orElseThrow();
     assertThat(translateSkill.visibleWhen()).isEqualTo("llm-translate-provider=claude-skill");
+    assertThat(List.of(skill, translateSkill)).extracting(ParamSpec::type).containsOnly("string");
   }
 
   @Test
@@ -240,15 +244,15 @@ class TcmDocTransToolTest {
 
     var overrides = TcmDocTransTool.llmOverrides(fallback, Map.of("llm-translate-effort", "max"));
 
-    assertThat(overrides.forStep(StepId.TRANSLATE)).isEqualTo(new LlmOptions(null, null, "max", null));
+    assertThat(overrides.forStep(StepId.TRANSLATE))
+        .isEqualTo(new LlmOptions(null, null, "max", null));
     assertThat(overrides.defaults().provider()).isEqualTo("deepseek");
     assertThat(overrides.forStep(StepId.REFINE_TRANSLATION).model()).isEqualTo("deepseek-v4-flash");
   }
 
   @Test
   void shouldGroupTheLlmFieldsOfEachStepUnderAdvanced() {
-    var fields =
-        tool.params().stream().filter(p -> p.name().startsWith("llm-translate-")).toList();
+    var fields = tool.params().stream().filter(p -> p.name().startsWith("llm-translate-")).toList();
 
     assertThat(fields)
         .extracting(ParamSpec::name)

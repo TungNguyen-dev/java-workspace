@@ -46,7 +46,7 @@ final class TranslatorFactory {
   static final String ENV_DEFAULT_PREFIX = LlmParamUtils.ENV_DEFAULT_PREFIX;
 
   private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
-  private static final String DEFAULT_SKILL = "dich-sach-dong-y";
+  static final String DEFAULT_SKILL = "dich-sach-dong-y";
   private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
   private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
   private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
