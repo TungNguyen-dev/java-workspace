@@ -426,7 +426,7 @@ For an LLM-based step, use `MarkdownActionUtils.llmSection(headingText, level, l
 
 ## Claude skill engine
 
-The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.5 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-giao-trinh-markdown` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
+The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.5 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-sach-dong-y` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
 
 - `correct-text` and `refine-translation` are always skipped, while `load-glossary` still runs and the glossary entries found in the document are appended to the skill's system prompt (office documents are not matched). `correct-text` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped; `read-source` still reads the source. The other selected steps run as usual, and `format-formulas` still uses the LLM chosen for it.
 - `LOG_LEVEL=DEBUG` logs the command, the prompt and the appended system prompt of every Claude CLI call. They can hold document text, so keep such logs private.
@@ -439,7 +439,7 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TCM_CLAUDE_SKILL` | `dich-giao-trinh-markdown` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill** field wins over it |
+| `TCM_CLAUDE_SKILL` | `dich-sach-dong-y` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill** field wins over it |
 | `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |

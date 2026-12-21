@@ -84,7 +84,7 @@ These two providers run the Claude Code CLI as a translation engine instead of a
 
 | Provider | What it does | Where it works | Notes |
 | --- | --- | --- | --- |
-| `claude-skill` | Runs the skill (`--skill`, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-giao-trinh-markdown`) once on the whole document | TCM CLI (`--translate-provider claude-skill`, `TCM_LLM_TRANSLATE_PROVIDER`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `refine-translation`; the glossary is passed for Markdown and text; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents |
+| `claude-skill` | Runs the skill (`--skill`, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-sach-dong-y`) once on the whole document | TCM CLI (`--translate-provider claude-skill`, `TCM_LLM_TRANSLATE_PROVIDER`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `refine-translation`; the glossary is passed for Markdown and text; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents |
 | `claude-session` | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
 
 For any other step these providers are rejected, and in the default they apply to `translate` only: every other step gets `claude-chat` with the same model and effort. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).

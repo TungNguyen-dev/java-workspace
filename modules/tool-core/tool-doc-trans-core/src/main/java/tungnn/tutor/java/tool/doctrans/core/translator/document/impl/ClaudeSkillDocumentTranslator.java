@@ -116,7 +116,9 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
       String skillOverride,
       ClaudeCliOptions options) {
     var skill =
-        skillOverride != null && !skillOverride.isBlank() ? skillOverride : env.apply(skillEnv);
+        skillOverride != null && !skillOverride.isBlank() || skillEnv == null
+            ? skillOverride
+            : env.apply(skillEnv);
     var skillFileEnv = prefix + "_FILE";
     var skillFile = env.apply(skillFileEnv);
     return new ClaudeSkillDocumentTranslator(
@@ -127,7 +129,7 @@ public final class ClaudeSkillDocumentTranslator implements DocumentTranslator {
         skillFile == null || skillFile.isBlank()
             ? null
             : read(Path.of(skillFile.strip()), skillFileEnv),
-        "set " + skillEnv + " or " + skillFileEnv);
+        "set " + (skillEnv == null ? "" : skillEnv + " or ") + skillFileEnv);
   }
 
   public static String usageOf(ClaudeCliResult cli) {

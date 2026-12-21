@@ -45,10 +45,7 @@ final class TranslatorFactory {
   static final String ENV_DEFAULT_PREFIX = LlmParamUtils.ENV_DEFAULT_PREFIX;
 
   private static final String SKILL_ENV_PREFIX = "DOCTRANS_CLAUDE_SKILL";
-  private static final String ENV_MARKDOWN_SKILL = "DOCTRANS_CLAUDE_SKILL_MARKDOWN";
-  private static final String ENV_DOCX_SKILL = "DOCTRANS_CLAUDE_SKILL_DOCX";
-  private static final String DEFAULT_MARKDOWN_SKILL = "dich-giao-trinh-markdown";
-  private static final String DEFAULT_DOCX_SKILL = "dich-giao-trinh-docx";
+  private static final String DEFAULT_SKILL = "dich-sach-dong-y";
   private static final String ENV_MAX_CONCURRENCY = "DOCTRANS_MAX_CONCURRENCY";
   private static final String ENV_MAX_BATCH_UNITS = "DOCTRANS_MAX_BATCH_UNITS";
   private static final String ENV_MAX_BATCH_CHARS = "DOCTRANS_MAX_BATCH_CHARS";
@@ -144,17 +141,14 @@ final class TranslatorFactory {
     }
     return Optional.of(
         switch (format) {
-          case MARKDOWN ->
-              skillTranslator(settings, skill, ENV_MARKDOWN_SKILL, DEFAULT_MARKDOWN_SKILL);
-          case DOCX -> skillTranslator(settings, skill, ENV_DOCX_SKILL, DEFAULT_DOCX_SKILL);
+          case MARKDOWN, DOCX -> skillTranslator(settings, skill);
           case XLSX, PPTX ->
               throw new ToolException(
                   LlmProvider.CLAUDE_SKILL.cliName() + " supports only .md, .txt and .docx files");
         });
   }
 
-  private DocumentTranslator skillTranslator(
-      LlmSettings settings, String skill, String skillEnv, String defaultSkill)
+  private DocumentTranslator skillTranslator(LlmSettings settings, String skill)
       throws ToolException {
     UnaryOperator<String> lookup = lookup();
     try {
@@ -162,7 +156,7 @@ final class TranslatorFactory {
           ClaudeSkillDocumentTranslator.options(
               lookup, SKILL_ENV_PREFIX, settings.model(), settings.effort());
       return ClaudeSkillDocumentTranslator.create(
-          lookup, SKILL_ENV_PREFIX, skillEnv, defaultSkill, skill, options);
+          lookup, SKILL_ENV_PREFIX, null, DEFAULT_SKILL, skill, options);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid Claude skill settings: " + e.getMessage());
     }

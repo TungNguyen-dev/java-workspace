@@ -109,7 +109,7 @@ final class TransSupport {
                   false,
                   "Skill",
                   null,
-                  "Empty = the skill of DOCTRANS_CLAUDE_SKILL_MARKDOWN or _DOCX, else the built-in one")
+                  "Empty = dich-sach-dong-y")
               .withVisibleWhen("provider=" + LlmProvider.CLAUDE_SKILL.cliName()));
     }
     return specs;

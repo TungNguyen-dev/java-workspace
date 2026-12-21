@@ -28,7 +28,7 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
   public static final String SKILL_FILE_ENV = "TCM_CLAUDE_SKILL_FILE";
   public static final String TIMEOUT_SECONDS_ENV = "TCM_CLAUDE_SKILL_TIMEOUT_SECONDS";
   public static final String MAX_TURNS_ENV = "TCM_CLAUDE_SKILL_MAX_TURNS";
-  public static final String DEFAULT_SKILL = "dich-giao-trinh-markdown";
+  public static final String DEFAULT_SKILL = "dich-sach-dong-y";
   static final String SOURCE_FILE = "source.md";
   private static final String ENV_PREFIX = "TCM_CLAUDE_SKILL";
   private final ClaudeSkillDocumentTranslator delegate;

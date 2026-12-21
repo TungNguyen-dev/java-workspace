@@ -12,7 +12,7 @@ DEEPSEEK_API_KEY=
 # --- TCM textbook translation ---
 # The engine is the "provider" field: claude-skill or claude-session
 # (TCM_LLM_* do not apply in dev-desk, use the form fields instead). Effort is the "effort" field (medium when empty).
-TCM_CLAUDE_SKILL=dich-giao-trinh-markdown
+TCM_CLAUDE_SKILL=dich-sach-dong-y
 TCM_CLAUDE_SKILL_FILE=
 TCM_CLAUDE_SKILL_TIMEOUT_SECONDS=3600
 # TCM_CLAUDE_SKILL_MAX_TURNS=
