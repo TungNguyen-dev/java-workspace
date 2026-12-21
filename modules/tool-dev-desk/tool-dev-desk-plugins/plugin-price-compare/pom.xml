@@ -12,6 +12,7 @@
     <artifactId>plugin-price-compare</artifactId>
     <description>Plugin that finds a product by name on several shops and compares the final price, using tool-price-compare-core</description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <price-compare-core.version>0.0.1-SNAPSHOT</price-compare-core.version>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
         <guava.version>33.4.0-jre</guava.version>
@@ -74,6 +75,11 @@
                     <artifactId>spring-boot-starter</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
         </dependency>
     </dependencies>
     <build>

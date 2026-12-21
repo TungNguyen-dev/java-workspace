@@ -1,6 +1,3 @@
 # Dependencies that still break the layer rules. Remove a line as soon as it is fixed; never add one.
-plugin-crawler -> java-selenium
 plugin-document-converter -> java-document
-plugin-price-compare -> java-ai
-plugin-price-compare -> java-selenium
 plugin-tcm-book-trans -> java-document

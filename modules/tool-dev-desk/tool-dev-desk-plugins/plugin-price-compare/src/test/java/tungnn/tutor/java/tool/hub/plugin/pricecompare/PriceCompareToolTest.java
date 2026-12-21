@@ -1,9 +1,5 @@
 package tungnn.tutor.java.tool.hub.plugin.pricecompare;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +9,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.ai.client.LlmClient;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
@@ -23,6 +21,8 @@ import tungnn.tutor.java.tool.pricecompare.core.model.PricedOffer;
 import tungnn.tutor.java.tool.pricecompare.core.model.ProductQuery;
 import tungnn.tutor.java.tool.pricecompare.core.model.UnpricedLink;
 import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
+import tungnn.tutor.java.tool.pricecompare.service.PriceCompareSession;
+
 
 class PriceCompareToolTest {
 
@@ -55,8 +55,7 @@ class PriceCompareToolTest {
   void shouldStillReturnTheReportWhenOnlyUnpricedLinksWereFound() throws Exception {
     var tool =
         new PriceCompareTool(
-            (config, llm, drivers, headless) -> new UnpricedSession(),
-            (spec, env) -> mock(LlmClient.class));
+            (config, llm, env, drivers, headless) -> new UnpricedSession());
 
     var result = tool.execute(mock(ToolContext.class), input("iPhone 16 Pro 256GB"));
 
@@ -108,11 +107,10 @@ class PriceCompareToolTest {
 
   private PriceCompareTool tool(boolean clean) {
     return new PriceCompareTool(
-        (config, llm, drivers, headless) -> {
+        (config, llm, env, drivers, headless) -> {
           seen.add(config);
           return new FakeSession(clean);
-        },
-        (spec, env) -> mock(LlmClient.class));
+        });
   }
 
   private static HashMap<String, Object> input(String products) {

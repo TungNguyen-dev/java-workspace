@@ -14,14 +14,12 @@ import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
-import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
-import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
-import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;
 import tungnn.tutor.java.tool.crawler.course.Course;
 import tungnn.tutor.java.tool.crawler.output.CrawlResultWriter;
 import tungnn.tutor.java.tool.crawler.output.FileCrawlResultWriter;
-import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
+import tungnn.tutor.java.tool.crawler.service.BrowserCrawlService;
+import tungnn.tutor.java.tool.crawler.service.PooledWebCrawlService;
 import tungnn.tutor.java.tool.crawler.service.WebCrawlService;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
@@ -50,7 +48,7 @@ public class CrawlerTool implements ToolExtension {
     private final ServiceFactory serviceFactory;
 
     public CrawlerTool() {
-        this(CrawlerTool::realService);
+        this((drivers, headless) -> PooledWebCrawlService.open(drivers, headless, PROFILE_PREFIX));
     }
 
     CrawlerTool(ServiceFactory serviceFactory) {
@@ -116,24 +114,6 @@ public class CrawlerTool implements ToolExtension {
                 throw new ToolException("Cancelled", e);
             }
         });
-    }
-
-    private static BrowserCrawlService realService(int drivers, boolean headless) {
-        var base = WebDriverPoolConfig.fromEnv().withMaxTotal(drivers);
-        // A dedicated profile prefix keeps these browsers apart from other users of the default profiles
-        var config = new WebDriverPoolConfig(
-                base.maxTotal(),
-                base.maxIdle(),
-                base.minIdle(),
-                base.maxWait(),
-                base.testOnBorrow(),
-                PROFILE_PREFIX,
-                headless || base.headless());
-        var pool = new GenericWebDriverPool(config);
-        return new PooledWebCrawlService(
-                new DefaultWebCrawlService(pool, WebCrawlerRegistry.defaults(), DefaultWebCrawlService.Options.defaults()),
-                pool,
-                config.headless());
     }
 
     private static ToolResult crawl(WebCrawlService service, CrawlInputs.Plan plan) throws IOException {

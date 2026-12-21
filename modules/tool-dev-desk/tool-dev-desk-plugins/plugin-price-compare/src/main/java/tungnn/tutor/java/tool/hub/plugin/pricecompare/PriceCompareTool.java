@@ -10,17 +10,10 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
-import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.ai.client.LlmClientUtils;
-import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
-import tungnn.tutor.java.ai.provider.LlmModel;
-import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.tool.hub.api.Experimental;
 import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
@@ -32,11 +25,16 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.llm.LlmEnv;
 import tungnn.tutor.java.tool.pricecompare.PriceCompareAssembler;
 import tungnn.tutor.java.tool.pricecompare.config.PriceCompareConfig;
 import tungnn.tutor.java.tool.pricecompare.report.CsvReportWriter;
 import tungnn.tutor.java.tool.pricecompare.report.MarkdownReportWriter;
+import tungnn.tutor.java.tool.pricecompare.service.BrowserPriceCompareSession;
 import tungnn.tutor.java.tool.pricecompare.service.PriceCompareResult;
+import tungnn.tutor.java.tool.pricecompare.service.PriceCompareSession;
 
 @Experimental
 @Extension
@@ -50,22 +48,22 @@ public class PriceCompareTool implements ToolExtension {
   @FunctionalInterface
   interface SessionFactory {
     PriceCompareSession create(
-        PriceCompareConfig config, LlmClient llm, int drivers, boolean headless);
+        PriceCompareConfig config,
+        LlmChoice llm,
+        UnaryOperator<String> env,
+        int drivers,
+        boolean headless);
   }
 
   private final SessionFactory sessionFactory;
-  private final BiFunction<LlmSettings, UnaryOperator<String>, LlmClient> llmFactory;
-  private volatile LlmEnvConfig config;
+  private volatile LlmEnv config;
 
   public PriceCompareTool() {
-    this(RealPriceCompareSession::new, LlmClientUtils::create);
+    this(BrowserPriceCompareSession::open);
   }
 
-  PriceCompareTool(
-      SessionFactory sessionFactory,
-      BiFunction<LlmSettings, UnaryOperator<String>, LlmClient> llmFactory) {
+  PriceCompareTool(SessionFactory sessionFactory) {
     this.sessionFactory = sessionFactory;
-    this.llmFactory = llmFactory;
   }
 
   @Override
@@ -73,7 +71,7 @@ public class PriceCompareTool implements ToolExtension {
     if (ctx != null && ctx.dataDir() != null) {
       var dir = ctx.dataDir().toAbsolutePath();
       // The parent is the hub data root, so one llm.properties there serves every plugin
-      config = LlmEnvConfig.of(dir, dir.getParent());
+      config = LlmEnv.of(dir, dir.getParent());
     }
   }
 
@@ -90,7 +88,7 @@ public class PriceCompareTool implements ToolExtension {
   @Override
   public List<ParamSpec> params() {
     var params = new ArrayList<ParamSpec>();
-    var defaults = config().defaultSettingsOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
+    var defaults = config().defaultChoiceOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
     params.addAll(
         List.of(
             new ParamSpec("products", "text", true, "Products", null, "One product name per line"),
@@ -127,10 +125,10 @@ public class PriceCompareTool implements ToolExtension {
             "",
             "LLM",
             true,
-            LlmProvider.modelKeysByProvider(true),
-            LlmModel.effortKeysByModel(),
-            defaults == null ? null : defaults.provider().cliName(),
-            defaults == null ? null : defaults.model().key(),
+            LlmCatalogUtils.modelKeysByProvider(true),
+            LlmCatalogUtils.effortKeysByModel(),
+            defaults == null ? null : defaults.provider(),
+            defaults == null ? null : defaults.model(),
             null));
     return params;
   }
@@ -138,7 +136,7 @@ public class PriceCompareTool implements ToolExtension {
   @Override
   public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
     var products = productsOf(in.get("products"));
-    var spec = specOf(in);
+    var choice = choiceOf(in);
     var headless = Boolean.parseBoolean(String.valueOf(in.get("headless")));
     var base = baseConfig(in.get("vouchers"));
     // Selenium resolves its services through the context class loader, also on the worker threads
@@ -152,8 +150,8 @@ public class PriceCompareTool implements ToolExtension {
           } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage(), e);
           }
-          var llm = llmFactory.apply(spec, config().lookup());
-          try (var session = sessionFactory.create(effective, llm, DRIVERS, headless)) {
+          try (var session =
+              sessionFactory.create(effective, choice, config().lookup(), DRIVERS, headless)) {
             var opened = session.openBrowsers();
             if (opened > 0) {
               ctx.awaitContinue(
@@ -274,20 +272,20 @@ public class PriceCompareTool implements ToolExtension {
     }
   }
 
-  private LlmSettings specOf(Map<String, Object> in) throws ToolException {
+  private LlmChoice choiceOf(Map<String, Object> in) throws ToolException {
     var values = LlmParamUtils.values(in, "");
     try {
       return config()
-          .requireSettings(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
+          .requireChoice(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
     } catch (IllegalArgumentException e) {
       throw new ToolException("Invalid price compare config: " + e.getMessage(), e);
     }
   }
 
-  private LlmEnvConfig config() {
+  private LlmEnv config() {
     var current = config;
     if (current == null) {
-      current = LlmEnvConfig.of(Path.of(System.getProperty("java.io.tmpdir"), "price-compare"));
+      current = LlmEnv.of(Path.of(System.getProperty("java.io.tmpdir"), "price-compare"));
       config = current;
     }
     return current;
