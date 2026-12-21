@@ -92,16 +92,6 @@
             <artifactId>java-document</artifactId>
             <version>${java-infra.version}</version>
         </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-csv</artifactId>
-            <version>${java-infra.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-jackson</artifactId>
-            <version>${java-infra.version}</version>
-        </dependency>
     </dependencies>
     <build>
         <resources>

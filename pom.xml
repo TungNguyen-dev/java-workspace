@@ -45,6 +45,7 @@
         <module>modules/spring-boot</module>
         <module>modules/spring-projects</module>
         <module>modules/tool-dev-desk</module>
+        <module>modules/workspace-rules</module>
     </modules>
 
     <dependencyManagement>
