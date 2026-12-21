@@ -12,7 +12,7 @@
     <artifactId>plugin-llm-chat</artifactId>
     <description>Plugin that chats with an LLM chosen by provider, model and effort, optionally over several turns</description>
     <properties>
-        <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <guava.version>33.4.0-jre</guava.version>
     </properties>
     <dependencyManagement>
@@ -64,9 +64,9 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-ai</artifactId>
-            <version>${java-infra.version}</version>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.springframework.boot</groupId>

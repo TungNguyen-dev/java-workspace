@@ -3,7 +3,6 @@ plugin-ai-usage -> java-ai
 plugin-crawler -> java-selenium
 plugin-doc-trans -> java-ai
 plugin-document-converter -> java-document
-plugin-llm-chat -> java-ai
 plugin-price-compare -> java-ai
 plugin-price-compare -> java-selenium
 plugin-tcm-book-trans -> java-ai
