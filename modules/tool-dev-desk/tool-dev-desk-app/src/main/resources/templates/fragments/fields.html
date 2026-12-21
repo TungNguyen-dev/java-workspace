@@ -23,7 +23,7 @@
             </details>
         </details>
         <fieldset th:if="${g.name != null and !g.collapsible}" class="group"
-                  th:classappend="${g.allCheckboxes() ? 'group-checks' : ''}">
+                  th:classappend="${g.allCheckboxes() ? 'group-checks' : 'group-fields'}">
             <legend th:text="${g.name}">group</legend>
             <th:block th:each="f : ${g.fields}"><div th:replace="~{fragments/fields :: field(${f})}"></div></th:block>
         </fieldset>

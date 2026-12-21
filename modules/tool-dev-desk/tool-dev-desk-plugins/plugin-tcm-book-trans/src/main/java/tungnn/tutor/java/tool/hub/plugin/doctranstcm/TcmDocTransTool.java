@@ -58,6 +58,7 @@ public class TcmDocTransTool implements ToolExtension {
   private static final String STEP_PREFIX = "step-";
   private static final String LLM_PREFIX = "llm-";
   private static final String SKILL_PARAM = "skill";
+  private static final String LLM_GROUP = "LLM";
 
   private volatile TcmLlmClientFactory factory;
 
@@ -208,7 +209,7 @@ public class TcmDocTransTool implements ToolExtension {
                 LlmModel.effortKeysByModel(),
                 defaults == null ? null : defaults.provider().cliName(),
                 defaults == null ? null : defaults.model().key(),
-                null));
+                LLM_GROUP));
     llm.set(
         0,
         llm.getFirst()
@@ -221,7 +222,7 @@ public class TcmDocTransTool implements ToolExtension {
                     + factory().configHint()));
     params.addAll(llm);
     params.add(
-        new ParamSpec(SKILL_PARAM, "text", false, "Skill")
+        new ParamSpec(SKILL_PARAM, "text", false, "Skill", null, null, LLM_GROUP)
             .withMcpHint(
                 "Empty = the skill of "
                     + ClaudeSkillTranslator.SKILL_ENV

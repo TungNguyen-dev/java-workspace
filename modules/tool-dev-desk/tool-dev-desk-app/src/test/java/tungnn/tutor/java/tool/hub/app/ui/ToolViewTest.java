@@ -66,6 +66,17 @@ class ToolViewTest {
     }
 
     @Test
+    void namedGroupsShortenTheLabelsThatRepeatTheirTitle() {
+        ToolView v = view(List.of(
+                new ParamSpec("provider", "string", false, "LLM provider", null, null, "LLM"),
+                new ParamSpec("skill", "string", false, "Skill", null, null, "LLM")));
+
+        List<FieldView> fields = v.groupsOf(v.fields()).getFirst().fields();
+
+        assertEquals(List.of("Provider", "Skill"), fields.stream().map(FieldView::label).toList());
+    }
+
+    @Test
     void advancedGroupStaysLastEvenWhenItsFieldComesFirst() {
         ToolView v = view(List.of(
                 new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED),

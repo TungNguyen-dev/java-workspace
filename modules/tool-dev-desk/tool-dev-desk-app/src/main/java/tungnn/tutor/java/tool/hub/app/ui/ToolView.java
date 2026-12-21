@@ -77,7 +77,8 @@ public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldV
                 children.add(new LinkedHashMap<>());
             }
             if (child == null) {
-                members.get(idx).add(f);
+                boolean titled = name != null && !ParamSpec.ADVANCED.equals(name);
+                members.get(idx).add(titled ? inSubgroup(name, f) : f);
             } else {
                 children.get(idx).computeIfAbsent(child, key -> new ArrayList<>()).add(inSubgroup(child, f));
             }
@@ -95,7 +96,7 @@ public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldV
         return groups;
     }
 
-    // the subgroup title already says what the field belongs to, so the label drops it
+    // the group title already says what the field belongs to, so the label drops it
     private static FieldView inSubgroup(String subgroup, FieldView field) {
         var prefix = subgroup + " ";
         if (!field.label().startsWith(prefix) || field.label().length() == prefix.length()) {

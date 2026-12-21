@@ -8,4 +8,6 @@ Extra glossary files: set `TCM_GLOSSARY_DIR` to an absolute directory path, as a
 
 ## Steps in the form
 
+The group **LLM** holds the default LLM of the steps: Provider, Model, Effort, Temperature and Skill (`provider`, `model`, `effort`, `temperature`, `skill`; Skill shows only for the `claude-skill` provider).
+
 The group **Steps** lists every step of the workflow as a checkbox, numbered like the files of the run folder: `00 ingest-document`, `01 read-source`, `02 correct-text`, `03 scan-source`, `04 rebuild-structure`, `05 load-glossary`, `06 translate`, `07 localize-headings`, `08 refine-translation`, `09 format-formulas`, `10 scan-translation`, `11 verify-doses` and `12 export-docx`. The seven steps that always run (`ingest-document`, `read-source`, `scan-source`, `load-glossary`, `localize-headings`, `scan-translation`, `verify-doses`) are ticked and locked (the server always reads them as `true`); the field names are `step-<name>`. Unticking `correct-text` leaves the OCR cleanup out: the source is still read by `read-source`. Each LLM step also has its own collapsible box **LLM `<name>`** under Advanced with the fields Provider, Model, Effort and Temperature (`llm-<name>-provider`, `-model`, `-effort`, `-temperature`). The full table of steps is in the [workflow README](../../../tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-steps).

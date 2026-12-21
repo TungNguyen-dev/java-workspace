@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
@@ -247,6 +248,17 @@ class TcmDocTransToolTest {
     assertThat(fields)
         .extracting(ParamSpec::group)
         .containsOnly(ParamSpec.advancedSubgroup("LLM translate"));
+  }
+
+  @Test
+  void shouldGroupTheDefaultLlmFieldsBeforeTheSteps() {
+    var params = tool.params();
+
+    assertThat(params.stream().filter(p -> "LLM".equals(p.group())))
+        .extracting(ParamSpec::name)
+        .containsExactly("provider", "model", "effort", "temperature", "skill");
+    assertThat(params.stream().map(ParamSpec::group).filter(Objects::nonNull).distinct())
+        .startsWith("LLM", "Steps");
   }
 
   @Test
