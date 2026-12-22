@@ -16,6 +16,5 @@
         <module>java-logging</module>
         <module>java-testing</module>
         <module>java-foundation</module>
-        <module>java-benchmark</module>
     </modules>
 </project>

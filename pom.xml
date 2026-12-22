@@ -30,6 +30,7 @@
         <module>modules/spring/spring-boot</module>
         <module>modules/spring/spring-projects</module>
         <module>modules/tool/tool-dev-desk</module>
+        <module>modules/benchmark/java-benchmark</module>
         <module>modules/workspace-rules</module>
     </modules>
 

@@ -20,6 +20,7 @@ Người duy trì repo yêu cầu lớp trên chỉ phụ thuộc lớp dưới,
 - Module mới phải có dòng trong `layers.properties` và nằm đúng thư mục của nhóm nó: `modules/java/java-base`, `modules/java/java-infra/java-component`, `modules/java/java-infra/java-composite`, `modules/tool` hoặc `modules/spring`.
 - Module trong `spring` chỉ được dùng `composite`, `component` và `base`, không dùng `tool`.
 - `java-foundation` (bậc 1), `java-logging` và `java-testing` (bậc 0) nằm ở nhóm `base`, mọi lớp đều được dùng.
+- `java-benchmark` ở nhóm `benchmark` (bậc 8, thư mục `modules/benchmark/java-benchmark`) được dùng `tool`, `composite`, `component` và `base` để đo code của workspace, không là phụ thuộc của ai.
 - `java-infra` tách hai nhóm: `component` (bọc một thư viện, chỉ dùng `base`) và `composite` (ghép component). `java-core` chỉ còn mẫu để học, không là phụ thuộc của ai, nên các mẫu dùng chung đã chuyển khỏi `java-lib` sang `java-sample`.
 - Code và phụ thuộc scope `test` không bị kiểm tra.
 - Kiểm tra dựa trên `import`, không thấy kiểu chỉ dùng qua `var` hay tên đầy đủ: khi viết plugin vẫn phải tránh giữ giá trị mang kiểu của `java-infra`.

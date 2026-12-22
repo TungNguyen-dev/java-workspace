@@ -17,13 +17,14 @@ mvn clean install -DskipTests
 | Module | Content | README |
 | --- | --- | --- |
 | `modules/java/java-core` | Plain Java demos and samples: JLS, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
-| `modules/java/java-base` | Foundation: `java-base-starter`, `java-logging`, `java-testing`, `java-foundation` (utilities), `java-benchmark` (JMH) | [README](modules/java/java-base/README.md) |
+| `modules/java/java-base` | Foundation: `java-base-starter`, `java-logging`, `java-testing`, `java-foundation` (utilities) | [README](modules/java/java-base/README.md) |
 | `modules/java/java-infra` | Wrappers over third-party libraries and services: `java-component` (one library each) and `java-composite` (combinations, e.g. AI, AWS, embedding) | [README](modules/java/java-infra/README.md) |
 | `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades | [README](modules/tool/tool-core/README.md) |
 | `modules/spring/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring/spring-core/README.md) |
 | `modules/spring/spring-boot` | Spring Boot demos (minimal app, actuator) | [README](modules/spring/spring-boot/README.md) |
 | `modules/spring/spring-projects` | Demos of Spring projects (data, security, batch, integration, Kafka, AMQP, Vault) | [README](modules/spring/spring-projects/README.md) |
 | `modules/tool/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool/tool-dev-desk/README.md) |
+| `modules/benchmark/java-benchmark` | JMH benchmarks of workspace code | [README](modules/benchmark/java-benchmark/README.md) |
 | `modules/workspace-rules` | Tests that enforce the module layering rules | [README](modules/workspace-rules/README.md) |
 
 Other folders: `tools/` holds the run and packaging scripts, `storage/` the local input and output of the tools, `docs/` the technical docs (Vietnamese): architecture, guides, subsystems and design decisions, see [docs/README.md](docs/README.md).

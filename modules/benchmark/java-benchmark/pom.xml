@@ -6,9 +6,9 @@
 
     <parent>
         <groupId>tungnn.tutor.java</groupId>
-        <artifactId>java-base</artifactId>
+        <artifactId>java-workspace</artifactId>
         <version>1.0.0-SNAPSHOT</version>
-        <relativePath>../pom.xml</relativePath>
+        <relativePath>../../../pom.xml</relativePath>
     </parent>
 
     <artifactId>java-benchmark</artifactId>
@@ -17,6 +17,8 @@
     <properties>
         <jmh.version>1.37</jmh.version>
         <uberjar.name>benchmarks</uberjar.name>
+        <!-- JDK 23+ does not run annotation processors from the classpath unless asked, JMH needs its one -->
+        <maven.compiler.proc>full</maven.compiler.proc>
 
     </properties>
 

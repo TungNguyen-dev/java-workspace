@@ -6,7 +6,7 @@ Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root 
 
 ## Quy tắc phân lớp
 
-Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Nhóm ngay dưới: `app` → `tool` → `composite` → `component` (`tool` dùng được cả `composite` lẫn `component`), và `spring` → `composite`/`component` (`tool` và `spring` không dùng lẫn nhau). Nhóm `base` là nền, mọi nhóm đều được dùng; `java-core` (demo) và `java-benchmark` thuộc nhóm `standalone`, không là phụ thuộc của module nào; code và phụ thuộc scope `test` không bị kiểm tra.
+Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Nhóm ngay dưới: `app` → `tool` → `composite` → `component` (`tool` dùng được cả `composite` lẫn `component`), và `spring` → `composite`/`component` (`tool` và `spring` không dùng lẫn nhau). Nhóm `base` là nền, mọi nhóm đều được dùng; `java-core` (demo) thuộc nhóm `standalone`, không là phụ thuộc của module nào; `java-benchmark` thuộc nhóm `benchmark` ở bậc cao nhất, được dùng `tool`, `composite`, `component` để đo code của workspace (không dùng `app`, `spring`) và cũng không là phụ thuộc của ai; code và phụ thuộc scope `test` không bị kiểm tra.
 
 | Nhóm | Bậc | Module |
 | --- | --- | --- |
@@ -22,7 +22,8 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | component | 2 | Các module của `java-component` |
 | base | 1 | `java-foundation` |
 | base | 0 | `java-logging`, `java-testing` |
-| standalone | 0 | `java-benchmark`, các module của `java-core` |
+| benchmark | 8 | `java-benchmark` |
+| standalone | 0 | Các module của `java-core` |
 
 `java-base-starter` (pom cha của root, `java-logging`, `java-testing`) chỉ giữ cấu hình build, không phải phụ thuộc nên không có bậc.
 
@@ -34,13 +35,15 @@ Thư mục phản ánh lớp: `LayerRulesTest` kiểm tra mỗi module nằm đ�
 modules/
 ├── java/               base, component, composite, mẫu đứng riêng
 │   ├── java-core/      demo, sample, JLS (standalone)
-│   ├── java-base/      java-base-starter, java-logging, java-testing, java-foundation, java-benchmark
+│   ├── java-base/      java-base-starter, java-logging, java-testing, java-foundation
 │   └── java-infra/
 │       ├── java-component/   wrapper một thư viện
 │       └── java-composite/   ghép nhiều component
 ├── tool/               tool, app
 │   ├── tool-core/
 │   └── tool-dev-desk/
+├── benchmark/          benchmark
+│   └── java-benchmark/
 ├── spring/             spring
 │   ├── spring-core/
 │   ├── spring-boot/
@@ -48,7 +51,7 @@ modules/
 └── workspace-rules/    kiểm tra quy tắc phân lớp
 ```
 
-Module `java-benchmark` (JMH) và các mẫu trong `java-core` đứng riêng: chỉ được dùng module của nhóm `base` và không là phụ thuộc của module nào khác.
+Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của nhóm `base` và không là phụ thuộc của module nào khác. `java-benchmark` (JMH) nằm ở `modules/benchmark`, ngoài cây `java/`, vì nó đo code của các lớp khác.
 
 `modules/workspace-rules` kiểm tra quy tắc này bằng `LayerRulesTest`, xem [README](../../modules/workspace-rules/README.md) và [ADR 0006](../decisions/0006-module-layers.md).
 
@@ -56,7 +59,7 @@ Module `java-benchmark` (JMH) và các mẫu trong `java-core` đứng riêng: c
 
 | Nhóm | Vai trò |
 | --- | --- |
-| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài. `java-benchmark`: JMH. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
+| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
 | `java-core` | Mẫu ngôn ngữ, JLS, design pattern, thuật toán: chỉ để học, không là phụ thuộc |
 | `component`, `composite` | `java-component`: wrapper quanh một thư viện/dịch vụ bên thứ ba, chỉ dùng `base`. `java-composite`: ghép nhiều component (`java-ai`, `java-aws`, `java-obsidian`, `java-embedding`) |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
