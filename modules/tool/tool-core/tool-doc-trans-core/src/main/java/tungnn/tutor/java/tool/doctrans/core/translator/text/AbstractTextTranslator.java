@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.foundation.ConcurrentUtils;
+import tungnn.tutor.java.foundation.multithread.ConcurrentUtils;
 import tungnn.tutor.java.tool.doctrans.core.TranslationError;
 import tungnn.tutor.java.tool.doctrans.core.TranslationErrorCode;
 

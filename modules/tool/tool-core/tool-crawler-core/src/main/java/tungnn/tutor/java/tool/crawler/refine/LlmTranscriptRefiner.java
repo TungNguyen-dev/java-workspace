@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.foundation.ResourceUtils;
+import tungnn.tutor.java.foundation.io.ResourceUtils;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 
 public class LlmTranscriptRefiner implements ContentRefiner {

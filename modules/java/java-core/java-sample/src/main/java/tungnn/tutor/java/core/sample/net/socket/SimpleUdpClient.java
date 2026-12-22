@@ -5,7 +5,7 @@ import java.io.InputStreamReader;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.nio.charset.StandardCharsets;
-import tungnn.tutor.java.foundation.SocketUtils;
+import tungnn.tutor.java.foundation.net.SocketUtils;
 
 public class SimpleUdpClient {
 

@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.foundation.ResourceUtils;
+import tungnn.tutor.java.foundation.io.ResourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.glossary.ClasspathGlossarySource;
 
 class PromptResourcesTest {

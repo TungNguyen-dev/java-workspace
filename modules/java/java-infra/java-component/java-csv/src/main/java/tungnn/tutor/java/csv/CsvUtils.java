@@ -23,8 +23,8 @@ import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVPrinter;
 import org.apache.commons.csv.CSVRecord;
-import tungnn.tutor.java.foundation.BeanPropertyParserUtils;
-import tungnn.tutor.java.foundation.ReflectionUtils;
+import tungnn.tutor.java.foundation.reflection.BeanPropertyParserUtils;
+import tungnn.tutor.java.foundation.reflection.ReflectionUtils;
 
 public final class CsvUtils {
 

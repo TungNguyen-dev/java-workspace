@@ -12,7 +12,7 @@ import org.springframework.ai.session.advisor.SessionAdvisors;
 import reactor.core.publisher.Flux;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.foundation.StringUtils;
+import tungnn.tutor.java.foundation.string.StringUtils;
 
 public final class SessionChat implements TextChat {
 

@@ -1,19 +1,21 @@
 # java-foundation
 
-General purpose Java utility library without third-party dependencies. Every utility sits directly in the root package `tungnn.tutor.java.foundation`; the only sub-package is `jdbc.extractor`.
+General purpose Java utility library without third-party dependencies. Root package: `tungnn.tutor.java.foundation`.
 
-| Topic | Classes |
+| Package | Content |
 | --- | --- |
-| Collections | `CollectionUtils`, `MapUtils`, `ChunkUtils`, `StreamUtils` |
-| Values | `ObjectUtils`, `NumberUtils`, `StringUtils`, `RegexUtils`, `DateTimeUtils` |
-| Encoding and security | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
-| IO | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| Concurrency | `ThreadUtils`, `ConcurrentUtils` |
-| Network | `HttpUtils`, `SocketUtils` |
-| Reflection | `ReflectionUtils` (scope: `ReflectionScope`), `BeanPropertyParserUtils` (scope: `BeanPropertyScope`) |
-| JDBC | `JdbcUtils` (parameters: `JdbcParameters`) |
-| `jdbc.extractor` | Schema metadata extractors for PostgreSQL and Oracle |
+| `collection` | `CollectionUtils`, `MapUtils`, `ChunkUtils` |
+| `lang` | `ObjectUtils`, `NumberUtils` |
+| `string`, `regex` | `StringUtils`, `RegexUtils` |
+| `stream` | `StreamUtils` |
+| `time` | `DateTimeUtils` |
+| `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
+| `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
+| `jdbc` | `JdbcUtils`, `JdbcParameters`, schema metadata extractors for PostgreSQL and Oracle |
+| `multithread` | `ThreadUtils`, `ConcurrentUtils` |
+| `net` | `HttpUtils`, `SocketUtils` |
+| `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
 
-Static helper classes must end in `Utils`. Types that support a `*Utils` class are named after it (`JdbcParameters`, `ReflectionScope`).
+Each topic has one package directly under the root; there are no `utils` sub-packages. Static helper classes must end in `Utils`.
 
 Demo programs live in `java-sample` (`java-core`), not here.

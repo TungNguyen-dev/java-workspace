@@ -1,8 +1,8 @@
 package tungnn.tutor.java.tool.crawler.output;
 
 import java.nio.file.Path;
-import tungnn.tutor.java.foundation.FileNameUtils;
-import tungnn.tutor.java.foundation.FileUtils;
+import tungnn.tutor.java.foundation.io.FileNameUtils;
+import tungnn.tutor.java.foundation.io.FileUtils;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 
 public class FileCrawlResultWriter implements CrawlResultWriter {

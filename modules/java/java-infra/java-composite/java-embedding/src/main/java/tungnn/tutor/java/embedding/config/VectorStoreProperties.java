@@ -3,7 +3,7 @@ package tungnn.tutor.java.embedding.config;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.foundation.StringUtils;
+import tungnn.tutor.java.foundation.string.StringUtils;
 
 public record VectorStoreProperties(
         VectorStoreType type,

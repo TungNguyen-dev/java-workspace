@@ -9,7 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import tungnn.tutor.java.foundation.FileNameUtils;
+import tungnn.tutor.java.foundation.io.FileNameUtils;
 import tungnn.tutor.java.tool.crawler.course.Course;
 import tungnn.tutor.java.tool.crawler.course.CourseFileUtils;
 import tungnn.tutor.java.tool.hub.api.ToolException;

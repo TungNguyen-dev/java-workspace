@@ -13,7 +13,7 @@ import org.openqa.selenium.NoSuchSessionException;
 import org.openqa.selenium.SessionNotCreatedException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.UnreachableBrowserException;
-import tungnn.tutor.java.foundation.ConcurrentUtils;
+import tungnn.tutor.java.foundation.multithread.ConcurrentUtils;
 import tungnn.tutor.java.selenium.pool.WebDriverPool;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;

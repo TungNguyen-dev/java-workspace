@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.IntStream;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
-import tungnn.tutor.java.foundation.ConcurrentUtils;
+import tungnn.tutor.java.foundation.multithread.ConcurrentUtils;
 
 public final class ChromeDriverUtils {
 

@@ -3,7 +3,7 @@ package tungnn.tutor.java.tool.aihistory.summary;
 import java.util.List;
 import java.util.function.Consumer;
 import tungnn.tutor.java.ai.chat.TextChat;
-import tungnn.tutor.java.foundation.ResourceUtils;
+import tungnn.tutor.java.foundation.io.ResourceUtils;
 import tungnn.tutor.java.tool.aihistory.core.model.WorkBlock;
 
 public final class BlockSummarizer {
