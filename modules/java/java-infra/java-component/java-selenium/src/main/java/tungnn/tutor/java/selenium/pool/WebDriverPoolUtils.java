@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.IntStream;
 import org.openqa.selenium.WebDriver;
-import tungnn.tutor.java.foundation.multithread.ConcurrentUtils;
+import tungnn.tutor.java.foundation.ConcurrentUtils;
 
 public final class WebDriverPoolUtils {
 

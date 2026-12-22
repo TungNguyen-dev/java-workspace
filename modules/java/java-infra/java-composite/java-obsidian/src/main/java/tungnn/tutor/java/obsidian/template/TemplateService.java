@@ -30,7 +30,7 @@ public class TemplateService {
         var file = vaultRoot.get().resolve(".obsidian").resolve("templates.json");
         if (Files.isRegularFile(file)) {
             var folder = JsonMapperUtils.createJsonMapper()
-                    .readTree(tungnn.tutor.java.foundation.io.filesystem.FileUtils.readString(file))
+                    .readTree(tungnn.tutor.java.foundation.FileUtils.readString(file))
                     .path("folder")
                     .asString("");
             if (!folder.isBlank()) {

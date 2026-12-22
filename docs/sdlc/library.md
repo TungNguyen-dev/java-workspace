@@ -4,7 +4,7 @@
 
 ## Phạm vi
 
-Jar dùng làm phụ thuộc cho module khác, không tự chạy. Gồm mẫu ngôn ngữ và tiện ích (`java-core/*`, chỉ để demo), nền tảng dùng chung (`java-base/*`: `java-foundation`, `java-logging`, `java-testing`, `java-benchmark`), và wrapper quanh thư viện hoặc dịch vụ bên thứ ba (`java-infra/java-component/*` bọc một thư viện, ví dụ `java-selenium`, `java-document`; `java-infra/java-composite/*` ghép nhiều component, ví dụ `java-ai`).
+Jar dùng làm phụ thuộc cho module khác, không tự chạy. Gồm mẫu ngôn ngữ và tiện ích (`java-core/*`, chỉ để demo), nền tảng dùng chung (`java-base/*`: `java-foundation`, `java-logging`, `java-testing`), và wrapper quanh thư viện hoặc dịch vụ bên thứ ba (`java-infra/java-component/*` bọc một thư viện, ví dụ `java-selenium`, `java-document`; `java-infra/java-composite/*` ghép nhiều component, ví dụ `java-ai`).
 
 ## Các pha
 

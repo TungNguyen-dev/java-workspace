@@ -10,7 +10,7 @@
 - Comment `//` trong thân method chỉ cho logic quan trọng: lý do không hiển nhiên, ràng buộc, workaround, đánh đổi. Không kể lại điều code đã nói.
 - Không thêm hay xóa comment trong code có sẵn khi sửa, trừ khi được yêu cầu.
 - Comment và message (exception, log, console, validation, UI) viết bằng tiếng Anh. Tiếng Việt chỉ nằm trong dữ liệu mà code xử lý: regex, tiêu đề tài liệu cần khớp, prompt, fixture test.
-- Class tiện ích đặt tên kết thúc bằng `Utils` (`StringUtils`, `ChatModelUtils`), không dùng `Util`, `Helper`, `Utility`. Class tiện ích thường là `final` với constructor private ném `UnsupportedOperationException` (như `ChatModelUtils`), nhưng không phải file `*Utils.java` nào cũng làm vậy.
+- Class tiện ích đặt tên kết thúc bằng `Utils` (`StringUtils`, `ChatModelUtils`), không dùng `Util`, `Helper`, `Utility`. Class tiện ích thường là `final` với constructor private ném `UnsupportedOperationException` (như `ChatModelUtils`), nhưng không phải file `*Utils.java` nào cũng làm vậy. Trong `java-foundation`, mọi `*Utils` nằm thẳng ở package gốc `tungnn.tutor.java.foundation`, không chia package con theo chủ đề.
 - Model dữ liệu ưu tiên `record` bất biến (ví dụ `HubProperties`, `ToolResult`, `UsageSnapshot`).
 
 ## Định dạng

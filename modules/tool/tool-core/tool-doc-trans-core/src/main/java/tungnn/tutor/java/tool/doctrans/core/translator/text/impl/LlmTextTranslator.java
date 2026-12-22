@@ -12,7 +12,7 @@ import org.slf4j.LoggerFactory;
 import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
 import tungnn.tutor.java.ai.client.LlmClient;
-import tungnn.tutor.java.foundation.io.resource.ResourceUtils;
+import tungnn.tutor.java.foundation.ResourceUtils;
 import tungnn.tutor.java.jackson.JsonMapperUtils;
 import tungnn.tutor.java.tool.doctrans.core.TranslationOptions;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.AbstractTextTranslator;

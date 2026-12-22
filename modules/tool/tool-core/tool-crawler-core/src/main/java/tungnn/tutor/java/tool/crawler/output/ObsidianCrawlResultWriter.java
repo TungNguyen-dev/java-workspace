@@ -2,7 +2,7 @@ package tungnn.tutor.java.tool.crawler.output;
 
 import java.nio.file.Path;
 import java.util.function.Supplier;
-import tungnn.tutor.java.foundation.io.filesystem.FileUtils;
+import tungnn.tutor.java.foundation.FileUtils;
 import tungnn.tutor.java.obsidian.Obsidian;
 import tungnn.tutor.java.obsidian.note.NoteService;
 import tungnn.tutor.java.obsidian.template.TemplateService;

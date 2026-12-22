@@ -9,7 +9,7 @@ import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.provider.LlmEffort;
 import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.ai.provider.ProviderExtraKeys;
-import tungnn.tutor.java.foundation.string.StringUtils;
+import tungnn.tutor.java.foundation.StringUtils;
 
 public record LlmClientProperties(
         LlmProvider provider,

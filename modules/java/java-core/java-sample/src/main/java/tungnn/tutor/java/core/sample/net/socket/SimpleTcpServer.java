@@ -9,7 +9,7 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import tungnn.tutor.java.foundation.net.socket.utils.SocketUtils;
+import tungnn.tutor.java.foundation.SocketUtils;
 
 public class SimpleTcpServer {
 

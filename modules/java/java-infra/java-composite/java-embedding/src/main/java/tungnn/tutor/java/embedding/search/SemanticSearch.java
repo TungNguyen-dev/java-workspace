@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
-import tungnn.tutor.java.foundation.string.StringUtils;
+import tungnn.tutor.java.foundation.StringUtils;
 
 public final class SemanticSearch {
     public static final int DEFAULT_TOP_K = 5;

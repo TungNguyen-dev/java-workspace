@@ -3,7 +3,7 @@ package tungnn.tutor.java.core.sample.net.socket;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.nio.charset.StandardCharsets;
-import tungnn.tutor.java.foundation.net.socket.utils.SocketUtils;
+import tungnn.tutor.java.foundation.SocketUtils;
 
 public class SimpleUdpServer {
 

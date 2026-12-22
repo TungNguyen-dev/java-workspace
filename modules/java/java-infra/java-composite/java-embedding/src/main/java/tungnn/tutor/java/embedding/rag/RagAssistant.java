@@ -8,7 +8,7 @@ import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
 import org.springframework.ai.vectorstore.VectorStore;
 import tungnn.tutor.java.ai.client.LlmClient;
 import tungnn.tutor.java.embedding.search.SearchHit;
-import tungnn.tutor.java.foundation.string.StringUtils;
+import tungnn.tutor.java.foundation.StringUtils;
 
 public final class RagAssistant {
     private final LlmClient llmClient;
