@@ -7,11 +7,11 @@
     <!-- Build settings shared by the root and by java-logging and java-testing. The root depends on those two, so they
          cannot inherit from it; this pom has no dependencies of its own, which keeps the graph free of cycles. -->
     <groupId>tungnn.tutor.java</groupId>
-    <artifactId>java-parent</artifactId>
+    <artifactId>java-base-starter</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
-    <name>java-parent</name>
+    <name>java-base-starter</name>
 
     <properties>
         <java.version>25</java.version>

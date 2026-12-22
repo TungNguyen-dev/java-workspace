@@ -14,7 +14,7 @@ Các module cần logging chung. Trước đây `java-logging` chỉ chứa `log
 
 - Có `java-logging` là có đủ logging, kể cả module không kế thừa root pom.
 - Module Spring Boot chạy được và kế thừa root pom phải khai báo lại `java-logging` với `<optional>false</optional>`.
-- `log4j2.version` khai báo một lần ở `java-parent`, pom cha của root pom và `java-logging`.
+- `log4j2.version` khai báo một lần ở `java-base-starter`, pom cha của root pom và `java-logging`.
 
 ## Nguồn
 

@@ -24,7 +24,7 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | base | 0 | `java-logging`, `java-testing` |
 | standalone | 0 | `java-benchmark`, các module của `java-core` |
 
-`java-parent` (pom cha của root, `java-logging`, `java-testing`) chỉ giữ cấu hình build, không phải phụ thuộc nên không có bậc.
+`java-base-starter` (pom cha của root, `java-logging`, `java-testing`) chỉ giữ cấu hình build, không phải phụ thuộc nên không có bậc.
 
 ## Cây thư mục
 
@@ -34,7 +34,7 @@ Thư mục phản ánh lớp: `LayerRulesTest` kiểm tra mỗi module nằm đ�
 modules/
 ├── java/               base, component, composite, mẫu đứng riêng
 │   ├── java-core/      demo, sample, JLS (standalone)
-│   ├── java-base/      java-parent, java-logging, java-testing, java-foundation, java-benchmark
+│   ├── java-base/      java-base-starter, java-logging, java-testing, java-foundation, java-benchmark
 │   └── java-infra/
 │       ├── java-component/   wrapper một thư viện
 │       └── java-composite/   ghép nhiều component

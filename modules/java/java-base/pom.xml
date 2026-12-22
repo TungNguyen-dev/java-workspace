@@ -12,7 +12,7 @@
     <artifactId>java-base</artifactId>
     <packaging>pom</packaging>
     <modules>
-        <module>java-parent</module>
+        <module>java-base-starter</module>
         <module>java-logging</module>
         <module>java-testing</module>
         <module>java-foundation</module>

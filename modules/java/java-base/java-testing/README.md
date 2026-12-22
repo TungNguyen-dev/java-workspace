@@ -22,6 +22,6 @@ Projects that inherit the root pom already get it (scope `test`). Spring Boot pr
 ## Rules
 
 - Do not add your own `junit-platform.properties` or `log4j2-test.xml` to a module; JUnit warns when several `junit-platform.properties` are on the classpath.
-- Its parent is `java-parent`, not the root pom: the root depends on this module, so inheriting from the root would create a cycle.
+- Its parent is `java-base-starter`, not the root pom: the root depends on this module, so inheriting from the root would create a cycle.
 - Spring Boot projects keep `spring-boot-starter-test`; JUnit, Mockito and AssertJ versions there are decided by the Spring Boot BOM.
 - Put reusable test helpers here only when two or more modules need them.

@@ -17,7 +17,7 @@ mvn clean install -DskipTests
 | Module | Content | README |
 | --- | --- | --- |
 | `modules/java/java-core` | Plain Java demos and samples: JLS, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
-| `modules/java/java-base` | Foundation: `java-parent`, `java-logging`, `java-testing`, `java-foundation` (utilities), `java-benchmark` (JMH) | [README](modules/java/java-base/README.md) |
+| `modules/java/java-base` | Foundation: `java-base-starter`, `java-logging`, `java-testing`, `java-foundation` (utilities), `java-benchmark` (JMH) | [README](modules/java/java-base/README.md) |
 | `modules/java/java-infra` | Wrappers over third-party libraries and services: `java-component` (one library each) and `java-composite` (combinations, e.g. AI, AWS, embedding) | [README](modules/java/java-infra/README.md) |
 | `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades | [README](modules/tool/tool-core/README.md) |
 | `modules/spring/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring/spring-core/README.md) |

@@ -4,7 +4,7 @@ Foundation modules of the workspace. The root pom hands `java-logging` and `java
 
 | Module | Content | Root package |
 | --- | --- | --- |
-| `java-parent` | Build settings shared by the root pom, `java-logging` and `java-testing` | none |
+| `java-base-starter` | Build settings shared by the root pom, `java-logging` and `java-testing` | none |
 | [`java-logging`](java-logging/README.md) | Shared logging stack and `log4j2.xml` | none |
 | [`java-testing`](java-testing/README.md) | Shared test dependencies, configuration and helpers | `tungnn.tutor.java.testing` |
 | [`java-foundation`](java-foundation/README.md) | Reusable utilities without third-party dependencies | `tungnn.tutor.java.foundation` |
