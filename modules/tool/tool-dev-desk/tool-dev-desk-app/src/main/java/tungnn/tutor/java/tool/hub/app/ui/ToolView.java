@@ -80,7 +80,9 @@ public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldV
                 boolean titled = name != null && !ParamSpec.ADVANCED.equals(name);
                 members.get(idx).add(titled ? inSubgroup(name, f) : f);
             } else {
-                children.get(idx).computeIfAbsent(child, key -> new ArrayList<>()).add(inSubgroup(child, f));
+                children.get(idx)
+                        .computeIfAbsent(child, key -> new ArrayList<>())
+                        .add(inSubgroup(child, f));
             }
         }
         List<FieldGroup> groups = new ArrayList<>();

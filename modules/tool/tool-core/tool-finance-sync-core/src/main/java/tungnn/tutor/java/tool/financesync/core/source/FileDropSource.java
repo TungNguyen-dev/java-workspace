@@ -37,7 +37,8 @@ public final class FileDropSource implements FinanceSource {
             return Stream.empty();
         }
         try (var files = Files.list(directory)) {
-            return files.filter(Files::isRegularFile)
+            return files
+                    .filter(Files::isRegularFile)
                     .sorted()
                     .filter(file -> modifiedAfter(file, cursor))
                     .map(this::toDocument)
@@ -76,7 +77,8 @@ public final class FileDropSource implements FinanceSource {
                 var text = MailUtils.getContentAsPlainText(mail);
                 return new RawDocument(id, SourceKind.EMAIL, origin, MediaTypes.EML, text, null, Instant.now());
             }
-            // TODO: support the file formats of specific wallets/banks once real exports are available (e.g. .xls, .txt)
+            // TODO: support the file formats of specific wallets/banks once real exports are available (e.g. .xls,
+            // .txt)
             return null;
         } catch (Exception e) {
             throw new IllegalStateException("Cannot read " + file, e);

@@ -36,7 +36,8 @@ public class SourceVerifier {
             }
             return verifySearch(entry);
         } catch (IOException e) {
-            return result(entry, VerifyStatus.UNVERIFIED, "n/a", false, "The source could not be reached: " + e.getMessage());
+            return result(
+                    entry, VerifyStatus.UNVERIFIED, "n/a", false, "The source could not be reached: " + e.getMessage());
         }
     }
 
@@ -60,7 +61,12 @@ public class SourceVerifier {
             return result(entry, VerifyStatus.NG, status, false, "The page does not exist (" + status + ")");
         }
         if (code == 401 || code == 403 || code == 429 || code >= 500) {
-            return result(entry, VerifyStatus.UNVERIFIED, status, false, "The page cannot be read automatically (" + status + ")");
+            return result(
+                    entry,
+                    VerifyStatus.UNVERIFIED,
+                    status,
+                    false,
+                    "The page cannot be read automatically (" + status + ")");
         }
         if (code < 200 || code >= 300) {
             return result(entry, VerifyStatus.NG, status, false, "The page cannot be opened (" + status + ")");
@@ -68,7 +74,11 @@ public class SourceVerifier {
         var type = response.contentType() == null ? "" : response.contentType().toLowerCase(Locale.ROOT);
         if (!type.isEmpty() && !type.contains("html")) {
             return result(
-                    entry, VerifyStatus.UNVERIFIED, status, false, "The page opened but is not an HTML page (" + type + ")");
+                    entry,
+                    VerifyStatus.UNVERIFIED,
+                    status,
+                    false,
+                    "The page opened but is not an HTML page (" + type + ")");
         }
         var page = Jsoup.parse(response.body() == null ? "" : response.body());
         var pageDoi = meta(page, "citation_doi");
@@ -84,20 +94,29 @@ public class SourceVerifier {
             title = page.title();
         }
         var date = firstNonNull(
-                meta(page, "citation_publication_date"), meta(page, "citation_date"), meta(page, "citation_online_date"));
+                meta(page, "citation_publication_date"),
+                meta(page, "citation_date"),
+                meta(page, "citation_online_date"));
         var metadata = new SourceMetadata(title, yearOf(date), meta(page, "citation_author"));
         return compare(entry, metadata, status, "");
     }
 
     private Verification verifySearch(ReferenceEntry entry) throws IOException {
-        var query = ((entry.authors() == null ? "" : entry.authors()) + " " + (entry.title() == null ? "" : entry.title())).strip();
+        var query = ((entry.authors() == null ? "" : entry.authors()) + " "
+                        + (entry.title() == null ? "" : entry.title()))
+                .strip();
         if (query.isEmpty()) {
             query = entry.raw();
         }
         var response = fetcher.get(CROSSREF_WORKS + "?rows=1&query.bibliographic=" + encode(query));
         var status = "HTTP " + response.status();
         if (response.status() != 200) {
-            return result(entry, VerifyStatus.UNVERIFIED, status, false, "No URL or DOI, and the Crossref search answered " + status);
+            return result(
+                    entry,
+                    VerifyStatus.UNVERIFIED,
+                    status,
+                    false,
+                    "No URL or DOI, and the Crossref search answered " + status);
         }
         var items = mapper.readTree(response.body()).path("message").path("items");
         if (!items.isArray() || items.isEmpty()) {
@@ -106,7 +125,12 @@ public class SourceVerifier {
         var best = metadataOf(items.get(0));
         var match = MetadataMatchUtils.match(entry, best);
         if (match.match()) {
-            return result(entry, VerifyStatus.OK, status, true, "No URL or DOI in the reference; found by Crossref search: " + best.title());
+            return result(
+                    entry,
+                    VerifyStatus.OK,
+                    status,
+                    true,
+                    "No URL or DOI in the reference; found by Crossref search: " + best.title());
         }
         return result(
                 entry,

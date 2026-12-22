@@ -37,209 +37,195 @@ import tungnn.tutor.java.tool.textcorrection.TextCorrectionService;
 @Extension
 public class TextCorrectionTool implements ToolExtension {
 
-  private static final String MARKDOWN_TYPE = "text/markdown";
-  private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
+    private static final String MARKDOWN_TYPE = "text/markdown";
+    private static final List<String> SUPPORTED = List.of(".md", ".markdown", ".txt");
 
-  private final TextCorrectionService corrections;
-  private volatile LlmEnv config;
+    private final TextCorrectionService corrections;
+    private volatile LlmEnv config;
 
-  public TextCorrectionTool() {
-    this(new TextCorrectionService());
-  }
-
-  TextCorrectionTool(TextCorrectionService corrections) {
-    this.corrections = corrections;
-  }
-
-  @Override
-  public void init(ToolContext ctx) {
-    if (ctx != null && ctx.dataDir() != null) {
-      var dir = ctx.dataDir().toAbsolutePath();
-      // The parent is the hub data root, so one llm.properties there serves every plugin
-      config = LlmEnv.of(dir, dir.getParent());
+    public TextCorrectionTool() {
+        this(new TextCorrectionService());
     }
-  }
 
-  @Override
-  public ToolDescriptor descriptor() {
-    return new ToolDescriptor(
-        "text-correct",
-        "Spelling and OCR Corrector",
-        "Fix spelling and OCR errors in the headings and paragraphs of a Markdown or text document with an LLM",
-        "document",
-        ToolLayout.FILE);
-  }
-
-  @Override
-  public List<ParamSpec> params() {
-    var profiles =
-        Arrays.stream(CorrectionProfile.values()).map(Enum::name).collect(Collectors.joining("|"));
-    var params = new ArrayList<ParamSpec>();
-    params.add(
-        new ParamSpec("file", "file", true, "Document", null, "Supported: .md, .markdown, .txt"));
-    params.add(
-        new ParamSpec(
-            "profile",
-            "enum:" + profiles,
-            true,
-            "Correction profile",
-            CorrectionProfile.ZH_OCR.name(),
-            "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."));
-    var defaults = config().defaultChoiceOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
-    params.addAll(
-        LlmParamUtils.specs(
-            "",
-            "LLM",
-            true,
-            LlmCatalogUtils.modelKeysByProvider(true),
-            LlmCatalogUtils.effortKeysByModel(),
-            defaults == null ? null : defaults.provider(),
-            defaults == null ? null : defaults.model(),
-            null));
-    params.addAll(
-        List.of(
-            new ParamSpec(
-                "cache",
-                "enum:ON|OFF|REFRESH",
-                false,
-                "Cache",
-                LlmCacheMode.ON.name(),
-                "ON reuses earlier LLM answers. REFRESH asks the LLM again and stores the new answers.",
-                ParamSpec.ADVANCED),
-            new ParamSpec(
-                "includeReport",
-                "boolean",
-                false,
-                "Include report",
-                "false",
-                "Return a zip with the corrected document and the list of corrections")));
-    return params;
-  }
-
-  @Override
-  public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
-    if (!(in.get("file") instanceof ToolFile file) || file.filename() == null) {
-      throw new ToolException("Please provide the document to correct.");
+    TextCorrectionTool(TextCorrectionService corrections) {
+        this.corrections = corrections;
     }
-    var lowerName = file.filename().toLowerCase(Locale.ROOT);
-    if (SUPPORTED.stream().noneMatch(lowerName::endsWith)) {
-      throw new ToolException(
-          "Unsupported file '" + file.filename() + "'. Supported: .md, .markdown, .txt");
+
+    @Override
+    public void init(ToolContext ctx) {
+        if (ctx != null && ctx.dataDir() != null) {
+            var dir = ctx.dataDir().toAbsolutePath();
+            // The parent is the hub data root, so one llm.properties there serves every plugin
+            config = LlmEnv.of(dir, dir.getParent());
+        }
     }
-    var profile = profileOf(in.get("profile"));
-    var choice = choiceOf(in);
-    var cacheMode = cacheModeOf(in.get("cache"));
-    return PluginClassLoaderUtils.withPluginClassLoader(
-        TextCorrectionTool.class,
-        () -> {
-          var correction =
-              corrector(ctx, choice, profile, cacheMode)
-                  .correctSource(new String(file.content(), StandardCharsets.UTF_8));
-          var result = correction.result();
-          if (result.checkedTexts() > 0 && result.failedTexts() == result.checkedTexts()) {
-            throw new ToolException("Every LLM call failed: " + result.firstError());
-          }
-          return toResult(
-              file.filename(), correction, Boolean.TRUE.equals(in.get("includeReport")));
+
+    @Override
+    public ToolDescriptor descriptor() {
+        return new ToolDescriptor(
+                "text-correct",
+                "Spelling and OCR Corrector",
+                "Fix spelling and OCR errors in the headings and paragraphs of a Markdown or text document with an LLM",
+                "document",
+                ToolLayout.FILE);
+    }
+
+    @Override
+    public List<ParamSpec> params() {
+        var profiles = Arrays.stream(CorrectionProfile.values()).map(Enum::name).collect(Collectors.joining("|"));
+        var params = new ArrayList<ParamSpec>();
+        params.add(new ParamSpec("file", "file", true, "Document", null, "Supported: .md, .markdown, .txt"));
+        params.add(new ParamSpec(
+                "profile",
+                "enum:" + profiles,
+                true,
+                "Correction profile",
+                CorrectionProfile.ZH_OCR.name(),
+                "ZH_OCR: Chinese medical text from OCR. VI_SPELLING, EN_SPELLING: spelling check."));
+        var defaults = config().defaultChoiceOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
+        params.addAll(LlmParamUtils.specs(
+                "",
+                "LLM",
+                true,
+                LlmCatalogUtils.modelKeysByProvider(true),
+                LlmCatalogUtils.effortKeysByModel(),
+                defaults == null ? null : defaults.provider(),
+                defaults == null ? null : defaults.model(),
+                null));
+        params.addAll(List.of(
+                new ParamSpec(
+                        "cache",
+                        "enum:ON|OFF|REFRESH",
+                        false,
+                        "Cache",
+                        LlmCacheMode.ON.name(),
+                        "ON reuses earlier LLM answers. REFRESH asks the LLM again and stores the new answers.",
+                        ParamSpec.ADVANCED),
+                new ParamSpec(
+                        "includeReport",
+                        "boolean",
+                        false,
+                        "Include report",
+                        "false",
+                        "Return a zip with the corrected document and the list of corrections")));
+        return params;
+    }
+
+    @Override
+    public ToolResult execute(ToolContext ctx, Map<String, Object> in) throws ToolException {
+        if (!(in.get("file") instanceof ToolFile file) || file.filename() == null) {
+            throw new ToolException("Please provide the document to correct.");
+        }
+        var lowerName = file.filename().toLowerCase(Locale.ROOT);
+        if (SUPPORTED.stream().noneMatch(lowerName::endsWith)) {
+            throw new ToolException("Unsupported file '" + file.filename() + "'. Supported: .md, .markdown, .txt");
+        }
+        var profile = profileOf(in.get("profile"));
+        var choice = choiceOf(in);
+        var cacheMode = cacheModeOf(in.get("cache"));
+        return PluginClassLoaderUtils.withPluginClassLoader(TextCorrectionTool.class, () -> {
+            var correction = corrector(ctx, choice, profile, cacheMode)
+                    .correctSource(new String(file.content(), StandardCharsets.UTF_8));
+            var result = correction.result();
+            if (result.checkedTexts() > 0 && result.failedTexts() == result.checkedTexts()) {
+                throw new ToolException("Every LLM call failed: " + result.firstError());
+            }
+            return toResult(file.filename(), correction, Boolean.TRUE.equals(in.get("includeReport")));
         });
-  }
+    }
 
-  private MarkdownTextCorrector corrector(
-      ToolContext ctx, LlmChoice choice, CorrectionProfile profile, LlmCacheMode cacheMode)
-      throws ToolException {
-    var cacheDir = ctx == null || ctx.dataDir() == null ? null : ctx.dataDir().resolve("cache");
-    try {
-      return corrections.open(choice, config().lookup(), profile, cacheMode, cacheDir);
-    } catch (IllegalArgumentException | IllegalStateException e) {
-      throw new ToolException(
-          "Incomplete LLM configuration: " + e.getMessage() + ". " + config().configHint(), e);
+    private MarkdownTextCorrector corrector(
+            ToolContext ctx, LlmChoice choice, CorrectionProfile profile, LlmCacheMode cacheMode) throws ToolException {
+        var cacheDir =
+                ctx == null || ctx.dataDir() == null ? null : ctx.dataDir().resolve("cache");
+        try {
+            return corrections.open(choice, config().lookup(), profile, cacheMode, cacheDir);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new ToolException(
+                    "Incomplete LLM configuration: " + e.getMessage() + ". " + config().configHint(), e);
+        }
     }
-  }
 
-  private static LlmCacheMode cacheModeOf(Object value) throws ToolException {
-    if (value == null || value.toString().isBlank()) {
-      return LlmCacheMode.ON;
+    private static LlmCacheMode cacheModeOf(Object value) throws ToolException {
+        if (value == null || value.toString().isBlank()) {
+            return LlmCacheMode.ON;
+        }
+        try {
+            return LlmCacheMode.parse(value.toString());
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
+        }
     }
-    try {
-      return LlmCacheMode.parse(value.toString());
-    } catch (IllegalArgumentException e) {
-      throw new ToolException(e.getMessage(), e);
-    }
-  }
 
-  private LlmChoice choiceOf(Map<String, Object> in) throws ToolException {
-    var values = LlmParamUtils.values(in, "");
-    try {
-      return config()
-          .requireChoice(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
-    } catch (IllegalArgumentException e) {
-      throw new ToolException("Invalid LLM: " + e.getMessage(), e);
+    private LlmChoice choiceOf(Map<String, Object> in) throws ToolException {
+        var values = LlmParamUtils.values(in, "");
+        try {
+            return config().requireChoice(LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
+        } catch (IllegalArgumentException e) {
+            throw new ToolException("Invalid LLM: " + e.getMessage(), e);
+        }
     }
-  }
 
-  private static CorrectionProfile profileOf(Object value) throws ToolException {
-    if (value == null) {
-      return CorrectionProfile.ZH_OCR;
+    private static CorrectionProfile profileOf(Object value) throws ToolException {
+        if (value == null) {
+            return CorrectionProfile.ZH_OCR;
+        }
+        try {
+            return CorrectionProfile.valueOf(value.toString().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new ToolException("Unsupported profile: " + value, e);
+        }
     }
-    try {
-      return CorrectionProfile.valueOf(value.toString().toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
-      throw new ToolException("Unsupported profile: " + value, e);
-    }
-  }
 
-  private static ToolResult toResult(
-      String filename, SourceCorrection correction, boolean includeReport) throws IOException {
-    var result = correction.result();
-    var baseName = baseName(filename);
-    var correctedName = baseName + ".corrected.md";
-    var corrected = correction.markdown().getBytes(StandardCharsets.UTF_8);
-    var message =
-        "Checked %d texts, changed %d blocks"
-            .formatted(result.checkedTexts(), result.fixes().size());
-    if (result.failedTexts() > 0) {
-      message +=
-          ". WARNING: %d texts were kept unchanged because the LLM call failed: %s"
-              .formatted(result.failedTexts(), result.firstError());
+    private static ToolResult toResult(String filename, SourceCorrection correction, boolean includeReport)
+            throws IOException {
+        var result = correction.result();
+        var baseName = baseName(filename);
+        var correctedName = baseName + ".corrected.md";
+        var corrected = correction.markdown().getBytes(StandardCharsets.UTF_8);
+        var message = "Checked %d texts, changed %d blocks"
+                .formatted(result.checkedTexts(), result.fixes().size());
+        if (result.failedTexts() > 0) {
+            message += ". WARNING: %d texts were kept unchanged because the LLM call failed: %s"
+                    .formatted(result.failedTexts(), result.firstError());
+        }
+        if (!includeReport) {
+            return new ToolResult(true, new ToolFile(correctedName, MARKDOWN_TYPE, corrected), message);
+        }
+        var entries = new LinkedHashMap<String, byte[]>();
+        entries.put(correctedName, corrected);
+        entries.put(
+                "corrections.md", CorrectionReportUtils.render(result.fixes()).getBytes(StandardCharsets.UTF_8));
+        return new ToolResult(
+                true, new ToolFile(baseName + "-corrected.zip", "application/zip", zip(entries)), message);
     }
-    if (!includeReport) {
-      return new ToolResult(true, new ToolFile(correctedName, MARKDOWN_TYPE, corrected), message);
-    }
-    var entries = new LinkedHashMap<String, byte[]>();
-    entries.put(correctedName, corrected);
-    entries.put(
-        "corrections.md",
-        CorrectionReportUtils.render(result.fixes()).getBytes(StandardCharsets.UTF_8));
-    return new ToolResult(
-        true, new ToolFile(baseName + "-corrected.zip", "application/zip", zip(entries)), message);
-  }
 
-  private static String baseName(String filename) {
-    int slash = Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\'));
-    var name = filename.substring(slash + 1).replaceAll("[<>:\"/\\\\|?*\\x00-\\x1F]", "_");
-    int dot = name.lastIndexOf('.');
-    var base = dot > 0 ? name.substring(0, dot) : name;
-    return base.isBlank() ? "document" : base;
-  }
-
-  private static byte[] zip(Map<String, byte[]> entries) throws IOException {
-    var bytes = new ByteArrayOutputStream();
-    try (var out = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
-      for (var entry : entries.entrySet()) {
-        out.putNextEntry(new ZipEntry(entry.getKey()));
-        out.write(entry.getValue());
-        out.closeEntry();
-      }
+    private static String baseName(String filename) {
+        int slash = Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\'));
+        var name = filename.substring(slash + 1).replaceAll("[<>:\"/\\\\|?*\\x00-\\x1F]", "_");
+        int dot = name.lastIndexOf('.');
+        var base = dot > 0 ? name.substring(0, dot) : name;
+        return base.isBlank() ? "document" : base;
     }
-    return bytes.toByteArray();
-  }
 
-  private LlmEnv config() {
-    var current = config;
-    if (current == null) {
-      current = LlmEnv.of(Path.of(System.getProperty("java.io.tmpdir"), "text-correction"));
-      config = current;
+    private static byte[] zip(Map<String, byte[]> entries) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
+            for (var entry : entries.entrySet()) {
+                out.putNextEntry(new ZipEntry(entry.getKey()));
+                out.write(entry.getValue());
+                out.closeEntry();
+            }
+        }
+        return bytes.toByteArray();
     }
-    return current;
-  }
+
+    private LlmEnv config() {
+        var current = config;
+        if (current == null) {
+            current = LlmEnv.of(Path.of(System.getProperty("java.io.tmpdir"), "text-correction"));
+            config = current;
+        }
+        return current;
+    }
 }

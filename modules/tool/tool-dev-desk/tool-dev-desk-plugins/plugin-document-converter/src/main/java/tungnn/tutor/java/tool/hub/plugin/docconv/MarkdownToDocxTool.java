@@ -51,7 +51,8 @@ public class MarkdownToDocxTool implements ToolExtension {
     public List<ParamSpec> params() {
         DocxStyle d = DocxStyle.defaults();
         return List.of(
-                new ParamSpec("file", "file", false, "Markdown file", null, "Leave empty if you paste the content below"),
+                new ParamSpec(
+                        "file", "file", false, "Markdown file", null, "Leave empty if you paste the content below"),
                 new ParamSpec("markdown", "text", false, "Or paste Markdown content"),
                 new ParamSpec("filename", "string", false, "Result file name", "document"),
                 new ParamSpec("bodyFont", "string", false, "Font", d.bodyFont()),
@@ -76,8 +77,8 @@ public class MarkdownToDocxTool implements ToolExtension {
             throw new ToolException("Upload an .md file or paste Markdown content");
         }
         DocxStyle style = style(in);
-        byte[] docx = ConverterSupport.withPluginClassLoader(
-                () -> DocumentConverterUtils.markdownToDocx(markdown, style));
+        byte[] docx =
+                ConverterSupport.withPluginClassLoader(() -> DocumentConverterUtils.markdownToDocx(markdown, style));
         if (ctx != null) ctx.logger().info("md→docx {} ({} chars → {} bytes)", name, markdown.length(), docx.length);
         return ToolResult.ok(new ToolFile(name + ".docx", DOCX_TYPE, docx));
     }

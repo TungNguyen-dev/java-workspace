@@ -21,7 +21,8 @@ class ParamBinderTest {
 
     @Test
     void marksAClearedPreFilledFieldWithNull() {
-        var input = ParamBinder.bind(FIELDS, Map.of("preset", "", "plain", ""), Map.of()).input();
+        var input = ParamBinder.bind(FIELDS, Map.of("preset", "", "plain", ""), Map.of())
+                .input();
 
         assertTrue(input.containsKey("preset"));
         assertNull(input.get("preset"));
@@ -41,8 +42,8 @@ class ParamBinderTest {
         assertEquals(Map.of("source", "a", "first", "x"), bound.input());
     }
 
-    private static final List<FieldView> UPLOADS = FieldViewFactory.of(List.of(
-            new ParamSpec("one", "file", false, "One"), new ParamSpec("many", "files", true, "Many")));
+    private static final List<FieldView> UPLOADS = FieldViewFactory.of(
+            List.of(new ParamSpec("one", "file", false, "One"), new ParamSpec("many", "files", true, "Many")));
 
     private static MultipartFile upload(String filename, String content) {
         return new MockMultipartFile("f", filename, "text/plain", content.getBytes());
@@ -68,7 +69,8 @@ class ParamBinderTest {
 
         assertTrue(fields.get(0).locked());
         assertFalse(fields.get(1).locked());
-        assertTrue(FieldViewFactory.of(new ParamSpec("on", "boolean", false, "On").withLocked().withMcpHint("h"))
+        assertTrue(FieldViewFactory.of(
+                        new ParamSpec("on", "boolean", false, "On").withLocked().withMcpHint("h"))
                 .locked());
     }
 
@@ -81,21 +83,22 @@ class ParamBinderTest {
 
         assertEquals(
                 List.of("spec/a/b.txt", "spec/c.txt"),
-                ((List<?>) input.get("dir")).stream()
-                        .map(file -> ((ToolFile) file).filename())
-                        .toList());
+                ((List<?>) input.get("dir"))
+                        .stream().map(file -> ((ToolFile) file).filename()).toList());
     }
 
     @Test
     void bindsEveryFileOfAMultiFileField() {
         var parts = List.of(upload("a.md", "a"), upload("b.md", "b"));
 
-        var input = ParamBinder.bind(UPLOADS, Map.of(), Map.of("one", parts, "many", parts)).input();
+        var input = ParamBinder.bind(UPLOADS, Map.of(), Map.of("one", parts, "many", parts))
+                .input();
 
         assertEquals("a.md", ((ToolFile) input.get("one")).filename());
         assertEquals(
                 List.of("a.md", "b.md"),
-                ((List<?>) input.get("many")).stream().map(f -> ((ToolFile) f).filename()).toList());
+                ((List<?>) input.get("many"))
+                        .stream().map(f -> ((ToolFile) f).filename()).toList());
     }
 
     @Test

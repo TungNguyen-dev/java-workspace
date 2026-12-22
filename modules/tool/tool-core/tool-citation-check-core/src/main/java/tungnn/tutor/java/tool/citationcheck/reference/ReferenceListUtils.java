@@ -23,7 +23,8 @@ public final class ReferenceListUtils {
     public static ParsedReferences parse(List<DocParagraph> paragraphs) {
         DocParagraph heading = null;
         for (var paragraph : paragraphs) {
-            if (HEADING.matcher(paragraph.text().replaceFirst("^#+\\s*", "").strip()).matches()) {
+            if (HEADING.matcher(paragraph.text().replaceFirst("^#+\\s*", "").strip())
+                    .matches()) {
                 heading = paragraph;
             }
         }

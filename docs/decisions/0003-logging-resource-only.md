@@ -1,6 +1,6 @@
 # 0003. `java-logging` cung cấp đầy đủ logging (backend Log4j2 và config)
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/java/java-core/java-logging`, `pom.xml`
+> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/java/java-base/java-logging`, `pom.xml`
 
 ## Bối cảnh
 
@@ -18,4 +18,4 @@ Các module cần logging chung. Trước đây `java-logging` chỉ chứa `log
 
 ## Nguồn
 
-- `modules/java/java-core/java-logging/pom.xml`, `modules/java/java-core/java-logging/README.md`, `pom.xml` ở root
+- `modules/java/java-base/java-logging/pom.xml`, `modules/java/java-base/java-logging/README.md`, `pom.xml` ở root

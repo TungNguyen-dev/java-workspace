@@ -72,8 +72,8 @@ public final class McpInputBinder {
                 if (!field.options().contains(raw))
                     errors.add(name + ": invalid value '" + raw + "', expected one of " + field.options());
                 else if (allowed.isPresent() && !allowed.get().contains(raw))
-                    errors.add(name + ": '" + raw + "' is not available for " + field.optionsBy() + " '"
-                            + controller + "', expected one of " + allowed.get());
+                    errors.add(name + ": '" + raw + "' is not available for " + field.optionsBy() + " '" + controller
+                            + "', expected one of " + allowed.get());
                 else input.put(name, raw);
             }
             default -> input.put(name, raw);

@@ -48,20 +48,21 @@ public class RunStore {
             // auto_vacuum only takes effect when set before the first table is created
             execute("PRAGMA auto_vacuum = FULL");
             execute("""
-                    CREATE TABLE IF NOT EXISTS runs (
-                        id TEXT PRIMARY KEY,
-                        owner TEXT NOT NULL,
-                        tool_id TEXT NOT NULL,
-                        status TEXT NOT NULL,
-                        started_at INTEGER NOT NULL,
-                        finished_at INTEGER,
-                        params TEXT NOT NULL,
-                        error TEXT,
-                        result TEXT,
-                        file_name TEXT,
-                        file_type TEXT,
-                        file_content BLOB
-                    )""");
+                CREATE TABLE IF NOT EXISTS runs (
+                    id TEXT PRIMARY KEY,
+                    owner TEXT NOT NULL,
+                    tool_id TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    started_at INTEGER NOT NULL,
+                    finished_at INTEGER,
+                    params TEXT NOT NULL,
+                    error TEXT,
+                    result TEXT,
+                    file_name TEXT,
+                    file_type TEXT,
+                    file_content BLOB
+                )\
+                """);
             execute("CREATE INDEX IF NOT EXISTS runs_by_owner ON runs (owner, started_at)");
             // nothing can still be running when the store opens: those runs died with the previous process
             update(
@@ -187,9 +188,7 @@ public class RunStore {
             if (!row.next()) return Optional.empty();
             byte[] content = row.getBytes("file_content");
             return Optional.of(new ToolFile(
-                    row.getString("file_name"),
-                    row.getString("file_type"),
-                    content == null ? new byte[0] : content));
+                    row.getString("file_name"), row.getString("file_type"), content == null ? new byte[0] : content));
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot read the file of run " + id, e);
         }

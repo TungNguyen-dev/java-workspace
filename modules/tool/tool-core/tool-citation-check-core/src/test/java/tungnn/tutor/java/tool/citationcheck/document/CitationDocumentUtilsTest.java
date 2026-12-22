@@ -17,8 +17,10 @@ class CitationDocumentUtilsTest {
 
         var paragraphs = CitationDocumentUtils.read("a.md", text.getBytes(StandardCharsets.UTF_8));
 
-        assertThat(paragraphs).extracting("text")
-                .containsExactly("Intro", "First line second line [1].", "Tài liệu tham khảo", "1. Smith J. Title. J. 2020.");
+        assertThat(paragraphs)
+                .extracting("text")
+                .containsExactly(
+                        "Intro", "First line second line [1].", "Tài liệu tham khảo", "1. Smith J. Title. J. 2020.");
         assertThat(paragraphs.get(1).section()).isEqualTo("Intro");
         assertThat(paragraphs.get(3).section()).isEqualTo("Tài liệu tham khảo");
     }
@@ -29,7 +31,8 @@ class CitationDocumentUtilsTest {
 
         var paragraphs = CitationDocumentUtils.read("a.md", text.getBytes(StandardCharsets.UTF_8));
 
-        assertThat(paragraphs).extracting("text")
+        assertThat(paragraphs)
+                .extracting("text")
                 .containsExactly("References", "1. First entry continues here", "2. Second entry", "[3] Third entry");
     }
 

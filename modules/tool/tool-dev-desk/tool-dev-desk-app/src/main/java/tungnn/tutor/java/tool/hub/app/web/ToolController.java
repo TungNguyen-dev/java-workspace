@@ -228,7 +228,8 @@ public class ToolController {
     public ResponseEntity<JobStatusView> status(
             @PathVariable String id, @PathVariable String jobId, HttpServletRequest request) {
         return findJob(id, jobId, request)
-                .map(job -> ResponseEntity.ok(new JobStatusView(job.status(), job.elapsedMs(), job.awaitingMessage() != null)))
+                .map(job -> ResponseEntity.ok(
+                        new JobStatusView(job.status(), job.elapsedMs(), job.awaitingMessage() != null)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 

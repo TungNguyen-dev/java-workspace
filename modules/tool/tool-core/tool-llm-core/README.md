@@ -1,6 +1,6 @@
 # tool-llm-core
 
-The LLM facade of the tool layer: applications choose, configure and chat with an LLM through it instead of importing [java-ai](../../../java/java-infra/java-ai/README.md). Root package: `tungnn.tutor.java.tool.llm`.
+The LLM facade of the tool layer: applications choose, configure and chat with an LLM through it instead of importing [java-ai](../../../java/java-infra/java-composite/java-ai/README.md). Root package: `tungnn.tutor.java.tool.llm`.
 
 | Class | Content |
 | --- | --- |

@@ -167,7 +167,8 @@ class PipelineToolTest {
         register("a", PipelineToolTest::append);
         register("b", PipelineToolTest::append);
 
-        var result = pipeline(step("a", null), step("b", Map.of("upper", "true"))).execute(null, input());
+        var result =
+                pipeline(step("a", null), step("b", Map.of("upper", "true"))).execute(null, input());
 
         assertEquals("IN+A+B", textOf(result));
         assertTrue(result.message().contains("2. b"));
@@ -298,8 +299,7 @@ class PipelineToolTest {
                 Map.of("flag", "True"),
                 Map.of("count", "many"))) {
             var error = assertThrows(
-                    ToolException.class,
-                    () -> pipeline(step("t", preset)).execute(null, input("s1.provider", "one")));
+                    ToolException.class, () -> pipeline(step("t", preset)).execute(null, input("s1.provider", "one")));
 
             assertTrue(error.getMessage().contains("invalid value"), error.getMessage());
         }

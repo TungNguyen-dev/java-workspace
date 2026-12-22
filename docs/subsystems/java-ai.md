@@ -1,8 +1,8 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/java/java-infra/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/java/java-infra/java-composite/java-ai`
 
-`java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java/java-infra/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
+`java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
 ## Luồng dựng một lời gọi
 
@@ -76,7 +76,7 @@ Hai đường riêng cho Claude:
   - Trong vòng tool, response cuối (hoặc `ChatModelFailure` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
   - Phiên nhiều lượt: `ClaudeCliSessionChatModel` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
 - Chạy skill của Claude Code không phải lời gọi chat nên không đi qua `LlmClient`: dùng package `skill`, `LlmSkillUtils.create(settings, env, prefix)` (chỉ nhận `claude-skill`) rồi `LlmSkillClient.run(LlmSkillRequest)`, trong đó tên skill là input của request. `ClaudeSkillDocumentTranslator` gọi skill qua API này.
-- Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java/java-infra/java-claude-code/README.md).
+- Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java/java-infra/java-component/java-claude-code/README.md).
 
 ## Điểm mở rộng
 

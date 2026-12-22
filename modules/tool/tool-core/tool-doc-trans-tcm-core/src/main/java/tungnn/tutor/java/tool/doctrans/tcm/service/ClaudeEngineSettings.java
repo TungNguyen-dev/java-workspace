@@ -9,28 +9,27 @@ import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.translate.ClaudeSkillTranslator;
 
 public record ClaudeEngineSettings(
-    Supplier<ClaudeSkillTranslator> skillTranslator, Supplier<ClaudeCliOptions> sessionOptions) {
+        Supplier<ClaudeSkillTranslator> skillTranslator, Supplier<ClaudeCliOptions> sessionOptions) {
 
-  public ClaudeEngineSettings {
-    Objects.requireNonNull(skillTranslator, "skillTranslator must not be null");
-    Objects.requireNonNull(sessionOptions, "sessionOptions must not be null");
-  }
+    public ClaudeEngineSettings {
+        Objects.requireNonNull(skillTranslator, "skillTranslator must not be null");
+        Objects.requireNonNull(sessionOptions, "sessionOptions must not be null");
+    }
 
-  public static ClaudeEngineSettings fromEnv(UnaryOperator<String> env, LlmSettings translateSpec) {
-    return fromEnv(env, translateSpec, null);
-  }
+    public static ClaudeEngineSettings fromEnv(UnaryOperator<String> env, LlmSettings translateSpec) {
+        return fromEnv(env, translateSpec, null);
+    }
 
-  public static ClaudeEngineSettings fromEnv(
-      UnaryOperator<String> env, LlmSettings translateSpec, String skill) {
-    var model = translateSpec == null ? null : translateSpec.model();
-    var effort = translateSpec == null ? null : translateSpec.effort();
-    return new ClaudeEngineSettings(
-        () -> ClaudeSkillTranslator.fromEnv(env, model, effort, skill),
-        () -> ChatSpecUtils.claudeSessionOptions(env, translateSpec));
-  }
+    public static ClaudeEngineSettings fromEnv(UnaryOperator<String> env, LlmSettings translateSpec, String skill) {
+        var model = translateSpec == null ? null : translateSpec.model();
+        var effort = translateSpec == null ? null : translateSpec.effort();
+        return new ClaudeEngineSettings(
+                () -> ClaudeSkillTranslator.fromEnv(env, model, effort, skill),
+                () -> ChatSpecUtils.claudeSessionOptions(env, translateSpec));
+    }
 
-  public static ClaudeEngineSettings withSkill(Supplier<ClaudeSkillTranslator> skillTranslator) {
-    return new ClaudeEngineSettings(
-        skillTranslator, () -> ChatSpecUtils.claudeSessionOptions(System::getenv, null));
-  }
+    public static ClaudeEngineSettings withSkill(Supplier<ClaudeSkillTranslator> skillTranslator) {
+        return new ClaudeEngineSettings(
+                skillTranslator, () -> ChatSpecUtils.claudeSessionOptions(System::getenv, null));
+    }
 }

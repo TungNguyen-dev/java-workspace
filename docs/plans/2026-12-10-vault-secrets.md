@@ -1,6 +1,6 @@
 # Plan: Vault cho secrets của workspace
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java/java-infra/java-ai`, `modules/spring/spring-projects/spring-vault`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/java/java-infra/java-composite/java-ai`, `modules/spring/spring-projects/spring-vault`
 
 ## Context
 

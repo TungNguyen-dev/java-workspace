@@ -6,7 +6,6 @@ public record BatchOverride(Integer maxUnits, Integer maxChars) {
 
     public BatchPolicy applyTo(BatchPolicy defaults) {
         return new BatchPolicy(
-                maxUnits != null ? maxUnits : defaults.maxUnits(),
-                maxChars != null ? maxChars : defaults.maxChars());
+                maxUnits != null ? maxUnits : defaults.maxUnits(), maxChars != null ? maxChars : defaults.maxChars());
     }
 }

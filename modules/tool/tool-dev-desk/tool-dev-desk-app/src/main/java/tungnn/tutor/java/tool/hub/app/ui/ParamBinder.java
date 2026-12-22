@@ -51,8 +51,10 @@ public final class ParamBinder {
                     var allowed = f.allowedOptions(f.optionsBy() == null ? null : params.get(f.optionsBy()));
                     if (!f.options().contains(raw)) errors.put(name, "Invalid value: " + raw);
                     else if (allowed.isPresent() && !allowed.get().contains(raw))
-                        errors.put(name, "'" + raw + "' is not available for " + f.optionsBy() + " '"
-                                + params.get(f.optionsBy()) + "'");
+                        errors.put(
+                                name,
+                                "'" + raw + "' is not available for " + f.optionsBy() + " '" + params.get(f.optionsBy())
+                                        + "'");
                     else input.put(name, raw);
                 }
                 default -> input.put(name, raw);

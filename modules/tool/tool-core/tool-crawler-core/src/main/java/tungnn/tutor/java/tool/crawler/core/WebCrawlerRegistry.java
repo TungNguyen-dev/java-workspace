@@ -28,20 +28,14 @@ public class WebCrawlerRegistry {
 
     public static WebCrawlerRegistry defaults() {
         var specs = List.of(
-                new Spec(
-                        "coursera",
-                        urlContains("coursera.org"),
-                        CourseraWebCrawler::new,
-                        1,
-                        ContentKind.TRANSCRIPT),
+                new Spec("coursera", urlContains("coursera.org"), CourseraWebCrawler::new, 1, ContentKind.TRANSCRIPT),
                 new Spec(
                         "youtube",
                         urlContains("youtube.com").or(urlContains("youtu.be")),
                         YoutubeWebCrawler::new,
                         4,
                         ContentKind.TRANSCRIPT),
-                new Spec(
-                        "java-jls", urlContains("docs.oracle.com/javase/specs"), JavaJlsWebCrawler::new, UNBOUNDED),
+                new Spec("java-jls", urlContains("docs.oracle.com/javase/specs"), JavaJlsWebCrawler::new, UNBOUNDED),
                 new Spec("spring-doc", urlContains("docs.spring.io"), SpringDocWebCrawler::new, UNBOUNDED),
                 new Spec("aws-doc", urlContains("docs.aws.amazon.com"), AwsDocSdkWebCrawler::new, UNBOUNDED),
                 new Spec("baeldung", urlContains("baeldung.com"), GenericWebCrawler::new, 1),

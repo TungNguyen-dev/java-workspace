@@ -8,21 +8,21 @@ import tungnn.tutor.java.tool.llm.LlmEnv;
 
 final class TcmLlmClientFactory {
 
-  private final LlmEnv config;
+    private final LlmEnv config;
 
-  TcmLlmClientFactory(Path... configDirs) {
-    this.config = LlmEnv.of(configDirs);
-  }
+    TcmLlmClientFactory(Path... configDirs) {
+        this.config = LlmEnv.of(configDirs);
+    }
 
-  LlmChoice defaultSettings() {
-    return config.defaultChoiceOrNull(ChatSpecUtils.ENV_DEV_DESK_DEFAULT);
-  }
+    LlmChoice defaultSettings() {
+        return config.defaultChoiceOrNull(ChatSpecUtils.ENV_DEV_DESK_DEFAULT);
+    }
 
-  String configHint() {
-    return config.configHint();
-  }
+    String configHint() {
+        return config.configHint();
+    }
 
-  UnaryOperator<String> lookup() {
-    return config.lookup();
-  }
+    UnaryOperator<String> lookup() {
+        return config.lookup();
+    }
 }

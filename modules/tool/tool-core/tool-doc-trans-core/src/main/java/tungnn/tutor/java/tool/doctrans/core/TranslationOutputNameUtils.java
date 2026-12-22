@@ -1,7 +1,7 @@
 package tungnn.tutor.java.tool.doctrans.core;
 
 import java.time.Instant;
-import tungnn.tutor.java.core.lib.io.filesystem.FileNameUtils;
+import tungnn.tutor.java.foundation.io.filesystem.FileNameUtils;
 
 public final class TranslationOutputNameUtils {
 

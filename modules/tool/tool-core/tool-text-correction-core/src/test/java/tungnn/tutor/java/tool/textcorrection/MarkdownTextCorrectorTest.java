@@ -60,14 +60,26 @@ class MarkdownTextCorrectorTest {
 
     @Test
     void shouldLeaveEverythingButTheCorrectedTextAsWritten() {
-        var source = "## teh title ##\n\n1. teh first\n\n5. teh fifth\n\n   second part\n\nteh line\nteh next\n\n\n- teh bullet\n";
+        var source = "## teh title ##\n\n"
+                + "1. teh first\n\n"
+                + "5. teh fifth\n\n"
+                + "   second part\n\n"
+                + "teh line\n"
+                + "teh next\n\n\n"
+                + "- teh bullet\n";
 
         var correction = new MarkdownTextCorrector(
                         (system, user) -> user.replace("teh", "the"), CorrectionProfile.EN_SPELLING, 1)
                 .correctSource(source);
 
         assertThat(correction.markdown())
-                .isEqualTo("## the title ##\n\n1. teh first\n\n5. teh fifth\n\n   second part\n\nthe line\nthe next\n\n\n- the bullet\n");
+                .isEqualTo("## the title ##\n\n"
+                        + "1. teh first\n\n"
+                        + "5. teh fifth\n\n"
+                        + "   second part\n\n"
+                        + "the line\n"
+                        + "the next\n\n\n"
+                        + "- the bullet\n");
     }
 
     @Test

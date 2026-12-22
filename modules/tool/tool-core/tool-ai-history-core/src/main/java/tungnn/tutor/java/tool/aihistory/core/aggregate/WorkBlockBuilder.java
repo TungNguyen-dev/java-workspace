@@ -167,7 +167,9 @@ public final class WorkBlockBuilder {
     }
 
     private String relativize(String filePath, String root) {
-        if (filePath == null || filePath.startsWith("/tmp/") || filePath.startsWith("/private/tmp/")
+        if (filePath == null
+                || filePath.startsWith("/tmp/")
+                || filePath.startsWith("/private/tmp/")
                 // plans and memory notes written by the assistant itself are not work products
                 || filePath.startsWith(home.resolve(".claude/plans") + "/")
                 || filePath.startsWith(home.resolve(".claude/projects") + "/")) {
@@ -176,6 +178,8 @@ public final class WorkBlockBuilder {
         if (!root.isEmpty() && filePath.startsWith(root + "/")) {
             return filePath.substring(root.length() + 1);
         }
-        return filePath.startsWith(home + "/") ? "~" + filePath.substring(home.toString().length()) : filePath;
+        return filePath.startsWith(home + "/")
+                ? "~" + filePath.substring(home.toString().length())
+                : filePath;
     }
 }

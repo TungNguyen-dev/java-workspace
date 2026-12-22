@@ -19,17 +19,14 @@ import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 
 public class WordDocumentTranslator extends AbstractDocumentTranslator<XWPFDocument> {
-    private static final BatchPolicy DEFAULT_BATCH_POLICY =
-            new BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULT_BATCH_POLICY = new BatchPolicy(20, 3000);
 
     public WordDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
     }
 
     public WordDocumentTranslator(
-            TextTranslator textTranslator,
-            TranslationCache textTranslationCache,
-            BatchOverride batchOverride) {
+            TextTranslator textTranslator, TranslationCache textTranslationCache, BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 

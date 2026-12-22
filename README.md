@@ -16,10 +16,9 @@ mvn clean install -DskipTests
 
 | Module | Content | README |
 | --- | --- | --- |
-| `modules/java/java-core/java-logging` | Shared `log4j2.xml` | [README](modules/java/java-core/java-logging/README.md) |
-| `modules/java/java-core` | Language samples, utilities, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
-| `modules/java/java-infra` | Wrappers over third-party libraries and services (AI, AWS, Docker, Kafka, Selenium, documents, ...) | [README](modules/java/java-infra/README.md) |
-| `modules/java/java-core/java-benchmark` | JMH benchmarks | [README](modules/java/java-core/java-benchmark/README.md) |
+| `modules/java/java-core` | Plain Java demos and samples: JLS, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
+| `modules/java/java-base` | Foundation: `java-parent`, `java-logging`, `java-testing`, `java-foundation` (utilities), `java-benchmark` (JMH) | [README](modules/java/java-base/README.md) |
+| `modules/java/java-infra` | Wrappers over third-party libraries and services: `java-component` (one library each) and `java-composite` (combinations, e.g. AI, AWS, embedding) | [README](modules/java/java-infra/README.md) |
 | `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades | [README](modules/tool/tool-core/README.md) |
 | `modules/spring/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring/spring-core/README.md) |
 | `modules/spring/spring-boot` | Spring Boot demos (minimal app, actuator) | [README](modules/spring/spring-boot/README.md) |
@@ -44,7 +43,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 
 ## LLM models
 
-Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`temperature` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_*`, ...) sets four separate values: the **provider**, the **model** (a key of the enum `LlmModel` in `modules/java/java-infra/java-ai`), an optional **effort** (`low`, `medium`, `high`, `xhigh`, `max`) and an optional **temperature**. A provider only accepts the models it runs, the effort only the models that support one, and the temperature only inside the range of the provider; a wrong combination fails with the valid values. On the CLI the flags are `--provider`, `--model`, `--effort`, `--temperature`; in `dev.env` the variables end in `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE` (for example `DEV_DESK_DEFAULT_PROVIDER`). The old `<model-key>[/<skill>][@<effort>]` keys, `--llm` and `CLAUDE_CLI_EFFORT` are gone. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
+Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`temperature` fields of Dev Desk plugins, `TCM_LLM_*`, `FINANCE_LLM_*`, ...) sets four separate values: the **provider**, the **model** (a key of the enum `LlmModel` in `modules/java/java-infra/java-composite/java-ai`), an optional **effort** (`low`, `medium`, `high`, `xhigh`, `max`) and an optional **temperature**. A provider only accepts the models it runs, the effort only the models that support one, and the temperature only inside the range of the provider; a wrong combination fails with the valid values. On the CLI the flags are `--provider`, `--model`, `--effort`, `--temperature`; in `dev.env` the variables end in `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE` (for example `DEV_DESK_DEFAULT_PROVIDER`). The old `<model-key>[/<skill>][@<effort>]` keys, `--llm` and `CLAUDE_CLI_EFFORT` are gone. Details: [docs/subsystems/java-ai.md](docs/subsystems/java-ai.md).
 
 ### Providers (`java-ai`)
 

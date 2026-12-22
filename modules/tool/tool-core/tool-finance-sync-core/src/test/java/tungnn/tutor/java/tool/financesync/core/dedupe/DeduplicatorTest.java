@@ -15,7 +15,8 @@ class DeduplicatorTest {
     @Test
     void shouldKeepTheStatementRowWhenEmailMatchesWithinOneDay() {
         var email = debit("e1", SourceKind.EMAIL, "mail", LocalDate.of(2026, 11, 2), 500_000, null);
-        var statement = debit("s1", SourceKind.BANK_STATEMENT_FILE, "stmt", LocalDate.of(2026, 11, 3), 500_000, "FT123");
+        var statement =
+                debit("s1", SourceKind.BANK_STATEMENT_FILE, "stmt", LocalDate.of(2026, 11, 3), 500_000, "FT123");
 
         var result = deduplicator.deduplicate(List.of(email, statement), List.of());
 
@@ -30,7 +31,8 @@ class DeduplicatorTest {
         var first = debit("a", SourceKind.BANK_STATEMENT_FILE, "stmt", LocalDate.of(2026, 11, 2), 30_000, null);
         var second = debit("b", SourceKind.BANK_STATEMENT_FILE, "stmt", LocalDate.of(2026, 11, 2), 30_000, null);
 
-        assertThat(deduplicator.deduplicate(List.of(first, second), List.of()).kept()).hasSize(2);
+        assertThat(deduplicator.deduplicate(List.of(first, second), List.of()).kept())
+                .hasSize(2);
     }
 
     @Test

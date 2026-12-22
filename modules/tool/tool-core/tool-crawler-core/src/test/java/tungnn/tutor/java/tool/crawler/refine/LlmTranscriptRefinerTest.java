@@ -30,7 +30,9 @@ class LlmTranscriptRefinerTest {
 
     @Test
     void splitsLongContentAtWhitespaceAndKeepsOrder() {
-        var words = "word ".repeat(LlmTranscriptRefiner.MAX_CHUNK_CHARS / 5 * 2 + 10).strip();
+        var words = "word "
+                .repeat(LlmTranscriptRefiner.MAX_CHUNK_CHARS / 5 * 2 + 10)
+                .strip();
         var client = mock(LlmClient.class);
         when(client.chat(anyString(), anyString())).thenReturn("a", "b", "c");
 
@@ -41,10 +43,11 @@ class LlmTranscriptRefinerTest {
         assertThat(user.getAllValues().get(0)).startsWith("Part 1 of 3");
         assertThat(user.getAllValues().get(2)).startsWith("Part 3 of 3");
         assertThat(result.content()).isEqualTo("a\n\nb\n\nc");
-        assertThat(LlmTranscriptRefiner.split(words)).allSatisfy(chunk -> assertThat(chunk)
-                .hasSizeLessThanOrEqualTo(LlmTranscriptRefiner.MAX_CHUNK_CHARS)
-                .startsWith("word")
-                .endsWith("word"));
+        assertThat(LlmTranscriptRefiner.split(words))
+                .allSatisfy(chunk -> assertThat(chunk)
+                        .hasSizeLessThanOrEqualTo(LlmTranscriptRefiner.MAX_CHUNK_CHARS)
+                        .startsWith("word")
+                        .endsWith("word"));
     }
 
     @Test

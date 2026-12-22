@@ -39,14 +39,21 @@ import tungnn.tutor.java.tool.hub.app.config.HubProperties;
 import tungnn.tutor.java.tool.hub.app.config.SecurityConfig;
 import tungnn.tutor.java.tool.hub.app.job.JobService;
 import tungnn.tutor.java.tool.hub.app.job.JobStatus;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
 import tungnn.tutor.java.tool.hub.app.run.RunStore;
+import tungnn.tutor.java.tool.hub.app.ui.ResultView;
 import tungnn.tutor.java.tool.hub.app.ui.ResultViewFactory;
 import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 
 @WebMvcTest(ToolController.class)
-@Import({SecurityConfig.class, ToolCatalog.class, ResultViewFactory.class, DownloadStore.class, JobService.class, RunStore.class})
+@Import({
+    SecurityConfig.class,
+    ToolCatalog.class,
+    ResultViewFactory.class,
+    DownloadStore.class,
+    JobService.class,
+    RunStore.class
+})
 @EnableConfigurationProperties(HubProperties.class)
 class ToolControllerTest {
     @TestConfiguration
@@ -146,8 +153,7 @@ class ToolControllerTest {
     @Test
     void reopensAStoredRunThatIsNoLongerInMemory() throws Exception {
         register(ToolLayout.FORM);
-        var view = new ResultView(
-                ResultView.Kind.FILE, null, List.of(), List.of(), "stale", "out.txt", 3, null, 5);
+        var view = new ResultView(ResultView.Kind.FILE, null, List.of(), List.of(), "stale", "out.txt", 3, null, 5);
         runs.start("stored", "anonymous", "echo", Map.of("text", "earlier input"), System.currentTimeMillis());
         runs.finish("stored", JobStatus.SUCCEEDED, null, view, new ToolFile("out.txt", "text/plain", "abc".getBytes()));
 

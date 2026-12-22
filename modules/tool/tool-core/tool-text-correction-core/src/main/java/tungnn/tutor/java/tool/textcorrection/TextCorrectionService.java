@@ -25,11 +25,7 @@ public final class TextCorrectionService {
     }
 
     public MarkdownTextCorrector open(
-            LlmChoice choice,
-            UnaryOperator<String> env,
-            CorrectionProfile profile,
-            LlmCacheMode cache,
-            Path cacheDir) {
+            LlmChoice choice, UnaryOperator<String> env, CorrectionProfile profile, LlmCacheMode cache, Path cacheDir) {
         var settings = choice.toSettings();
         var configured = chatFactory.apply(settings, env);
         var concurrency = configured.maxConcurrency() == null

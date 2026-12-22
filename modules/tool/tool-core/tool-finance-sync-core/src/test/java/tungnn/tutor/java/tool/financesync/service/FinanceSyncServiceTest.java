@@ -38,7 +38,12 @@ class FinanceSyncServiceTest {
     @BeforeEach
     void setUp() throws Exception {
         var csv = dir.resolve("stmt.csv");
-        Files.writeString(csv, "Date,Desc,Amount\n01/11/2026,SHOPEE,-500.000\n02/11/2026,SALARY,15.000.000\n03/11/2026,GRAB,-80.000\n");
+        Files.writeString(
+                csv,
+                "Date,Desc,Amount\n"
+                        + "01/11/2026,SHOPEE,-500.000\n"
+                        + "02/11/2026,SALARY,15.000.000\n"
+                        + "03/11/2026,GRAB,-80.000\n");
         source = new FinanceSource() {
             @Override
             public String id() {
@@ -101,7 +106,8 @@ class FinanceSyncServiceTest {
 
     private FinanceSyncService service(FinanceSink sink) {
         var layout = new StatementLayout("l", "csv", 1, 0, "dd/MM/yyyy", 1, null, 2, null, null);
-        var extractor = new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
+        var extractor =
+                new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
         return new FinanceSyncService(
                 List.of(source),
                 List.of(extractor),

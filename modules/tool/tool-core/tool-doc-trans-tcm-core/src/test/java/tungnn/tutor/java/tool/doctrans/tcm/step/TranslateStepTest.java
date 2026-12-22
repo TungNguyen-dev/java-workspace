@@ -12,8 +12,8 @@ import java.util.EnumSet;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.ai.skill.LlmSkillResult;
 import tungnn.tutor.java.ai.skill.LlmSkillFailure;
+import tungnn.tutor.java.ai.skill.LlmSkillResult;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.core.TranslationStats;
@@ -29,8 +29,7 @@ class TranslateStepTest {
 
     @Test
     void shouldRecordTheSpentCostAndRethrowTheCliFailure() {
-        var failure =
-                new LlmSkillFailure("turn limit", new LlmSkillResult("partial", 0.5, 1, 2, 0), null);
+        var failure = new LlmSkillFailure("turn limit", new LlmSkillResult("partial", 0.5, 1, 2, 0), null);
         var translator = new ClaudeSkillTranslator(
                 (skillName, prompt, system, workDir) -> {
                     throw failure;

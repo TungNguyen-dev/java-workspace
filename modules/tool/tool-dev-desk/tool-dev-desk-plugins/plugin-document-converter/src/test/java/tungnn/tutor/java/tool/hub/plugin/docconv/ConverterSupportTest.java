@@ -33,9 +33,12 @@ class ConverterSupportTest {
 
     @Test
     void shouldReturnAFileOnlyWhenADownloadIsAsked() {
-        assertThat(ConverterSupport.textResult("text", "preview", "a.txt", "text/plain").data()).isEqualTo("text");
+        assertThat(ConverterSupport.textResult("text", "preview", "a.txt", "text/plain")
+                        .data())
+                .isEqualTo("text");
 
-        var file = (ToolFile) ConverterSupport.textResult("text", "download", "a.txt", "text/plain").data();
+        var file = (ToolFile) ConverterSupport.textResult("text", "download", "a.txt", "text/plain")
+                .data();
 
         assertThat(file.filename()).isEqualTo("a.txt");
         assertThat(file.contentType()).isEqualTo("text/plain; charset=UTF-8");

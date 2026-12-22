@@ -45,7 +45,9 @@ public record FieldView(
     }
 
     public Optional<List<String>> allowedOptions(Object controllerValue) {
-        if (optionsBy == null || controllerValue == null || String.valueOf(controllerValue).isBlank()) {
+        if (optionsBy == null
+                || controllerValue == null
+                || String.valueOf(controllerValue).isBlank()) {
             return Optional.empty();
         }
         return Optional.ofNullable(optionsByValue.get(String.valueOf(controllerValue)));

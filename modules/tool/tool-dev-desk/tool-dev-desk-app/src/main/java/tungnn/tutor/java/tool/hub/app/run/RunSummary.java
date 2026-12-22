@@ -7,7 +7,13 @@ import java.util.Locale;
 import tungnn.tutor.java.tool.hub.app.job.JobStatus;
 
 public record RunSummary(
-        String id, String toolId, JobStatus status, long startedAtMs, Long finishedAtMs, String error, String filename) {
+        String id,
+        String toolId,
+        JobStatus status,
+        long startedAtMs,
+        Long finishedAtMs,
+        String error,
+        String filename) {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     public String startedLabel() {

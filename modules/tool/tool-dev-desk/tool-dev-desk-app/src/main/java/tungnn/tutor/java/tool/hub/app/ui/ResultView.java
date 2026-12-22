@@ -29,8 +29,7 @@ public record ResultView(
     }
 
     public ResultView asPartial() {
-        return new ResultView(
-                kind, text, columns, rows, downloadToken, filename, size, message, elapsedMs, true);
+        return new ResultView(kind, text, columns, rows, downloadToken, filename, size, message, elapsedMs, true);
     }
 
     public boolean textual() {

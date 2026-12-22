@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
+import tungnn.tutor.java.foundation.io.resource.ResourceUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.cache.CachedStep;
 import tungnn.tutor.java.tool.doctrans.tcm.core.cache.StepSnapshot;

@@ -4,7 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import tungnn.tutor.java.core.lib.net.socket.utils.SocketUtils;
+import tungnn.tutor.java.foundation.net.socket.utils.SocketUtils;
 
 public class SimpleTcpClient {
 

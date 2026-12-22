@@ -12,7 +12,8 @@ class CorrectionReportUtilsTest {
         var report = CorrectionReportUtils.render(List.of(new CorrectionFix(0, "teh\nline", "the\r\n\r\nline")));
 
         assertThat(report)
-                .isEqualTo("# Corrections\n\nBlocks changed: 1\n\n## Block 1\n\n- Before: teh line\n- After: the line\n");
+                .isEqualTo(
+                        "# Corrections\n\nBlocks changed: 1\n\n## Block 1\n\n- Before: teh line\n- After: the line\n");
     }
 
     @Test

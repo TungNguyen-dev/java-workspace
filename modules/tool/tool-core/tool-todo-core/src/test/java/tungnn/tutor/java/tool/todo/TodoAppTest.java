@@ -38,7 +38,8 @@ class TodoAppTest {
 
     @Test
     void shouldAddListAndCompleteATask() throws IOException {
-        assertThat(run("add", "Buy", "milk", "--due", "2026-06-11", "--tag", "home")).isZero();
+        assertThat(run("add", "Buy", "milk", "--due", "2026-06-11", "--tag", "home"))
+                .isZero();
         assertThat(run("list", "--tag", "home")).isZero();
         var id = out.toString(StandardCharsets.UTF_8).split(" ", 2)[0];
 

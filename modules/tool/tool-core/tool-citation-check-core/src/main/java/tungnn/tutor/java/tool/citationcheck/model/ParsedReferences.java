@@ -13,7 +13,8 @@ public record ParsedReferences(int start, String section, List<ReferenceEntry> e
     }
 
     public boolean numbered() {
-        return !entries.isEmpty() && entries.stream().allMatch(entry -> entry.key().matches("\\d+"));
+        return !entries.isEmpty()
+                && entries.stream().allMatch(entry -> entry.key().matches("\\d+"));
     }
 
     public ParsedReferences withSequentialNumbers() {

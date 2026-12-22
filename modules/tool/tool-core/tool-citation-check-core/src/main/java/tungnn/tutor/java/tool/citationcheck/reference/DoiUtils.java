@@ -44,7 +44,11 @@ public final class DoiUtils {
     public static String stripLinks(String text) {
         var withoutUrls = URL.matcher(text).replaceAll(" ");
         var withoutDois = DOI.matcher(withoutUrls).replaceAll(" ");
-        return DOI_LABEL.matcher(withoutDois).replaceAll(" ").replaceAll("\\s+", " ").strip();
+        return DOI_LABEL
+                .matcher(withoutDois)
+                .replaceAll(" ")
+                .replaceAll("\\s+", " ")
+                .strip();
     }
 
     private static String trimTrailing(String value) {

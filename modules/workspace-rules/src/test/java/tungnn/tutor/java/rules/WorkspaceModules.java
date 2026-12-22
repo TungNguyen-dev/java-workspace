@@ -54,6 +54,10 @@ final class WorkspaceModules {
         return modules.keySet();
     }
 
+    Path directoryOf(String artifactId) {
+        return modules.get(artifactId).directory();
+    }
+
     Set<String> dependenciesOf(String artifactId) throws IOException {
         var module = modules.get(artifactId);
         var dependencies = new LinkedHashSet<>(module.declared());
@@ -120,9 +124,7 @@ final class WorkspaceModules {
     // follows the Maven <parent> chain, not the folders: a module without a parent inherits nothing from the root pom
     private static Set<String> declaredWithParents(Path pom) {
         var declared = new LinkedHashSet<String>();
-        for (var current = Optional.of(pom);
-                current.isPresent();
-                current = parentPom(current.get())) {
+        for (var current = Optional.of(pom); current.isPresent(); current = parentPom(current.get())) {
             declared.addAll(declaredIn(parse(current.get())));
         }
         return declared;
@@ -142,6 +144,9 @@ final class WorkspaceModules {
             if (Files.exists(candidate)
                     && childText(parse(candidate), "artifactId").equals(childText(parent, "artifactId"))) {
                 return Optional.of(candidate);
+            }
+            if (childText(parent, "groupId").orElse("").startsWith("tungnn.")) {
+                throw new IllegalStateException("Cannot resolve the parent of " + pom + " at " + candidate);
             }
         }
         return Optional.empty();

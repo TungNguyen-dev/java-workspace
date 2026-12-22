@@ -1,8 +1,6 @@
 package tungnn.tutor.java.tool.hub.plugin.aiusage;
 
-import java.nio.file.Path;
 import java.time.Clock;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +60,10 @@ public class AiUsageTool implements ToolExtension {
         ids.add(AiUsageArgsUtils.ALL);
         ids.addAll(service().providerIds());
         return List.of(
-                new ParamSpec("provider", "enum:" + String.join("|", ids), true,
+                new ParamSpec(
+                        "provider",
+                        "enum:" + String.join("|", ids),
+                        true,
                         "Provider",
                         AiUsageArgsUtils.ALL,
                         service().configHint()),

@@ -22,8 +22,7 @@ public final class AiUsageArgsUtils {
             return Set.of();
         }
         if (!service.providerIds().contains(text)) {
-            throw new IllegalArgumentException(
-                    "Unknown provider '" + text + "'. Available: " + service.providerIds());
+            throw new IllegalArgumentException("Unknown provider '" + text + "'. Available: " + service.providerIds());
         }
         return Set.of(text);
     }

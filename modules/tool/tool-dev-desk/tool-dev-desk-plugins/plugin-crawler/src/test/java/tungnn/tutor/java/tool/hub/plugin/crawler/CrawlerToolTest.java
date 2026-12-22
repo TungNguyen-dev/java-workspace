@@ -1,5 +1,8 @@
 package tungnn.tutor.java.tool.hub.plugin.crawler;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -11,14 +14,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import tungnn.tutor.java.tool.crawler.core.WebCrawler;
 import tungnn.tutor.java.tool.crawler.service.BrowserCrawlService;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
-
 
 class CrawlerToolTest {
 
@@ -46,7 +46,8 @@ class CrawlerToolTest {
                 results.add(
                         request.url().contains("bad")
                                 ? new WebCrawler.Result.Failure(request.url(), new IllegalStateException("boom"))
-                                : new WebCrawler.Result.Success(request.url(), "Same title", "body of " + request.url()));
+                                : new WebCrawler.Result.Success(
+                                        request.url(), "Same title", "body of " + request.url()));
             }
             return results;
         }
@@ -203,8 +204,8 @@ class CrawlerToolTest {
 
     @Test
     void specFilesWithoutRelativePathsAreScannedFlat() throws ToolException, IOException {
-        var result = tool.execute(
-                null, Map.of("source", "spec", "spec", List.of(text("top.txt", "https://example.org/b"))));
+        var result =
+                tool.execute(null, Map.of("source", "spec", "spec", List.of(text("top.txt", "https://example.org/b"))));
 
         assertThat(zipNames((ToolFile) result.data())).containsExactly("top/1 - Same_title.md");
     }
@@ -221,9 +222,12 @@ class CrawlerToolTest {
                 .hasMessageContaining("no url");
         assertThatThrownBy(() -> tool.execute(
                         null,
-                        Map.of("source", "course", "course", List.of(text("a.txt", "https://x.org"), text("a.md", "https://y.org")))))
+                        Map.of(
+                                "source",
+                                "course",
+                                "course",
+                                List.of(text("a.txt", "https://x.org"), text("a.md", "https://y.org")))))
                 .hasMessageContaining("Duplicate course file");
-        assertThatThrownBy(() -> tool.execute(null, Map.of("source", "other")))
-                .hasMessageContaining("Unknown source");
+        assertThatThrownBy(() -> tool.execute(null, Map.of("source", "other"))).hasMessageContaining("Unknown source");
     }
 }

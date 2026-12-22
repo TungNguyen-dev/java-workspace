@@ -19,9 +19,12 @@ class GlossaryTest {
 
     @Test
     void shouldPreferTheLongestTermAndNotCountItsPartsAgain() {
-        var glossary = new Glossary(List.of(new GlossaryEntry("石膏", "Thạch cao"), new GlossaryEntry("生石膏", "Sinh thạch cao")));
+        var glossary =
+                new Glossary(List.of(new GlossaryEntry("石膏", "Thạch cao"), new GlossaryEntry("生石膏", "Sinh thạch cao")));
 
-        assertThat(glossary.matching("生石膏30g")).extracting(GlossaryEntry::source).containsExactly("生石膏");
+        assertThat(glossary.matching("生石膏30g"))
+                .extracting(GlossaryEntry::source)
+                .containsExactly("生石膏");
         assertThat(glossary.matching("生石膏30g 石膏9g"))
                 .extracting(GlossaryEntry::source)
                 .containsExactly("生石膏", "石膏");
@@ -49,18 +52,23 @@ class GlossaryTest {
 
     @Test
     void shouldRestrictToTheEntriesInTheDocumentAndRenderThem() {
-        var glossary = new Glossary(List.of(new GlossaryEntry("石膏", "Thạch cao", "vị thuốc"), new GlossaryEntry("知母", "Tri mẫu")));
+        var glossary = new Glossary(
+                List.of(new GlossaryEntry("石膏", "Thạch cao", "vị thuốc"), new GlossaryEntry("知母", "Tri mẫu")));
 
         var restricted = glossary.restrictTo("石膏30g");
 
         assertThat(restricted.size()).isEqualTo(1);
-        assertThat(restricted.render()).contains("| 石膏 | Thạch cao | vị thuốc |").doesNotContain("知母");
+        assertThat(restricted.render())
+                .contains("| 石膏 | Thạch cao | vị thuốc |")
+                .doesNotContain("知母");
     }
 
     @Test
     void shouldLetTheOverridingGlossaryReplaceEveryRowOfTheSameTerm() {
         var base = new Glossary(List.of(
-                new GlossaryEntry("石膏", "Thạch cao", "a"), new GlossaryEntry("石膏", "Đá", "b"), new GlossaryEntry("知母", "Tri mẫu")));
+                new GlossaryEntry("石膏", "Thạch cao", "a"),
+                new GlossaryEntry("石膏", "Đá", "b"),
+                new GlossaryEntry("知母", "Tri mẫu")));
         var user = new Glossary(List.of(new GlossaryEntry("石膏", "Thạch cao (riêng)")));
 
         var merged = base.overriddenBy(user);

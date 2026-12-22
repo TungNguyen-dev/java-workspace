@@ -20,8 +20,7 @@ class TextTranslationBatchPolicyTest {
 
     @Test
     void shouldReturnNoChunksForEmptyInput() {
-        assertThat(new BatchPolicy(3, 100).chunk(List.of()))
-                .isEmpty();
+        assertThat(new BatchPolicy(3, 100).chunk(List.of())).isEmpty();
     }
 
     @Test

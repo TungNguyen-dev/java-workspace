@@ -24,7 +24,8 @@ public final class Deduplicator {
         for (var tx : incoming) {
             var ledgerHit = indexOf(ledgerPool, tx);
             if (ledgerHit >= 0) {
-                // TODO: when the written copy came from an email and tx is a statement row, upgrade it in the target app.
+                // TODO: when the written copy came from an email and tx is a statement row, upgrade it in the target
+                // app.
                 ledgerPool.remove(ledgerHit);
                 duplicates++;
                 continue;

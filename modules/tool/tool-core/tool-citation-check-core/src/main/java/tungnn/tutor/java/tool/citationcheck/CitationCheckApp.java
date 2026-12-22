@@ -29,7 +29,8 @@ public class CitationCheckApp {
             fail("Missing input file");
         }
         var target = out != null ? out : file.resolveSibling(file.getFileName() + ".citations.xlsx");
-        var report = CitationCheckService.create().check(file.getFileName().toString(), Files.readAllBytes(file), online);
+        var report =
+                CitationCheckService.create().check(file.getFileName().toString(), Files.readAllBytes(file), online);
         Files.write(target, CitationReportXlsxUtils.write(report));
         System.out.printf(
                 "%d references, %d citations, OK %d / NG %d / UNVERIFIED %d, %d internal issues%nSaved %s%n",

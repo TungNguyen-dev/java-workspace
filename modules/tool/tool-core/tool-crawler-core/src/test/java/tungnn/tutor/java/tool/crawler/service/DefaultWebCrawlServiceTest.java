@@ -1,12 +1,7 @@
 package tungnn.tutor.java.tool.crawler.service;
 
-import org.junit.jupiter.api.Test;
-import org.openqa.selenium.NoSuchSessionException;
-import org.openqa.selenium.TimeoutException;
-import org.openqa.selenium.WebDriver;
-import tungnn.tutor.java.selenium.pool.WebDriverPool;
-import tungnn.tutor.java.tool.crawler.core.WebCrawler;
-import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -15,9 +10,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
+import org.junit.jupiter.api.Test;
+import org.openqa.selenium.NoSuchSessionException;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
+import tungnn.tutor.java.selenium.pool.WebDriverPool;
+import tungnn.tutor.java.tool.crawler.core.WebCrawler;
+import tungnn.tutor.java.tool.crawler.core.WebCrawlerRegistry;
 
 class DefaultWebCrawlServiceTest {
 
@@ -85,7 +84,8 @@ class DefaultWebCrawlServiceTest {
     void nullRequestAndNullUrlReturnFailure() {
         try (var service = serviceWith(_ -> request -> success(request.url()), 5)) {
             assertThat(service.crawl(null)).isInstanceOf(WebCrawler.Result.Failure.class);
-            assertThat(service.crawl(new WebCrawler.Request.PageUrl(null))).isInstanceOf(WebCrawler.Result.Failure.class);
+            assertThat(service.crawl(new WebCrawler.Request.PageUrl(null)))
+                    .isInstanceOf(WebCrawler.Result.Failure.class);
         }
     }
 
@@ -110,7 +110,8 @@ class DefaultWebCrawlServiceTest {
             }
         };
         try (var service = new DefaultWebCrawlService(driverPool, registry, OPTIONS)) {
-            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a"))).isInstanceOf(WebCrawler.Result.Success.class);
+            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a")))
+                    .isInstanceOf(WebCrawler.Result.Success.class);
         }
     }
 
@@ -120,7 +121,8 @@ class DefaultWebCrawlServiceTest {
             throw new NoClassDefFoundError("missing");
         };
         try (var service = serviceWith(_ -> crawler, 5)) {
-            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a"))).isInstanceOf(WebCrawler.Result.Failure.class);
+            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a")))
+                    .isInstanceOf(WebCrawler.Result.Failure.class);
             assertThat(driverPool.returned).hasSize(1);
         }
     }
@@ -132,7 +134,8 @@ class DefaultWebCrawlServiceTest {
         assertThat(registry.resolve(new WebCrawler.Request.PageUrl("HTTPS://YOUTUBE.COM/x"))
                         .name())
                 .isEqualTo("youtube");
-        assertThat(registry.resolve(new WebCrawler.Request.PageUrl(null)).name()).isEqualTo("generic");
+        assertThat(registry.resolve(new WebCrawler.Request.PageUrl(null)).name())
+                .isEqualTo("generic");
     }
 
     @Test
@@ -140,7 +143,8 @@ class DefaultWebCrawlServiceTest {
         try (var service = serviceWith(_ -> request -> success(request.url()), 5)) {
             service.close();
 
-            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a"))).isInstanceOf(WebCrawler.Result.Failure.class);
+            assertThat(service.crawl(new WebCrawler.Request.PageUrl("a")))
+                    .isInstanceOf(WebCrawler.Result.Failure.class);
         }
     }
 

@@ -30,7 +30,8 @@ public final class CitationDocumentUtils {
         if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".txt")) {
             return readText(new String(content, StandardCharsets.UTF_8));
         }
-        throw new IllegalArgumentException("Unsupported file '" + filename + "'. Supported: .docx, .md, .markdown, .txt");
+        throw new IllegalArgumentException(
+                "Unsupported file '" + filename + "'. Supported: .docx, .md, .markdown, .txt");
     }
 
     private static List<DocParagraph> readDocx(byte[] content) throws IOException {
@@ -60,7 +61,8 @@ public final class CitationDocumentUtils {
     }
 
     private static boolean isHeading(XWPFParagraph paragraph) {
-        return paragraph.getStyle() != null && paragraph.getStyle().toLowerCase(Locale.ROOT).contains("heading");
+        return paragraph.getStyle() != null
+                && paragraph.getStyle().toLowerCase(Locale.ROOT).contains("heading");
     }
 
     private static String textOf(XWPFDocument document, XWPFParagraph paragraph) {

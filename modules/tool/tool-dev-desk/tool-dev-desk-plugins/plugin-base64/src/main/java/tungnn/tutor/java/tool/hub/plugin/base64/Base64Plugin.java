@@ -34,9 +34,12 @@ public class Base64Plugin extends Plugin {
                 return switch (mode.toString()) {
                     case "encode" ->
                         ToolResult.ok(Base64.getEncoder()
-                                .encodeToString(normalizeNewlines(text.toString()).getBytes(StandardCharsets.UTF_8)));
+                                .encodeToString(
+                                        normalizeNewlines(text.toString()).getBytes(StandardCharsets.UTF_8)));
                     case "decode" ->
-                        ToolResult.ok(new String(Base64.getDecoder().decode(text.toString().replaceAll("\\s+", "")), StandardCharsets.UTF_8));
+                        ToolResult.ok(new String(
+                                Base64.getDecoder().decode(text.toString().replaceAll("\\s+", "")),
+                                StandardCharsets.UTF_8));
                     default -> ToolResult.fail("Invalid mode");
                 };
             } catch (IllegalArgumentException e) {

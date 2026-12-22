@@ -45,8 +45,7 @@ class ReferenceListUtilsTest {
     @Test
     void parsesAuthorYearEntries() {
         var parsed = ReferenceListUtils.parse(paragraphs(
-                "# References",
-                "Smith, J. A. (2019). Breast health in practice. Journal of Care, 4(2), 10-20."));
+                "# References", "Smith, J. A. (2019). Breast health in practice. Journal of Care, 4(2), 10-20."));
 
         var entry = parsed.entries().getFirst();
         assertThat(entry.key()).isEqualTo("Smith, 2019");
@@ -57,6 +56,8 @@ class ReferenceListUtilsTest {
 
     @Test
     void withoutHeadingThereAreNoReferences() {
-        assertThat(ReferenceListUtils.parse(paragraphs("# Intro", "Nothing here")).entries()).isEmpty();
+        assertThat(ReferenceListUtils.parse(paragraphs("# Intro", "Nothing here"))
+                        .entries())
+                .isEmpty();
     }
 }

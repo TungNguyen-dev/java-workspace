@@ -128,6 +128,8 @@ class McpInputBinderTest {
 
         assertEquals(1, bound.errors().size());
         assertTrue(bound.errors().getFirst().contains("not available for provider 'a'"));
-        assertTrue(McpInputBinder.bind(specs, Map.of("provider", "a", "model", "m1")).errors().isEmpty());
+        assertTrue(McpInputBinder.bind(specs, Map.of("provider", "a", "model", "m1"))
+                .errors()
+                .isEmpty());
     }
 }

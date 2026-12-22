@@ -17,17 +17,14 @@ import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 
 public class ExcelDocumentTranslator extends AbstractDocumentTranslator<Workbook> {
-    private static final BatchPolicy DEFAULT_BATCH_POLICY =
-            new BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULT_BATCH_POLICY = new BatchPolicy(20, 3000);
 
     public ExcelDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
     }
 
     public ExcelDocumentTranslator(
-            TextTranslator textTranslator,
-            TranslationCache textTranslationCache,
-            BatchOverride batchOverride) {
+            TextTranslator textTranslator, TranslationCache textTranslationCache, BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 

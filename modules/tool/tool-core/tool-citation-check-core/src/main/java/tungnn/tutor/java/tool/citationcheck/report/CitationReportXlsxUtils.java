@@ -78,12 +78,28 @@ public final class CitationReportXlsxUtils {
             var location = "Paragraph %d, section: %s".formatted(occurrence.paragraphIndex() + 1, occurrence.section());
             for (var key : occurrence.keys()) {
                 cited.put(key, true);
-                verifyRow(sheet, styles, rowIndex++, key, location, occurrence.context(), entries.get(key), verifications.get(key));
+                verifyRow(
+                        sheet,
+                        styles,
+                        rowIndex++,
+                        key,
+                        location,
+                        occurrence.context(),
+                        entries.get(key),
+                        verifications.get(key));
             }
         }
         for (var entry : report.references()) {
             if (!cited.containsKey(entry.key())) {
-                verifyRow(sheet, styles, rowIndex++, entry.key(), "(not cited)", "", entry, verifications.get(entry.key()));
+                verifyRow(
+                        sheet,
+                        styles,
+                        rowIndex++,
+                        entry.key(),
+                        "(not cited)",
+                        "",
+                        entry,
+                        verifications.get(entry.key()));
             }
         }
         sheet.createFreezePane(0, 1);

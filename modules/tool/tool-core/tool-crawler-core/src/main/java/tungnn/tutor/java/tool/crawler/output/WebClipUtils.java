@@ -59,7 +59,9 @@ public final class WebClipUtils {
         if (title == null) {
             return DEFAULT_NAME;
         }
-        var name = title.replaceAll(FORBIDDEN_NAME_CHARS, " ").replaceAll("\\s+", " ").strip();
+        var name = title.replaceAll(FORBIDDEN_NAME_CHARS, " ")
+                .replaceAll("\\s+", " ")
+                .strip();
         if (name.length() > MAX_NAME_LENGTH) {
             name = name.substring(0, MAX_NAME_LENGTH).strip();
         }

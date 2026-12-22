@@ -42,7 +42,10 @@ public final class UsageRowUtils {
         var totals = new TreeMap<String, BigDecimal>();
         for (var result : report.results()) {
             if (result.snapshot() != null) {
-                result.snapshot().costs().forEach(c -> totals.merge(c.amount().currency(), c.amount().amount(), BigDecimal::add));
+                result.snapshot()
+                        .costs()
+                        .forEach(c ->
+                                totals.merge(c.amount().currency(), c.amount().amount(), BigDecimal::add));
             }
         }
         totals.forEach((currency, total) -> joiner.add("cost " + currency + " " + total.toPlainString()));
@@ -64,18 +67,35 @@ public final class UsageRowUtils {
             tokenRow(rows, provider, "TOKENS_OUTPUT", t.model(), day, t.output());
         }
         for (var r : snapshot.requests()) {
-            rows.add(row(provider, Status.OK, "REQUESTS", nullToEmpty(r.method()), "", Long.toString(r.count()), "requests", "response " + nullToEmpty(r.responseCode())));
+            rows.add(row(
+                    provider,
+                    Status.OK,
+                    "REQUESTS",
+                    nullToEmpty(r.method()),
+                    "",
+                    Long.toString(r.count()),
+                    "requests",
+                    "response " + nullToEmpty(r.responseCode())));
         }
         for (var c : snapshot.costs()) {
             var day = c.day() == null ? "" : c.day().toString();
-            rows.add(row(provider, Status.OK, "COST", c.item(), day, money(c.amount()), c.amount().currency(), ""));
+            rows.add(row(
+                    provider,
+                    Status.OK,
+                    "COST",
+                    c.item(),
+                    day,
+                    money(c.amount()),
+                    c.amount().currency(),
+                    ""));
         }
         for (var warning : snapshot.warnings()) {
             rows.add(row(provider, Status.OK, "WARNING", "", "", "", "", warning));
         }
     }
 
-    private static void tokenRow(List<Map<String, Object>> rows, String provider, String kind, String model, String day, long value) {
+    private static void tokenRow(
+            List<Map<String, Object>> rows, String provider, String kind, String model, String day, long value) {
         if (value != 0) {
             rows.add(row(provider, Status.OK, kind, nullToEmpty(model), day, Long.toString(value), "tokens", ""));
         }
@@ -90,7 +110,14 @@ public final class UsageRowUtils {
     }
 
     private static Map<String, Object> row(
-            String provider, Status status, String kind, String item, String day, String value, String unit, String note) {
+            String provider,
+            Status status,
+            String kind,
+            String item,
+            String day,
+            String value,
+            String unit,
+            String note) {
         var row = new LinkedHashMap<String, Object>();
         row.put("Provider", provider);
         row.put("Status", status.name());

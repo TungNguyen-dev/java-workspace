@@ -11,11 +11,10 @@ import tungnn.tutor.java.tool.citationcheck.model.VerifyStatus;
 
 class SourceVerifierTest {
 
-    private static final String WORK =
-            """
-            {"message":{"title":["Milk duct obstruction in lactation"],"issued":{"date-parts":[[2020,3]]},
-            "author":[{"family":"Nguyen"}]}}
-            """;
+    private static final String WORK = """
+        {"message":{"title":["Milk duct obstruction in lactation"],"issued":{"date-parts":[[2020,3]]},
+        "author":[{"family":"Nguyen"}]}}
+        """;
 
     private final Map<String, HttpFetcher.HttpResult> responses = new HashMap<>();
     private final SourceVerifier verifier = new SourceVerifier(url -> {
@@ -65,7 +64,11 @@ class SourceVerifierTest {
     void searchHitThatDoesNotMatchIsNg() {
         responses.put(
                 "https://api.crossref.org/works?",
-                new HttpFetcher.HttpResult(200, "{\"message\":{\"items\":[" + WORK.substring(WORK.indexOf("{\"title") ) .replaceFirst("\\}\\}\\s*$", "}") + "]}}", ""));
+                new HttpFetcher.HttpResult(
+                        200,
+                        "{\"message\":{\"items\":["
+                                + WORK.substring(WORK.indexOf("{\"title")).replaceFirst("\\}\\}\\s*$", "}") + "]}}",
+                        ""));
 
         var result = verifier.verify(entry(null, null, "A completely different topic about bones", 2020));
 
@@ -77,7 +80,11 @@ class SourceVerifierTest {
     void searchHitThatMatchesIsOk() {
         responses.put(
                 "https://api.crossref.org/works?",
-                new HttpFetcher.HttpResult(200, "{\"message\":{\"items\":[" + WORK.substring(WORK.indexOf("{\"title")).replaceFirst("\\}\\}\\s*$", "}") + "]}}", ""));
+                new HttpFetcher.HttpResult(
+                        200,
+                        "{\"message\":{\"items\":["
+                                + WORK.substring(WORK.indexOf("{\"title")).replaceFirst("\\}\\}\\s*$", "}") + "]}}",
+                        ""));
 
         var result = verifier.verify(entry(null, null, "Milk duct obstruction in lactation", 2020));
 
@@ -86,16 +93,16 @@ class SourceVerifierTest {
 
     @Test
     void pageWithCitationMetaIsComparedByItsOwnMetadata() {
-        var html =
-                """
-                <html><head><title>Site</title>
-                <meta name="citation_title" content="Milk duct obstruction in lactation">
-                <meta name="citation_publication_date" content="2020/03/01">
-                <meta name="citation_author" content="Nguyen, A"></head></html>
-                """;
+        var html = """
+            <html><head><title>Site</title>
+            <meta name="citation_title" content="Milk duct obstruction in lactation">
+            <meta name="citation_publication_date" content="2020/03/01">
+            <meta name="citation_author" content="Nguyen, A"></head></html>
+            """;
         responses.put("https://example.org/paper", new HttpFetcher.HttpResult(200, html, "https://example.org/paper"));
 
-        var result = verifier.verify(entry(null, "https://example.org/paper", "Milk duct obstruction in lactation", 2020));
+        var result =
+                verifier.verify(entry(null, "https://example.org/paper", "Milk duct obstruction in lactation", 2020));
 
         assertThat(result.status()).isEqualTo(VerifyStatus.OK);
     }
@@ -117,10 +124,13 @@ class SourceVerifierTest {
         responses.put("https://blocked.org", new HttpFetcher.HttpResult(403, "", ""));
         responses.put("https://gone.org", new HttpFetcher.HttpResult(404, "", ""));
 
-        assertThat(verifier.verify(entry(null, "https://blocked.org/a", "T", 2020)).status())
+        assertThat(verifier.verify(entry(null, "https://blocked.org/a", "T", 2020))
+                        .status())
                 .isEqualTo(VerifyStatus.UNVERIFIED);
-        assertThat(verifier.verify(entry(null, "https://gone.org/a", "T", 2020)).status()).isEqualTo(VerifyStatus.NG);
-        assertThat(verifier.verify(entry(null, "https://unreachable.org/a", "T", 2020)).status())
+        assertThat(verifier.verify(entry(null, "https://gone.org/a", "T", 2020)).status())
+                .isEqualTo(VerifyStatus.NG);
+        assertThat(verifier.verify(entry(null, "https://unreachable.org/a", "T", 2020))
+                        .status())
                 .isEqualTo(VerifyStatus.UNVERIFIED);
     }
 }

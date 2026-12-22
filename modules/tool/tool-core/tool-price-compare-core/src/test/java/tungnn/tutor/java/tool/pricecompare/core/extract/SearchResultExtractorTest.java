@@ -22,7 +22,8 @@ class SearchResultExtractorTest {
                 new LlmSearchResults.Item("real", "https://tiki.vn/iphone-16-pro-256gb-p1.html", null),
                 new LlmSearchResults.Item("invented", "https://tiki.vn/not-on-the-page.html", new BigDecimal("1"))));
         var client = mock(LlmClient.class);
-        when(client.entity(anyString(), anyString(), eq(LlmSearchResults.class))).thenReturn(results);
+        when(client.entity(anyString(), anyString(), eq(LlmSearchResults.class)))
+                .thenReturn(results);
 
         var candidates = new SearchResultExtractor(client)
                 .extract("tiki", "iPhone 16 Pro", "https://tiki.vn/search?q=iphone", content);

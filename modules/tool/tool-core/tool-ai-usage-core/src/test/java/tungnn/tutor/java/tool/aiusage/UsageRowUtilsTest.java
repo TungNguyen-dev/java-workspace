@@ -47,7 +47,8 @@ class UsageRowUtilsTest {
         var rows = UsageRowUtils.toRows(report());
 
         assertThat(rows).allSatisfy(row -> assertThat(row.keySet()).containsExactlyElementsOf(UsageRowUtils.COLUMNS));
-        assertThat(rows).extracting(r -> r.get("Kind"))
+        assertThat(rows)
+                .extracting(r -> r.get("Kind"))
                 .containsExactly(
                         "TOKENS_INPUT",
                         "TOKENS_OUTPUT",

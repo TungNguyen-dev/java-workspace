@@ -22,7 +22,7 @@
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
-            <artifactId>java-lib</artifactId>
+            <artifactId>java-foundation</artifactId>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

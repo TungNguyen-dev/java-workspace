@@ -15,8 +15,8 @@ public final class InTextCitationUtils {
     private static final Pattern NUMERIC = Pattern.compile(
             "\\[(\\s*\\d{1,3}(?:\\s*[–—-]\\s*\\d{1,3})?(?:\\s*[,;]\\s*\\d{1,3}(?:\\s*[–—-]\\s*\\d{1,3})?)*\\s*)]");
     private static final Pattern PARENTHESES = Pattern.compile("\\(([^()]{3,300})\\)");
-    private static final Pattern AUTHOR_YEAR = Pattern.compile(
-            "^\\s*(\\p{Lu}[\\p{L}'’\\-]*)[^0-9]*?((?:19|20)\\d{2})[a-z]?\\s*$", Pattern.UNICODE_CASE);
+    private static final Pattern AUTHOR_YEAR =
+            Pattern.compile("^\\s*(\\p{Lu}[\\p{L}'’\\-]*)[^0-9]*?((?:19|20)\\d{2})[a-z]?\\s*$", Pattern.UNICODE_CASE);
     private static final Pattern RANGE = Pattern.compile("(\\d+)\\s*[–—-]\\s*(\\d+)");
 
     private InTextCitationUtils() {

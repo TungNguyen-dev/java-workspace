@@ -38,7 +38,9 @@ public final class MetadataMatchUtils {
                 && !normalize(entry.authors()).contains(normalize(familyName(source.firstAuthor())))) {
             problems.add("first author differs (source: " + source.firstAuthor() + ")");
         }
-        return problems.isEmpty() ? new Match(true, "") : new Match(false, "Metadata mismatch: " + String.join("; ", problems));
+        return problems.isEmpty()
+                ? new Match(true, "")
+                : new Match(false, "Metadata mismatch: " + String.join("; ", problems));
     }
 
     public static boolean titleMatches(String reference, String source) {
@@ -60,8 +62,12 @@ public final class MetadataMatchUtils {
             return "";
         }
         var decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
-        var plain = DIACRITICS.matcher(decomposed).replaceAll("").replace('đ', 'd').replace('Đ', 'd');
-        return NON_ALPHANUMERIC.matcher(plain.toLowerCase(Locale.ROOT)).replaceAll(" ").strip();
+        var plain =
+                DIACRITICS.matcher(decomposed).replaceAll("").replace('đ', 'd').replace('Đ', 'd');
+        return NON_ALPHANUMERIC
+                .matcher(plain.toLowerCase(Locale.ROOT))
+                .replaceAll(" ")
+                .strip();
     }
 
     private static String familyName(String author) {

@@ -17,13 +17,19 @@ public final class BalanceReconciler {
             return Optional.empty();
         }
         var net = transactions.stream()
-                .map(t -> t.direction() == Direction.CREDIT ? t.money().amount() : t.money().amount().negate())
+                .map(t -> t.direction() == Direction.CREDIT
+                        ? t.money().amount()
+                        : t.money().amount().negate())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         var expected = opening.add(net);
         if (expected.compareTo(closing) == 0) {
             return Optional.empty();
         }
         return Optional.of("Balance mismatch: opening %s + net %s = %s but closing is %s"
-                .formatted(opening.toPlainString(), net.toPlainString(), expected.toPlainString(), closing.toPlainString()));
+                .formatted(
+                        opening.toPlainString(),
+                        net.toPlainString(),
+                        expected.toPlainString(),
+                        closing.toPlainString()));
     }
 }

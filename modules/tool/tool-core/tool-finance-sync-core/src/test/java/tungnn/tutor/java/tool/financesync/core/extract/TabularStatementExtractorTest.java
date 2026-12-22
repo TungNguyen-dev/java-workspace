@@ -23,10 +23,10 @@ class TabularStatementExtractorTest {
     void shouldReadSignedAmountColumnAndSkipFooterRows() throws Exception {
         var file = dir.resolve("stmt.csv");
         Files.writeString(
-                file,
-                "Date,Desc,Amount\n01/11/2026,SHOPEE,-500.000\n02/11/2026,SALARY,15.000.000\nTotal,,\n");
+                file, "Date,Desc,Amount\n01/11/2026,SHOPEE,-500.000\n02/11/2026,SALARY,15.000.000\nTotal,,\n");
         var layout = new StatementLayout("l", "csv", 1, 0, "dd/MM/yyyy", 1, null, 2, null, null);
-        var extractor = new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
+        var extractor =
+                new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
         var document = new RawDocument(
                 "bank", SourceKind.BANK_STATEMENT_FILE, file.toString(), MediaTypes.CSV, null, null, null);
 
@@ -46,7 +46,8 @@ class TabularStatementExtractorTest {
         var file = dir.resolve("stmt2.csv");
         Files.writeString(file, "01/11/2026,GROCERY,120.000,\n02/11/2026,REFUND,,50.000\n");
         var layout = new StatementLayout("l", "csv", 0, 0, "dd/MM/yyyy", 1, null, null, 2, 3);
-        var extractor = new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
+        var extractor =
+                new TabularStatementExtractor(Map.of("bank", new TabularStatementExtractor.Binding(layout, "acc-1")));
         var document = new RawDocument(
                 "bank", SourceKind.BANK_STATEMENT_FILE, file.toString(), MediaTypes.CSV, null, null, null);
 

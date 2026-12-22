@@ -82,35 +82,34 @@ class PluginServiceTest {
         out.closeEntry();
     }
 
-    private static final String PROBE_SOURCE =
-            """
-            import java.util.List;
-            import java.util.Map;
-            import org.pf4j.Extension;
-            import tungnn.tutor.java.tool.hub.api.*;
+    private static final String PROBE_SOURCE = """
+        import java.util.List;
+        import java.util.Map;
+        import org.pf4j.Extension;
+        import tungnn.tutor.java.tool.hub.api.*;
 
-            @Extension
-            public class ProbeTool implements ToolExtension {
-                public ProbeTool() {
-                    if (Thread.currentThread().getContextClassLoader() != ProbeTool.class.getClassLoader()) {
-                        throw new IllegalStateException("context class loader is not the plugin's");
-                    }
-                }
-
-                @Override
-                public ToolDescriptor descriptor() {
-                    return new ToolDescriptor("probe", "Probe", "d", "c", ToolLayout.FORM);
-                }
-
-                @Override
-                public List<ParamSpec> params() {
-                    return List.of();
-                }
-
-                @Override
-                public ToolResult execute(ToolContext context, Map<String, Object> input) {
-                    return null;
+        @Extension
+        public class ProbeTool implements ToolExtension {
+            public ProbeTool() {
+                if (Thread.currentThread().getContextClassLoader() != ProbeTool.class.getClassLoader()) {
+                    throw new IllegalStateException("context class loader is not the plugin's");
                 }
             }
-            """;
+
+            @Override
+            public ToolDescriptor descriptor() {
+                return new ToolDescriptor("probe", "Probe", "d", "c", ToolLayout.FORM);
+            }
+
+            @Override
+            public List<ParamSpec> params() {
+                return List.of();
+            }
+
+            @Override
+            public ToolResult execute(ToolContext context, Map<String, Object> input) {
+                return null;
+            }
+        }
+        """;
 }

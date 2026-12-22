@@ -73,7 +73,9 @@ class ToolViewTest {
 
         List<FieldView> fields = v.groupsOf(v.fields()).getFirst().fields();
 
-        assertEquals(List.of("Provider", "Skill"), fields.stream().map(FieldView::label).toList());
+        assertEquals(
+                List.of("Provider", "Skill"),
+                fields.stream().map(FieldView::label).toList());
     }
 
     @Test
@@ -104,16 +106,20 @@ class ToolViewTest {
     @Test
     void advancedSubgroupsAreNestedAndShortenTheirLabels() {
         ToolView v = view(List.of(
-                new ParamSpec("a-p", "string", false, "LLM a provider", null, null, ParamSpec.advancedSubgroup("LLM a")),
+                new ParamSpec(
+                        "a-p", "string", false, "LLM a provider", null, null, ParamSpec.advancedSubgroup("LLM a")),
                 new ParamSpec("x", "string", false, "X", null, null, ParamSpec.ADVANCED),
                 new ParamSpec("b-p", "string", false, "Other", null, null, ParamSpec.advancedSubgroup("LLM b")),
                 new ParamSpec("s", "string", false, "S", null, null, "Step 1: a/b")));
 
         List<FieldGroup> groups = v.groupsOf(v.fields());
 
-        assertEquals(List.of("Step 1: a/b", "Advanced"), groups.stream().map(FieldGroup::name).toList());
+        assertEquals(
+                List.of("Step 1: a/b", "Advanced"),
+                groups.stream().map(FieldGroup::name).toList());
         FieldGroup advanced = groups.get(1);
-        assertEquals(List.of("x"), advanced.fields().stream().map(FieldView::name).toList());
+        assertEquals(
+                List.of("x"), advanced.fields().stream().map(FieldView::name).toList());
         assertEquals(
                 List.of("LLM a", "LLM b"),
                 advanced.subgroups().stream().map(FieldGroup::name).toList());

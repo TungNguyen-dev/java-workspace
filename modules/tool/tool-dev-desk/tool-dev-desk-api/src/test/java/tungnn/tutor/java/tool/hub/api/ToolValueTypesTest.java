@@ -24,7 +24,8 @@ class ToolValueTypesTest {
 
     @Test
     void shouldDefaultTheLayoutToAuto() {
-        assertThat(new ToolDescriptor("id", "name", "description", "category").layout()).isEqualTo(ToolLayout.AUTO);
+        assertThat(new ToolDescriptor("id", "name", "description", "category").layout())
+                .isEqualTo(ToolLayout.AUTO);
         assertThat(new ToolDescriptor("id", "name", "description", "category", null).layout())
                 .isEqualTo(ToolLayout.AUTO);
     }

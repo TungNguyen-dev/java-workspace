@@ -20,7 +20,8 @@ class ConverterToolsTest {
     void shouldKeepTheTextThroughMarkdownToDocxAndBack() throws Exception {
         var file = docx(Map.of("markdown", "# Title\n\nSome **bold** text", "filename", "notes.md"));
 
-        var markdown = (String) new DocxToMarkdownTool().execute(null, Map.of("file", file)).data();
+        var markdown = (String)
+                new DocxToMarkdownTool().execute(null, Map.of("file", file)).data();
 
         assertThat(file.filename()).isEqualTo("notes.docx");
         assertThat(markdown).contains("# Title", "**bold**");
@@ -39,7 +40,8 @@ class ConverterToolsTest {
     void shouldPreferTheUploadedFileOverThePastedText() throws Exception {
         var upload = new ToolFile("upload.md", "text/markdown", "from file".getBytes(StandardCharsets.UTF_8));
 
-        assertThat(docx(Map.of("file", upload, "markdown", "pasted")).filename()).isEqualTo("upload.docx");
+        assertThat(docx(Map.of("file", upload, "markdown", "pasted")).filename())
+                .isEqualTo("upload.docx");
     }
 
     @Test

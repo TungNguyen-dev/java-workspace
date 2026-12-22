@@ -52,7 +52,9 @@ class AiUsageAppTest {
             if (fails) {
                 throw new UsageException("HTTP 500");
             }
-            return UsageSnapshot.builder(id, CLOCK.instant()).warning("a, \"b\"").build();
+            return UsageSnapshot.builder(id, CLOCK.instant())
+                    .warning("a, \"b\"")
+                    .build();
         }
     }
 
@@ -80,8 +82,7 @@ class AiUsageAppTest {
     void shouldKeepCsvOnStdoutAndSummaryOnStderr() {
         assertThat(run(false, "--format", "csv")).isZero();
         assertThat(text(out).lines())
-                .containsExactly(
-                        "Provider,Status,Kind,Item,Day,Value,Unit,Note", "a,OK,WARNING,,,,,\"a, \"\"b\"\"\"");
+                .containsExactly("Provider,Status,Kind,Item,Day,Value,Unit,Note", "a,OK,WARNING,,,,,\"a, \"\"b\"\"\"");
         assertThat(text(err)).contains("a: OK");
     }
 
@@ -95,7 +96,8 @@ class AiUsageAppTest {
     void shouldExitWithTwoOnBadArguments() {
         assertThat(run(false, "--provider", "zzz")).isEqualTo(2);
         assertThat(run(false, "--days", "abc")).isEqualTo(2);
-        assertThat(run(false, "--days", Integer.toString(UsageQuery.MAX_DAYS + 1))).isEqualTo(2);
+        assertThat(run(false, "--days", Integer.toString(UsageQuery.MAX_DAYS + 1)))
+                .isEqualTo(2);
         assertThat(run(false, "--format", "xml")).isEqualTo(2);
         assertThat(run(false, "--days")).isEqualTo(2);
         assertThat(run(false, "bogus")).isEqualTo(2);

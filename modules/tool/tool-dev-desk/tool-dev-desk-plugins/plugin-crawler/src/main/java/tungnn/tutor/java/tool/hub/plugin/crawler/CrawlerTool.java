@@ -65,23 +65,22 @@ public class CrawlerTool implements ToolExtension {
     public List<ParamSpec> params() {
         return List.of(
                 new ParamSpec("source", "enum:urls|course|spec", true, "Source", "urls", "Which input below is used"),
-                new ParamSpec("urls", "text", false, "URLs", null, "One URL per line")
-                        .withVisibleWhen("source=urls"),
+                new ParamSpec("urls", "text", false, "URLs", null, "One URL per line").withVisibleWhen("source=urls"),
                 new ParamSpec(
-                        "course",
-                        "files",
-                        false,
-                        "Course files",
-                        null,
-                        ".txt files, one URL per line, each file becomes a folder")
+                                "course",
+                                "files",
+                                false,
+                                "Course files",
+                                null,
+                                ".txt files, one URL per line, each file becomes a folder")
                         .withVisibleWhen("source=course"),
                 new ParamSpec(
-                        "spec",
-                        "folder",
-                        false,
-                        "Spec folder",
-                        null,
-                        "Folder of course .txt files, subfolders are kept")
+                                "spec",
+                                "folder",
+                                false,
+                                "Spec folder",
+                                null,
+                                "Folder of course .txt files, subfolders are kept")
                         .withVisibleWhen("source=spec"),
                 new ParamSpec(
                         "drivers",
@@ -141,7 +140,8 @@ public class CrawlerTool implements ToolExtension {
                             files.add(Path.of(writer.write(success, prefix)));
                         }
                         case WebCrawler.Result.Failure failure ->
-                            failures.add(failure.url() + " (" + failure.exception().getMessage() + ")");
+                            failures.add(
+                                    failure.url() + " (" + failure.exception().getMessage() + ")");
                     }
                 }
                 offset += count;
@@ -168,7 +168,8 @@ public class CrawlerTool implements ToolExtension {
         }
         ToolFile file;
         if (plan.flat() && files.size() == 1 && total == 1) {
-            file = new ToolFile(files.getFirst().getFileName().toString(), MARKDOWN_TYPE, Files.readAllBytes(files.getFirst()));
+            file = new ToolFile(
+                    files.getFirst().getFileName().toString(), MARKDOWN_TYPE, Files.readAllBytes(files.getFirst()));
         } else {
             var name = "crawl-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".zip";
             file = new ToolFile(name, "application/zip", zip(root, files));
@@ -202,7 +203,9 @@ public class CrawlerTool implements ToolExtension {
         }
         int drivers;
         try {
-            drivers = raw instanceof Number n ? n.intValue() : (int) Double.parseDouble(raw.toString().strip());
+            drivers = raw instanceof Number n
+                    ? n.intValue()
+                    : (int) Double.parseDouble(raw.toString().strip());
         } catch (NumberFormatException e) {
             throw new ToolException("Number of browsers must be a number: " + raw, e);
         }
@@ -214,7 +217,8 @@ public class CrawlerTool implements ToolExtension {
 
     static void deleteRecursively(Path directory) {
         try (var paths = Files.walk(directory)) {
-            paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+            paths.sorted(Comparator.reverseOrder())
+                    .forEach(path -> path.toFile().delete());
         } catch (IOException ignored) {
             // A leftover temp folder is harmless
         }

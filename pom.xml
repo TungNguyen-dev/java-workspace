@@ -8,7 +8,7 @@
         <groupId>tungnn.tutor.java</groupId>
         <artifactId>java-parent</artifactId>
         <version>1.0.0-SNAPSHOT</version>
-        <relativePath>modules/java/java-core/java-parent/pom.xml</relativePath>
+        <relativePath>modules/java/java-base/java-parent/pom.xml</relativePath>
     </parent>
 
     <!-- Aggregator and shared parent: hands the logging stack (java-logging) and testing stack (java-testing) to every
@@ -22,6 +22,7 @@
     <name>java-workspace</name>
 
     <modules>
+        <module>modules/java/java-base</module>
         <module>modules/java/java-core</module>
         <module>modules/java/java-infra</module>
         <module>modules/tool/tool-core</module>

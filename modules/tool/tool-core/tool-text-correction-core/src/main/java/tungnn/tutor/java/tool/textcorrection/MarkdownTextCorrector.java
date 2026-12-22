@@ -10,10 +10,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.chat.LlmOutputUtils;
-import tungnn.tutor.java.core.lib.io.resource.ResourceUtils;
-import tungnn.tutor.java.core.lib.multithread.ConcurrentUtils;
+import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.foundation.io.resource.ResourceUtils;
+import tungnn.tutor.java.foundation.multithread.ConcurrentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownDocumentUtils.SourceBlock;
 import tungnn.tutor.java.infra.document.adapter.markdown.MarkdownTransformUtils;
@@ -62,8 +62,7 @@ public class MarkdownTextCorrector {
         // back to front, so the offsets of the earlier blocks stay valid
         for (var fix : result.fixes().reversed()) {
             var target = located.get(fix.blockIndex());
-            var replacement =
-                    target.block() instanceof Heading ? fix.after().replaceAll("\\R+", " ") : fix.after();
+            var replacement = target.block() instanceof Heading ? fix.after().replaceAll("\\R+", " ") : fix.after();
             text.replace(target.start(), target.end(), replacement);
         }
         return new SourceCorrection(text.toString(), result);
@@ -90,8 +89,8 @@ public class MarkdownTextCorrector {
         var failures = new AtomicInteger();
         var firstError = new AtomicReference<String>();
         var texts = new ArrayList<>(groups.keySet());
-        var fixedTexts = ConcurrentUtils.executeConcurrently(
-                texts, text -> fixText(text, failures, firstError), maxConcurrency);
+        var fixedTexts =
+                ConcurrentUtils.executeConcurrently(texts, text -> fixText(text, failures, firstError), maxConcurrency);
 
         var out = new ArrayList<MarkdownBlock>(blocks);
         var fixes = new ArrayList<CorrectionFix>();
@@ -107,8 +106,7 @@ public class MarkdownTextCorrector {
             }
         }
         fixes.sort(Comparator.comparingInt(CorrectionFix::blockIndex));
-        return new CorrectionResult(
-                new MarkdownDocument(out), fixes, texts.size(), failures.get(), firstError.get());
+        return new CorrectionResult(new MarkdownDocument(out), fixes, texts.size(), failures.get(), firstError.get());
     }
 
     private static boolean isTextBlock(MarkdownBlock block) {

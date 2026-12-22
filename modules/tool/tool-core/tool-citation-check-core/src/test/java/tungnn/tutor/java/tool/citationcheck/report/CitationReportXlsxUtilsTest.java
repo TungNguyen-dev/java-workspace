@@ -44,7 +44,10 @@ class CitationReportXlsxUtilsTest {
             assertThat(verify.getRow(3).getCell(12).getStringCellValue()).contains("missing from the reference list");
             assertThat(verify.getRow(1).getCell(8).getHyperlink().getAddress()).isEqualTo("https://doi.org/10.1000/a");
 
-            assertThat(workbook.getSheet(CitationReportXlsxUtils.INTERNAL_SHEET).getRow(1).getCell(1).getStringCellValue())
+            assertThat(workbook.getSheet(CitationReportXlsxUtils.INTERNAL_SHEET)
+                            .getRow(1)
+                            .getCell(1)
+                            .getStringCellValue())
                     .isEqualTo("UNKNOWN_CITATION");
             var summary = workbook.getSheet(CitationReportXlsxUtils.SUMMARY_SHEET);
             assertThat(summary.getRow(4).getCell(0).getStringCellValue()).isEqualTo("References");

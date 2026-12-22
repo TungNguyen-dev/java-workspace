@@ -19,17 +19,14 @@ import tungnn.tutor.java.tool.doctrans.core.translator.text.BatchPolicy;
 import tungnn.tutor.java.tool.doctrans.core.translator.text.TextTranslator;
 
 public class SlideShowDocumentTranslator extends AbstractDocumentTranslator<XMLSlideShow> {
-    private static final BatchPolicy DEFAULT_BATCH_POLICY =
-            new BatchPolicy(20, 3000);
+    private static final BatchPolicy DEFAULT_BATCH_POLICY = new BatchPolicy(20, 3000);
 
     public SlideShowDocumentTranslator(TextTranslator textTranslator, TranslationCache textTranslationCache) {
         super(textTranslator, textTranslationCache);
     }
 
     public SlideShowDocumentTranslator(
-            TextTranslator textTranslator,
-            TranslationCache textTranslationCache,
-            BatchOverride batchOverride) {
+            TextTranslator textTranslator, TranslationCache textTranslationCache, BatchOverride batchOverride) {
         super(textTranslator, textTranslationCache, batchOverride);
     }
 

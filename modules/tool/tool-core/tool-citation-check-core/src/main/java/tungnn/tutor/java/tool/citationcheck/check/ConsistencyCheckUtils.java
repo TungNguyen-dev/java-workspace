@@ -37,7 +37,8 @@ public final class ConsistencyCheckUtils {
         if (!entries.isEmpty()) {
             for (var key : cited) {
                 if (!listed.contains(key)) {
-                    issues.add(new InternalIssue(UNKNOWN_CITATION, key, "Cited in the text but missing from the reference list"));
+                    issues.add(new InternalIssue(
+                            UNKNOWN_CITATION, key, "Cited in the text but missing from the reference list"));
                 }
             }
             for (var entry : entries) {
@@ -62,7 +63,8 @@ public final class ConsistencyCheckUtils {
         for (var entry : entries) {
             var number = Integer.parseInt(entry.key());
             if (!seen.add(number)) {
-                issues.add(new InternalIssue(DUPLICATE_NUMBER, entry.key(), "The reference number is used more than once"));
+                issues.add(new InternalIssue(
+                        DUPLICATE_NUMBER, entry.key(), "The reference number is used more than once"));
             }
         }
         for (var expected = 1; expected < seen.last(); expected++) {
@@ -81,7 +83,10 @@ public final class ConsistencyCheckUtils {
                 if (firstSeen.add(number)) {
                     if (number < highest) {
                         issues.add(new InternalIssue(
-                                ORDER, key, "First cited after reference " + highest + ", so the numbering does not follow citation order"));
+                                ORDER,
+                                key,
+                                "First cited after reference " + highest
+                                        + ", so the numbering does not follow citation order"));
                     }
                     highest = Math.max(highest, number);
                 }
@@ -108,7 +113,9 @@ public final class ConsistencyCheckUtils {
             var urlDoi = DoiUtils.findDoi(entry.url());
             if (urlDoi != null && !urlDoi.equalsIgnoreCase(entry.doi())) {
                 issues.add(new InternalIssue(
-                        DOI_URL_MISMATCH, entry.key(), "The DOI " + entry.doi() + " differs from the DOI in the URL " + urlDoi));
+                        DOI_URL_MISMATCH,
+                        entry.key(),
+                        "The DOI " + entry.doi() + " differs from the DOI in the URL " + urlDoi));
             }
         }
     }

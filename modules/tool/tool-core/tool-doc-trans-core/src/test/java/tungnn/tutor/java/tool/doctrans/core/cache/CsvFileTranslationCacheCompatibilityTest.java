@@ -16,8 +16,7 @@ class CsvFileTranslationCacheCompatibilityTest {
 
     @Test
     void shouldReadAnExistingMemoryFileKeyedOnTheRawSourceText() throws IOException {
-        Files.writeString(
-                dir.resolve("text-translation-memory_VI.csv"), "source,translation\r\n 石膏 ,thạch cao\r\n");
+        Files.writeString(dir.resolve("text-translation-memory_VI.csv"), "source,translation\r\n 石膏 ,thạch cao\r\n");
 
         var cache = new CsvFileTranslationCache(dir);
 

@@ -17,7 +17,7 @@
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
-            <artifactId>java-lib</artifactId>
+            <artifactId>java-foundation</artifactId>
             <version>${project.version}</version>
         </dependency>
     </dependencies>

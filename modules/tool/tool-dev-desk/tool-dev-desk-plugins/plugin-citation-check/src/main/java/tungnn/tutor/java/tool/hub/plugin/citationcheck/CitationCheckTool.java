@@ -53,7 +53,8 @@ public class CitationCheckTool implements ToolExtension {
                         false,
                         "Verify online",
                         "true",
-                        "Look up every reference in Crossref or at its URL. Without it only the in-text citations and the reference list are compared."));
+                        "Look up every reference in Crossref or at its URL. Without it only the in-text citations and"
+                                + " the reference list are compared."));
     }
 
     @Override
@@ -63,7 +64,8 @@ public class CitationCheckTool implements ToolExtension {
         }
         var lowerName = file.filename().toLowerCase(Locale.ROOT);
         if (SUPPORTED.stream().noneMatch(lowerName::endsWith)) {
-            throw new ToolException("Unsupported file '" + file.filename() + "'. Supported: .docx, .md, .markdown, .txt");
+            throw new ToolException(
+                    "Unsupported file '" + file.filename() + "'. Supported: .docx, .md, .markdown, .txt");
         }
         var online = !"false".equalsIgnoreCase(String.valueOf(in.get("online")));
         return PluginClassLoaderUtils.withPluginClassLoader(CitationCheckTool.class, () -> {
@@ -78,7 +80,12 @@ public class CitationCheckTool implements ToolExtension {
                             report.count(VerifyStatus.UNVERIFIED),
                             report.issues().size());
             return new ToolResult(
-                    true, new ToolFile(baseName(file.filename()) + ".citations.xlsx", XLSX_TYPE, CitationReportXlsxUtils.write(report)), message);
+                    true,
+                    new ToolFile(
+                            baseName(file.filename()) + ".citations.xlsx",
+                            XLSX_TYPE,
+                            CitationReportXlsxUtils.write(report)),
+                    message);
         });
     }
 

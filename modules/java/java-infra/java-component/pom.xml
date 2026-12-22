@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>tungnn.tutor.java.infra</groupId>
+        <artifactId>java-infra</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+    <artifactId>java-component</artifactId>
+    <packaging>pom</packaging>
+    <modules>
+        <module>java-ast</module>
+        <module>java-claude-code</module>
+        <module>java-cron-expression</module>
+        <module>java-csv</module>
+        <module>java-docker</module>
+        <module>java-document</module>
+        <module>java-ini</module>
+        <module>java-jackson</module>
+        <module>java-jasper</module>
+        <module>java-jol</module>
+        <module>java-kafka</module>
+        <module>java-liquibase</module>
+        <module>java-mail</module>
+        <module>java-ocr</module>
+        <module>java-pipeline</module>
+        <module>java-selenium</module>
+        <module>java-zip</module>
+    </modules>
+</project>

@@ -10,8 +10,7 @@ public record PipelineDefinition(
 
     public PipelineDefinition {
         if (id == null || !ID.matcher(id).matches()) {
-            throw new IllegalArgumentException(
-                    "Pipeline id must use lower case letters, digits and dashes: " + id);
+            throw new IllegalArgumentException("Pipeline id must use lower case letters, digits and dashes: " + id);
         }
         if (steps == null || steps.isEmpty()) {
             throw new IllegalArgumentException("Pipeline '" + id + "' has no steps");

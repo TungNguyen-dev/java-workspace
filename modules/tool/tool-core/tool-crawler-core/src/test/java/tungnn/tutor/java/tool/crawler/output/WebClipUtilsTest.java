@@ -7,35 +7,34 @@ import org.junit.jupiter.api.Test;
 class WebClipUtilsTest {
 
     private static final String TEMPLATE = """
-            ---
-            title: T
-            source:
-            tags:
-            ---
-            # T
+        ---
+        title: T
+        source:
+        tags:
+        ---
+        # T
 
-            ## References
-            """;
+        ## References
+        """;
 
     @Test
     void rendersSourceContentAndReference() {
         var result = WebClipUtils.render(TEMPLATE, "T", "https://a.com/x", "body");
 
-        assertThat(result)
-                .isEqualTo("""
-                ---
-                title: T
-                source: "https://a.com/x"
-                tags:
-                ---
-                # T
+        assertThat(result).isEqualTo("""
+            ---
+            title: T
+            source: "https://a.com/x"
+            tags:
+            ---
+            # T
 
-                body
+            body
 
-                ## References
+            ## References
 
-                - [T](https://a.com/x)
-                """);
+            - [T](https://a.com/x)
+            """);
     }
 
     @Test
@@ -44,8 +43,7 @@ class WebClipUtilsTest {
 
         var result = WebClipUtils.render(template, "Web: A \"x\"\n  b", "u", "body");
 
-        assertThat(result)
-                .startsWith("---\ntitle: \"Web: A \\\"x\\\" b\"\nsource: u\n---\n# Web: A\n");
+        assertThat(result).startsWith("---\ntitle: \"Web: A \\\"x\\\" b\"\nsource: u\n---\n# Web: A\n");
     }
 
     @Test

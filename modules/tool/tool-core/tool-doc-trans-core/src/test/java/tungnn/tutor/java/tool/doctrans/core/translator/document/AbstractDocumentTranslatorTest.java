@@ -126,8 +126,8 @@ class AbstractDocumentTranslatorTest {
             }
         };
         var blocks = List.of(block("a"), block("b"), block("c"));
-        var documentTranslator = new BlockDocumentTranslator(
-                translator, singleSegment(blocks), new BatchOverride(1, null));
+        var documentTranslator =
+                new BlockDocumentTranslator(translator, singleSegment(blocks), new BatchOverride(1, null));
         var request = new DocumentTranslationRequest.Single(
                 new DocumentTranslationRequest.DocumentSource(Path.of("documents/sample.docx")),
                 LanguageCode.VI,
@@ -210,9 +210,7 @@ class AbstractDocumentTranslatorTest {
         }
 
         BlockDocumentTranslator(
-                TextTranslator textTranslator,
-                List<DocumentText.Segment> segments,
-                BatchOverride override) {
+                TextTranslator textTranslator, List<DocumentText.Segment> segments, BatchOverride override) {
             super(textTranslator, NoOpTranslationCache.INSTANCE, override);
             this.segments = segments;
         }

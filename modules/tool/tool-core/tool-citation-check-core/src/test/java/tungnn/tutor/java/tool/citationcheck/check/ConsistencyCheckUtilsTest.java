@@ -27,12 +27,17 @@ class ConsistencyCheckUtilsTest {
         var issues = ConsistencyCheckUtils.check(
                 List.of(entry("1", null, null), entry("3", null, null)), List.of(cite("1"), cite("2")));
 
-        assertThat(types(issues)).contains(
-                ConsistencyCheckUtils.UNKNOWN_CITATION,
-                ConsistencyCheckUtils.UNCITED_REFERENCE,
-                ConsistencyCheckUtils.NUMBERING_GAP);
-        assertThat(issues).anyMatch(i -> i.type().equals(ConsistencyCheckUtils.UNKNOWN_CITATION) && i.key().equals("2"));
-        assertThat(issues).anyMatch(i -> i.type().equals(ConsistencyCheckUtils.UNCITED_REFERENCE) && i.key().equals("3"));
+        assertThat(types(issues))
+                .contains(
+                        ConsistencyCheckUtils.UNKNOWN_CITATION,
+                        ConsistencyCheckUtils.UNCITED_REFERENCE,
+                        ConsistencyCheckUtils.NUMBERING_GAP);
+        assertThat(issues)
+                .anyMatch(i -> i.type().equals(ConsistencyCheckUtils.UNKNOWN_CITATION)
+                        && i.key().equals("2"));
+        assertThat(issues)
+                .anyMatch(i -> i.type().equals(ConsistencyCheckUtils.UNCITED_REFERENCE)
+                        && i.key().equals("3"));
     }
 
     @Test
@@ -50,7 +55,9 @@ class ConsistencyCheckUtilsTest {
 
         var issues = ConsistencyCheckUtils.check(List.of(bare, conflicting), List.of(cite("1", "2")));
 
-        assertThat(issues).anyMatch(i -> i.type().equals(ConsistencyCheckUtils.MISSING_FIELD) && i.detail().contains("year"));
+        assertThat(issues)
+                .anyMatch(i -> i.type().equals(ConsistencyCheckUtils.MISSING_FIELD)
+                        && i.detail().contains("year"));
         assertThat(types(issues)).contains(ConsistencyCheckUtils.DOI_URL_MISMATCH);
     }
 

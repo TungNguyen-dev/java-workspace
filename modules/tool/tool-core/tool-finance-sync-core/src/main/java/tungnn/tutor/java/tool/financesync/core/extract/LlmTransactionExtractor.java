@@ -57,8 +57,8 @@ public final class LlmTransactionExtractor implements TransactionExtractor {
                 var date = LocalDate.parse(item.date());
                 var direction = Direction.valueOf(item.direction().strip().toUpperCase());
                 transactions.add(new Transaction(
-                        UUID.nameUUIDFromBytes((document.sourceId() + "|" + document.origin() + "|" + position
-                                        + "|" + date + "|" + item.amount().toPlainString())
+                        UUID.nameUUIDFromBytes((document.sourceId() + "|" + document.origin() + "|" + position + "|"
+                                                + date + "|" + item.amount().toPlainString())
                                         .getBytes())
                                 .toString(),
                         accountId,

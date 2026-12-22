@@ -16,21 +16,32 @@ import org.junit.jupiter.api.Test;
 
 class LayerRulesTest {
 
-    private static final Map<String, Integer> GROUP_ORDER = Map.of("core", 0, "infra", 1, "tool", 2, "app", 3);
+    // the groups a group may use besides base
+    private static final Map<String, Set<String>> USABLE_GROUPS = Map.of(
+            "app", Set.of("app", "tool"),
+            "tool", Set.of("tool", "composite", "component"),
+            "spring", Set.of("spring", "composite", "component"),
+            "composite", Set.of("composite", "component"),
+            "component", Set.of("component"),
+            "base", Set.of("base"));
+    private static final Map<String, Path> FOLDER_BY_GROUP = Map.of(
+            "base", Path.of("modules", "java", "java-base"),
+            "component", Path.of("modules", "java", "java-infra", "java-component"),
+            "composite", Path.of("modules", "java", "java-infra", "java-composite"),
+            "standalone", Path.of("modules", "java"),
+            "tool", Path.of("modules", "tool"),
+            "app", Path.of("modules", "tool"),
+            "spring", Path.of("modules", "spring"));
 
     record Layer(String group, int tier) {
 
         boolean mayUse(Layer target) {
-            // core is the foundation that the root pom hands to every module, standalone ones included
-            if (target.group.equals("core") && !group.equals("core")) {
+            // base is the foundation that the root pom hands to every module, standalone ones included
+            if (target.group.equals("base") && !group.equals("base")) {
                 return true;
             }
-            var order = GROUP_ORDER.get(group);
-            var targetOrder = GROUP_ORDER.get(target.group);
-            if (order == null || targetOrder == null || target.tier >= tier) {
-                return false;
-            }
-            return order - targetOrder == 0 || order - targetOrder == 1;
+            return target.tier < tier
+                    && USABLE_GROUPS.getOrDefault(group, Set.of()).contains(target.group);
         }
     }
 
@@ -60,6 +71,23 @@ class LayerRulesTest {
         }
 
         assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void shouldKeepEveryModuleInTheFolderOfItsGroup() {
+        var root = workspaceRoot();
+        var misplaced = new TreeSet<String>();
+        for (var module : workspace.artifactIds()) {
+            var path = root.relativize(workspace.directoryOf(module));
+            var expected = module.equals("workspace-rules")
+                    ? Path.of("modules", module)
+                    : FOLDER_BY_GROUP.get(layers.get(module).group());
+            if (!path.startsWith(expected)) {
+                misplaced.add(module + " in " + path);
+            }
+        }
+
+        assertThat(misplaced).isEmpty();
     }
 
     private static Path workspaceRoot() {

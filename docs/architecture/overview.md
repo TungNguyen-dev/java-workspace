@@ -1,12 +1,12 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-22 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
 ## Quy tắc phân lớp
 
-Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Thứ tự nhóm từ trên xuống: ứng dụng (`app`), `tool`, `infra`, `core`. Nhóm `core` là nền, mọi nhóm đều được dùng; code và phụ thuộc scope `test` không bị kiểm tra.
+Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Nhóm ngay dưới: `app` → `tool` → `composite` → `component` (`tool` dùng được cả `composite` lẫn `component`), và `spring` → `composite`/`component` (`tool` và `spring` không dùng lẫn nhau). Nhóm `base` là nền, mọi nhóm đều được dùng; `java-core` (demo) và `java-benchmark` thuộc nhóm `standalone`, không là phụ thuộc của module nào; code và phụ thuộc scope `test` không bị kiểm tra.
 
 | Nhóm | Bậc | Module |
 | --- | --- | --- |
@@ -16,13 +16,39 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | tool | 7 | `tool-doc-trans-tcm-core`, `tool-price-compare-core` |
 | tool | 6 | Các module còn lại của `tool-core` |
 | tool | 5 | `tool-llm-core` |
-| infra | 4 | `java-embedding` |
-| infra | 3 | `java-ai`, `java-obsidian`, `java-aws` |
-| infra | 2 | Các module còn lại của `java-infra` |
-| core | 1 | `java-lib` |
-| core | 0 | `java-logging`, `java-testing` |
+| spring | 5 | Các module demo trong `spring-core`, `spring-boot`, `spring-projects` |
+| composite | 4 | `java-embedding` |
+| composite | 3 | `java-ai`, `java-obsidian`, `java-aws` |
+| component | 2 | Các module của `java-component` |
+| base | 1 | `java-foundation` |
+| base | 0 | `java-logging`, `java-testing` |
+| standalone | 0 | `java-benchmark`, các module của `java-core` |
 
-Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spring-core`, `spring-boot`, `spring-projects` (demo Spring) đứng riêng: chỉ được dùng module của nhóm `core` và không là phụ thuộc của module nào khác.
+`java-parent` (pom cha của root, `java-logging`, `java-testing`) chỉ giữ cấu hình build, không phải phụ thuộc nên không có bậc.
+
+## Cây thư mục
+
+Thư mục phản ánh lớp: `LayerRulesTest` kiểm tra mỗi module nằm đúng thư mục của nhóm nó.
+
+```text
+modules/
+├── java/               base, component, composite, mẫu đứng riêng
+│   ├── java-core/      demo, sample, JLS (standalone)
+│   ├── java-base/      java-parent, java-logging, java-testing, java-foundation, java-benchmark
+│   └── java-infra/
+│       ├── java-component/   wrapper một thư viện
+│       └── java-composite/   ghép nhiều component
+├── tool/               tool, app
+│   ├── tool-core/
+│   └── tool-dev-desk/
+├── spring/             spring
+│   ├── spring-core/
+│   ├── spring-boot/
+│   └── spring-projects/
+└── workspace-rules/    kiểm tra quy tắc phân lớp
+```
+
+Module `java-benchmark` (JMH) và các mẫu trong `java-core` đứng riêng: chỉ được dùng module của nhóm `base` và không là phụ thuộc của module nào khác.
 
 `modules/workspace-rules` kiểm tra quy tắc này bằng `LayerRulesTest`, xem [README](../../modules/workspace-rules/README.md) và [ADR 0006](../decisions/0006-module-layers.md).
 
@@ -30,8 +56,9 @@ Module `java-benchmark` (JMH), các mẫu trong `java-core` và các module `spr
 
 | Nhóm | Vai trò |
 | --- | --- |
-| `core` | `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). `java-lib`: tiện ích dùng chung |
-| `java-core`, `java-infra` | Mẫu ngôn ngữ và wrapper quanh thư viện/dịch vụ bên thứ ba |
+| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài. `java-benchmark`: JMH. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
+| `java-core` | Mẫu ngôn ngữ, JLS, design pattern, thuật toán: chỉ để học, không là phụ thuộc |
+| `component`, `composite` | `java-component`: wrapper quanh một thư viện/dịch vụ bên thứ ba, chỉ dùng `base`. `java-composite`: ghép nhiều component (`java-ai`, `java-aws`, `java-obsidian`, `java-embedding`) |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
 | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |
 | Ngoài cây Maven | `tools/`, `storage/`, `docs/`: script, dữ liệu cục bộ, tài liệu |
@@ -65,11 +92,14 @@ flowchart TD
 
     llm[tool-llm-core]
 
-    subgraph infra[java-infra]
+    subgraph composite[java-composite]
         embed[java-embedding]
         ai[java-ai]
         obs[java-obsidian]
         aws[java-aws]
+    end
+
+    subgraph component[java-component]
         claude[java-claude-code]
         doc[java-document]
         sel[java-selenium]
@@ -145,8 +175,8 @@ flowchart TD
 
 Cách đọc:
 
-- Mũi tên `A --> B` nghĩa là A phụ thuộc B. Sơ đồ không vẽ `java-lib`, `java-logging`, `java-testing`.
-- Mọi submodule của `java-infra` kế thừa `java-lib` qua pom cha.
+- Mũi tên `A --> B` nghĩa là A phụ thuộc B. Sơ đồ không vẽ `java-foundation`, `java-logging`, `java-testing`.
+- Mọi submodule của `java-infra` kế thừa `java-foundation` qua pom cha.
 - `app` của Dev Desk không phụ thuộc trực tiếp vào plugin: plugin được nạp lúc runtime từ zip, xem [../subsystems/dev-desk.md](../subsystems/dev-desk.md).
 - Plugin chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core`. Bảng đầy đủ plugin ở [README Dev Desk](../../modules/tool/tool-dev-desk/README.md#plugins).
 

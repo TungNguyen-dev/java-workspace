@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.apache.commons.csv.CSVFormat;
@@ -85,7 +84,8 @@ public final class TabularStatementExtractor implements TransactionExtractor {
         if (layout.amountColumn() != null) {
             return toAmount(cell(row, layout.amountColumn()));
         }
-        var debit = layout.debitColumn() == null ? Optional.<BigDecimal>empty() : toAmount(cell(row, layout.debitColumn()));
+        var debit =
+                layout.debitColumn() == null ? Optional.<BigDecimal>empty() : toAmount(cell(row, layout.debitColumn()));
         if (debit.isPresent() && debit.get().signum() != 0) {
             return Optional.of(debit.get().abs().negate());
         }
@@ -98,7 +98,8 @@ public final class TabularStatementExtractor implements TransactionExtractor {
         var path = Path.of(document.origin());
         try {
             if (MediaTypes.CSV.equals(document.mediaType())) {
-                try (var stream = CsvUtils.readAsStream(path, record -> new ArrayList<Object>(record.toList()), CSVFormat.DEFAULT)) {
+                try (var stream = CsvUtils.readAsStream(
+                        path, record -> new ArrayList<Object>(record.toList()), CSVFormat.DEFAULT)) {
                     return stream.map(r -> (List<Object>) r).toList();
                 }
             }

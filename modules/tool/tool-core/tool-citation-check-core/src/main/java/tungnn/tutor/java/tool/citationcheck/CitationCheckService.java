@@ -51,7 +51,8 @@ public class CitationCheckService {
                 pause();
             }
         }
-        return new CitationReport(filename, references.entries(), occurrences, issues, List.copyOf(verifications), online);
+        return new CitationReport(
+                filename, references.entries(), occurrences, issues, List.copyOf(verifications), online);
     }
 
     // Body text such as "(Viet Nam, 2020)" looks like an author-year citation but is no citation of a numbered list
@@ -63,9 +64,12 @@ public class CitationCheckService {
         var numbered = references.numbered();
         var kept = new ArrayList<CitationOccurrence>();
         for (var occurrence : occurrences) {
-            var keys = occurrence.keys().stream().filter(key -> key.matches("\\d+") == numbered).toList();
+            var keys = occurrence.keys().stream()
+                    .filter(key -> key.matches("\\d+") == numbered)
+                    .toList();
             if (!keys.isEmpty()) {
-                kept.add(new CitationOccurrence(keys, occurrence.paragraphIndex(), occurrence.section(), occurrence.context()));
+                kept.add(new CitationOccurrence(
+                        keys, occurrence.paragraphIndex(), occurrence.section(), occurrence.context()));
             }
         }
         return kept;

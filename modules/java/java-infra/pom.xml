@@ -17,7 +17,7 @@
     <packaging>pom</packaging>
 
     <properties>
-        <java-lib.version>1.0.0-SNAPSHOT</java-lib.version>
+        <java-foundation.version>1.0.0-SNAPSHOT</java-foundation.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <!-- Align Jackson with Spring Boot 4.2.x; without a Boot BOM, Maven mediation mixes
         jackson-core 3.0.x / jackson-annotations 2.18 and Spring AI fails at runtime. -->
@@ -25,28 +25,8 @@
         <jackson2.version>2.21.8</jackson2.version>
     </properties>
     <modules>
-        <module>java-ast</module>
-        <module>java-aws</module>
-        <module>java-kafka</module>
-        <module>java-jackson</module>
-        <module>java-jasper</module>
-        <module>java-jol</module>
-        <module>java-document</module>
-        <module>java-selenium</module>
-        <module>java-mail</module>
-        <module>java-csv</module>
-        <module>java-ini</module>
-        <module>java-ocr</module>
-        <module>java-liquibase</module>
-        <module>java-cron-expression</module>
-        <module>java-zip</module>
-        <module>java-ai</module>
-        <module>java-obsidian</module>
-        <module>java-docker</module>
-        <module>java-claude-code</module>
-        <module>java-embedding</module>
-        <module>java-pipeline</module>
-
+        <module>java-component</module>
+        <module>java-composite</module>
     </modules>
 
     <dependencyManagement>
@@ -71,8 +51,8 @@
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
-            <artifactId>java-lib</artifactId>
-            <version>${java-lib.version}</version>
+            <artifactId>java-foundation</artifactId>
+            <version>${java-foundation.version}</version>
         </dependency>
     </dependencies>
 

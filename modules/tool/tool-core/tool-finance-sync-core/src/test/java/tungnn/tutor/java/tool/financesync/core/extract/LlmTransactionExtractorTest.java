@@ -63,7 +63,8 @@ class LlmTransactionExtractorTest {
 
     private static LlmTransactionExtractor extractorReturning(LlmExtractedBatch batch) {
         var client = mock(LlmClient.class);
-        when(client.entity(anyString(), anyString(), eq(LlmExtractedBatch.class))).thenReturn(batch);
+        when(client.entity(anyString(), anyString(), eq(LlmExtractedBatch.class)))
+                .thenReturn(batch);
         return new LlmTransactionExtractor(client, Map.of("mail", "acc-1"));
     }
 }

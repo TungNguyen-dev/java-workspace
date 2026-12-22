@@ -6,8 +6,11 @@ import tungnn.tutor.java.tool.financesync.core.model.Transaction;
 public final class TransactionNormalizer {
 
     public Transaction normalize(Transaction tx) {
-        var description = tx.description() == null ? null : tx.description().strip().replaceAll("\\s+", " ");
-        var reference = tx.reference() == null || tx.reference().isBlank() ? null : tx.reference().strip();
+        var description =
+                tx.description() == null ? null : tx.description().strip().replaceAll("\\s+", " ");
+        var reference = tx.reference() == null || tx.reference().isBlank()
+                ? null
+                : tx.reference().strip();
         var money = new Money(tx.money().amount(), tx.money().currency().strip().toUpperCase());
         return new Transaction(
                 tx.id(),

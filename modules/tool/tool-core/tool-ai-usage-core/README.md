@@ -1,6 +1,6 @@
 # tool-ai-usage-core
 
-Report of usage, balance and cost of AI provider accounts. The providers live in [java-ai](../../../java/java-infra/java-ai/README.md#provider-usage); this module turns their report into table rows and offers a command line app. It is also used by the Dev Desk plugin `plugin-ai-usage`. Root package: `tungnn.tutor.java.tool.aiusage`.
+Report of usage, balance and cost of AI provider accounts. The providers live in [java-ai](../../../java/java-infra/java-composite/java-ai/README.md#provider-usage); this module turns their report into table rows and offers a command line app. It is also used by the Dev Desk plugin `plugin-ai-usage`. Root package: `tungnn.tutor.java.tool.aiusage`.
 
 | Class | Content |
 | --- | --- |

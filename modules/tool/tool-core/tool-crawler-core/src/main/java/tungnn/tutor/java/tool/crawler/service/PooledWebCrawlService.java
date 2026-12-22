@@ -34,7 +34,8 @@ public final class PooledWebCrawlService implements BrowserCrawlService {
                 headless || base.headless());
         var pool = new GenericWebDriverPool(config);
         return new PooledWebCrawlService(
-                new DefaultWebCrawlService(pool, WebCrawlerRegistry.defaults(), DefaultWebCrawlService.Options.defaults()),
+                new DefaultWebCrawlService(
+                        pool, WebCrawlerRegistry.defaults(), DefaultWebCrawlService.Options.defaults()),
                 pool,
                 config.headless());
     }

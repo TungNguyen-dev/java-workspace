@@ -44,7 +44,8 @@ class StepCacheKeyCompatibilityTest {
 
         assertThat(translator.cacheKey(LanguageCode.VI, null, source()))
                 .isEqualTo(CacheKeyUtils.sha256(translator.fingerprint(), "VI", source().toMarkdown()));
-        assertThat(translator.cacheKey(LanguageCode.VI, new Glossary(List.of(new GlossaryEntry("石膏", "thạch cao"))), source()))
+        assertThat(translator.cacheKey(
+                        LanguageCode.VI, new Glossary(List.of(new GlossaryEntry("石膏", "thạch cao"))), source()))
                 .isNotEqualTo(translator.cacheKey(LanguageCode.VI, null, source()));
     }
 }

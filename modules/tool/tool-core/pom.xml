@@ -20,7 +20,7 @@
 
     <properties>
         <java-infra.version>1.0.0-SNAPSHOT</java-infra.version>
-        <java-lib.version>1.0.0-SNAPSHOT</java-lib.version>
+        <java-foundation.version>1.0.0-SNAPSHOT</java-foundation.version>
         <jackson-2-bom.version>2.21.5</jackson-2-bom.version>
         <jackson-3-bom.version>3.1.5</jackson-3-bom.version>
         <guava.version>33.4.0-jre</guava.version>
@@ -82,8 +82,8 @@
             </dependency>
             <dependency>
                 <groupId>tungnn.tutor.java</groupId>
-                <artifactId>java-lib</artifactId>
-                <version>${java-lib.version}</version>
+                <artifactId>java-foundation</artifactId>
+                <version>${java-foundation.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson</groupId>

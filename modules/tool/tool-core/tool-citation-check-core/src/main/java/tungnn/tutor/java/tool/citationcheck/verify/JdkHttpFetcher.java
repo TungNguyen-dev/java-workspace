@@ -20,7 +20,8 @@ public class JdkHttpFetcher implements HttpFetcher {
     private final String userAgent;
 
     public JdkHttpFetcher(String mailto) {
-        this.userAgent = "citation-check/1.0" + (mailto == null || mailto.isBlank() ? "" : " (mailto:" + mailto.strip() + ")");
+        this.userAgent =
+                "citation-check/1.0" + (mailto == null || mailto.isBlank() ? "" : " (mailto:" + mailto.strip() + ")");
     }
 
     public static JdkHttpFetcher fromEnv() {

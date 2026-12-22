@@ -1,6 +1,6 @@
 # 0006. Phụ thuộc module đi xuống từng lớp
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/workspace-rules`, `modules/tool/tool-core`
+> Trạng thái: Accepted · Cập nhật: 2026-12-22 · Module: `modules/workspace-rules`, `modules/tool/tool-core`
 
 ## Bối cảnh
 
@@ -17,8 +17,10 @@ Người duy trì repo yêu cầu lớp trên chỉ phụ thuộc lớp dưới,
 ## Hệ quả
 
 - Plugin cần gì từ `java-infra` thì thêm vào module trong `tool-core`, ví dụ `tool-llm-core`.
-- Module mới phải có dòng trong `layers.properties`.
-- `java-lib` (bậc 1), `java-logging` và `java-testing` (bậc 0) nằm ở nhóm `core`, mọi lớp đều được dùng.
+- Module mới phải có dòng trong `layers.properties` và nằm đúng thư mục của nhóm nó: `modules/java/java-base`, `modules/java/java-infra/java-component`, `modules/java/java-infra/java-composite`, `modules/tool` hoặc `modules/spring`.
+- Module trong `spring` chỉ được dùng `composite`, `component` và `base`, không dùng `tool`.
+- `java-foundation` (bậc 1), `java-logging` và `java-testing` (bậc 0) nằm ở nhóm `base`, mọi lớp đều được dùng.
+- `java-infra` tách hai nhóm: `component` (bọc một thư viện, chỉ dùng `base`) và `composite` (ghép component). `java-core` chỉ còn mẫu để học, không là phụ thuộc của ai, nên các mẫu dùng chung đã chuyển khỏi `java-lib` sang `java-sample`.
 - Code và phụ thuộc scope `test` không bị kiểm tra.
 - Kiểm tra dựa trên `import`, không thấy kiểu chỉ dùng qua `var` hay tên đầy đủ: khi viết plugin vẫn phải tránh giữ giá trị mang kiểu của `java-infra`.
 

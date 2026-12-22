@@ -10,7 +10,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.tool.todo.config.TodoConfig;
 import tungnn.tutor.java.tool.todo.core.model.DateField;
-import tungnn.tutor.java.tool.todo.core.model.Priority;
 import tungnn.tutor.java.tool.todo.core.model.Task;
 import tungnn.tutor.java.tool.todo.core.model.TaskRef;
 import tungnn.tutor.java.tool.todo.core.parse.TaskLineEditor;
@@ -207,8 +206,8 @@ public final class TaskService {
         var today = today();
         return DATE_PLACEHOLDER
                 .matcher(template)
-                .replaceAll(match -> Matcher.quoteReplacement(
-                        today.format(DateTimeFormatter.ofPattern(match.group(1)))));
+                .replaceAll(
+                        match -> Matcher.quoteReplacement(today.format(DateTimeFormatter.ofPattern(match.group(1)))));
     }
 
     private LocalDate today() {

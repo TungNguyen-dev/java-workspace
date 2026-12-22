@@ -105,26 +105,72 @@ public record ParamSpec(
 
     public ParamSpec withVisibleWhen(String condition) {
         return new ParamSpec(
-                name, type, required, description, defaultValue, hint, group, condition, mcpHint, locked, optionsBy, optionsByValue);
+                name,
+                type,
+                required,
+                description,
+                defaultValue,
+                hint,
+                group,
+                condition,
+                mcpHint,
+                locked,
+                optionsBy,
+                optionsByValue);
     }
 
     public ParamSpec withMcpHint(String text) {
         return new ParamSpec(
-                name, type, required, description, defaultValue, hint, group, visibleWhen, text, locked, optionsBy, optionsByValue);
+                name,
+                type,
+                required,
+                description,
+                defaultValue,
+                hint,
+                group,
+                visibleWhen,
+                text,
+                locked,
+                optionsBy,
+                optionsByValue);
     }
 
     public ParamSpec withLocked() {
         return new ParamSpec(
-                name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, true, optionsBy, optionsByValue);
+                name,
+                type,
+                required,
+                description,
+                defaultValue,
+                hint,
+                group,
+                visibleWhen,
+                mcpHint,
+                true,
+                optionsBy,
+                optionsByValue);
     }
 
     public ParamSpec withOptionsBy(String controller, Map<String, List<String>> options) {
         return new ParamSpec(
-                name, type, required, description, defaultValue, hint, group, visibleWhen, mcpHint, locked, controller, options);
+                name,
+                type,
+                required,
+                description,
+                defaultValue,
+                hint,
+                group,
+                visibleWhen,
+                mcpHint,
+                locked,
+                controller,
+                options);
     }
 
     public Optional<List<String>> allowedOptions(Object controllerValue) {
-        if (optionsBy == null || controllerValue == null || String.valueOf(controllerValue).isBlank()) {
+        if (optionsBy == null
+                || controllerValue == null
+                || String.valueOf(controllerValue).isBlank()) {
             return Optional.empty();
         }
         return Optional.ofNullable(optionsByValue.get(String.valueOf(controllerValue)));

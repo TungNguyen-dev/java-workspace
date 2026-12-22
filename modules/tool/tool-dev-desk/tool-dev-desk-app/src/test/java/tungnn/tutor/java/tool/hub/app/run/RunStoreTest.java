@@ -26,11 +26,11 @@ class RunStoreTest {
 
     @Test
     void keepsRunsAndTheirFilesAcrossRestarts() {
-        var view = new ResultView(
-                ResultView.Kind.FILE, null, List.of(), List.of(), "token", "out.docx", 3, "note", 12);
+        var view = new ResultView(ResultView.Kind.FILE, null, List.of(), List.of(), "token", "out.docx", 3, "note", 12);
         RunStore store = open(NOW);
         store.start("1", "ann", "demo", Map.of("lang", "vi"), NOW.toEpochMilli());
-        store.finish("1", JobStatus.SUCCEEDED, null, view, new ToolFile("out.docx", "text/plain", new byte[] {1, 2, 3}));
+        store.finish(
+                "1", JobStatus.SUCCEEDED, null, view, new ToolFile("out.docx", "text/plain", new byte[] {1, 2, 3}));
         store.close();
 
         RunStore reopened = open(NOW);
@@ -39,8 +39,10 @@ class RunStoreTest {
         assertEquals(JobStatus.SUCCEEDED, run.status());
         assertEquals(Map.of("lang", "vi"), run.values());
         assertEquals(view, run.result());
-        assertArrayEquals(new byte[] {1, 2, 3}, reopened.file("ann", "1").orElseThrow().content());
-        assertEquals("out.docx", reopened.list("ann", null, null, 0, 10).getFirst().filename());
+        assertArrayEquals(
+                new byte[] {1, 2, 3}, reopened.file("ann", "1").orElseThrow().content());
+        assertEquals(
+                "out.docx", reopened.list("ann", null, null, 0, 10).getFirst().filename());
         assertTrue(reopened.find("bob", "1").isEmpty());
         assertTrue(reopened.file("bob", "1").isEmpty());
         assertTrue(reopened.list("bob", null, null, 0, 10).isEmpty());
@@ -83,7 +85,8 @@ class RunStoreTest {
         store.finish("2", JobStatus.FAILED, "boom", null, null);
 
         assertEquals("1", store.list("ann", "demo", null, 0, 10).getFirst().id());
-        assertEquals("2", store.list("ann", null, JobStatus.FAILED, 0, 10).getFirst().id());
+        assertEquals(
+                "2", store.list("ann", null, JobStatus.FAILED, 0, 10).getFirst().id());
         assertTrue(store.list("ann", "demo", JobStatus.FAILED, 0, 10).isEmpty());
         assertEquals(List.of("demo", "other"), store.toolIds("ann"));
         assertTrue(store.toolIds("bob").isEmpty());

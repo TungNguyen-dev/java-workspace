@@ -4,7 +4,13 @@ import java.time.Instant;
 import java.util.Objects;
 
 public record RawDocument(
-        String sourceId, SourceKind kind, String origin, String mediaType, String text, byte[] bytes, Instant receivedAt) {
+        String sourceId,
+        SourceKind kind,
+        String origin,
+        String mediaType,
+        String text,
+        byte[] bytes,
+        Instant receivedAt) {
 
     public RawDocument {
         Objects.requireNonNull(sourceId, "sourceId must not be null");
