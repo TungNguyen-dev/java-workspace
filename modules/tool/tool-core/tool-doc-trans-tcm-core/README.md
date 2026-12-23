@@ -426,7 +426,7 @@ For an LLM-based step, use `MarkdownActionUtils.llmSection(headingText, level, l
 
 ## Claude skill engine
 
-The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.5 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-sach-dong-y` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
+The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.6 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-sach-dong-y` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
 
 - `correct-text` and `refine-translation` are always skipped, while `load-glossary` still runs and the glossary entries found in the document are appended to the skill's system prompt (office documents are not matched). `correct-text` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped; `read-source` still reads the source. The other selected steps run as usual, and `format-formulas` still uses the LLM chosen for it.
 - `LOG_LEVEL=DEBUG` logs the command, the prompt and the appended system prompt of every Claude CLI call. They can hold document text, so keep such logs private.
@@ -445,20 +445,20 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
 | `CLAUDE_CLI_PATH` | `claude` | CLI used for the run; the model and effort come from the translate settings |
 
-The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. Choose the engine with the provider, e.g. `TCM_LLM_TRANSLATE_PROVIDER=claude-skill`, `TCM_LLM_TRANSLATE_MODEL=claude-opus-5.5`, `TCM_LLM_TRANSLATE_EFFORT=high`. The old `--llm`, `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>`, `CLAUDE_CLI_EFFORT` and `TCM_CLAUDE_SKILL_EFFORT` are rejected with the name to use instead. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do.
+The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. Choose the engine with the provider, e.g. `TCM_LLM_TRANSLATE_PROVIDER=claude-skill`, `TCM_LLM_TRANSLATE_MODEL=claude-opus-5.6`, `TCM_LLM_TRANSLATE_EFFORT=high`. The old `--llm`, `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>`, `CLAUDE_CLI_EFFORT` and `TCM_CLAUDE_SKILL_EFFORT` are rejected with the name to use instead. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do.
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose it with four separate values (`java-ai`): the **provider** (`deepseek`, `google-genai`, `anthropic`, `ollama`, `claude-chat` (the `claude -p` command line, which uses a Claude Code login and no API key, one independent command per request), ...), the **model** (a key of `LlmModel` that the provider runs, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `claude-sonnet-5.5`, `qwen3-4b`), an optional **effort** (`low`, `medium`, `high`, `xhigh` or `max`, only for the models that take one) and an optional **temperature**. Provider and model are required, there is no default model, and a combination the provider cannot run is rejected. `claude-sonnet-5.5` with `--effort low` sets the effort of the default; the Claude CLI providers use `medium` when none is set. A model that is not in `LlmModel` has to be added there first.
+Each LLM step has its own client, and you choose it with four separate values (`java-ai`): the **provider** (`deepseek`, `google-genai`, `anthropic`, `ollama`, `claude-chat` (the `claude -p` command line, which uses a Claude Code login and no API key, one independent command per request), ...), the **model** (a key of `LlmModel` that the provider runs, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `claude-sonnet-5.6`, `qwen3-4b`), an optional **effort** (`low`, `medium`, `high`, `xhigh` or `max`, only for the models that take one) and an optional **temperature**. Provider and model are required, there is no default model, and a combination the provider cannot run is rejected. `claude-sonnet-5.6` with `--effort low` sets the effort of the default; the Claude CLI providers use `medium` when none is set. A model that is not in `LlmModel` has to be added there first.
 
 `translate`, and the default, also take the providers `claude-skill` and `claude-session` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)); `--skill <name>` sets the skill of `claude-skill`. A provider of this kind in the default applies to `translate`, and every other LLM step without its own provider gets `claude-chat` with the same model and effort. Any other step rejects it.
 
 ```
 java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
     --provider deepseek --model deepseek-v4-flash \
-    --translate-provider claude-chat --translate-model claude-sonnet-5.5 --translate-effort medium \
+    --translate-provider claude-chat --translate-model claude-sonnet-5.6 --translate-effort medium \
     --refine-translation-provider google-genai --refine-translation-model gemini-3.6-flash
-TCM_LLM_TRANSLATE_PROVIDER=claude-chat TCM_LLM_TRANSLATE_MODEL=claude-sonnet-5.5 java -jar ... book.md --steps translate,export-docx
+TCM_LLM_TRANSLATE_PROVIDER=claude-chat TCM_LLM_TRANSLATE_MODEL=claude-sonnet-5.6 java -jar ... book.md --steps translate,export-docx
 ```
 
 Each of the four fields is resolved on its own, and the first value found wins: `--<step>-<field>` (`--translate-model`), then `TCM_LLM_<STEP>_<FIELD>` (`CORRECT_TEXT`, `TRANSLATE`, `REFINE_TRANSLATION`, `FORMAT_FORMULAS`; fields `PROVIDER`, `MODEL`, `EFFORT`, `TEMPERATURE`), then the default. The default is `--<field>`, then `TCM_LLM_DEFAULT_<FIELD>`, then `DEV_DESK_DEFAULT_<FIELD>`. A step that sets only the effort keeps the provider and model of the default. With no provider and model anywhere, a step without its own LLM fails. The other steps do not use an LLM and cannot be configured.
@@ -467,7 +467,7 @@ The dev-desk tool differs: each step uses its `llm-<step>-provider`, `-model`, `
 
 When the `translate` step uses Claude (`claude-chat`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--refine-translation-provider`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
-A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --translate-provider claude-chat --translate-model claude-sonnet-5.5`, no API key is needed at all.
+A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --translate-provider claude-chat --translate-model claude-sonnet-5.6`, no API key is needed at all.
 
 Claude CLI calls run in an empty working directory with no tools, MCP servers, slash commands or user settings, so `CLAUDE.md` files and hooks do not reach the prompt. Every section is one call: the prompt is the system prompt, the Markdown section goes through stdin, and the reply is read from the JSON output.
 

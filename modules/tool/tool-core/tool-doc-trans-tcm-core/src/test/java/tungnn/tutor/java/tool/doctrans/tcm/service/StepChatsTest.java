@@ -59,7 +59,7 @@ class StepChatsTest {
         var created = new AtomicInteger();
         var specs = Map.of(
                 StepId.TRANSLATE,
-                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_5),
+                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_6),
                 StepId.REFINE_TRANSLATION,
                 new LlmSettings(LlmProvider.DEEPSEEK, LlmModel.DEEPSEEK_V4_FLASH));
         var fromSpecs = StepChats.of(specs, key -> null);

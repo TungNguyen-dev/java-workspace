@@ -201,7 +201,7 @@ class TcmDocTransToolTest {
                                 "llm-correct-text-provider",
                                 "claude-session",
                                 "llm-correct-text-model",
-                                "claude-opus-5.5")))
+                                "claude-opus-5.6")))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("only for translate");
     }
@@ -209,12 +209,12 @@ class TcmDocTransToolTest {
     @Test
     void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
         var overrides = TcmDocTransTool.llmOverrides(
-                null, Map.of("provider", "claude-session", "model", "claude-opus-5.5", "effort", "high"));
+                null, Map.of("provider", "claude-session", "model", "claude-opus-5.6", "effort", "high"));
 
         assertThat(overrides.forStep(StepId.TRANSLATE))
-                .isEqualTo(new LlmOptions("claude-session", "claude-opus-5.5", "high", null));
+                .isEqualTo(new LlmOptions("claude-session", "claude-opus-5.6", "high", null));
         assertThat(overrides.forStep(StepId.CORRECT_TEXT))
-                .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.5", "high", null));
+                .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.6", "high", null));
     }
 
     @Test
@@ -292,7 +292,7 @@ class TcmDocTransToolTest {
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
         var in = new HashMap<String, Object>(
-                Map.of("file", files, "targetLang", "VI", "provider", "claude-chat", "model", "claude-sonnet-5.5"));
+                Map.of("file", files, "targetLang", "VI", "provider", "claude-chat", "model", "claude-sonnet-5.6"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-export-docx", true);
 
@@ -431,10 +431,10 @@ class TcmDocTransToolTest {
                                 "provider", "google-genai",
                                 "model", "gemini-3.6-flash",
                                 "llm-translate-provider", "anthropic",
-                                "llm-translate-model", "claude-sonnet-5.5")),
+                                "llm-translate-model", "claude-sonnet-5.6")),
                 env::get);
 
-        assertThat(specs.get(StepId.TRANSLATE)).hasToString("anthropic:claude-sonnet-5-5");
+        assertThat(specs.get(StepId.TRANSLATE)).hasToString("anthropic:claude-sonnet-5-6");
         assertThat(specs.get(StepId.CORRECT_TEXT)).hasToString("google-genai:gemini-3.6-flash");
         assertThat(specs.get(StepId.REFINE_TRANSLATION)).hasToString("google-genai:gemini-3.6-flash");
         assertThat(specs.get(StepId.FORMAT_FORMULAS)).hasToString("google-genai:gemini-3.6-flash");

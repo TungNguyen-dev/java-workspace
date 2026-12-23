@@ -43,11 +43,11 @@ class CrawlerAppTest {
     void parseReadsLlmSettingsAndDefaultsToNull() {
         assertThat(CrawlerApp.parse(new String[] {"https://a.com"}).llm()).isNull();
         var llm = CrawlerApp.parse(new String[] {
-                    "https://a.com", "--provider", "claude-chat", "--model", "claude-sonnet-5.5", "--effort", "low"
+                    "https://a.com", "--provider", "claude-chat", "--model", "claude-sonnet-5.6", "--effort", "low"
                 })
                 .llm();
         assertThat(llm.provider()).isEqualTo(LlmProvider.CLAUDE_CHAT);
-        assertThat(llm.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_5);
+        assertThat(llm.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_6);
         assertThat(llm.effort()).isEqualTo(LlmEffort.LOW);
     }
 
@@ -58,7 +58,7 @@ class CrawlerAppTest {
         assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--provider"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Missing value for --provider");
-        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--model", "claude-sonnet-5.5"}))
+        assertThatThrownBy(() -> CrawlerApp.parse(new String[] {"https://a.com", "--model", "claude-sonnet-5.6"}))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("provider is missing");
     }

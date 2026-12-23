@@ -15,6 +15,6 @@ class ClaudeCliModeTest {
 
     @Test
     void shouldBuildOptionsFromAnSdkModel() {
-        assertThat(ClaudeCliOptions.forModel(Model.CLAUDE_SONNET_5_5).model()).isEqualTo("claude-sonnet-5-5");
+        assertThat(ClaudeCliOptions.forModel(Model.CLAUDE_SONNET_5_6).model()).isEqualTo("claude-sonnet-5-6");
     }
 }

@@ -21,15 +21,15 @@ class LlmModelTest {
 
     @Test
     void shouldWriteTheVersionInEveryClaudeKey() {
-        assertThat(LlmModel.CLAUDE_SONNET_5_5.key()).isEqualTo("claude-sonnet-5.5");
-        assertThat(LlmModel.CLAUDE_OPUS_5_5.key()).isEqualTo("claude-opus-5.5");
+        assertThat(LlmModel.CLAUDE_SONNET_5_6.key()).isEqualTo("claude-sonnet-5.6");
+        assertThat(LlmModel.CLAUDE_OPUS_5_6.key()).isEqualTo("claude-opus-5.6");
         assertThat(LlmModel.CLAUDE_FABLE_5_2.key()).isEqualTo("claude-fable-5.2");
     }
 
     @Test
     void shouldTakeEveryModelIdFromTheOfficialLibraries() {
-        assertThat(LlmModel.CLAUDE_OPUS_5_5.id()).isEqualTo(Model.CLAUDE_OPUS_5_5.asString());
-        assertThat(LlmModel.CLAUDE_SONNET_5_5.id()).isEqualTo(Model.CLAUDE_SONNET_5_5.asString());
+        assertThat(LlmModel.CLAUDE_OPUS_5_6.id()).isEqualTo(Model.CLAUDE_OPUS_5_6.asString());
+        assertThat(LlmModel.CLAUDE_SONNET_5_6.id()).isEqualTo(Model.CLAUDE_SONNET_5_6.asString());
         assertThat(LlmModel.CLAUDE_HAIKU_5_5.id()).isEqualTo(Model.CLAUDE_HAIKU_5_5.asString());
         assertThat(LlmModel.CLAUDE_FABLE_5_2.id()).isEqualTo(Model.CLAUDE_FABLE_5_2.asString());
         assertThat(LlmModel.DEEPSEEK_V4_FLASH.id()).isEqualTo(DeepSeekApi.ChatModel.DEEPSEEK_V4_FLASH.getValue());
@@ -50,7 +50,7 @@ class LlmModelTest {
 
     @Test
     void shouldDeclareTheEffortsOfEachModel() {
-        assertThat(LlmModel.CLAUDE_SONNET_5_5.efforts()).containsExactlyInAnyOrder(LlmEffort.values());
+        assertThat(LlmModel.CLAUDE_SONNET_5_6.efforts()).containsExactlyInAnyOrder(LlmEffort.values());
         assertThat(LlmModel.GEMINI_3_6_FLASH.efforts())
                 .containsExactlyInAnyOrder(LlmEffort.LOW, LlmEffort.MEDIUM, LlmEffort.HIGH);
         assertThat(LlmModel.DEEPSEEK_V4_FLASH.efforts()).containsExactlyInAnyOrder(LlmEffort.HIGH, LlmEffort.MAX);
@@ -82,7 +82,7 @@ class LlmModelTest {
         org.assertj.core.api.Assertions.assertThat(efforts.get("qwen3-4b")).isEmpty();
         org.assertj.core.api.Assertions.assertThat(efforts.get("gemini-3.6-flash"))
                 .containsExactly("low", "medium", "high");
-        org.assertj.core.api.Assertions.assertThat(efforts.get("claude-opus-5.5"))
+        org.assertj.core.api.Assertions.assertThat(efforts.get("claude-opus-5.6"))
                 .containsExactly("low", "medium", "high", "xhigh", "max");
     }
 }

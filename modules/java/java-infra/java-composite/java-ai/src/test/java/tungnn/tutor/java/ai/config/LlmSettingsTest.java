@@ -13,10 +13,10 @@ class LlmSettingsTest {
 
     @Test
     void shouldBuildFromSeparateTexts() {
-        var settings = LlmSettings.of("claude-chat", "claude-sonnet-5.5", "high", null);
+        var settings = LlmSettings.of("claude-chat", "claude-sonnet-5.6", "high", null);
 
         assertThat(settings.provider()).isEqualTo(LlmProvider.CLAUDE_CHAT);
-        assertThat(settings.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_5);
+        assertThat(settings.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_6);
         assertThat(settings.effort()).isEqualTo(LlmEffort.HIGH);
         assertThat(settings.temperature()).isNull();
     }
@@ -36,9 +36,9 @@ class LlmSettingsTest {
 
     @Test
     void shouldRejectAModelTheProviderDoesNotRun() {
-        assertThatThrownBy(() -> LlmSettings.of("deepseek", "claude-opus-5.5", null, null))
+        assertThatThrownBy(() -> LlmSettings.of("deepseek", "claude-opus-5.6", null, null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("deepseek does not run claude-opus-5.5")
+                .hasMessageContaining("deepseek does not run claude-opus-5.6")
                 .hasMessageContaining("deepseek-v4-flash");
     }
 
@@ -51,19 +51,19 @@ class LlmSettingsTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("does not take the effort 'low'")
                 .hasMessageContaining("[high, max]");
-        assertThatThrownBy(() -> LlmSettings.of("claude-chat", "claude-opus-5.5", "ultra", null))
+        assertThatThrownBy(() -> LlmSettings.of("claude-chat", "claude-opus-5.6", "ultra", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Unknown effort 'ultra'");
     }
 
     @Test
     void shouldCheckTheTemperatureAgainstTheProvider() {
-        assertThat(LlmSettings.of("anthropic", "claude-opus-5.5", null, "0.7").temperature())
+        assertThat(LlmSettings.of("anthropic", "claude-opus-5.6", null, "0.7").temperature())
                 .isEqualTo(0.7);
-        assertThatThrownBy(() -> LlmSettings.of("anthropic", "claude-opus-5.5", null, "1.5"))
+        assertThatThrownBy(() -> LlmSettings.of("anthropic", "claude-opus-5.6", null, "1.5"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("outside 0..1.0");
-        assertThatThrownBy(() -> LlmSettings.of("claude-chat", "claude-opus-5.5", null, "0.2"))
+        assertThatThrownBy(() -> LlmSettings.of("claude-chat", "claude-opus-5.6", null, "0.2"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("does not take a temperature");
         assertThatThrownBy(() -> LlmSettings.of("deepseek", "deepseek-v4-flash", null, "hot"))
@@ -73,7 +73,7 @@ class LlmSettingsTest {
 
     @Test
     void shouldNeedBothProviderAndModel() {
-        assertThatThrownBy(() -> LlmSettings.of(null, "claude-opus-5.5", null, null))
+        assertThatThrownBy(() -> LlmSettings.of(null, "claude-opus-5.6", null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("provider is missing");
         assertThatThrownBy(() -> LlmSettings.of("deepseek", null, null, null))
@@ -84,7 +84,7 @@ class LlmSettingsTest {
 
     @Test
     void shouldFillTheMissingFieldsFromTheFallback() {
-        var fallback = LlmSettings.of("claude-chat", "claude-sonnet-5.5", "high", null);
+        var fallback = LlmSettings.of("claude-chat", "claude-sonnet-5.6", "high", null);
 
         var effortOnly = LlmSettings.resolve(null, null, "low", null, fallback);
         var otherProvider = LlmSettings.resolve("claude-session", null, null, null, fallback);
@@ -99,7 +99,7 @@ class LlmSettingsTest {
 
     @Test
     void shouldDropAFallbackEffortTheNewModelCannotTake() {
-        var fallback = LlmSettings.of("claude-chat", "claude-sonnet-5.5", "xhigh", null);
+        var fallback = LlmSettings.of("claude-chat", "claude-sonnet-5.6", "xhigh", null);
 
         assertThat(LlmSettings.resolve("ollama", "qwen3-4b", null, null, fallback)
                         .effort())
@@ -121,11 +121,11 @@ class LlmSettingsTest {
 
     @Test
     void shouldHandOverToChatWithoutTheEngine() {
-        var skill = LlmSettings.of("claude-skill", "claude-opus-5.5", "high", null);
+        var skill = LlmSettings.of("claude-skill", "claude-opus-5.6", "high", null);
 
         assertThat(skill.asChat())
-                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_5, LlmEffort.HIGH, null));
-        assertThat(LlmSettings.of("anthropic", "claude-opus-5.5", null, null)
+                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.HIGH, null));
+        assertThat(LlmSettings.of("anthropic", "claude-opus-5.6", null, null)
                         .asChat()
                         .provider())
                 .isEqualTo(LlmProvider.ANTHROPIC);
@@ -133,15 +133,15 @@ class LlmSettingsTest {
 
     @Test
     void shouldWriteTheCacheKeyText() {
-        assertThat(LlmSettings.of("claude-chat", "claude-sonnet-5.5", null, null)
+        assertThat(LlmSettings.of("claude-chat", "claude-sonnet-5.6", null, null)
                         .toString())
-                .isEqualTo("claude-chat:" + LlmModel.CLAUDE_SONNET_5_5.id());
-        assertThat(LlmSettings.of("claude-chat", "claude-sonnet-5.5", "low", null)
+                .isEqualTo("claude-chat:" + LlmModel.CLAUDE_SONNET_5_6.id());
+        assertThat(LlmSettings.of("claude-chat", "claude-sonnet-5.6", "low", null)
                         .toString())
-                .isEqualTo("claude-chat:" + LlmModel.CLAUDE_SONNET_5_5.id() + "@low");
-        assertThat(LlmSettings.of("anthropic", "claude-sonnet-5.5", "low", "0.5")
+                .isEqualTo("claude-chat:" + LlmModel.CLAUDE_SONNET_5_6.id() + "@low");
+        assertThat(LlmSettings.of("anthropic", "claude-sonnet-5.6", "low", "0.5")
                         .toString())
-                .isEqualTo("anthropic:" + LlmModel.CLAUDE_SONNET_5_5.id() + "@low~0.5");
+                .isEqualTo("anthropic:" + LlmModel.CLAUDE_SONNET_5_6.id() + "@low~0.5");
     }
 
     @Test

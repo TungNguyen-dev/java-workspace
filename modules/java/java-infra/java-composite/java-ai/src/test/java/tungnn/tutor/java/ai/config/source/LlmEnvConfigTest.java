@@ -127,7 +127,7 @@ class LlmEnvConfigTest {
     @Test
     void shouldRejectAModelWithoutAProviderAndAnInvalidCombination() {
         var legacy = LlmEnvConfig.of(Map.of("NEW_MODEL", "claude-chat-sonnet-5.5")::get, dir);
-        var invalid = LlmEnvConfig.of(Map.of("NEW_PROVIDER", "deepseek", "NEW_MODEL", "claude-opus-5.5")::get, dir);
+        var invalid = LlmEnvConfig.of(Map.of("NEW_PROVIDER", "deepseek", "NEW_MODEL", "claude-opus-5.6")::get, dir);
 
         assertThatThrownBy(() -> legacy.defaultSettings("NEW")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> invalid.defaultSettings("NEW"))

@@ -15,7 +15,7 @@ public record ChatOptions(
     }
 
     public static ChatOptions defaults() {
-        return new ChatOptions(Model.CLAUDE_OPUS_5_5, DEFAULT_MAX_TOKENS, null, OutputConfig.Effort.HIGH, false);
+        return new ChatOptions(Model.CLAUDE_OPUS_5_6, DEFAULT_MAX_TOKENS, null, OutputConfig.Effort.HIGH, false);
     }
 
     public static ChatOptions of(Model model) {

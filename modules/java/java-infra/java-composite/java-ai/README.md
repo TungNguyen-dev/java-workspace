@@ -44,7 +44,7 @@ For Claude only, with SDK features such as prompt caching and token counting, se
 ## Skills
 
 ```java
-var client = LlmSkillUtils.create(LlmSettings.of("claude-skill", "claude-opus-5.5", "high", null), System::getenv, "MY_SKILL");
+var client = LlmSkillUtils.create(LlmSettings.of("claude-skill", "claude-opus-5.6", "high", null), System::getenv, "MY_SKILL");
 var result = client.run(new LlmSkillRequest("dich-sach-dong-y", "Translate /path/book.md", null, workDir));
 ```
 

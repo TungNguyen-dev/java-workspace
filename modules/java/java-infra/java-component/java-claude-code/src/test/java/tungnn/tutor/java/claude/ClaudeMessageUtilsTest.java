@@ -16,7 +16,7 @@ import tungnn.tutor.java.claude.message.ClaudeMessageUtils;
 class ClaudeMessageUtilsTest {
     private static Message message(String text, StopReason reason) {
         var json = "{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"%s\","
-                        .formatted(Model.CLAUDE_OPUS_5_5.asString())
+                        .formatted(Model.CLAUDE_OPUS_5_6.asString())
                 + "\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],".formatted(text)
                 + "\"stop_reason\":\"%s\"}".formatted(reason.asString());
         try {

@@ -50,7 +50,7 @@ Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`tempe
 
 | Provider | Backend | Credentials in `dev.env` | Models |
 | --- | --- | --- | --- |
-| `claude-chat` | `claude -p` command line, one independent command per request (no shared session), uses the Claude Code login | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `claude-fable-5.2` |
+| `claude-chat` | `claude -p` command line, one independent command per request (no shared session), uses the Claude Code login | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` |
 | `claude-session` | The same CLI, sections sent one after another in one session | as `claude-chat` | as `claude-chat` |
 | `claude-skill` | The same CLI, a skill runs on the whole file | as `claude-chat` | as `claude-chat` |
 | `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | the four Claude models |
@@ -72,7 +72,7 @@ The Dev Desk forms (document and text translation, TCM book translation, text co
 
 | Model | Effort | Providers |
 | --- | --- | --- |
-| `claude-opus-5.5`, `claude-sonnet-5.5`, `claude-haiku-5.5`, `claude-fable-5.2` | `low` to `max` | `claude-chat`, `claude-session`, `claude-skill`, `anthropic` |
+| `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` | `low` to `max` | `claude-chat`, `claude-session`, `claude-skill`, `anthropic` |
 | `gemini-3.6-flash` | `low`, `medium`, `high` | `google-genai` |
 | `deepseek-v4-flash` | `high`, `max` | `deepseek` |
 | `qwen3-4b`, `qwen2.5-3b` | none | `ollama`, `ollama-openai` |

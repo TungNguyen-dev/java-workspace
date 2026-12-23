@@ -30,7 +30,7 @@ Package root: `tungnn.tutor.java.claude`.
 | Class | Purpose |
 | --- | --- |
 | `client.ClaudeClientFactory` | Builds an `AnthropicClient` from the environment, an API key or `ClaudeClientOptions` |
-| `config.ChatOptions` | Model (`com.anthropic.models.messages.Model`, default `CLAUDE_OPUS_5_5`), max tokens, system prompt, effort, system-prompt caching |
+| `config.ChatOptions` | Model (`com.anthropic.models.messages.Model`, default `CLAUDE_OPUS_5_6`), max tokens, system prompt, effort, system-prompt caching |
 | `message.ClaudeMessageUtils` | `ask`, `create`, `buildParams`, `extractText`, `requireUsable` |
 | `message.ClaudeConversation` | Multi-turn conversation that replays the full assistant content |
 | `stream.ClaudeStreamUtils` | Streams text deltas to a callback and returns the full text |
@@ -98,7 +98,7 @@ conversation.send("What is my favourite number?");
 
 ## Defaults and behaviour
 
-- Models come from the SDK enum `Model`, so any SDK model works (`ChatOptions.of(Model.CLAUDE_OPUS_4_8)` or `ChatOptions.of("<id>")`). Default model is `claude-opus-5-5`, max tokens 16000, effort `HIGH`. Effort is always sent explicitly because the server-side default differs between Claude releases.
+- Models come from the SDK enum `Model`, so any SDK model works (`ChatOptions.of(Model.CLAUDE_OPUS_4_8)` or `ChatOptions.of("<id>")`). Default model is `claude-opus-5-6`, max tokens 16000, effort `HIGH`. Effort is always sent explicitly because the server-side default differs between Claude releases.
 - `ClaudeMessageUtils.create` throws `ClaudeException` when the stop reason is `refusal` or `max_tokens`.
 - Streaming callers should raise `maxTokens` (`ChatOptions.STREAM_MAX_TOKENS` is 64000) for long outputs.
 

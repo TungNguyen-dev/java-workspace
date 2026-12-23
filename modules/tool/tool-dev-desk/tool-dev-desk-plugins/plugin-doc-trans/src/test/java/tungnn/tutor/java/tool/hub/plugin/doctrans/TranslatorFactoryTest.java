@@ -19,7 +19,7 @@ import tungnn.tutor.java.tool.llm.LlmChoice;
 class TranslatorFactoryTest {
 
     private static final LlmChoice SKILL =
-            LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_SKILL, LlmModel.CLAUDE_OPUS_5_5));
+            LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_SKILL, LlmModel.CLAUDE_OPUS_5_6));
 
     @TempDir
     Path dir;
@@ -44,7 +44,7 @@ class TranslatorFactoryTest {
                         LlmChoice.of(SKILL.toSettings().withEffort(LlmEffort.HIGH)), "my-skill", DocumentFormat.DOCX))
                 .isPresent();
         assertThat(factory.documentTranslator(
-                        LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_5)),
+                        LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6)),
                         null,
                         DocumentFormat.MARKDOWN))
                 .isEmpty();

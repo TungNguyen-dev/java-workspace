@@ -12,8 +12,8 @@ import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.ollama.api.OllamaModel;
 
 public enum LlmModel {
-    CLAUDE_OPUS_5_5("claude-opus-5.5", Model.CLAUDE_OPUS_5_5.asString(), LlmEffort.values()),
-    CLAUDE_SONNET_5_5("claude-sonnet-5.5", Model.CLAUDE_SONNET_5_5.asString(), LlmEffort.values()),
+    CLAUDE_OPUS_5_6("claude-opus-5.6", Model.CLAUDE_OPUS_5_6.asString(), LlmEffort.values()),
+    CLAUDE_SONNET_5_6("claude-sonnet-5.6", Model.CLAUDE_SONNET_5_6.asString(), LlmEffort.values()),
     CLAUDE_HAIKU_5_5("claude-haiku-5.5", Model.CLAUDE_HAIKU_5_5.asString(), LlmEffort.values()),
     CLAUDE_FABLE_5_2("claude-fable-5.2", Model.CLAUDE_FABLE_5_2.asString(), LlmEffort.values()),
     DEEPSEEK_V4_FLASH(
@@ -54,7 +54,7 @@ public enum LlmModel {
     }
 
     public static LlmModel[] claude() {
-        return new LlmModel[] {CLAUDE_OPUS_5_5, CLAUDE_SONNET_5_5, CLAUDE_HAIKU_5_5, CLAUDE_FABLE_5_2};
+        return new LlmModel[] {CLAUDE_OPUS_5_6, CLAUDE_SONNET_5_6, CLAUDE_HAIKU_5_5, CLAUDE_FABLE_5_2};
     }
 
     public static LlmModel of(String key) {

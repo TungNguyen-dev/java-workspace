@@ -33,7 +33,7 @@ public class TcmDocTransApp {
                     + " [--cache on|off|refresh] [--provider p] [--model m] [--effort e] [--temperature t]"
                     + " [--<correct-text|translate|refine-translation|format-formulas>-<provider|model|effort|temperature>"
                     + " v]... [--skill name] (provider claude-skill or claude-session is only for translate, e.g."
-                    + " --provider claude-skill --model claude-opus-5.5 --effort high --skill dich-sach-dong-y)";
+                    + " --provider claude-skill --model claude-opus-5.6 --effort high --skill dich-sach-dong-y)";
 
     static void main(String[] args) throws IOException {
         Args parsed;

@@ -236,11 +236,11 @@ class ClaudeCliChatModelTest {
     @Test
     void shouldBuildTheModelFromProviderPropertiesWithEffort() {
         var properties = LlmClientProperties.fromEnv(
-                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_5, LlmEffort.LOW, null), key -> null);
+                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.LOW, null), key -> null);
 
         var model = (ClaudeCliChatModel) ChatModelUtils.create(properties);
 
-        assertThat(model.options().model()).isEqualTo(LlmModel.CLAUDE_OPUS_5_5.id());
+        assertThat(model.options().model()).isEqualTo(LlmModel.CLAUDE_OPUS_5_6.id());
         assertThat(model.options().effort()).isEqualTo("low");
         assertThat(model.maxToolRounds()).isNull();
     }

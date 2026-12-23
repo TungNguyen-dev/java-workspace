@@ -15,7 +15,7 @@ import tungnn.tutor.java.ai.config.LlmSettings;
 
 class LlmSkillUtilsTest {
 
-    private static final LlmSettings SKILL = LlmSettings.of("claude-skill", "claude-opus-5.5", null, null);
+    private static final LlmSettings SKILL = LlmSettings.of("claude-skill", "claude-opus-5.6", null, null);
 
     @TempDir
     Path dir;
@@ -71,7 +71,7 @@ class LlmSkillUtilsTest {
 
     @Test
     void shouldRejectAProviderThatCannotRunASkill() {
-        var chat = LlmSettings.of("claude-chat", "claude-opus-5.5", null, null);
+        var chat = LlmSettings.of("claude-chat", "claude-opus-5.6", null, null);
 
         assertThatThrownBy(() -> LlmSkillUtils.create(chat, Map.<String, String>of()::get, "X"))
                 .isInstanceOf(IllegalArgumentException.class)

@@ -19,6 +19,7 @@
     <properties>
         <java-foundation.version>1.0.0-SNAPSHOT</java-foundation.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <anthropic-java.version>3.27.0</anthropic-java.version>
         <!-- Align Jackson with Spring Boot 4.2.x; without a Boot BOM, Maven mediation mixes
         jackson-core 3.0.x / jackson-annotations 2.18 and Spring AI fails at runtime. -->
         <jackson.version>3.1.8</jackson.version>
@@ -31,6 +32,22 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- spring-ai-anthropic pulls an older SDK; pin one version so LlmModel sees the same Model enum as java-claude-code -->
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java-core</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java-client-okhttp</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
             <!-- Oracle JDBC Driver -->
             <dependency>
                 <groupId>com.oracle.database.jdbc</groupId>

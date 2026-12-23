@@ -81,7 +81,7 @@ class AiHistoryAppTest {
     void shouldRenderJsonWithSummary() throws IOException {
         writeSession(prompt("2026-06-10T02:00:00Z", "fix the parser"));
 
-        assertThat(run("--format", "json", "--provider", "claude-chat", "--model", "claude-sonnet-5.5"))
+        assertThat(run("--format", "json", "--provider", "claude-chat", "--model", "claude-sonnet-5.6"))
                 .isZero();
 
         var block = JsonMapperUtils.createJsonMapper().readTree(output()).get(0);
@@ -96,7 +96,7 @@ class AiHistoryAppTest {
             throw new IllegalStateException("boom");
         };
 
-        assertThat(run("--provider", "claude-chat", "--model", "claude-sonnet-5.5"))
+        assertThat(run("--provider", "claude-chat", "--model", "claude-sonnet-5.6"))
                 .isZero();
 
         assertThat(output()).contains("fix the parser");
@@ -112,7 +112,7 @@ class AiHistoryAppTest {
             return "ok";
         };
 
-        assertThat(run("--provider", "claude-chat", "--model", "claude-sonnet-5.5"))
+        assertThat(run("--provider", "claude-chat", "--model", "claude-sonnet-5.6"))
                 .isZero();
 
         assertThat(sent).contains("token=[redacted]").doesNotContain("abc123secret");

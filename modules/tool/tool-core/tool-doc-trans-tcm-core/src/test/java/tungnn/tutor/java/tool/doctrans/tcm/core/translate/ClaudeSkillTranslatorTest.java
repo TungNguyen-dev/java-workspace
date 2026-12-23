@@ -23,7 +23,7 @@ import tungnn.tutor.java.tool.doctrans.core.translator.document.DocumentTranslat
 
 class ClaudeSkillTranslatorTest {
 
-    private static final LlmModel OPUS = LlmModel.CLAUDE_OPUS_5_5;
+    private static final LlmModel OPUS = LlmModel.CLAUDE_OPUS_5_6;
 
     @TempDir
     Path dir;

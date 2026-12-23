@@ -3,7 +3,7 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM of the dev-desk forms ---
-# Provider and a model it runs, e.g. deepseek + deepseek-v4-flash | claude-chat + claude-sonnet-5.5 | anthropic + claude-opus-5.5 | google-genai + gemini-3.6-flash | ollama + qwen3-4b
+# Provider and a model it runs, e.g. deepseek + deepseek-v4-flash | claude-chat + claude-sonnet-5.6 | anthropic + claude-opus-5.6 | google-genai + gemini-3.6-flash | ollama + qwen3-4b
 # Optional DEV_DESK_DEFAULT_EFFORT (low | medium | high | xhigh | max) and DEV_DESK_DEFAULT_TEMPERATURE.
 DEV_DESK_DEFAULT_PROVIDER=deepseek
 DEV_DESK_DEFAULT_MODEL=deepseek-v4-flash
