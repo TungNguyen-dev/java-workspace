@@ -1,15 +1,13 @@
-package tungnn.tutor.java.core.sample.jdbc;
+package tungnn.tutor.java.tool.dbschema;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import tungnn.tutor.java.foundation.jdbc.extractor.DefaultMetadataExtractor;
-import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractor;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
-public class MetadataExtractorDemo {
+public class DbSchemaApp {
 
     static void main(String[] args) {
         String url = System.getenv("DB_URL");

@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractionException;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.MetadataExtractionException;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
 public abstract class AbstractMetadataExtractStrategy implements MetadataExtractStrategy {
 

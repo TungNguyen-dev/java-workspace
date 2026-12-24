@@ -19,7 +19,7 @@ mvn clean install -DskipTests
 | `modules/java/java-core` | Plain Java demos and samples: JLS, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
 | `modules/java/java-base` | Foundation: `java-base-starter`, `java-logging`, `java-testing`, `java-foundation` (utilities) | [README](modules/java/java-base/README.md) |
 | `modules/java/java-infra` | Wrappers over third-party libraries and services: `java-component` (one library each) and `java-composite` (combinations, e.g. AI, AWS, embedding) | [README](modules/java/java-infra/README.md) |
-| `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades | [README](modules/tool/tool-core/README.md) |
+| `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades, database schema metadata | [README](modules/tool/tool-core/README.md) |
 | `modules/spring/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring/spring-core/README.md) |
 | `modules/spring/spring-boot` | Spring Boot demos (minimal app, actuator) | [README](modules/spring/spring-boot/README.md) |
 | `modules/spring/spring-projects` | Demos of Spring projects (data, security, batch, integration, Kafka, AMQP, Vault) | [README](modules/spring/spring-projects/README.md) |
@@ -38,6 +38,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | `tool-citation-check-core` | CLI that checks citations against the reference list and online sources | [README](modules/tool/tool-core/tool-citation-check-core/README.md) |
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/tool/tool-core/tool-ai-usage-core/README.md) |
 | `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/tool/tool-core/tool-ai-history-core/README.md) |
+| `tool-db-schema-core` | CLI that prints the metadata of a PostgreSQL or Oracle schema | [README](modules/tool/tool-core/tool-db-schema-core/README.md) |
 | `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/tool/tool-core/tool-todo-core/README.md) |
 | `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/tool/tool-core/tool-finance-sync-core/README.md) |
 | `tool-price-compare-core` | CLI that finds a product by name on several shops and compares the final price | [README](modules/tool/tool-core/tool-price-compare-core/README.md) |

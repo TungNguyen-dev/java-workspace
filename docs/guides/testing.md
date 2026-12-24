@@ -20,7 +20,7 @@ Live IT không chạy trong build thường vì surefire chỉ nhặt `*Test` th
 | `LlmClientLiveIT` (`java-ai`) | `LLM_LIVE_TEST=true` cho cả class, cộng một biến cho từng provider: `GEMINI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`, `OLLAMA_NATIVE_BASE_URL` |
 | `UsageProviderLiveIT` (`java-ai`) | Từng provider bật theo biến của nó: `ANTHROPIC_ADMIN_KEY`, `DEEPSEEK_API_KEY`, `GOOGLE_CLOUD_PROJECT`; phần cost của Gemini cần thêm `GEMINI_BILLING_TABLE` |
 | `ClaudeLiveIT` (`java-claude-code`) | Xem điều kiện trong class |
-| `PostgresMetadataExtractStrategyLiveIT` (`java-foundation`) | `DB_LIVE_TEST=true` và Docker đang chạy (Testcontainers `postgres:17`) |
+| `PostgresMetadataExtractStrategyLiveIT` (`tool-db-schema-core`) | `DB_LIVE_TEST=true` và Docker đang chạy (Testcontainers `postgres:17`) |
 
 ## Lệnh
 

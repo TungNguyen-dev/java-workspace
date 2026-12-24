@@ -59,7 +59,7 @@ Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của n
 
 | Nhóm | Vai trò |
 | --- | --- |
-| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài ở main scope (driver PostgreSQL và Testcontainers chỉ dùng cho test). `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
+| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài ở main scope. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
 | `java-core` | Mẫu ngôn ngữ, JLS, design pattern, thuật toán: chỉ để học, không là phụ thuộc |
 | `component`, `composite` | `java-component`: wrapper quanh một thư viện/dịch vụ bên thứ ba, chỉ dùng `base`. `java-composite`: ghép nhiều component (`java-ai`, `java-aws`, `java-obsidian`, `java-embedding`) |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
@@ -91,6 +91,7 @@ flowchart TD
         usage[tool-ai-usage-core]
         hist[tool-ai-history-core]
         conv[tool-document-converter-core]
+        dbs[tool-db-schema-core]
     end
 
     llm[tool-llm-core]
@@ -189,7 +190,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`, `tool-price-compare-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`, `tool-price-compare-core`, `tool-db-schema-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 

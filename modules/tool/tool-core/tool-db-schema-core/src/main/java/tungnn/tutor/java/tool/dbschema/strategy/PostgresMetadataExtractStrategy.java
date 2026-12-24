@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import java.sql.Array;
 import java.sql.Connection;
@@ -9,7 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
 public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStrategy {
 

@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,11 +12,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import tungnn.tutor.java.foundation.jdbc.extractor.DefaultMetadataExtractor;
-import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractionException;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy.ExtractionOptions;
 import tungnn.tutor.java.testing.FixtureUtils;
+import tungnn.tutor.java.tool.dbschema.DefaultMetadataExtractor;
+import tungnn.tutor.java.tool.dbschema.MetadataExtractionException;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.strategy.MetadataExtractStrategy.ExtractionOptions;
 
 @EnabledIfEnvironmentVariable(named = "DB_LIVE_TEST", matches = "true")
 class PostgresMetadataExtractStrategyLiveIT {

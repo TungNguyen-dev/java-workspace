@@ -18,5 +18,6 @@ Rule: a module here depends only on `java-infra`, `java-foundation` and lower la
 | [`tool-finance-sync-core`](tool-finance-sync-core/README.md) | Personal finance transactions sync | yes |
 | [`tool-todo-core`](tool-todo-core/README.md) | Todo tasks in an Obsidian vault | yes |
 | [`tool-price-compare-core`](tool-price-compare-core/README.md) | Finds a product by name on several shops, crawls prices and computes the final price | `PriceCompareApp` |
+| [`tool-db-schema-core`](tool-db-schema-core/README.md) | Metadata of a PostgreSQL or Oracle schema over JDBC | `DbSchemaApp` |
 
 Running jars: [tools/README.md](../../../tools/README.md).
