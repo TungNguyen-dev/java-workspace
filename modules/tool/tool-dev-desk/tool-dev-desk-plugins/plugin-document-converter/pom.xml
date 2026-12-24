@@ -15,6 +15,17 @@
     <properties>
         <document-converter-core.version>0.0.1-SNAPSHOT</document-converter-core.version>
     </properties>
+    <dependencyManagement>
+        <dependencies>
+            <!-- Tika's jackson-databind needs this version; without the pin the older one that testcontainers brings in
+                 through java-testing is nearer and wins. -->
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-annotations</artifactId>
+                <version>2.22</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
