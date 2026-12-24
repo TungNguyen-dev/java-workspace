@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -13,6 +14,7 @@ import java.sql.JDBCType;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,6 +89,38 @@ class JdbcUtilsTest {
         verify(stmt).setObject(1, "b");
         verify(stmt, org.mockito.Mockito.times(2)).addBatch();
         verify(stmt).close();
+    }
+
+    @Test
+    void executeQueryReturnsAnOpenResultSetThatClosesItsStatement() throws SQLException {
+        var statement = mock(Statement.class);
+        when(conn.createStatement()).thenReturn(statement);
+        when(statement.executeQuery("select 1")).thenReturn(rs);
+
+        assertThat(JdbcUtils.executeQuery(conn, "select 1")).isSameAs(rs);
+        verify(statement).closeOnCompletion();
+        verify(statement, never()).close();
+    }
+
+    @Test
+    void executeQueryClosesTheStatementWhenTheQueryFails() throws SQLException {
+        var statement = mock(Statement.class);
+        when(conn.createStatement()).thenReturn(statement);
+        when(statement.executeQuery("select 1")).thenThrow(new SQLException("no table"));
+
+        assertThatThrownBy(() -> JdbcUtils.executeQuery(conn, "select 1"))
+                .isInstanceOf(JdbcException.class)
+                .hasMessageContaining("no table");
+        verify(statement).close();
+    }
+
+    @Test
+    void oldDmlNamesDelegateAndAcceptANullBatch() throws SQLException {
+        when(stmt.executeUpdate()).thenReturn(1);
+        when(stmt.executeBatch()).thenReturn(new int[0]);
+
+        assertThat(JdbcUtils.executeDMLQuery(conn, "delete from t", null)).isEqualTo(1);
+        assertThat(JdbcUtils.executeBulkDMLQuery(conn, "delete from t", null)).isEmpty();
     }
 
     @Test
