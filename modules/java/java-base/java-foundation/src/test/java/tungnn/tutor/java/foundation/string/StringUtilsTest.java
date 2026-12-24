@@ -51,4 +51,9 @@ class StringUtilsTest {
         assertThat(StringUtils.countMatches("aaaa", "aa")).isEqualTo(2);
         assertThat(StringUtils.countMatches("abc", "")).isZero();
     }
+
+    @Test
+    void truncateKeepsATextThatFitsEvenWhenShorterThanTheEllipsis() {
+        assertThat(StringUtils.truncate("a", 2, "...")).isEqualTo("a");
+    }
 }

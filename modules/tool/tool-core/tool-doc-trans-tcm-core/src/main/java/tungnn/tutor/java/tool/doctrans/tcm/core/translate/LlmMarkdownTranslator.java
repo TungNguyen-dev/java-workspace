@@ -1,7 +1,5 @@
 package tungnn.tutor.java.tool.doctrans.tcm.core.translate;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -135,11 +133,7 @@ public final class LlmMarkdownTranslator implements TcmTranslator {
 
     private static String languageRules(LanguageCode target) {
         var resource = LANGUAGE_RULES_PREFIX + target.name().toLowerCase(Locale.ROOT) + ".md";
-        try (var in = ResourceUtils.getResourceAsStream(resource)) {
-            return in == null ? "" : ResourceUtils.getResourceAsString(resource);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return ResourceUtils.findResourceAsString(resource).orElse("");
     }
 
     private static List<Integer> headingLevels(List<MarkdownBlock> blocks) {

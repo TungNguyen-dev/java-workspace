@@ -12,10 +12,10 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Gatherer;
-import java.util.stream.Gatherers;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
+import tungnn.tutor.java.foundation.collection.ChunkUtils;
 
 public final class StreamUtils {
 
@@ -62,8 +62,7 @@ public final class StreamUtils {
     }
 
     public static <T> Stream<List<T>> batch(Stream<T> stream, int size) {
-        Objects.requireNonNull(stream, "stream must not be null");
-        return stream.gather(Gatherers.windowFixed(size));
+        return ChunkUtils.chunkStreamAsStream(stream, size);
     }
 
     public static <T> Stream<T> takeUntil(Stream<T> stream, Predicate<? super T> stop) {

@@ -12,6 +12,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.net.UnknownHostException;
+import java.util.Objects;
+import tungnn.tutor.java.foundation.io.IoStreamUtils;
 
 public final class SocketUtils {
 
@@ -24,22 +26,29 @@ public final class SocketUtils {
     // ==========================================
 
     public static Socket createConnectedTcpSocket(String host, int port, int connectTimeoutMs) {
+        Objects.requireNonNull(host, "host must not be null");
+        requirePort(port);
+        requireNonNegative(connectTimeoutMs, "connectTimeoutMs");
+        Socket socket = new Socket();
         try {
-            Socket socket = new Socket();
             socket.connect(new InetSocketAddress(host, port), connectTimeoutMs);
             return socket;
         } catch (IOException e) {
+            IoStreamUtils.closeQuietly(socket);
             throw new UncheckedIOException(String.format("Failed to connect TCP socket to %s:%d", host, port), e);
         }
     }
 
     public static ServerSocket createTcpServer(int port, int backlog) {
+        requirePort(port);
+        ServerSocket serverSocket = null;
         try {
-            ServerSocket serverSocket = new ServerSocket();
+            serverSocket = new ServerSocket();
             serverSocket.setReuseAddress(true);
             serverSocket.bind(new InetSocketAddress(port), backlog);
             return serverSocket;
         } catch (IOException e) {
+            IoStreamUtils.closeQuietly(serverSocket);
             throw new UncheckedIOException(String.format("Failed to bind TCP ServerSocket on port %d", port), e);
         }
     }
@@ -49,12 +58,15 @@ public final class SocketUtils {
     }
 
     public static DatagramSocket createUdpSocket(int port) {
+        requirePort(port);
+        DatagramSocket socket = null;
         try {
-            DatagramSocket socket = new DatagramSocket(null);
+            socket = new DatagramSocket(null);
             socket.setReuseAddress(true);
             socket.bind(new InetSocketAddress(port));
             return socket;
         } catch (SocketException e) {
+            IoStreamUtils.closeQuietly(socket);
             throw new UncheckedIOException(String.format("Failed to create UDP socket on port %d", port), e);
         }
     }
@@ -65,11 +77,17 @@ public final class SocketUtils {
     }
 
     public static DatagramPacket createUdpReceivePacket(int bufferSize) {
+        if (bufferSize <= 0) {
+            throw new IllegalArgumentException("bufferSize must be greater than 0");
+        }
         byte[] buffer = new byte[bufferSize];
         return new DatagramPacket(buffer, buffer.length);
     }
 
     public static DatagramPacket createUdpSendPacket(byte[] data, String host, int port) {
+        Objects.requireNonNull(data, "data must not be null");
+        Objects.requireNonNull(host, "host must not be null");
+        requirePort(port);
         try {
             InetAddress address = InetAddress.getByName(host);
             return new DatagramPacket(data, data.length, address, port);
@@ -83,6 +101,8 @@ public final class SocketUtils {
     // ==========================================
 
     public static void sendTcpBytes(Socket socket, byte[] data) {
+        Objects.requireNonNull(socket, "socket must not be null");
+        Objects.requireNonNull(data, "data must not be null");
         try {
             OutputStream out = socket.getOutputStream();
             out.write(data);
@@ -93,6 +113,8 @@ public final class SocketUtils {
     }
 
     public static int receiveTcpBytes(Socket socket, byte[] buffer) {
+        Objects.requireNonNull(socket, "socket must not be null");
+        Objects.requireNonNull(buffer, "buffer must not be null");
         try {
             InputStream in = socket.getInputStream();
             return in.read(buffer);
@@ -102,6 +124,8 @@ public final class SocketUtils {
     }
 
     public static int receiveTcpBytesFully(Socket socket, byte[] buffer) {
+        Objects.requireNonNull(socket, "socket must not be null");
+        Objects.requireNonNull(buffer, "buffer must not be null");
         try {
             InputStream in = socket.getInputStream();
             return in.readNBytes(buffer, 0, buffer.length);
@@ -111,6 +135,9 @@ public final class SocketUtils {
     }
 
     public static boolean isTcpPortOpen(String host, int port, int timeoutMs) {
+        Objects.requireNonNull(host, "host must not be null");
+        requirePort(port);
+        requireNonNegative(timeoutMs, "timeoutMs");
         try (Socket socket = new Socket()) {
             socket.connect(new InetSocketAddress(host, port), timeoutMs);
             return true;
@@ -132,6 +159,10 @@ public final class SocketUtils {
     // ==========================================
 
     public static void sendUdpBytes(DatagramSocket socket, byte[] data, InetAddress address, int port) {
+        Objects.requireNonNull(socket, "socket must not be null");
+        Objects.requireNonNull(data, "data must not be null");
+        Objects.requireNonNull(address, "address must not be null");
+        requirePort(port);
         try {
             DatagramPacket packet = new DatagramPacket(data, data.length, address, port);
             socket.send(packet);
@@ -142,6 +173,8 @@ public final class SocketUtils {
     }
 
     public static int receiveUdpBytes(DatagramSocket socket, DatagramPacket packet) {
+        Objects.requireNonNull(socket, "socket must not be null");
+        Objects.requireNonNull(packet, "packet must not be null");
         try {
             socket.receive(packet);
             return packet.getLength();
@@ -161,6 +194,18 @@ public final class SocketUtils {
             } catch (Exception ignored) {
                 // Ignore exception during cleanup
             }
+        }
+    }
+
+    private static void requirePort(int port) {
+        if (port < 0 || port > 65535) {
+            throw new IllegalArgumentException("port must be between 0 and 65535: " + port);
+        }
+    }
+
+    private static void requireNonNegative(int value, String name) {
+        if (value < 0) {
+            throw new IllegalArgumentException(name + " must not be negative: " + value);
         }
     }
 }

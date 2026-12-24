@@ -2,6 +2,7 @@ package tungnn.tutor.java.foundation.io;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.FileVisitResult;
@@ -13,6 +14,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -22,32 +24,53 @@ public final class ZipUtils {
 
     private ZipUtils() {}
 
-    public static Path zipDirectory(Path sourceDir) throws IOException {
+    public static Path zipDirectory(Path sourceDir) {
         return zipDirectory(sourceDir, Collections.emptyList());
     }
 
-    public static Path zipDirectory(Path sourceDir, List<String> excludeGlobs) throws IOException {
+    public static Path zipDirectory(Path sourceDir, List<String> excludeGlobs) {
+        Objects.requireNonNull(sourceDir, "sourceDir must not be null");
         if (!Files.isDirectory(sourceDir)) {
             throw new IllegalArgumentException("Not a directory: " + sourceDir);
         }
 
+        // Normalized so that "dir/." does not place the archive inside the directory being zipped
+        Path source = sourceDir.toAbsolutePath().normalize();
+        Path parent = source.getParent();
+        if (parent == null) {
+            throw new IllegalArgumentException("Cannot zip a file system root: " + sourceDir);
+        }
         // target zip is created as a sibling of sourceDir, same as `zip -r dir.zip dir/`
-        Path targetZipFile = sourceDir
-                .toAbsolutePath()
-                .getParent()
-                .resolve(sourceDir.getFileName().toString() + ZIP_EXTENSION);
+        Path targetZipFile = parent.resolve(source.getFileName().toString() + ZIP_EXTENSION);
 
         List<PathMatcher> excludeMatchers = toMatchers(excludeGlobs);
 
+        try {
+            writeZip(source.toRealPath(), targetZipFile, excludeMatchers);
+        } catch (IOException e) {
+            var failure = new UncheckedIOException("Failed to zip directory: " + sourceDir, e);
+            try {
+                Files.deleteIfExists(targetZipFile);
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
+        }
+
+        return targetZipFile;
+    }
+
+    private static void writeZip(Path source, Path targetZipFile, List<PathMatcher> excludeMatchers)
+            throws IOException {
         try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(targetZipFile))) {
-            Files.walkFileTree(sourceDir, new SimpleFileVisitor<>() {
+            Files.walkFileTree(source, new SimpleFileVisitor<>() {
 
                 @Override
                 public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) {
-                    if (dir.equals(sourceDir)) {
+                    if (dir.equals(source)) {
                         return FileVisitResult.CONTINUE;
                     }
-                    Path relativePath = sourceDir.relativize(dir);
+                    Path relativePath = source.relativize(dir);
                     // skip whole subtree to avoid walking files we would exclude anyway
                     return isExcluded(relativePath, excludeMatchers)
                             ? FileVisitResult.SKIP_SUBTREE
@@ -56,8 +79,10 @@ public final class ZipUtils {
 
                 @Override
                 public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                    Path relativePath = sourceDir.relativize(file);
-                    if (!isExcluded(relativePath, excludeMatchers)) {
+                    Path relativePath = source.relativize(file);
+                    // Links to directories and broken links have no content to copy
+                    boolean unreadableLink = attrs.isSymbolicLink() && !Files.isRegularFile(file);
+                    if (!unreadableLink && !isExcluded(relativePath, excludeMatchers)) {
                         zos.putNextEntry(new ZipEntry(toZipEntryName(relativePath)));
                         Files.copy(file, zos);
                         zos.closeEntry();
@@ -66,8 +91,6 @@ public final class ZipUtils {
                 }
             });
         }
-
-        return targetZipFile;
     }
 
     private static boolean isExcluded(Path relativePath, List<PathMatcher> excludeMatchers) {

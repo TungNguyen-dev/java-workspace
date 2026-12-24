@@ -98,4 +98,10 @@ class HttpUtilsTest {
         assertThat(HttpUtils.withQuery("http://h/p?z=0", Map.of("a", "1"))).isEqualTo("http://h/p?z=0&a=1");
         assertThat(HttpUtils.withQuery("http://h/p", Map.of())).isEqualTo("http://h/p");
     }
+
+    @Test
+    void withQueryDoesNotDoubleTheSeparator() {
+        assertThat(HttpUtils.withQuery("http://x/?", Map.of("a", "1"))).isEqualTo("http://x/?a=1");
+        assertThat(HttpUtils.withQuery("http://x/?b=2&", Map.of("a", "1"))).isEqualTo("http://x/?b=2&a=1");
+    }
 }

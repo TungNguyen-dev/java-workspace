@@ -14,7 +14,6 @@ import java.util.SequencedCollection;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 
 public final class CollectionUtils {
 
@@ -45,17 +44,7 @@ public final class CollectionUtils {
     }
 
     public static <T> List<List<T>> chunk(List<T> list, int size) {
-        Objects.requireNonNull(list, "list must not be null");
-        if (size <= 0) {
-            throw new IllegalArgumentException("size must be greater than 0");
-        }
-        int chunks = Math.ceilDiv(list.size(), size);
-        return IntStream.range(0, chunks)
-                .mapToObj(i -> {
-                    int from = i * size;
-                    return unmodifiableCopy(list.subList(from, from + Math.min(size, list.size() - from)));
-                })
-                .toList();
+        return ChunkUtils.chunkList(list, size);
     }
 
     public static <T> Map<Boolean, List<T>> partition(Collection<T> collection, Predicate<? super T> predicate) {
@@ -106,18 +95,24 @@ public final class CollectionUtils {
     }
 
     public static <T> Set<T> union(Collection<? extends T> first, Collection<? extends T> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.addAll(second);
         return Collections.unmodifiableSet(result);
     }
 
     public static <T> Set<T> intersection(Collection<? extends T> first, Collection<?> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.retainAll(new HashSet<>(second));
         return Collections.unmodifiableSet(result);
     }
 
     public static <T> Set<T> difference(Collection<? extends T> first, Collection<?> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.removeAll(new HashSet<>(second));
         return Collections.unmodifiableSet(result);
@@ -131,8 +126,8 @@ public final class CollectionUtils {
         return Collections.unmodifiableList(result);
     }
 
-    private static <T> List<T> unmodifiableCopy(List<T> list) {
+    public static <T> List<T> unmodifiableCopy(Collection<? extends T> collection) {
         // List.copyOf rejects null elements, which source collections may legitimately contain
-        return Collections.unmodifiableList(new ArrayList<>(list));
+        return collection == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(collection));
     }
 }

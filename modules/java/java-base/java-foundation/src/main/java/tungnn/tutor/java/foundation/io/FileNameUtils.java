@@ -1,16 +1,15 @@
 package tungnn.tutor.java.foundation.io;
 
-import java.text.Normalizer;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
+import tungnn.tutor.java.foundation.string.StringUtils;
 
 public final class FileNameUtils {
 
     private static final int MAX_LENGTH = 255;
     private static final String DEFAULT_NAME = "default_filename";
-
-    private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
     private static final Set<String> WINDOWS_RESERVED = Set.of(
             "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1",
@@ -24,9 +23,7 @@ public final class FileNameUtils {
         }
 
         // 1. Strip diacritics (é -> e)
-        String noDiacritics = DIACRITICS
-                .matcher(Normalizer.normalize(input, Normalizer.Form.NFD))
-                .replaceAll("");
+        String noDiacritics = StringUtils.removeDiacritics(input);
 
         // 2. Keep only safe code points; whitespace -> '_'
         StringBuilder sb = new StringBuilder(noDiacritics.length());
@@ -85,25 +82,45 @@ public final class FileNameUtils {
     }
 
     private static String enforceMaxLength(String input) {
-        if (input.length() <= MAX_LENGTH) return input;
+        if (utf8Length(input) <= MAX_LENGTH) return input;
 
         FileNameInfo info = parse(input);
         if (info.hasExtension()) {
             String ext = info.dottedExtension(); // ".txt"
-            int allowed = MAX_LENGTH - ext.length();
+            int allowed = MAX_LENGTH - utf8Length(ext);
             if (allowed > 0) {
-                return info.name().substring(0, Math.min(info.name().length(), allowed)) + ext;
+                return truncateUtf8(info.name(), allowed) + ext;
             }
         }
-        return input.substring(0, MAX_LENGTH);
+        return truncateUtf8(input, MAX_LENGTH);
+    }
+
+    private static int utf8Length(String text) {
+        return text.getBytes(StandardCharsets.UTF_8).length;
+    }
+
+    // Most file systems limit a name to 255 bytes, not characters; cut on code point boundaries
+    private static String truncateUtf8(String text, int maxBytes) {
+        int bytes = 0;
+        int end = 0;
+        while (end < text.length()) {
+            int cp = text.codePointAt(end);
+            int cpBytes = new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+            if (bytes + cpBytes > maxBytes) break;
+            bytes += cpBytes;
+            end += Character.charCount(cp);
+        }
+        return text.substring(0, end);
     }
 
     public static String formatPaddedIndex(int number, int width, String prefix) {
         // Format only the number -> prefix is safe even if it contains '%'
-        return prefix + " " + String.format("%0" + Math.max(width, 0) + "d", number);
+        var padded = width > 0 ? String.format("%0" + width + "d", number) : String.valueOf(number);
+        return prefix + " " + padded;
     }
 
     public static String appendFilenameSuffix(String filename, String suffix) {
+        Objects.requireNonNull(suffix, "suffix must not be null");
         FileNameInfo info = parse(filename);
         if (info.name().endsWith(suffix)) {
             return filename;
@@ -118,7 +135,8 @@ public final class FileNameUtils {
     public static FileNameInfo parse(String filename) {
         if (filename == null) return new FileNameInfo("", "");
         int dot = filename.lastIndexOf('.');
-        return (dot <= 0 || dot == filename.length() - 1)
+        int separator = Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\'));
+        return (dot <= separator + 1 || dot == filename.length() - 1)
                 ? new FileNameInfo(filename, "")
                 : new FileNameInfo(filename.substring(0, dot), filename.substring(dot + 1));
     }

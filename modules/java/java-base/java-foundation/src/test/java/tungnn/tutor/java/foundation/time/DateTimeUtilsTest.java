@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
 import org.junit.jupiter.api.Test;
 
 class DateTimeUtilsTest {
@@ -47,5 +48,14 @@ class DateTimeUtilsTest {
         assertThatThrownBy(() -> DateTimeUtils.datesBetween(date, date.minusDays(1)))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(DateTimeUtils.isBetween(date, date, date)).isTrue();
+    }
+
+    @Test
+    void parsingRejectsDatesThatDoNotExist() {
+        assertThatThrownBy(() -> DateTimeUtils.parseDate("2023-02-31", "yyyy-MM-dd"))
+                .isInstanceOf(DateTimeParseException.class);
+        assertThatThrownBy(() -> DateTimeUtils.parseDateTime("2023-04-31 10:00", "uuuu-MM-dd HH:mm"))
+                .isInstanceOf(DateTimeParseException.class);
+        assertThat(DateTimeUtils.parseDate("2024-02-29", "yyyy-MM-dd")).isEqualTo(LocalDate.of(2024, 2, 29));
     }
 }

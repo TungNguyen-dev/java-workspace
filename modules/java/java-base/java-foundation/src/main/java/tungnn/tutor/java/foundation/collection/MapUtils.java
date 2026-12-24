@@ -30,6 +30,11 @@ public final class MapUtils {
         return value != null ? value : defaultValue;
     }
 
+    public static <K, V> Map<K, V> unmodifiableCopy(Map<? extends K, ? extends V> map) {
+        // Map.copyOf loses insertion order and rejects null values
+        return map == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(map));
+    }
+
     public static <K, V> Map<V, K> invert(Map<K, V> map) {
         Objects.requireNonNull(map, "map must not be null");
 
@@ -95,7 +100,7 @@ public final class MapUtils {
 
         var result = new LinkedHashMap<K, V>();
         map.entrySet().stream()
-                .sorted((a, b) -> comparator.compare(a.getValue(), b.getValue()))
+                .sorted(Map.Entry.comparingByValue(comparator))
                 .forEach(entry -> result.put(entry.getKey(), entry.getValue()));
         return Collections.unmodifiableMap(result);
     }
