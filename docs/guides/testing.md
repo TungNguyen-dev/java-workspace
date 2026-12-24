@@ -2,7 +2,9 @@
 
 > Trạng thái: Active · Cập nhật: 2026-12-24 · Module: toàn workspace
 
-Stack test: JUnit Jupiter, AssertJ, Mockito, đóng gói trong module `java-testing` (root `pom.xml` kéo vào với scope `test`; module Spring Boot tự khai báo). `java-testing` cũng chứa `junit-platform.properties`, `log4j2-test.xml` và helper `StubServer`, `FixtureUtils`. Surefire chạy với `-Dnet.bytebuddy.experimental=true` để Mockito/ByteBuddy chạy được trên JDK 25.
+Stack test: JUnit Jupiter, AssertJ, Mockito, Testcontainers, đóng gói trong module `java-testing` (root `pom.xml` kéo vào với scope `test`; module Spring Boot tự khai báo). `java-testing` cũng chứa `junit-platform.properties`, `log4j2-test.xml` và helper `StubServer`, `FixtureUtils`. Surefire chạy với `-Dnet.bytebuddy.experimental=true` để Mockito/ByteBuddy chạy được trên JDK 25.
+
+Testcontainers: `java-testing` chỉ kéo vào `testcontainers` và `testcontainers-junit-jupiter`. Module cần container cụ thể (postgresql, kafka, rabbitmq, vault) tự khai báo với scope `test`, không ghi version. Version do `testcontainers-bom` trong `java-base-starter` quản lý; module Spring Boot theo Spring Boot BOM và khai báo thêm `spring-boot-testcontainers`.
 
 ## Hai loại test
 
