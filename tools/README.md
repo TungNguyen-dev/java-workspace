@@ -71,6 +71,7 @@ Details of each step: [modules/tool/tool-core/tool-doc-trans-tcm-core/README.md]
 | `tool-ai-history-core` | `tools/build-jar.sh tool-ai-history-core` | `tools/run-jar.sh tool-ai-history-core-<version>-all --date <yyyy-MM-dd>` | [README](../modules/tool/tool-core/tool-ai-history-core/README.md) |
 | `tool-db-schema-core` | `tools/build-jar.sh tool-db-schema-core` | `tools/run-jar.sh tool-db-schema-core-<version>-all` | [README](../modules/tool/tool-core/tool-db-schema-core/README.md) |
 | `tool-price-compare-core` | `tools/build-jar.sh tool-price-compare-core` | `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --provider <provider> --model <model>` | [README](../modules/tool/tool-core/tool-price-compare-core/README.md) |
+| `tool-subtitle-core` | `tools/build-jar.sh tool-subtitle-core` | `tools/run-jar.sh tool-subtitle-core-<version>-all <video>` | [README](../modules/tool/tool-core/tool-subtitle-core/README.md) |
 | `tool-finance-sync-core` | `tools/build-jar.sh tool-finance-sync-core` | `tools/run-jar.sh tool-finance-sync-core-<version>-all sync --config <file>` | [README](../modules/tool/tool-core/tool-finance-sync-core/README.md) |
 
 ## Build portable app

@@ -1,0 +1,78 @@
+package tungnn.tutor.java.tool.subtitle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SubtitleAppTest {
+
+    @TempDir
+    Path dir;
+
+    private final FakeCommandRunner runner = new FakeCommandRunner();
+    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+    private int run(Map<String, String> env, String... args) {
+        return SubtitleApp.run(args, env, runner, new PrintStream(out), new PrintStream(err));
+    }
+
+    private Map<String, String> env() throws IOException {
+        var model = Files.writeString(dir.resolve("model.bin"), "model");
+        return Map.of("SUBTITLE_WHISPER_MODEL", model.toString());
+    }
+
+    @Test
+    void printsCreatedPaths() throws IOException {
+        var video = Files.writeString(dir.resolve("talk.mp4"), "video");
+
+        assertThat(run(env(), video.toString(), "--lang", "vi")).isZero();
+
+        assertThat(out.toString(StandardCharsets.UTF_8).lines())
+                .containsExactly(
+                        dir.resolve("talk.vi.srt").toString(),
+                        dir.resolve("talk.vi.vtt").toString(),
+                        dir.resolve("talk.subtitled.mp4").toString());
+    }
+
+    @Test
+    void acceptsModelOptionWithoutEnvAndNoMux() throws IOException {
+        var video = Files.writeString(dir.resolve("talk.mp4"), "video");
+        var model = Files.writeString(dir.resolve("other.bin"), "model");
+
+        assertThat(run(Map.of(), video.toString(), "--model", model.toString(), "--no-mux"))
+                .isZero();
+
+        assertThat(out.toString(StandardCharsets.UTF_8).lines()).hasSize(2);
+        assertThat(runner.command("whisper-cli")).contains(model.toString());
+    }
+
+    @Test
+    void returnsTwoOnUsageErrors() throws IOException {
+        var env = env();
+
+        assertThat(run(env)).isEqualTo(2);
+        assertThat(run(env, "a.mp4", "b.mp4")).isEqualTo(2);
+        assertThat(run(env, "a.mp4", "--lang")).isEqualTo(2);
+        assertThat(run(env, "a.mp4", "--unknown")).isEqualTo(2);
+        assertThat(run(env, "a.mp4", "--lang", "../x")).isEqualTo(2);
+        assertThat(run(Map.of(), "a.mp4")).isEqualTo(2);
+        assertThat(run(Map.of("SUBTITLE_WHISPER_MODEL", "m", "SUBTITLE_TIMEOUT_MINUTES", "0"), "a.mp4"))
+                .isEqualTo(2);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("Usage:");
+    }
+
+    @Test
+    void returnsOneOnSubtitleErrors() throws IOException {
+        assertThat(run(env(), dir.resolve("none.mp4").toString())).isEqualTo(1);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("Video file not found");
+    }
+}
