@@ -18,6 +18,8 @@ General purpose Java utility library without third-party dependencies in main sc
 
 Each topic has one package directly under the root; there are no `utils` sub-packages. Static helper classes must end in `Utils`.
 
+`ResourceUtils` takes a path relative to the `resources` root, such as `prompts/a.md`. `find...` methods return an `Optional`; `get...` methods throw `IllegalArgumentException` when the resource is missing.
+
 Demo programs live in `java-sample` (`java-core`), not here.
 
 ## Live integration test

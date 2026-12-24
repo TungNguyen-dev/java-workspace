@@ -40,10 +40,7 @@ public final class ClasspathGlossarySource implements GlossarySource {
     }
 
     private Glossary loadFile() throws IOException {
-        try (var in = ResourceUtils.getResourceAsStream(resource)) {
-            if (in == null) {
-                throw notFound(resource);
-            }
+        try (var in = ResourceUtils.findResourceAsStream(resource).orElseThrow(() -> notFound(resource))) {
             return parse(resource, in);
         }
     }
@@ -51,10 +48,8 @@ public final class ClasspathGlossarySource implements GlossarySource {
     private Glossary loadDirectory() throws IOException {
         // a directory cannot be looked up reliably: a jar may have no entry for it, and another
         // classpath root may have a folder of the same name. So it is located through a file in it
-        var anchor = ResourceUtils.getResource(resource + "/" + ANCHOR_FILE);
-        if (anchor == null) {
-            throw notFound(resource + "/" + ANCHOR_FILE);
-        }
+        var anchor = ResourceUtils.findResource(resource + "/" + ANCHOR_FILE)
+                .orElseThrow(() -> notFound(resource + "/" + ANCHOR_FILE));
         return switch (anchor.getProtocol()) {
             case "file" -> new DirectoryGlossarySource(parentOf(anchor)).load();
             case "jar" -> loadFromJar(anchor);
