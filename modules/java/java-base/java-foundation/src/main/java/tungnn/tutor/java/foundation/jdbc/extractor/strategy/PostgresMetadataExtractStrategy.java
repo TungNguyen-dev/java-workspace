@@ -2,6 +2,7 @@ package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
 
 import java.sql.Array;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -48,6 +49,7 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
         String sqlColumns =
                 """
                     SELECT c.table_name, c.column_name, c.data_type, c.udt_name,
+                           format_type(to_regtype(format('%I.%I', c.udt_schema, c.udt_name)), NULL) AS full_type,
                            c.character_maximum_length, c.numeric_precision, c.numeric_scale,
                            c.is_nullable, c.column_default, c.is_identity, c.ordinal_position,
                            col_description(format('%I.%I', c.table_schema, c.table_name)::regclass, c.ordinal_position) AS description
@@ -63,8 +65,7 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
             TableHolder holder = tables.get(rs.getString("table_name"));
             if (holder == null) return;
 
-            String rawType = rs.getString("data_type");
-            String displayRawType = "USER-DEFINED".equalsIgnoreCase(rawType) ? rs.getString("udt_name") : rawType;
+            String displayRawType = displayType(rs);
 
             String colDefault = getStringOrNull(rs, "column_default");
             boolean isIdentity = "YES".equalsIgnoreCase(rs.getString("is_identity"))
@@ -228,7 +229,7 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
                    obj_description(c.oid, 'pg_class') AS description
             FROM pg_class c
             JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = ? AND c.relkind = 'v'
+            WHERE n.nspname = ? AND c.relkind IN ('v', 'm')
             ORDER BY c.relname
             """;
 
@@ -260,7 +261,8 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
 
         String sqlParams = """
             SELECT p.oid::regprocedure::text AS routine_key,
-                   pa.parameter_name, pa.parameter_mode, pa.data_type, pa.udt_name, pa.ordinal_position
+                   pa.parameter_name, pa.parameter_mode, pa.data_type, pa.udt_name, pa.ordinal_position,
+                   format_type(to_regtype(format('%I.%I', pa.udt_schema, pa.udt_name)), NULL) AS full_type
             FROM pg_proc p
             JOIN pg_namespace n ON n.oid = p.pronamespace
             JOIN information_schema.parameters pa
@@ -271,8 +273,7 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
 
         Map<String, List<DatabaseSchema.RoutineModel.ParameterModel>> parameters = new LinkedHashMap<>();
         queryRows(conn, sqlParams, List.of(schema, prokind), rs -> {
-            String rawType = rs.getString("data_type");
-            String displayRawType = "USER-DEFINED".equalsIgnoreCase(rawType) ? rs.getString("udt_name") : rawType;
+            String displayRawType = displayType(rs);
             parameters
                     .computeIfAbsent(rs.getString("routine_key"), key -> new ArrayList<>())
                     .add(new DatabaseSchema.RoutineModel.ParameterModel(
@@ -294,6 +295,9 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
             FROM pg_proc p
             JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = ? AND p.prokind = ?
+              AND NOT EXISTS (
+                SELECT 1 FROM pg_depend d
+                WHERE d.classid = 'pg_proc'::regclass AND d.objid = p.oid AND d.deptype = 'e')
             ORDER BY routine_key
             """;
 
@@ -307,7 +311,7 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
                             rs.getString("routine_name"),
                             routineType,
                             parameters.getOrDefault(key, List.of()),
-                            rawReturnType == null ? null : normalizeType(rawReturnType),
+                            returnType(rawReturnType),
                             rawReturnType,
                             "i".equalsIgnoreCase(rs.getString("volatility")),
                             getStringOrNull(rs, "definition"),
@@ -405,6 +409,18 @@ public class PostgresMetadataExtractStrategy extends AbstractMetadataExtractStra
                             typeName, "ENUM", toStringList(rs.getArray("enum_values")), null, null));
         });
         return types;
+    }
+
+    private static String displayType(ResultSet rs) throws SQLException {
+        String type = rs.getString("data_type");
+        if ("ARRAY".equalsIgnoreCase(type)) return rs.getString("full_type");
+        return "USER-DEFINED".equalsIgnoreCase(type) ? rs.getString("udt_name") : type;
+    }
+
+    private String returnType(String rawType) {
+        if (rawType == null) return null;
+        // TABLE(...) carries column names whose letter case must be kept
+        return rawType.startsWith("TABLE(") ? rawType : normalizeType(rawType);
     }
 
     static String triggerTiming(int tgtype) {

@@ -50,7 +50,7 @@ class DefaultMetadataExtractorTest {
         var extractor = new DefaultMetadataExtractor(List.of(custom));
 
         assertThatThrownBy(() -> extractor.extract(connectionTo("MySQL"), null, "app"))
-                .isInstanceOf(UnsupportedOperationException.class)
+                .isInstanceOf(MetadataExtractionException.class)
                 .hasMessageContaining("MySQL");
     }
 
