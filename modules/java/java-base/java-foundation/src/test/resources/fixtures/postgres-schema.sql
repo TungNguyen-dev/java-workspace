@@ -36,3 +36,8 @@ CREATE PROCEDURE app.noop() LANGUAGE sql AS $$ SELECT 1 $$;
 CREATE FUNCTION app.touch() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
 CREATE TRIGGER orders_audit AFTER INSERT OR DELETE ON app.orders FOR EACH ROW EXECUTE FUNCTION app.touch();
 COMMENT ON TRIGGER orders_audit ON app.orders IS 'Audit trail';
+
+CREATE EXTENSION pg_trgm SCHEMA app;
+ALTER TABLE app.customers ADD COLUMN tags text[];
+CREATE FUNCTION app.pairs(keys text[]) RETURNS TABLE(k text, "Value" integer) LANGUAGE sql AS $$ SELECT unnest(keys), 1 $$;
+CREATE MATERIALIZED VIEW app.order_totals AS SELECT customer_id, sum(total) AS total FROM app.orders GROUP BY customer_id;

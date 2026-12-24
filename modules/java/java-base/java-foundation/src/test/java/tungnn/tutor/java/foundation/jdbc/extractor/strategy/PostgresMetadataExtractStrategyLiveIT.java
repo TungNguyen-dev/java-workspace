@@ -1,6 +1,7 @@
 package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tungnn.tutor.java.foundation.jdbc.extractor.DefaultMetadataExtractor;
+import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractionException;
 import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
 import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy.ExtractionOptions;
 import tungnn.tutor.java.testing.FixtureUtils;
@@ -107,6 +109,45 @@ class PostgresMetadataExtractStrategyLiveIT {
         assertThat(schema.sequences().get("order_seq").startValue()).isEqualTo("100");
 
         assertThat(schema.customTypes().get("status").enumValues()).containsExactly("NEW", "DONE");
+    }
+
+    @Test
+    void keepsArrayElementTypes() {
+        var tags = schema.tables().get("customers").columns().get("tags");
+        assertThat(tags.dataType()).isEqualTo("TEXT[]");
+        assertThat(tags.rawType()).isEqualTo("text[]");
+
+        var keys = functionNamed("pairs").parameters().getFirst();
+        assertThat(keys.dataType()).isEqualTo("TEXT[]");
+    }
+
+    @Test
+    void keepsColumnNamesInTableReturnTypes() {
+        assertThat(functionNamed("pairs").returnType()).isEqualTo("TABLE(k text, \"Value\" integer)");
+    }
+
+    @Test
+    void skipsExtensionRoutinesAndIncludesMaterializedViews() {
+        assertThat(schema.functions().values())
+                .extracting(DatabaseSchema.RoutineModel::name)
+                .containsExactlyInAnyOrder("add", "add", "pairs", "touch");
+        assertThat(schema.views()).containsOnlyKeys("open_orders", "order_totals");
+    }
+
+    @Test
+    void rejectsASchemaThatDoesNotExist() {
+        for (var name : List.of("missing", "App")) {
+            assertThatThrownBy(() -> new DefaultMetadataExtractor().extract(connection, null, name))
+                    .isInstanceOf(MetadataExtractionException.class)
+                    .hasMessageContaining(name);
+        }
+    }
+
+    private static DatabaseSchema.RoutineModel functionNamed(String name) {
+        return schema.functions().values().stream()
+                .filter(f -> f.name().equals(name))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test

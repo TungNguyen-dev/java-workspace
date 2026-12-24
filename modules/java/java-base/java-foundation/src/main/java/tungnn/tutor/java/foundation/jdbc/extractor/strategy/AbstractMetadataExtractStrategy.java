@@ -36,6 +36,11 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
                 throw new MetadataExtractionException("Schema is not given and the connection has no current schema");
             }
 
+            // Without this check a wrong name or letter case silently yields an empty schema
+            if (!schemaExists(dbMetaData, resolvedSchema)) {
+                throw new MetadataExtractionException("Schema not found: " + resolvedSchema);
+            }
+
             var meta = new DatabaseSchema.SchemaMeta(
                     resolvedCatalog,
                     resolvedSchema,
@@ -150,6 +155,18 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
         } catch (SQLException e) {
             throw new MetadataExtractionException("Failed to extract " + taskName + ": " + e.getMessage(), e);
         }
+    }
+
+    private boolean schemaExists(DatabaseMetaData metaData, String schema) throws SQLException {
+        // getSchemas(catalog, pattern) would treat "_" and "%" in the name as wildcards
+        try (ResultSet rs = metaData.getSchemas()) {
+            while (rs.next()) {
+                if (schema.equals(rs.getString("TABLE_SCHEM"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private String resolveCatalog(Connection connection, String catalog) {
