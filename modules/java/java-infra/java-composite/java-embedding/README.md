@@ -24,3 +24,4 @@ ask "how are documents translated" --provider ollama --model qwen3-4b
 
 `mvn -pl modules/java/java-infra/java-composite/java-embedding test` runs offline with a fake embedding model and `SimpleVectorStore`.
 `EMBEDDING_LIVE_TEST=true mvn -pl modules/java/java-infra/java-composite/java-embedding test -Dtest=EmbeddingLiveIT` needs Chroma and Ollama running.
+`mvn -pl modules/java/java-infra/java-composite/java-embedding verify -Dtest=EmbeddingContainersIT` starts Chroma and Ollama with Testcontainers (Docker required, pulls `nomic-embed-text` on first run).

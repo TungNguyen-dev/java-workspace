@@ -1,6 +1,5 @@
 package tungnn.tutor.java.embedding.factory;
 
-import java.util.List;
 import java.util.Map;
 import org.springframework.ai.chroma.vectorstore.ChromaApi;
 import org.springframework.ai.chroma.vectorstore.ChromaVectorStore;
@@ -34,7 +33,7 @@ public final class ChromaVectorStoreFactory implements VectorStoreFactory {
                     properties.tenant(),
                     properties.database(),
                     collection.id(),
-                    new ChromaApi.DeleteEmbeddingsRequest(List.of(), Map.of(DocumentLoader.SOURCE, source)));
+                    new ChromaApi.DeleteEmbeddingsRequest(null, Map.of(DocumentLoader.SOURCE, source)));
         };
         return new VectorIndex(store, cleaner);
     }
