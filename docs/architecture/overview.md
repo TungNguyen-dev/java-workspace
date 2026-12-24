@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-22 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-24 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -59,7 +59,7 @@ Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của n
 
 | Nhóm | Vai trò |
 | --- | --- |
-| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
+| `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài ở main scope (driver PostgreSQL và Testcontainers chỉ dùng cho test). `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
 | `java-core` | Mẫu ngôn ngữ, JLS, design pattern, thuật toán: chỉ để học, không là phụ thuộc |
 | `component`, `composite` | `java-component`: wrapper quanh một thư viện/dịch vụ bên thứ ba, chỉ dùng `base`. `java-composite`: ghép nhiều component (`java-ai`, `java-aws`, `java-obsidian`, `java-embedding`) |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |

@@ -14,30 +14,32 @@ public final class ConcurrentUtils {
     }
 
     public static <R> List<R> executeConcurrently(int count, Callable<R> task) {
-        Objects.requireNonNull(task, "task must not be null");
-        if (count < 0) {
-            throw new IllegalArgumentException("count must not be negative");
-        }
-        return runAll(Collections.nCopies(count, task), null);
+        return runAll(repeat(count, task), null);
     }
 
     public static <R> List<R> executeConcurrently(int count, Callable<R> task, int maxConcurrency) {
+        return runAll(repeat(count, task), newSemaphore(maxConcurrency));
+    }
+
+    private static <R> List<Callable<R>> repeat(int count, Callable<R> task) {
         Objects.requireNonNull(task, "task must not be null");
         if (count < 0) {
             throw new IllegalArgumentException("count must not be negative");
         }
-        return runAll(Collections.nCopies(count, task), newSemaphore(maxConcurrency));
+        return Collections.nCopies(count, task);
     }
 
-    public static <A, R> List<R> executeConcurrently(List<A> args, Function<A, R> task) {
+    public static <A, R> List<R> executeConcurrently(List<A> args, Function<? super A, ? extends R> task) {
         return executeConcurrently(args, task, null);
     }
 
-    public static <A, R> List<R> executeConcurrently(List<A> args, Function<A, R> task, int maxConcurrency) {
+    public static <A, R> List<R> executeConcurrently(
+            List<A> args, Function<? super A, ? extends R> task, int maxConcurrency) {
         return executeConcurrently(args, task, newSemaphore(maxConcurrency));
     }
 
-    private static <A, R> List<R> executeConcurrently(List<A> args, Function<A, R> task, Semaphore semaphore) {
+    private static <A, R> List<R> executeConcurrently(
+            List<A> args, Function<? super A, ? extends R> task, Semaphore semaphore) {
         Objects.requireNonNull(args, "args must not be null");
         Objects.requireNonNull(task, "task must not be null");
 

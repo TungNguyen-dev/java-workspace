@@ -3,74 +3,88 @@ package tungnn.tutor.java.foundation.jdbc;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public final class JdbcUtils {
+
+    private static final int MAX_SQL_IN_MESSAGE = 200;
 
     private JdbcUtils() {}
 
     public static Connection getConnection(String url, String username, String password) {
+        Objects.requireNonNull(url, "url must not be null");
         try {
             return DriverManager.getConnection(url, username, password);
         } catch (SQLException e) {
-            throw new RuntimeException("Database connection error: " + e.getMessage(), e);
+            throw new JdbcException("Database connection error: " + e.getMessage(), e);
         }
     }
 
-    public static ResultSet executeQuery(Connection conn, String sql) {
-        try {
-            Statement stmt = conn.createStatement();
-            return stmt.executeQuery(sql);
+    public static <T> List<T> query(Connection conn, String sql, JdbcParameters parameters, RowMapper<T> mapper) {
+        Objects.requireNonNull(conn, "conn must not be null");
+        Objects.requireNonNull(sql, "sql must not be null");
+        Objects.requireNonNull(mapper, "mapper must not be null");
+
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            setParameters(stmt, parameters);
+            try (var rs = stmt.executeQuery()) {
+                var rows = new ArrayList<T>();
+                while (rs.next()) {
+                    rows.add(mapper.map(rs));
+                }
+                return rows;
+            }
         } catch (SQLException e) {
-            throw new RuntimeException("Query execution error: " + e.getMessage(), e);
+            throw failure("Query execution error", sql, e);
         }
     }
 
-    public static int executeDMLQuery(Connection conn, String sql, JdbcParameters parameters) {
+    public static int executeUpdate(Connection conn, String sql, JdbcParameters parameters) {
+        Objects.requireNonNull(conn, "conn must not be null");
+        Objects.requireNonNull(sql, "sql must not be null");
+
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
             setParameters(stmt, parameters);
             return stmt.executeUpdate();
         } catch (SQLException e) {
-            throw new RuntimeException("DML query execution error: " + e.getMessage(), e);
+            throw failure("Update execution error", sql, e);
         }
     }
 
-    public static int[] executeBulkDMLQuery(Connection conn, String sql, List<JdbcParameters> batchParameters) {
+    public static int[] executeBatch(Connection conn, String sql, List<JdbcParameters> batchParameters) {
+        Objects.requireNonNull(conn, "conn must not be null");
+        Objects.requireNonNull(sql, "sql must not be null");
+        Objects.requireNonNull(batchParameters, "batchParameters must not be null");
 
         try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            if (batchParameters != null) {
-                for (JdbcParameters parameters : batchParameters) {
-                    setParameters(stmt, parameters);
-                    stmt.addBatch(); // Add to the batch
-                }
+            for (JdbcParameters parameters : batchParameters) {
+                setParameters(stmt, parameters);
+                stmt.addBatch();
             }
-            return stmt.executeBatch(); // Execute the whole batch
+            return stmt.executeBatch();
         } catch (SQLException e) {
-            throw new RuntimeException("Bulk DML query execution error: " + e.getMessage(), e);
+            throw failure("Batch execution error", sql, e);
         }
     }
 
     private static void setParameters(PreparedStatement stmt, JdbcParameters parameters) throws SQLException {
-        if (parameters == null || parameters.parameters() == null) {
+        if (parameters == null) {
             return;
         }
-
-        // Copy into an ArrayList before sorting to avoid UnsupportedOperationException if the list is
-        // Immutable
-        List<JdbcParameters.Parameter> params = new ArrayList<>(parameters.parameters());
-        params.sort(Comparator.comparing(JdbcParameters.Parameter::pos));
-
-        for (var param : params) {
+        for (var param : parameters.parameters()) {
             if (param.type() != null) {
                 stmt.setObject(param.pos(), param.value(), param.type());
             } else {
                 stmt.setObject(param.pos(), param.value());
             }
         }
+    }
+
+    private static JdbcException failure(String what, String sql, SQLException e) {
+        var shown = sql.length() > MAX_SQL_IN_MESSAGE ? sql.substring(0, MAX_SQL_IN_MESSAGE) + "..." : sql;
+        return new JdbcException(what + ": " + e.getMessage() + " [sql=" + shown + "]", e);
     }
 }

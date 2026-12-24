@@ -1,7 +1,6 @@
 package tungnn.tutor.java.foundation.jdbc.extractor;
 
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
@@ -22,8 +21,10 @@ public class DefaultMetadataExtractor implements MetadataExtractor {
     }
 
     public DefaultMetadataExtractor(List<MetadataExtractStrategy> customStrategies) {
-        if (customStrategies != null && !customStrategies.isEmpty()) {
-            this.strategies.addAll(customStrategies);
+        this();
+        if (customStrategies != null) {
+            // Custom strategies go first so they can override the built-in ones
+            customStrategies.reversed().stream().filter(Objects::nonNull).forEach(this.strategies::addFirst);
         }
     }
 
@@ -35,25 +36,15 @@ public class DefaultMetadataExtractor implements MetadataExtractor {
     }
 
     @Override
-    public DatabaseSchema extract(Connection connection, String catalog, String schema) {
-        return extract(connection, catalog, schema, ExtractionOptions.defaultOptions());
-    }
-
-    @Override
     public DatabaseSchema extract(Connection connection, String catalog, String schema, ExtractionOptions options) {
         Objects.requireNonNull(connection, "Connection must not be null");
         ExtractionOptions effectiveOptions = options != null ? options : ExtractionOptions.defaultOptions();
 
         try {
-            DatabaseMetaData metaData = connection.getMetaData();
-            String dbProductName = metaData.getDatabaseProductName();
-
-            MetadataExtractStrategy strategy = resolveStrategy(dbProductName);
-
-            return strategy.extract(connection, catalog, schema, effectiveOptions);
-
+            String dbProductName = connection.getMetaData().getDatabaseProductName();
+            return resolveStrategy(dbProductName).extract(connection, catalog, schema, effectiveOptions);
         } catch (SQLException e) {
-            throw new RuntimeException("Failed to extract database metadata: " + e.getMessage(), e);
+            throw new MetadataExtractionException("Failed to extract database metadata: " + e.getMessage(), e);
         }
     }
 

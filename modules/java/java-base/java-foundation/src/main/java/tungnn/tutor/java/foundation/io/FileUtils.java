@@ -1,6 +1,7 @@
 package tungnn.tutor.java.foundation.io;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -23,7 +24,7 @@ public final class FileUtils {
         try {
             return Files.createTempFile(prefix, suffix);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to create temp file", e);
+            throw new UncheckedIOException("Failed to create temp file", e);
         }
     }
 
@@ -31,7 +32,7 @@ public final class FileUtils {
         try {
             return Files.createDirectories(path);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to create directories: " + path, e);
+            throw new UncheckedIOException("Failed to create directories: " + path, e);
         }
     }
 
@@ -67,11 +68,12 @@ public final class FileUtils {
         try {
             Files.deleteIfExists(path);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to delete: " + path, e);
+            throw new UncheckedIOException("Failed to delete: " + path, e);
         }
     }
 
     public static void deleteRecursively(Path root) {
+        Objects.requireNonNull(root, "root must not be null");
         if (!Files.exists(root)) return;
 
         try {
@@ -89,7 +91,7 @@ public final class FileUtils {
                 }
             });
         } catch (IOException e) {
-            throw new RuntimeException("Failed to delete recursively: " + root, e);
+            throw new UncheckedIOException("Failed to delete recursively: " + root, e);
         }
     }
 
@@ -101,11 +103,13 @@ public final class FileUtils {
         try {
             Files.copy(source, target, options);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to copy: " + source + " -> " + target, e);
+            throw new UncheckedIOException("Failed to copy: " + source + " -> " + target, e);
         }
     }
 
     public static void copyDirectory(Path source, Path target) {
+        Objects.requireNonNull(source, "source must not be null");
+        Objects.requireNonNull(target, "target must not be null");
         try {
             Files.walkFileTree(source, new SimpleFileVisitor<>() {
                 @Override
@@ -122,7 +126,7 @@ public final class FileUtils {
                 }
             });
         } catch (IOException e) {
-            throw new RuntimeException("Failed to copy directory", e);
+            throw new UncheckedIOException("Failed to copy directory: " + source + " -> " + target, e);
         }
     }
 
@@ -134,7 +138,7 @@ public final class FileUtils {
         try {
             Files.move(source, target, options);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to move: " + source + " -> " + target, e);
+            throw new UncheckedIOException("Failed to move: " + source + " -> " + target, e);
         }
     }
 
@@ -146,7 +150,7 @@ public final class FileUtils {
         try {
             return Files.size(path);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to get size: " + path, e);
+            throw new UncheckedIOException("Failed to get size: " + path, e);
         }
     }
 
@@ -154,7 +158,7 @@ public final class FileUtils {
         try {
             return Files.getLastModifiedTime(path);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to get last modified time: " + path, e);
+            throw new UncheckedIOException("Failed to get last modified time: " + path, e);
         }
     }
 
@@ -167,10 +171,12 @@ public final class FileUtils {
     }
 
     public static String readString(Path path, Charset charset) {
+        Objects.requireNonNull(path, "path must not be null");
+        Objects.requireNonNull(charset, "charset must not be null");
         try {
             return Files.readString(path, charset);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to read file: " + path, e);
+            throw new UncheckedIOException("Failed to read file: " + path, e);
         }
     }
 
@@ -179,21 +185,26 @@ public final class FileUtils {
     }
 
     public static void writeString(Path path, String content, Charset charset) {
+        Objects.requireNonNull(path, "path must not be null");
+        Objects.requireNonNull(content, "content must not be null");
+        Objects.requireNonNull(charset, "charset must not be null");
         try {
             ensureParentExists(path);
             Files.writeString(path, content, charset, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to write file: " + path, e);
+            throw new UncheckedIOException("Failed to write file: " + path, e);
         }
     }
 
     public static void appendString(Path path, String content) {
+        Objects.requireNonNull(path, "path must not be null");
+        Objects.requireNonNull(content, "content must not be null");
         try {
             ensureParentExists(path);
             Files.writeString(
                     path, content, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to append file: " + path, e);
+            throw new UncheckedIOException("Failed to append file: " + path, e);
         }
     }
 
@@ -205,7 +216,7 @@ public final class FileUtils {
         try (Stream<Path> stream = Files.list(dir)) {
             return stream.toList();
         } catch (IOException e) {
-            throw new RuntimeException("Failed to list directory: " + dir, e);
+            throw new UncheckedIOException("Failed to list directory: " + dir, e);
         }
     }
 
@@ -217,7 +228,7 @@ public final class FileUtils {
         try (Stream<Path> stream = Files.walk(root)) {
             return stream.toList();
         } catch (IOException e) {
-            throw new RuntimeException("Failed to walk: " + root, e);
+            throw new UncheckedIOException("Failed to walk: " + root, e);
         }
     }
 
@@ -226,16 +237,17 @@ public final class FileUtils {
     // =========================================================
 
     public static List<Path> findByExtension(Path root, String extension) {
-        Objects.requireNonNull(extension);
+        Objects.requireNonNull(root, "root must not be null");
+        Objects.requireNonNull(extension, "extension must not be null");
 
         List<Path> result = new ArrayList<>();
 
         try (Stream<Path> stream = Files.walk(root)) {
             stream.filter(Files::isRegularFile)
-                    .filter(p -> p.toString().endsWith(extension))
+                    .filter(p -> p.getFileName().toString().endsWith(extension))
                     .forEach(result::add);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to find files", e);
+            throw new UncheckedIOException("Failed to find files in: " + root, e);
         }
 
         return result;
@@ -249,7 +261,7 @@ public final class FileUtils {
         try {
             Files.createSymbolicLink(link, target);
         } catch (IOException e) {
-            throw new RuntimeException("Failed to create symlink", e);
+            throw new UncheckedIOException("Failed to create symlink: " + link + " -> " + target, e);
         }
     }
 

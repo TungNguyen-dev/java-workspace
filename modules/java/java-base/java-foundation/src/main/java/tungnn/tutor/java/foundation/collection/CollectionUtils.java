@@ -106,18 +106,24 @@ public final class CollectionUtils {
     }
 
     public static <T> Set<T> union(Collection<? extends T> first, Collection<? extends T> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.addAll(second);
         return Collections.unmodifiableSet(result);
     }
 
     public static <T> Set<T> intersection(Collection<? extends T> first, Collection<?> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.retainAll(new HashSet<>(second));
         return Collections.unmodifiableSet(result);
     }
 
     public static <T> Set<T> difference(Collection<? extends T> first, Collection<?> second) {
+        Objects.requireNonNull(first, "first must not be null");
+        Objects.requireNonNull(second, "second must not be null");
         var result = new LinkedHashSet<T>(first);
         result.removeAll(new HashSet<>(second));
         return Collections.unmodifiableSet(result);
@@ -131,8 +137,8 @@ public final class CollectionUtils {
         return Collections.unmodifiableList(result);
     }
 
-    private static <T> List<T> unmodifiableCopy(List<T> list) {
+    public static <T> List<T> unmodifiableCopy(Collection<? extends T> collection) {
         // List.copyOf rejects null elements, which source collections may legitimately contain
-        return Collections.unmodifiableList(new ArrayList<>(list));
+        return collection == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(collection));
     }
 }

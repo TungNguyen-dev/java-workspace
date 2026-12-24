@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public final class DirectoryTreeUtils {
@@ -37,11 +38,11 @@ public final class DirectoryTreeUtils {
 
     private DirectoryTreeUtils() {}
 
-    public static String buildTree(Path sourceDir) throws IOException {
+    public static String buildTree(Path sourceDir) {
         return buildTree(sourceDir, DEFAULT_EXCLUDED_NAMES);
     }
 
-    public static String buildTree(Path sourceDir, Set<String> excludeNames) throws IOException {
+    public static String buildTree(Path sourceDir, Set<String> excludeNames) {
         if (sourceDir == null || !Files.isDirectory(sourceDir)) {
             throw new IllegalArgumentException("sourceDir must be an existing directory: " + sourceDir);
         }
@@ -91,7 +92,7 @@ public final class DirectoryTreeUtils {
                 }
 
                 String name = fileName.toString();
-                if (excluded.contains(name.toLowerCase())) {
+                if (excluded.contains(name.toLowerCase(Locale.ROOT))) {
                     continue;
                 }
 
@@ -118,7 +119,7 @@ public final class DirectoryTreeUtils {
         Set<String> result = new HashSet<>();
         for (String name : excludeNames) {
             if (name != null && !name.isBlank()) {
-                result.add(name.trim().toLowerCase());
+                result.add(name.trim().toLowerCase(Locale.ROOT));
             }
         }
         return result;

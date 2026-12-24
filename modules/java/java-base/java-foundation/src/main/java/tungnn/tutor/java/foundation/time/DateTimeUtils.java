@@ -28,10 +28,12 @@ public final class DateTimeUtils {
     }
 
     public static LocalDate parseDate(String text, String pattern) {
+        Objects.requireNonNull(text, "text must not be null");
         return LocalDate.parse(text, formatter(pattern));
     }
 
     public static LocalDateTime parseDateTime(String text, String pattern) {
+        Objects.requireNonNull(text, "text must not be null");
         return LocalDateTime.parse(text, formatter(pattern));
     }
 
@@ -41,10 +43,14 @@ public final class DateTimeUtils {
     }
 
     public static Instant toInstant(LocalDateTime dateTime, ZoneId zone) {
+        Objects.requireNonNull(dateTime, "dateTime must not be null");
+        Objects.requireNonNull(zone, "zone must not be null");
         return dateTime.atZone(zone).toInstant();
     }
 
     public static LocalDateTime toLocalDateTime(Instant instant, ZoneId zone) {
+        Objects.requireNonNull(instant, "instant must not be null");
+        Objects.requireNonNull(zone, "zone must not be null");
         return LocalDateTime.ofInstant(instant, zone);
     }
 
@@ -61,6 +67,7 @@ public final class DateTimeUtils {
     }
 
     public static LocalDateTime fromDate(Date date, ZoneId zone) {
+        Objects.requireNonNull(date, "date must not be null");
         // java.sql.Date does not support toInstant, getTime works for every subclass
         return fromEpochMillis(date.getTime(), zone);
     }

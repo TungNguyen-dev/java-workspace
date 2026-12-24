@@ -1,5 +1,8 @@
 package tungnn.tutor.java.foundation.multithread;
 
+import java.time.Duration;
+import java.util.Objects;
+
 public final class ThreadUtils {
 
     private ThreadUtils() {}
@@ -15,7 +18,12 @@ public final class ThreadUtils {
              */
             Thread.currentThread().interrupt();
 
-            throw new RuntimeException(e);
+            throw new IllegalStateException("Interrupted while sleeping", e);
         }
+    }
+
+    public static void sleep(Duration duration) {
+        Objects.requireNonNull(duration, "duration must not be null");
+        sleep(duration.toMillis());
     }
 }

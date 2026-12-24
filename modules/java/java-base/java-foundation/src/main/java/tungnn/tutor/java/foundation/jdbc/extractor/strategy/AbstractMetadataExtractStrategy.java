@@ -2,74 +2,75 @@ package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractionException;
 import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
 
 public abstract class AbstractMetadataExtractStrategy implements MetadataExtractStrategy {
 
     @Override
     public DatabaseSchema extract(Connection connection, String catalog, String schema, ExtractionOptions options) {
-
+        Objects.requireNonNull(connection, "connection must not be null");
         ExtractionOptions effectiveOptions = (options != null) ? options : ExtractionOptions.defaultOptions();
 
         try {
-            if (connection == null || connection.isClosed()) {
-                throw new IllegalArgumentException("JDBC Connection must be open and non-null.");
+            if (connection.isClosed()) {
+                throw new MetadataExtractionException("JDBC connection must be open");
             }
 
             DatabaseMetaData dbMetaData = connection.getMetaData();
-            String engineName = dbMetaData.getDatabaseProductName();
-            String engineVersion = dbMetaData.getDatabaseProductVersion();
 
             // Fall back to the connection's catalog / schema if none is given
             String resolvedCatalog = resolveCatalog(connection, catalog);
-            String resolvedSchema = resolveSchema(connection, schema);
+            String resolvedSchema = normalizeIdentifier(resolveSchema(connection, schema));
+            if (resolvedSchema == null || resolvedSchema.isBlank()) {
+                throw new MetadataExtractionException("Schema is not given and the connection has no current schema");
+            }
 
-            DatabaseSchema.SchemaMeta meta = new DatabaseSchema.SchemaMeta(
-                    resolvedCatalog, resolvedSchema, engineName, engineVersion, Instant.now());
+            var meta = new DatabaseSchema.SchemaMeta(
+                    resolvedCatalog,
+                    resolvedSchema,
+                    dbMetaData.getDatabaseProductName(),
+                    dbMetaData.getDatabaseProductVersion(),
+                    Instant.now());
 
             // Executing sequentially to prevent concurrent access issues on JDBC Connection
             Map<String, DatabaseSchema.TableModel> tables = effectiveOptions.includeTables()
-                    ? safeExtract(
-                            "Tables",
-                            () -> extractTables(connection, resolvedCatalog, resolvedSchema, effectiveOptions))
+                    ? safeExtract("Tables", () -> extractTables(connection, resolvedSchema, effectiveOptions))
                     : Map.of();
 
             Map<String, DatabaseSchema.ViewModel> views = effectiveOptions.includeViews()
-                    ? safeExtract(
-                            "Views", () -> extractViews(connection, resolvedCatalog, resolvedSchema, effectiveOptions))
+                    ? safeExtract("Views", () -> extractViews(connection, resolvedSchema, effectiveOptions))
                     : Map.of();
 
             Map<String, DatabaseSchema.RoutineModel> procedures = effectiveOptions.includeProcedures()
-                    ? safeExtract(
-                            "Procedures",
-                            () -> extractProcedures(connection, resolvedCatalog, resolvedSchema, effectiveOptions))
+                    ? safeExtract("Procedures", () -> extractProcedures(connection, resolvedSchema, effectiveOptions))
                     : Map.of();
 
             Map<String, DatabaseSchema.RoutineModel> functions = effectiveOptions.includeProcedures()
-                    ? safeExtract(
-                            "Functions",
-                            () -> extractFunctions(connection, resolvedCatalog, resolvedSchema, effectiveOptions))
+                    ? safeExtract("Functions", () -> extractFunctions(connection, resolvedSchema, effectiveOptions))
                     : Map.of();
 
             Map<String, DatabaseSchema.TriggerModel> triggers = effectiveOptions.includeTriggers()
-                    ? safeExtract(
-                            "Triggers",
-                            () -> extractTriggers(connection, resolvedCatalog, resolvedSchema, effectiveOptions))
+                    ? safeExtract("Triggers", () -> extractTriggers(connection, resolvedSchema, effectiveOptions))
                     : Map.of();
 
-            Map<String, DatabaseSchema.SequenceModel> sequences = safeExtract(
-                    "Sequences", () -> extractSequences(connection, resolvedCatalog, resolvedSchema, effectiveOptions));
+            Map<String, DatabaseSchema.SequenceModel> sequences = effectiveOptions.includeSequences()
+                    ? safeExtract("Sequences", () -> extractSequences(connection, resolvedSchema, effectiveOptions))
+                    : Map.of();
 
-            Map<String, DatabaseSchema.CustomTypeModel> customTypes = safeExtract(
-                    "CustomTypes",
-                    () -> extractCustomTypes(connection, resolvedCatalog, resolvedSchema, effectiveOptions));
+            Map<String, DatabaseSchema.CustomTypeModel> customTypes = effectiveOptions.includeCustomTypes()
+                    ? safeExtract("CustomTypes", () -> extractCustomTypes(connection, resolvedSchema, effectiveOptions))
+                    : Map.of();
 
             return new DatabaseSchema(meta, tables, views, procedures, functions, triggers, sequences, customTypes);
 
@@ -78,44 +79,74 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
         }
     }
 
-    // =========================================================================
-    // Template Methods (must be overridden by concrete strategies such as Postgres, MySQL)
-    // =========================================================================
-
     protected abstract Map<String, DatabaseSchema.TableModel> extractTables(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.ViewModel> extractViews(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.RoutineModel> extractProcedures(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.RoutineModel> extractFunctions(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.TriggerModel> extractTriggers(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.SequenceModel> extractSequences(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
     protected abstract Map<String, DatabaseSchema.CustomTypeModel> extractCustomTypes(
-            Connection connection, String catalog, String schema, ExtractionOptions options) throws SQLException;
+            Connection connection, String schema, ExtractionOptions options) throws SQLException;
 
-    // =========================================================================
-    // Internal Helper Methods
-    // =========================================================================
+    // Postgres folds unquoted identifiers to lower case and compares case-sensitively, Oracle folds to upper case
+    protected String normalizeIdentifier(String identifier) {
+        return identifier;
+    }
 
-    private <T> T safeExtract(String taskName, SqlSupplier<T> supplier) {
-        try {
-            T result = supplier.get();
-            if (result != null) {
-                return result;
+    protected List<String> normalizeWhitelist(List<String> list) {
+        if (list == null || list.isEmpty()) return List.of();
+        List<String> res = new ArrayList<>();
+        for (String s : list) {
+            if (s != null && !s.isBlank()) {
+                res.add(normalizeIdentifier(s.strip()));
             }
-            @SuppressWarnings("unchecked")
-            T emptyMap = (T) Map.of();
-            return emptyMap;
+        }
+        return res;
+    }
+
+    protected static String inPlaceholders(int count) {
+        return String.join(",", Collections.nCopies(count, "?"));
+    }
+
+    protected void queryRows(Connection conn, String sql, List<?> params, RowConsumer consumer) throws SQLException {
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.size(); i++) {
+                pstmt.setObject(i + 1, params.get(i));
+            }
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    consumer.accept(rs);
+                }
+            }
+        }
+    }
+
+    protected String getStringOrNull(ResultSet rs, String colName) throws SQLException {
+        String val = rs.getString(colName);
+        return rs.wasNull() ? null : val;
+    }
+
+    protected String normalizeType(String rawType) {
+        if (rawType == null || rawType.isBlank()) return "UNKNOWN";
+        return rawType.toUpperCase(Locale.ROOT).trim();
+    }
+
+    private <V> Map<String, V> safeExtract(String taskName, SqlSupplier<Map<String, V>> supplier) {
+        try {
+            Map<String, V> result = supplier.get();
+            return result != null ? result : Map.of();
         } catch (SQLException e) {
             throw new MetadataExtractionException("Failed to extract " + taskName + ": " + e.getMessage(), e);
         }
@@ -143,43 +174,13 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
         }
     }
 
-    protected List<String> normalizeWhitelist(List<String> list) {
-        if (list == null || list.isEmpty()) return List.of();
-        List<String> res = new ArrayList<>();
-        for (String s : list) {
-            if (s != null && !s.isBlank()) {
-                res.add(s.toUpperCase(Locale.ROOT));
-            }
-        }
-        return res;
-    }
-
-    // =========================================================================
-    // Custom Exception
-    // =========================================================================
-
-    protected String getStringOrNull(ResultSet rs, String colName) throws SQLException {
-        String val = rs.getString(colName);
-        return rs.wasNull() ? null : val;
-    }
-
-    protected String normalizeType(String rawType) {
-        if (rawType == null || rawType.isBlank()) return "UNKNOWN";
-        return rawType.toUpperCase(Locale.ROOT).trim();
-    }
-
     @FunctionalInterface
     private interface SqlSupplier<T> {
         T get() throws SQLException;
     }
 
-    public static class MetadataExtractionException extends RuntimeException {
-        public MetadataExtractionException(String message, Throwable cause) {
-            super(message, cause);
-        }
-
-        public MetadataExtractionException(String message) {
-            super(message);
-        }
+    @FunctionalInterface
+    protected interface RowConsumer {
+        void accept(ResultSet rs) throws SQLException;
     }
 }

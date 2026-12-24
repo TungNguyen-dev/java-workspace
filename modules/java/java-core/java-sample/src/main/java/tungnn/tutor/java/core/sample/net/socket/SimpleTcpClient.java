@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import tungnn.tutor.java.foundation.io.IoStreamUtils;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
 public class SimpleTcpClient {
@@ -59,7 +60,7 @@ public class SimpleTcpClient {
             System.err.println("Client error: " + e.getMessage());
         } finally {
             // 5. Close the socket quietly
-            SocketUtils.closeQuietly(socket);
+            IoStreamUtils.closeQuietly(socket);
         }
     }
 }
