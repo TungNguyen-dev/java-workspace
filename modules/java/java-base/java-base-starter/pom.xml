@@ -23,6 +23,9 @@
         <log4j2.version>2.26.1</log4j2.version>
         <java-logging.version>1.0.0-SNAPSHOT</java-logging.version>
 
+        <!-- Databases -->
+        <h2.version>2.4.240</h2.version>
+
         <!-- Testing -->
         <java-testing.version>1.0.0-SNAPSHOT</java-testing.version>
 
@@ -48,6 +51,11 @@
                 <version>${log4j2.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.h2database</groupId>
+                <artifactId>h2</artifactId>
+                <version>${h2.version}</version>
             </dependency>
             <dependency>
                 <groupId>tungnn.tutor.java</groupId>

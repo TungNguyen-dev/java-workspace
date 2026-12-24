@@ -4,7 +4,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-public class RegexExample {
+public class RegexSample {
 
     static void main() {
         String input = "Contact us at contact@example.com or support@example.org";

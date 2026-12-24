@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.sample.net.socket;
+package tungnn.tutor.java.core.sample.net;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -11,10 +11,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
-public class SimpleTcpServer {
+public class TcpServerSample {
 
     static void main() {
-        int port = 8080;
+        int port = 9875;
         int backlog = 50;
         ExecutorService threadPool = Executors.newCachedThreadPool();
 
@@ -32,6 +32,10 @@ public class SimpleTcpServer {
                     System.out.println("Type 'exit' in server console to stop the server.");
                     while (true) {
                         String input = consoleReader.readLine();
+                        // stdin is closed when the server runs in the background: keep serving
+                        if (input == null) {
+                            break;
+                        }
                         if ("exit".equalsIgnoreCase(input)) {
                             System.out.println("Stopping server...");
                             // Close the ServerSocket safely to break the accept() loop
