@@ -3,6 +3,9 @@
     "allow": [
       "mcp__codegraph__*",
       "Bash(mvn test:*)",
+      "Bash(mvn compile:*)",
+      "Bash(mvn -q compile:*)",
+      "Bash(mvn -q test:*)",
       "Bash(mvn -pl:*)",
       "Bash(mvn verify:*)",
       "Bash(mvn -B -ntp verify)",
@@ -25,6 +28,9 @@
       "Edit(./dev.env)",
       "Edit(./.aws/**)"
     ]
+  },
+  "enabledPlugins": {
+    "jdtls-lsp@claude-plugins-official": true
   },
   "hooks": {
     "UserPromptSubmit": [
