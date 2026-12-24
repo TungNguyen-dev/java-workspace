@@ -116,6 +116,7 @@
         <module>tool-ai-history-core</module>
         <module>tool-price-compare-core</module>
         <module>tool-db-schema-core</module>
+        <module>tool-subtitle-core</module>
     </modules>
 
 </project>

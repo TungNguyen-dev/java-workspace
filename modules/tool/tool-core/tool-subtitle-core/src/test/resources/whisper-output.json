@@ -1,0 +1,8 @@
+{
+  "result": {"language": "vi"},
+  "transcription": [
+    {"offsets": {"from": 0, "to": 1500}, "text": " Xin chào"},
+    {"offsets": {"from": 1500, "to": 2000}, "text": "   "},
+    {"offsets": {"from": 3661001, "to": 3662050}, "text": " các bạn "}
+  ]
+}

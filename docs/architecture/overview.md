@@ -92,6 +92,7 @@ flowchart TD
         hist[tool-ai-history-core]
         conv[tool-document-converter-core]
         dbs[tool-db-schema-core]
+        sub[tool-subtitle-core]
     end
 
     llm[tool-llm-core]
@@ -169,6 +170,7 @@ flowchart TD
     hist --> ai
     hist --> jackson
     conv --> doc
+    sub --> jackson
 
     embed --> ai
     embed --> doc
@@ -190,7 +192,7 @@ Cách đọc:
 | --- | --- | --- |
 | Dev Desk (`tool-dev-desk-app`) | Web UI, plugin nạp lúc runtime | Mọi core tool qua plugin |
 
-Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`, `tool-price-compare-core`, `tool-db-schema-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
+Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans-tcm-core`, `tool-citation-check-core`, `tool-todo-core`, `tool-finance-sync-core`, `tool-price-compare-core`, `tool-db-schema-core`, `tool-subtitle-core`. Lệnh chạy: [tools/README.md](../../tools/README.md).
 
 ## Luồng LLM xuyên suốt
 
