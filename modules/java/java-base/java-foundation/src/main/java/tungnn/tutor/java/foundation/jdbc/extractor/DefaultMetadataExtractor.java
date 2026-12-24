@@ -52,7 +52,7 @@ public class DefaultMetadataExtractor implements MetadataExtractor {
         return strategies.stream()
                 .filter(s -> s.supports(dbProductName))
                 .findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException(
+                .orElseThrow(() -> new MetadataExtractionException(
                         "No MetadataExtractStrategy found for database engine: " + dbProductName));
     }
 }
