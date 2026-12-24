@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>tungnn.tutor.java</groupId>
+        <artifactId>java-workspace</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <relativePath>../../../pom.xml</relativePath>
+    </parent>
+
+    <groupId>tungnn.tutor.java.infra</groupId>
+    <artifactId>java-infra</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <java-foundation.version>1.0.0-SNAPSHOT</java-foundation.version>
+        <spring-ai.version>2.1.0</spring-ai.version>
+        <anthropic-java.version>3.27.0</anthropic-java.version>
+        <!-- Align Jackson with Spring Boot 4.2.x; without a Boot BOM, Maven mediation mixes
+        jackson-core 3.0.x / jackson-annotations 2.18 and Spring AI fails at runtime. -->
+        <jackson.version>3.1.8</jackson.version>
+        <jackson2.version>2.21.8</jackson2.version>
+    </properties>
+    <modules>
+        <module>java-component</module>
+        <module>java-composite</module>
+    </modules>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- spring-ai-anthropic pulls an older SDK; pin one version so LlmModel sees the same Model enum as java-claude-code -->
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java-core</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.anthropic</groupId>
+                <artifactId>anthropic-java-client-okhttp</artifactId>
+                <version>${anthropic-java.version}</version>
+            </dependency>
+            <!-- Oracle JDBC Driver -->
+            <dependency>
+                <groupId>com.oracle.database.jdbc</groupId>
+                <artifactId>ojdbc11</artifactId>
+                <version>23.3.0.23.09</version>
+            </dependency>
+
+            <!-- PostgreSQL JDBC Driver -->
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>42.7.3</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Directly Inherited Dependencies -->
+    <dependencies>
+        <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+            <version>${java-foundation.version}</version>
+        </dependency>
+    </dependencies>
+
+</project>

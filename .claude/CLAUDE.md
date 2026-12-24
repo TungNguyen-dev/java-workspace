@@ -39,7 +39,7 @@ Running jars and packaging: [tools/README.md](../tools/README.md).
 
 - `storage/` and `.data/` hold personal tool input and output: do not read or modify them unless asked.
 - Never read `dev.env`, other `*.env` files or `.aws/` (denied in settings); do not `cat` or `grep` them either. `.env.example` is fine.
-- `target/`, `tools/bin/` and `modules/tool-dev-desk/dist/` are build output.
+- `target/`, `tools/bin/` and `modules/tool/tool-dev-desk/dist/` are build output.
 
 ## Keep docs in sync
 
@@ -50,4 +50,5 @@ Running jars and packaging: [tools/README.md](../tools/README.md).
 
 Conventional Commits: `feat(ai): ...`, `build: ...`, `refactor(logging): ...`.
 
-Do not create or check out a new branch: commit directly on `master`.
+- Do not commit directly on `master`. For each task, create a new feature branch from an up-to-date `master` (e.g. `feat/<short-name>`, `fix/<short-name>`, `refactor/<short-name>`), commit there, then open a merge request (pull request on GitHub) into `master`.
+- One task, one branch, one MR. Do not merge the MR yourself.

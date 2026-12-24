@@ -1,6 +1,6 @@
 # 0002. Hội thoại nhiều lượt dùng Session Memory
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-19 · Module: `modules/java-infra/java-ai`
+> Trạng thái: Accepted · Cập nhật: 2026-12-19 · Module: `modules/java/java-infra/java-composite/java-ai`
 
 ## Bối cảnh
 
@@ -22,5 +22,5 @@ README `java-ai` ghi: "`ChatMemory` is deprecated in Spring AI 2.1 and is not us
 
 ## Nguồn
 
-- `modules/java-infra/java-ai/README.md`, mục Session memory
+- `modules/java/java-infra/java-composite/java-ai/README.md`, mục Session memory
 - commit `cd02d22` (feat(ai): add Spring AI session memory support to java-ai)

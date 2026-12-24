@@ -1,6 +1,6 @@
 # 0005. Module `java-testing` dùng chung cho test
 
-> Trạng thái: Accepted · Cập nhật: 2026-12-06 · Module: `modules/java-testing`, `pom.xml`
+> Trạng thái: Accepted · Cập nhật: 2026-12-21 · Module: `modules/java/java-base/java-testing`, `pom.xml`
 
 ## Bối cảnh
 
@@ -18,9 +18,9 @@ Một nơi duy nhất để đổi version test stack và cấu hình test; modu
 
 - Module mới kế thừa root có sẵn test stack; không khai báo lại JUnit/AssertJ/Mockito trong pom con.
 - Không thêm `junit-platform.properties` hay `log4j2-test.xml` riêng vào module con.
-- `java-testing` không có parent để tránh vòng lặp với root.
+- `java-testing` kế thừa `java-base-starter`, không kế thừa root: root phụ thuộc `java-testing` nên kế thừa root sẽ tạo vòng lặp.
 - Surefire `-Dnet.bytebuddy.experimental=true` vẫn cấu hình ở pom của từng project, vì không đóng gói được vào jar.
 
 ## Nguồn
 
-- `modules/java-testing/README.md`, `pom.xml` ở root
+- `modules/java/java-base/java-testing/README.md`, `pom.xml` ở root

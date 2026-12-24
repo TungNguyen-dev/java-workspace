@@ -13,14 +13,14 @@ ENV_FILE="${ENV_FILE:-$PROJECT_ROOT/dev.env}"
 [[ "$ENV_FILE" == /* ]] || ENV_FILE="$PWD/$ENV_FILE"
 CALLER_DIR="$PWD"
 
-DEV_DESK_APP=modules/tool-dev-desk/tool-dev-desk-app
-DEV_DESK_PLUGINS=modules/tool-dev-desk/tool-dev-desk-plugins
-DEV_DESK_DIST=modules/tool-dev-desk/dist/plugins
+DEV_DESK_APP=modules/tool/tool-dev-desk/tool-dev-desk-app
+DEV_DESK_PLUGINS=modules/tool/tool-dev-desk/tool-dev-desk-plugins
+DEV_DESK_DIST=modules/tool/tool-dev-desk/dist/plugins
 
 list_modules() {
   echo "Modules with an executable jar:" >&2
   (cd "$PROJECT_ROOT" &&
-    find modules/tool-core modules/tool-dev-desk -name pom.xml -not -path '*/target/*' \
+    find modules/tool/tool-core modules/tool/tool-dev-desk -name pom.xml -not -path '*/target/*' \
       -exec grep -l -E 'maven-shade-plugin|spring-boot-maven-plugin' {} +) |
     while read -r pom; do basename "$(dirname "$pom")"; done | sort | sed 's/^/  /' >&2
 }

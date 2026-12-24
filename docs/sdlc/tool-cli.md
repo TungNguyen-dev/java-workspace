@@ -1,6 +1,6 @@
 # SDLC: Tool CLI
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/tool-core`
+> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/tool/tool-core`
 
 ## Phạm vi
 
@@ -16,10 +16,10 @@ Phần chung: [README SDLC](README.md).
 | Thiết kế | Đặt tên `tool-<tên>-core` hoặc `tool-<tên>-workflow`. Gọi LLM thì đi qua `java-ai` ([../subsystems/java-ai.md](../subsystems/java-ai.md)), không gọi SDK trực tiếp. Quy trình dịch: [../subsystems/document-translation.md](../subsystems/document-translation.md) |
 | Code | Có class `main` và cấu hình `maven-shade-plugin` (`shadedClassifierName` là `all`, `ManifestResourceTransformer` với `mainClass`, `ServicesResourceTransformer`) như `tool-todo-core/pom.xml`. Tùy chọn CLI và biến môi trường đọc ở một nơi, ghi vào README module |
 | Test | `*Test` không cần key; bước gọi LLM hoặc dịch vụ ngoài dùng stub hoặc client giả (ví dụ `TcmTranslationServiceTest`). Chạy thật với dữ liệu thật là việc thủ công, kết quả nằm ngoài repo |
-| Build/đóng gói | `mvn -pl modules/tool-core/<module> -am clean package -DskipTests` tạo `<module>-<version>-all.jar`. Dùng jar `-all`, không dùng jar thường |
+| Build/đóng gói | `mvn -pl modules/tool/tool-core/<module> -am clean package -DskipTests` tạo `<module>-<version>-all.jar`. Dùng jar `-all`, không dùng jar thường |
 | Release/triển khai | Copy jar `-all` vào `tools/bin/` rồi `tools/run-jar.sh <tên-jar> [args]`. Muốn chạy không cần JDK thì đóng portable bằng `tools/package/package-app.sh` với profile trong `tools/package/profiles/` (hiện có `tcm-book-trans`). Lệnh chi tiết: [tools/README.md](../../tools/README.md) |
 | Vận hành/bảo trì | Key và cấu hình nằm trong `dev.env` (không commit), `run-jar.sh` nạp file này; tên biến liệt kê ở `.env.example`. Dữ liệu vào/ra cục bộ ở `storage/`. Run dài dùng `caffeinate` đã có sẵn trong `run-jar.sh` |
-| Ngừng dùng | Gỡ module khỏi `modules/tool-core/pom.xml`, gỡ profile ở `tools/package/profiles/`, cập nhật bảng Applications ở README gốc và [overview](../architecture/overview.md) |
+| Ngừng dùng | Gỡ module khỏi `modules/tool/tool-core/pom.xml`, gỡ profile ở `tools/package/profiles/`, cập nhật bảng Applications ở README gốc và [overview](../architecture/overview.md) |
 
 ## Definition of Done riêng
 
@@ -32,5 +32,5 @@ Phần chung: [README SDLC](README.md).
 ## Xem thêm
 
 - [tools/README.md](../../tools/README.md): build, chạy, đóng gói portable
-- [README tool-core](../../modules/tool-core/README.md)
+- [README tool-core](../../modules/tool/tool-core/README.md)
 - [../guides/configuration.md](../guides/configuration.md)

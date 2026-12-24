@@ -1,6 +1,6 @@
 # Plan: So sánh giá sản phẩm theo tên (tool-price-compare-core)
 
-> Trạng thái: Active · Cập nhật: 2026-12-18 · Module: `modules/tool-core/tool-price-compare-core`
+> Trạng thái: Active · Cập nhật: 2026-12-18 · Module: `modules/tool/tool-core/tool-price-compare-core`
 
 ## Context
 
@@ -8,7 +8,7 @@ Cần một tool nhận tên sản phẩm, để AI chuẩn hoá tên, tự tìm
 
 ## Hướng làm
 
-Module mới `tool-price-compare-core` dùng `tool-crawler-core` (Selenium pool, `DefaultWebCrawlService`) và `java-ai` (`LlmClient.entity(system, user, Class)`). Pipeline: tên → `ProductQuery` → trang search từng shop → link ứng viên → `OfferMatcher` → crawl trang sản phẩm → `Offer` → `PriceCalculator` → báo cáo Markdown/CSV. Mô tả đầy đủ ở [README module](../../modules/tool-core/tool-price-compare-core/README.md).
+Module mới `tool-price-compare-core` dùng `tool-crawler-core` (Selenium pool, `DefaultWebCrawlService`) và `java-ai` (`LlmClient.entity(system, user, Class)`). Pipeline: tên → `ProductQuery` → trang search từng shop → link ứng viên → `OfferMatcher` → crawl trang sản phẩm → `Offer` → `PriceCalculator` → báo cáo Markdown/CSV. Mô tả đầy đủ ở [README module](../../modules/tool/tool-core/tool-price-compare-core/README.md).
 
 Quyết định chính:
 
@@ -27,7 +27,7 @@ Quyết định chính:
 
 ## Verification
 
-- `mvn -pl modules/tool-core/tool-price-compare-core test` (80 test) và `mvn -pl modules/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare test` (6 test), không cần mạng hay key.
+- `mvn -pl modules/tool/tool-core/tool-price-compare-core test` (80 test) và `mvn -pl modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-price-compare test` (6 test), không cần mạng hay key.
 - Còn lại: chạy tay với một link thật, ví dụ `tools/run-jar.sh tool-price-compare-core-<version>-all "iPhone 16 Pro 256GB" --model <spec> --sources tiki,tgdd`, đối chiếu giá cuối với trang; sau đó chạy Shopee/Lazada không headless và nạp zip plugin vào Dev Desk.
 
 ## Kết quả

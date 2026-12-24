@@ -1,6 +1,6 @@
 # Quy ước code và đặt tên
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: toàn workspace
 
 Đây là các quy ước của repo, đúc kết từ code hiện có và cấu hình build. Phần lớn code mới tuân theo chúng, nhưng code cũ có thể lệch; khi sửa code cũ không cần dọn hàng loạt.
 
@@ -10,7 +10,7 @@
 - Comment `//` trong thân method chỉ cho logic quan trọng: lý do không hiển nhiên, ràng buộc, workaround, đánh đổi. Không kể lại điều code đã nói.
 - Không thêm hay xóa comment trong code có sẵn khi sửa, trừ khi được yêu cầu.
 - Comment và message (exception, log, console, validation, UI) viết bằng tiếng Anh. Tiếng Việt chỉ nằm trong dữ liệu mà code xử lý: regex, tiêu đề tài liệu cần khớp, prompt, fixture test.
-- Class tiện ích đặt tên kết thúc bằng `Utils` (`StringUtils`, `ChatModelUtils`), không dùng `Util`, `Helper`, `Utility`. Class tiện ích thường là `final` với constructor private ném `UnsupportedOperationException` (như `ChatModelUtils`), nhưng không phải file `*Utils.java` nào cũng làm vậy.
+- Class tiện ích đặt tên kết thúc bằng `Utils` (`StringUtils`, `ChatModelUtils`), không dùng `Util`, `Helper`, `Utility`. Class tiện ích thường là `final` với constructor private ném `UnsupportedOperationException` (như `ChatModelUtils`), nhưng không phải file `*Utils.java` nào cũng làm vậy. Trong `java-foundation`, mỗi chủ đề là một package ngay dưới package gốc (`collection`, `io`, `net`, ...), không tạo package con `utils`.
 - Model dữ liệu ưu tiên `record` bất biến (ví dụ `HubProperties`, `ToolResult`, `UsageSnapshot`).
 
 ## Định dạng
@@ -32,8 +32,9 @@
 
 ## Module và phụ thuộc
 
-- Plugin Dev Desk chỉ phụ thuộc `tool-dev-desk-api` (scope `provided`) và core tool của nó. Không phụ thuộc `tool-dev-desk-core`.
-- Trong `java-infra`, version của Spring AI và Jackson khai báo một lần ở `modules/java-infra/pom.xml`, không lặp trong submodule. Dev Desk (`modules/tool-dev-desk/pom.xml`) có bản khai báo riêng của hai version này, nên khi nâng phiên bản phải sửa cả hai nơi.
+- Mỗi phụ thuộc nội bộ phải đi xuống một lớp thấp hơn, không đi ngang và không nhảy nhóm; `workspace-rules` kiểm tra, quy tắc ở [../architecture/overview.md](../architecture/overview.md#quy-tắc-phân-lớp).
+- Plugin Dev Desk chỉ phụ thuộc `tool-dev-desk-api` (scope `provided`) và module của `tool-core`. Không phụ thuộc `tool-dev-desk-core`.
+- Trong `java-infra`, version của Spring AI và Jackson khai báo một lần ở `modules/java/java-infra/pom.xml`, không lặp trong submodule. Dev Desk (`modules/tool/tool-dev-desk/pom.xml`) có bản khai báo riêng của hai version này, nên khi nâng phiên bản phải sửa cả hai nơi.
 - Thêm phụ thuộc giữa các module thì cập nhật [../architecture/overview.md](../architecture/overview.md).
 
 ## Git
