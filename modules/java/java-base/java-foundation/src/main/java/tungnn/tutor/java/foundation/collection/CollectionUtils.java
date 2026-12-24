@@ -14,7 +14,6 @@ import java.util.SequencedCollection;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
-import java.util.stream.IntStream;
 
 public final class CollectionUtils {
 
@@ -45,17 +44,7 @@ public final class CollectionUtils {
     }
 
     public static <T> List<List<T>> chunk(List<T> list, int size) {
-        Objects.requireNonNull(list, "list must not be null");
-        if (size <= 0) {
-            throw new IllegalArgumentException("size must be greater than 0");
-        }
-        int chunks = Math.ceilDiv(list.size(), size);
-        return IntStream.range(0, chunks)
-                .mapToObj(i -> {
-                    int from = i * size;
-                    return unmodifiableCopy(list.subList(from, from + Math.min(size, list.size() - from)));
-                })
-                .toList();
+        return ChunkUtils.chunkList(list, size);
     }
 
     public static <T> Map<Boolean, List<T>> partition(Collection<T> collection, Predicate<? super T> predicate) {
