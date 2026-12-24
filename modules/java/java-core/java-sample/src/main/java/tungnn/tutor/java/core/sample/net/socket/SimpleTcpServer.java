@@ -9,7 +9,6 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import tungnn.tutor.java.foundation.io.IoStreamUtils;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
 public class SimpleTcpServer {
@@ -36,7 +35,7 @@ public class SimpleTcpServer {
                         if ("exit".equalsIgnoreCase(input)) {
                             System.out.println("Stopping server...");
                             // Close the ServerSocket safely to break the accept() loop
-                            IoStreamUtils.closeQuietly(finalServerSocket);
+                            SocketUtils.closeQuietly(finalServerSocket);
                             break;
                         }
                     }
@@ -66,7 +65,7 @@ public class SimpleTcpServer {
         } catch (Exception e) {
             System.err.println("Server error: " + e.getMessage());
         } finally {
-            IoStreamUtils.closeQuietly(serverSocket);
+            SocketUtils.closeQuietly(serverSocket);
             threadPool.shutdown();
             System.out.println("Server shut down cleanly.");
         }
@@ -97,7 +96,7 @@ public class SimpleTcpServer {
         } finally {
             System.out.println("Client disconnected: " + clientSocket.getRemoteSocketAddress());
             // Close the client socket safely
-            IoStreamUtils.closeQuietly(clientSocket);
+            SocketUtils.closeQuietly(clientSocket);
         }
     }
 }

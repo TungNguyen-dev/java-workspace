@@ -4,13 +4,13 @@ General purpose Java utility library without third-party dependencies in main sc
 
 | Package | Content |
 | --- | --- |
-| `collection` | `CollectionUtils`, `MapUtils` |
+| `collection` | `CollectionUtils`, `MapUtils`, `ChunkUtils` |
 | `lang` | `ObjectUtils`, `NumberUtils` |
 | `string`, `regex` | `StringUtils`, `RegexUtils` |
 | `stream` | `StreamUtils` |
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
-| `io` | `FileUtils`, `FileNameUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
+| `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
 | `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException`, schema metadata extractors for PostgreSQL and Oracle |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |

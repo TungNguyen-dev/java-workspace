@@ -183,6 +183,20 @@ public final class SocketUtils {
         }
     }
 
+    // ==========================================
+    // SOCKET MANAGEMENT UTILS
+    // ==========================================
+
+    public static void closeQuietly(AutoCloseable closeable) {
+        if (closeable != null) {
+            try {
+                closeable.close();
+            } catch (Exception ignored) {
+                // Ignore exception during cleanup
+            }
+        }
+    }
+
     private static void requirePort(int port) {
         if (port < 0 || port > 65535) {
             throw new IllegalArgumentException("port must be between 0 and 65535: " + port);
