@@ -115,7 +115,8 @@ public final class FileNameUtils {
 
     public static String formatPaddedIndex(int number, int width, String prefix) {
         // Format only the number -> prefix is safe even if it contains '%'
-        return prefix + " " + String.format("%0" + Math.max(width, 0) + "d", number);
+        var padded = width > 0 ? String.format("%0" + width + "d", number) : String.valueOf(number);
+        return prefix + " " + padded;
     }
 
     public static String appendFilenameSuffix(String filename, String suffix) {
@@ -134,7 +135,8 @@ public final class FileNameUtils {
     public static FileNameInfo parse(String filename) {
         if (filename == null) return new FileNameInfo("", "");
         int dot = filename.lastIndexOf('.');
-        return (dot <= 0 || dot == filename.length() - 1)
+        int separator = Math.max(filename.lastIndexOf('/'), filename.lastIndexOf('\\'));
+        return (dot <= separator + 1 || dot == filename.length() - 1)
                 ? new FileNameInfo(filename, "")
                 : new FileNameInfo(filename.substring(0, dot), filename.substring(dot + 1));
     }

@@ -241,16 +241,21 @@ public final class FileUtils {
         Objects.requireNonNull(extension, "extension must not be null");
 
         List<Path> result = new ArrayList<>();
+        var suffix = extension.isEmpty() || extension.startsWith(".") ? extension : "." + extension;
 
         try (Stream<Path> stream = Files.walk(root)) {
             stream.filter(Files::isRegularFile)
-                    .filter(p -> p.getFileName().toString().endsWith(extension))
+                    .filter(p -> endsWithIgnoreCase(p.getFileName().toString(), suffix))
                     .forEach(result::add);
         } catch (IOException e) {
             throw new UncheckedIOException("Failed to find files in: " + root, e);
         }
 
         return result;
+    }
+
+    private static boolean endsWithIgnoreCase(String text, String suffix) {
+        return text.regionMatches(true, text.length() - suffix.length(), suffix, 0, suffix.length());
     }
 
     // =========================================================

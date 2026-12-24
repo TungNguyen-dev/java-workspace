@@ -51,6 +51,10 @@ public final class ResourceUtils {
 
     private static void requirePath(String resourcePath) {
         Objects.requireNonNull(resourcePath, "resourcePath must not be null");
+        // A blank path would resolve to the classpath root
+        if (resourcePath.isBlank()) {
+            throw new IllegalArgumentException("resourcePath must not be blank");
+        }
     }
 
     private static IllegalArgumentException notFound(String resourcePath) {

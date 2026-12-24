@@ -24,6 +24,15 @@ public final class ThreadUtils {
 
     public static void sleep(Duration duration) {
         Objects.requireNonNull(duration, "duration must not be null");
-        sleep(duration.toMillis());
+        if (duration.isNegative()) {
+            throw new IllegalArgumentException("duration must not be negative: " + duration);
+        }
+        try {
+            // toMillis would truncate sub-millisecond durations to zero
+            Thread.sleep(duration);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while sleeping", e);
+        }
     }
 }

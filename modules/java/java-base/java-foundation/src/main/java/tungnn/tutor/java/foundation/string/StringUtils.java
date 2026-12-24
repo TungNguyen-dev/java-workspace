@@ -44,11 +44,11 @@ public final class StringUtils {
     public static String truncate(String text, int maxLength, String ellipsis) {
         Objects.requireNonNull(ellipsis, "ellipsis must not be null");
         int ellipsisLength = ellipsis.codePointCount(0, ellipsis.length());
-        if (maxLength < ellipsisLength) {
-            throw new IllegalArgumentException("maxLength must not be shorter than the ellipsis");
-        }
         if (text == null || text.codePointCount(0, text.length()) <= maxLength) {
             return text;
+        }
+        if (maxLength < ellipsisLength) {
+            throw new IllegalArgumentException("maxLength must not be shorter than the ellipsis");
         }
         // Cut on code point boundaries so surrogate pairs are never split
         return text.substring(0, text.offsetByCodePoints(0, maxLength - ellipsisLength)) + ellipsis;

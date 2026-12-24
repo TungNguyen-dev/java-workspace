@@ -7,6 +7,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.ResolverStyle;
+import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAccessor;
 import java.time.temporal.TemporalAdjusters;
@@ -20,6 +23,8 @@ public final class DateTimeUtils {
 
     private static final Map<String, DateTimeFormatter> FORMATTERS = new ConcurrentHashMap<>();
 
+    private static final Map<String, DateTimeFormatter> PARSERS = new ConcurrentHashMap<>();
+
     private DateTimeUtils() {}
 
     public static DateTimeFormatter formatter(String pattern) {
@@ -29,12 +34,24 @@ public final class DateTimeUtils {
 
     public static LocalDate parseDate(String text, String pattern) {
         Objects.requireNonNull(text, "text must not be null");
-        return LocalDate.parse(text, formatter(pattern));
+        return LocalDate.parse(text, parser(pattern));
     }
 
     public static LocalDateTime parseDateTime(String text, String pattern) {
         Objects.requireNonNull(text, "text must not be null");
-        return LocalDateTime.parse(text, formatter(pattern));
+        return LocalDateTime.parse(text, parser(pattern));
+    }
+
+    private static DateTimeFormatter parser(String pattern) {
+        Objects.requireNonNull(pattern, "pattern must not be null");
+        // STRICT rejects dates such as 31 February; the default era lets it accept "yyyy" as well as "uuuu"
+        return PARSERS.computeIfAbsent(
+                pattern,
+                key -> new DateTimeFormatterBuilder()
+                        .appendPattern(key)
+                        .parseDefaulting(ChronoField.ERA, 1)
+                        .toFormatter()
+                        .withResolverStyle(ResolverStyle.STRICT));
     }
 
     public static String format(TemporalAccessor temporal, String pattern) {

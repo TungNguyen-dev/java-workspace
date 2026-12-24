@@ -3,9 +3,11 @@ package tungnn.tutor.java.foundation.io;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -64,5 +66,18 @@ class FileUtilsTest {
         assertThatThrownBy(() -> FileUtils.findByExtension(dir, null)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> FileUtils.writeString(dir.resolve("n"), null))
                 .isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void findsByWholeExtensionIgnoringCase(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("b.txt"), "");
+        Files.writeString(dir.resolve("C.TXT"), "");
+        Files.writeString(dir.resolve("attxt"), "");
+
+        for (var extension : List.of("txt", ".txt")) {
+            assertThat(FileUtils.findByExtension(dir, extension))
+                    .extracting(path -> path.getFileName().toString())
+                    .containsExactlyInAnyOrder("b.txt", "C.TXT");
+        }
     }
 }

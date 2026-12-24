@@ -94,7 +94,8 @@ public final class HttpUtils {
         int hash = url.indexOf('#');
         var base = hash < 0 ? url : url.substring(0, hash);
         var fragment = hash < 0 ? "" : url.substring(hash);
-        return base + (base.contains("?") ? "&" : "?") + query + fragment;
+        var separator = base.endsWith("?") || base.endsWith("&") ? "" : base.contains("?") ? "&" : "?";
+        return base + separator + query + fragment;
     }
 
     private static Map<String, String> jsonContentType() {

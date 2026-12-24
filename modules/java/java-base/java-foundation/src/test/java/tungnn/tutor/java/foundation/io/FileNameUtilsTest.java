@@ -47,4 +47,17 @@ class FileNameUtilsTest {
         assertThat(FileNameUtils.appendFilenameSuffix("report_vi.pdf", "_vi")).isEqualTo("report_vi.pdf");
         assertThat(FileNameUtils.formatPaddedIndex(7, 3, "Part")).isEqualTo("Part 007");
     }
+
+    @Test
+    void paddedIndexAcceptsANonPositiveWidth() {
+        assertThat(FileNameUtils.formatPaddedIndex(7, 0, "p")).isEqualTo("p 7");
+        assertThat(FileNameUtils.formatPaddedIndex(7, -1, "p")).isEqualTo("p 7");
+    }
+
+    @Test
+    void extensionIsNotTakenFromADirectoryName() {
+        assertThat(FileNameUtils.parseExtension("dir.v1/file")).isEmpty();
+        assertThat(FileNameUtils.parseExtension("dir/.hidden")).isEmpty();
+        assertThat(FileNameUtils.parseExtension("dir.v1/file.txt")).isEqualTo("txt");
+    }
 }

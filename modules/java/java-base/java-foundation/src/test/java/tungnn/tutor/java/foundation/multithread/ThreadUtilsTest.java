@@ -34,4 +34,13 @@ class ThreadUtilsTest {
     void rejectsNullDuration() {
         assertThatThrownBy(() -> ThreadUtils.sleep((Duration) null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void sleepsForSubMillisecondDurations() {
+        var start = System.nanoTime();
+
+        ThreadUtils.sleep(Duration.ofNanos(900_000));
+
+        assertThat(System.nanoTime() - start).isGreaterThanOrEqualTo(900_000);
+    }
 }

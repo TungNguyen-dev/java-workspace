@@ -61,4 +61,10 @@ class ResourceUtilsTest {
                 .hasMessage("resourcePath must not be null");
         assertThatThrownBy(() -> ResourceUtils.getResourceAsString(null)).isInstanceOf(NullPointerException.class);
     }
+
+    @Test
+    void rejectsABlankPath() {
+        assertThatThrownBy(() -> ResourceUtils.findResource("")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ResourceUtils.getResourceAsString(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
 }
