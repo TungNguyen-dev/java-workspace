@@ -1,9 +1,9 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import java.sql.Connection;
 import java.util.List;
 import tungnn.tutor.java.foundation.collection.CollectionUtils;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
 public interface MetadataExtractStrategy {
 

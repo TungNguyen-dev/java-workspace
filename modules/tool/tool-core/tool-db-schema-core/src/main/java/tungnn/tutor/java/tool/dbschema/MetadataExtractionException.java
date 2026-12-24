@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor;
+package tungnn.tutor.java.tool.dbschema;
 
 public class MetadataExtractionException extends RuntimeException {
 

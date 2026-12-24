@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.model;
+package tungnn.tutor.java.tool.dbschema.model;
 
 import java.time.Instant;
 import java.util.List;

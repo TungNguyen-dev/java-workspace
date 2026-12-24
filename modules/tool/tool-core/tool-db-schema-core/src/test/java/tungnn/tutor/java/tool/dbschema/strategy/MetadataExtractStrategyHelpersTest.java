@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

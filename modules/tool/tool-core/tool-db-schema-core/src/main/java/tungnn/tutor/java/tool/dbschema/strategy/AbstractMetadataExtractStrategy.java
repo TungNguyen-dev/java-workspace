@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.strategy;
+package tungnn.tutor.java.tool.dbschema.strategy;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import tungnn.tutor.java.foundation.jdbc.extractor.MetadataExtractionException;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.MetadataExtractionException;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
 public abstract class AbstractMetadataExtractStrategy implements MetadataExtractStrategy {
 
@@ -34,6 +34,11 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
             String resolvedSchema = normalizeIdentifier(resolveSchema(connection, schema));
             if (resolvedSchema == null || resolvedSchema.isBlank()) {
                 throw new MetadataExtractionException("Schema is not given and the connection has no current schema");
+            }
+
+            // Without this check a wrong name or letter case silently yields an empty schema
+            if (!schemaExists(dbMetaData, resolvedSchema)) {
+                throw new MetadataExtractionException("Schema not found: " + resolvedSchema);
             }
 
             var meta = new DatabaseSchema.SchemaMeta(
@@ -150,6 +155,18 @@ public abstract class AbstractMetadataExtractStrategy implements MetadataExtract
         } catch (SQLException e) {
             throw new MetadataExtractionException("Failed to extract " + taskName + ": " + e.getMessage(), e);
         }
+    }
+
+    private boolean schemaExists(DatabaseMetaData metaData, String schema) throws SQLException {
+        // getSchemas(catalog, pattern) would treat "_" and "%" in the name as wildcards
+        try (ResultSet rs = metaData.getSchemas()) {
+            while (rs.next()) {
+                if (schema.equals(rs.getString("TABLE_SCHEM"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private String resolveCatalog(Connection connection, String catalog) {

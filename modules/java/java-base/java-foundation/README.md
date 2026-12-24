@@ -1,6 +1,6 @@
 # java-foundation
 
-General purpose Java utility library without third-party dependencies in main scope (the PostgreSQL driver and Testcontainers are test-only). Root package: `tungnn.tutor.java.foundation`.
+General purpose Java utility library without third-party dependencies in main scope. Root package: `tungnn.tutor.java.foundation`.
 
 | Package | Content |
 | --- | --- |
@@ -11,7 +11,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException`, schema metadata extractors for PostgreSQL and Oracle |
+| `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException` |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
@@ -22,10 +22,4 @@ Each topic has one package directly under the root; there are no `utils` sub-pac
 
 Demo programs live in `java-sample` (`java-core`), not here.
 
-## Live integration test
-
-`PostgresMetadataExtractStrategyLiveIT` runs the PostgreSQL extractor against a Testcontainers `postgres:17` container. It needs Docker and is skipped unless `DB_LIVE_TEST=true`:
-
-```bash
-DB_LIVE_TEST=true mvn -pl modules/java/java-base/java-foundation test -Dtest=PostgresMetadataExtractStrategyLiveIT
-```
+Schema metadata extraction lives in [`tool-db-schema-core`](../../../tool/tool-core/tool-db-schema-core/README.md).

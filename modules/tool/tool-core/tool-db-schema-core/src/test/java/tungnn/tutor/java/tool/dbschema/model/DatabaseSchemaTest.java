@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor.model;
+package tungnn.tutor.java.tool.dbschema.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

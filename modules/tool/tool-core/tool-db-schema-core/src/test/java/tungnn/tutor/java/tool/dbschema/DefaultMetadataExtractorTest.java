@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.jdbc.extractor;
+package tungnn.tutor.java.tool.dbschema;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -13,9 +13,9 @@ import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy.ExtractionOptions;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.strategy.MetadataExtractStrategy;
+import tungnn.tutor.java.tool.dbschema.strategy.MetadataExtractStrategy.ExtractionOptions;
 
 class DefaultMetadataExtractorTest {
 
@@ -50,7 +50,7 @@ class DefaultMetadataExtractorTest {
         var extractor = new DefaultMetadataExtractor(List.of(custom));
 
         assertThatThrownBy(() -> extractor.extract(connectionTo("MySQL"), null, "app"))
-                .isInstanceOf(UnsupportedOperationException.class)
+                .isInstanceOf(MetadataExtractionException.class)
                 .hasMessageContaining("MySQL");
     }
 

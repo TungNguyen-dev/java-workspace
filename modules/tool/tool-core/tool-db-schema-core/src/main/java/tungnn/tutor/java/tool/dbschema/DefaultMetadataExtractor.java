@@ -1,15 +1,15 @@
-package tungnn.tutor.java.foundation.jdbc.extractor;
+package tungnn.tutor.java.tool.dbschema;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
-import tungnn.tutor.java.foundation.jdbc.extractor.model.DatabaseSchema;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.MetadataExtractStrategy.ExtractionOptions;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.OracleMetadataExtractStrategy;
-import tungnn.tutor.java.foundation.jdbc.extractor.strategy.PostgresMetadataExtractStrategy;
+import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
+import tungnn.tutor.java.tool.dbschema.strategy.MetadataExtractStrategy;
+import tungnn.tutor.java.tool.dbschema.strategy.MetadataExtractStrategy.ExtractionOptions;
+import tungnn.tutor.java.tool.dbschema.strategy.OracleMetadataExtractStrategy;
+import tungnn.tutor.java.tool.dbschema.strategy.PostgresMetadataExtractStrategy;
 
 public class DefaultMetadataExtractor implements MetadataExtractor {
 
@@ -52,7 +52,7 @@ public class DefaultMetadataExtractor implements MetadataExtractor {
         return strategies.stream()
                 .filter(s -> s.supports(dbProductName))
                 .findFirst()
-                .orElseThrow(() -> new UnsupportedOperationException(
+                .orElseThrow(() -> new MetadataExtractionException(
                         "No MetadataExtractStrategy found for database engine: " + dbProductName));
     }
 }
