@@ -62,7 +62,7 @@ public final class StreamUtils {
     }
 
     public static <T> Stream<List<T>> batch(Stream<T> stream, int size) {
-        return ChunkUtils.chunkAsStream(stream, size);
+        return ChunkUtils.chunkStreamAsStream(stream, size);
     }
 
     public static <T> Stream<T> takeUntil(Stream<T> stream, Predicate<? super T> stop) {

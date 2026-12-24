@@ -4,7 +4,7 @@ General purpose Java utility library without third-party dependencies in main sc
 
 | Package | Content |
 | --- | --- |
-| `collection` | `CollectionUtils`, `MapUtils`, `ChunkUtils` (chunks lists, sets, maps and streams) |
+| `collection` | `CollectionUtils`, `MapUtils`, `ChunkUtils` (chunks collections, lists, sets, maps and streams; `AsStream` variants are lazy) |
 | `lang` | `ObjectUtils`, `NumberUtils` |
 | `string`, `regex` | `StringUtils`, `RegexUtils` |
 | `stream` | `StreamUtils` |

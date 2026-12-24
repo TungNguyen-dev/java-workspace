@@ -15,8 +15,12 @@ public final class ChunkUtils {
 
     private ChunkUtils() {}
 
-    public static <E> List<List<E>> chunkList(Collection<? extends E> collection, int size) {
-        return ChunkUtils.<E>chunkListAsStream(collection, size).toList();
+    public static <E> List<List<E>> chunkCollection(Collection<? extends E> collection, int size) {
+        return ChunkUtils.<E>chunkCollectionAsStream(collection, size).toList();
+    }
+
+    public static <E> List<List<E>> chunkList(List<? extends E> list, int size) {
+        return ChunkUtils.<E>chunkListAsStream(list, size).toList();
     }
 
     public static <E> List<Set<E>> chunkSet(Set<? extends E> set, int size) {
@@ -27,10 +31,16 @@ public final class ChunkUtils {
         return ChunkUtils.<K, V>chunkMapAsStream(map, size).toList();
     }
 
-    public static <E> Stream<List<E>> chunkListAsStream(Collection<? extends E> collection, int size) {
+    public static <E> Stream<List<E>> chunkCollectionAsStream(Collection<? extends E> collection, int size) {
         Objects.requireNonNull(collection, "collection must not be null");
         requirePositive(size);
         return windows(collection, size);
+    }
+
+    public static <E> Stream<List<E>> chunkListAsStream(List<? extends E> list, int size) {
+        Objects.requireNonNull(list, "list must not be null");
+        requirePositive(size);
+        return windows(list, size);
     }
 
     public static <E> Stream<Set<E>> chunkSetAsStream(Set<? extends E> set, int size) {
@@ -51,7 +61,11 @@ public final class ChunkUtils {
                                 LinkedHashMap::putAll)));
     }
 
-    public static <E> Stream<List<E>> chunkAsStream(Stream<E> stream, int size) {
+    public static <E> List<List<E>> chunkStream(Stream<E> stream, int size) {
+        return chunkStreamAsStream(stream, size).toList();
+    }
+
+    public static <E> Stream<List<E>> chunkStreamAsStream(Stream<E> stream, int size) {
         Objects.requireNonNull(stream, "stream must not be null");
         requirePositive(size);
         return stream.gather(Gatherers.windowFixed(size));

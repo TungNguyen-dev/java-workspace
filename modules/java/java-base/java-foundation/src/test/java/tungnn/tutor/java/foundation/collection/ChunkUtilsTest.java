@@ -3,6 +3,7 @@ package tungnn.tutor.java.foundation.collection;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -23,6 +24,21 @@ class ChunkUtilsTest {
         assertThat(ChunkUtils.chunkList(List.of(1, 2), 2)).containsExactly(List.of(1, 2));
         assertThat(ChunkUtils.chunkList(List.of(1, 2), Integer.MAX_VALUE)).containsExactly(List.of(1, 2));
         assertThat(ChunkUtils.chunkList(List.of(), 2)).isEmpty();
+    }
+
+    @Test
+    void chunksAnyCollection() {
+        var queue = new ArrayDeque<>(List.of(1, 2, 3));
+
+        assertThat(ChunkUtils.chunkCollection(queue, 2)).containsExactly(List.of(1, 2), List.of(3));
+        assertThat(ChunkUtils.chunkCollectionAsStream(queue, 2)).containsExactly(List.of(1, 2), List.of(3));
+    }
+
+    @Test
+    void chunksStreamsIntoAList() {
+        assertThat(ChunkUtils.chunkStream(Stream.of(1, null, 3), 2))
+                .containsExactly(Arrays.asList(1, null), List.of(3));
+        assertThatThrownBy(() -> ChunkUtils.chunkStream(Stream.of(1), 0)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -73,7 +89,8 @@ class ChunkUtilsTest {
     void chunksStreamsLazilyAndKeepsCloseHandlers() {
         var closed = new AtomicBoolean();
 
-        try (var chunks = ChunkUtils.chunkAsStream(Stream.iterate(1, i -> i + 1).onClose(() -> closed.set(true)), 2)) {
+        try (var chunks =
+                ChunkUtils.chunkStreamAsStream(Stream.iterate(1, i -> i + 1).onClose(() -> closed.set(true)), 2)) {
             assertThat(chunks.limit(2)).containsExactly(List.of(1, 2), List.of(3, 4));
         }
 
@@ -85,7 +102,7 @@ class ChunkUtilsTest {
         assertThatThrownBy(() -> ChunkUtils.chunkList(null, 1)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> ChunkUtils.chunkSet(null, 1)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> ChunkUtils.chunkMap(null, 1)).isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> ChunkUtils.chunkAsStream(null, 1)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> ChunkUtils.chunkStreamAsStream(null, 1)).isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> ChunkUtils.chunkList(List.of(1), 0)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ChunkUtils.chunkMapAsStream(Map.of(), -1))
                 .isInstanceOf(IllegalArgumentException.class);
