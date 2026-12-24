@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.sample.net.socket;
+package tungnn.tutor.java.core.sample.net;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -7,7 +7,7 @@ import java.net.DatagramSocket;
 import java.nio.charset.StandardCharsets;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
-public class SimpleUdpClient {
+public class UdpClientSample {
 
     static void main() {
         String serverHost = "localhost";

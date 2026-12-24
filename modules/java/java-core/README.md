@@ -6,7 +6,7 @@ Plain Java for demos, samples and the Java Language Specification. Nothing here 
 | --- | --- | --- |
 | `java-jls` | Java Language Specification samples | `tungnn.tutor.java.core.jls` |
 | `java-design-pattern` | GoF design pattern samples | unnamed package, see below |
-| `java-sample` | Runnable language and platform samples (JDBC, strings, time, I/O, sockets, threads) | `tungnn.tutor.java.core.sample` |
+| `java-sample` | Basic language and JDK samples (strings, regex, collections, streams, time, I/O, concurrency, networking, shared memory, JDBC) | `tungnn.tutor.java.core.sample` |
 | `java-algorithm` | Algorithms and data structures | `tungnn.tutor.java.core.algorithm` |
 | `java-architecture` | Application architecture samples | `tungnn.tutor.java.core.architecture` |
 

@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.sample.s1_sharedmemory;
+package tungnn.tutor.java.core.sample.memory;
 
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;

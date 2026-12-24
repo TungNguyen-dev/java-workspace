@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.sample.multithread;
+package tungnn.tutor.java.core.sample.concurrency;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;

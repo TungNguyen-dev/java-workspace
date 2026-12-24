@@ -3,7 +3,14 @@ package tungnn.tutor.java.core.sample.collection;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ListAndSubList {
+public class SubListSample {
+
+    static void main() {
+        insertListUsingSubList();
+        demonstrateBackedView();
+        efficientBatchInsertion();
+        removeRangeUsingSubList();
+    }
 
     public static void insertListUsingSubList() {
         List<Integer> mainList = new ArrayList<>(List.of(1, 2, 5, 6));

@@ -10,20 +10,24 @@ import java.sql.Statement;
 import java.util.logging.Logger;
 import javax.sql.DataSource;
 
-public class DataSourceApp {
+public class ConnectionSample {
 
-    private static final String DB_URL = System.getenv("DB_URL");
-    private static final String DB_USER = System.getenv("DB_USER");
-    private static final String DB_PASS = System.getenv("DB_PASS");
+    private static final String SQL = "SELECT * FROM hr.employees";
 
-    private static final DataSource dataSource = getDataSource();
+    static void main(String[] args) throws SQLException {
+        String url = EmployeeDatabase.url("connection");
+        try (Connection conn = DriverManager.getConnection(url, "sa", "")) {
+            EmployeeDatabase.createTables(conn);
+        }
 
-    static void main(String[] args) {
-        String sql = "SELECT * FROM hr.employees";
+        usingDriverManager(url, "sa", "");
+        usingDataSource(createDataSource(url, "sa", ""));
+    }
 
-        try (Connection conn = dataSource.getConnection();
+    private static void usingDriverManager(String url, String user, String password) throws SQLException {
+        try (Connection conn = DriverManager.getConnection(url, user, password);
                 Statement stmt = conn.createStatement();
-                ResultSet rs = stmt.executeQuery(sql)) {
+                ResultSet rs = stmt.executeQuery(SQL)) {
 
             System.out.println("Connected to database");
             while (rs.next()) {
@@ -31,18 +35,25 @@ public class DataSourceApp {
                 String fullName = rs.getString("first_name") + " " + rs.getString("last_name");
                 System.out.println(employeeId + " - " + fullName);
             }
-
-        } catch (Exception e) {
-            System.out.println("Cannot connect to database: " + e.getMessage());
         }
     }
 
-    public static DataSource getDataSource() {
-        if (DB_URL == null) {
-            System.out.println("Cannot create data source: DB_URL is not set");
-            return null;
+    private static void usingDataSource(DataSource dataSource) throws SQLException {
+        try (Connection conn = dataSource.getConnection();
+                Statement stmt = conn.createStatement();
+                ResultSet rs = stmt.executeQuery(SQL)) {
+
+            System.out.println("Connected to database");
+            while (rs.next()) {
+                Integer employeeId = rs.getInt("employee_id");
+                String fullName = rs.getString("first_name") + " " + rs.getString("last_name");
+                System.out.println(employeeId + " - " + fullName);
+            }
         }
-        return new DriverManagerDataSource(DB_URL, DB_USER, DB_PASS);
+    }
+
+    static DataSource createDataSource(String url, String user, String password) {
+        return new DriverManagerDataSource(url, user, password);
     }
 
     private record DriverManagerDataSource(String url, String user, String password) implements DataSource {

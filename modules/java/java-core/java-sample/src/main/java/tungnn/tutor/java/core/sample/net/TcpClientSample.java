@@ -1,4 +1,4 @@
-package tungnn.tutor.java.core.sample.net.socket;
+package tungnn.tutor.java.core.sample.net;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -6,11 +6,11 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
-public class SimpleTcpClient {
+public class TcpClientSample {
 
     static void main() {
         String host = "localhost";
-        int port = 8080;
+        int port = 9875;
         int timeoutMs = 5000;
 
         // 1. Check the port with SocketUtils.isTcpPortOpen before connecting

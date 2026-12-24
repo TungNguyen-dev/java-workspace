@@ -5,16 +5,24 @@ import java.time.chrono.ChronoLocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.FormatStyle;
+import java.time.temporal.ChronoField;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.Temporal;
+import java.time.temporal.TemporalAccessor;
 import java.time.temporal.TemporalAdjuster;
 import java.time.temporal.TemporalAdjusters;
+import java.time.temporal.TemporalAmount;
+import java.time.temporal.TemporalField;
+import java.time.temporal.TemporalQueries;
+import java.time.temporal.TemporalQuery;
+import java.time.temporal.TemporalUnit;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.GregorianCalendar;
 import java.util.Locale;
 import java.util.TimeZone;
 
-public final class DateTimeApiSamples {
+public final class DateTimeSample {
 
     private static final ZoneId ZONE_TOKYO = ZoneId.of("Asia/Tokyo");
     private static final ZoneId ZONE_HANOI = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -26,15 +34,113 @@ public final class DateTimeApiSamples {
     private static final DateTimeFormatter PATTERN_LOCALIZED =
             DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(Locale.US);
 
-    private DateTimeApiSamples() {}
+    private DateTimeSample() {}
 
     static void main(String[] args) {
+        overview();
+        temporalInterfaces();
         parsingAndFormatting();
         arithmetic();
         adjustment();
         comparison();
         legacyConversion();
         specialTypes();
+    }
+
+    private static void overview() {
+        System.out.println("=== 1. POINT IN TIME (absolute instant) ===");
+        // Absolute instant in UTC (epoch timestamp)
+        Instant currentInstant = Instant.now();
+        System.out.println("Instant (UTC)            : " + currentInstant);
+
+        System.out.println("\n=== 2. HUMAN DATE-TIME (time as people see it) ===");
+        // Date (no time, no time zone)
+        LocalDate currentDate = LocalDate.now();
+        System.out.println("LocalDate                : " + currentDate);
+
+        // Date and time (no time zone)
+        LocalDateTime currentDateTime = LocalDateTime.now();
+        System.out.println("LocalDateTime            : " + currentDateTime);
+
+        // Date and time with time zone information
+        ZonedDateTime currentZonedDateTime = ZonedDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        System.out.println("ZonedDateTime (ICT)      : " + currentZonedDateTime);
+
+        System.out.println("\n=== 3. TEMPORAL AMOUNT (amount of time) ===");
+        // Period: an amount of time in days - months - years (date-based)
+        Period zeroDaysPeriod = Period.ofDays(0);
+        Period oneWeekPeriod = Period.ofWeeks(1);
+        System.out.println("Period (0 days)          : " + zeroDaysPeriod);
+        System.out.println("Period (1 week)          : " + oneWeekPeriod);
+
+        // Duration: an amount of time in hours - minutes - seconds - nanos (time-based / exact time)
+        Duration zeroMillisDuration = Duration.of(0, ChronoUnit.MILLIS);
+        Duration sixtySecondsDuration = Duration.of(60, ChronoUnit.SECONDS);
+        System.out.println("Duration (0 ms)          : " + zeroMillisDuration);
+        System.out.println("Duration (60 seconds)    : " + sixtySecondsDuration);
+    }
+
+    private static void temporalInterfaces() {
+        // 1. Temporal & TemporalAccessor
+        // LocalDate implements Temporal (which extends TemporalAccessor)
+        Temporal temporalObj = LocalDate.of(2026, 9, 10);
+        // Read-only view
+        TemporalAccessor accessorObj = temporalObj;
+
+        System.out.println("--- 1. Read values (TemporalAccessor) ---");
+        // Read-only access: read values through a TemporalField
+        int year = accessorObj.get(ChronoField.YEAR);
+        int dayOfWeek = accessorObj.get(ChronoField.DAY_OF_WEEK);
+        System.out.println("Year: " + year + ", Day of Week (1-7): " + dayOfWeek);
+
+        // 2. TemporalField
+        System.out.println("\n--- 2. TemporalField ---");
+        // Interrogate a Temporal object to check which fields it supports
+        TemporalField dayOfMonthField = ChronoField.DAY_OF_MONTH;
+        if (temporalObj.isSupported(dayOfMonthField)) {
+            System.out.println("Day of month supported value: " + temporalObj.get(dayOfMonthField));
+        }
+
+        // 3. TemporalUnit & TemporalAmount
+        System.out.println("\n--- 3. TemporalUnit & TemporalAmount ---");
+        TemporalUnit daysUnit = ChronoUnit.DAYS;
+        // Period implements TemporalAmount
+        TemporalAmount periodTwoWeeks = Period.ofWeeks(2);
+
+        // Add time using a TemporalUnit or a TemporalAmount
+        Temporal futureDate1 = temporalObj.plus(10, daysUnit);
+        Temporal futureDate2 = temporalObj.plus(periodTwoWeeks);
+        System.out.println("+ 10 days (via TemporalUnit): " + futureDate1);
+        System.out.println("+ 2 weeks (via TemporalAmount): " + futureDate2);
+
+        // 4. TemporalAdjuster
+        System.out.println("\n--- 4. TemporalAdjuster ---");
+        // Use a built-in adjuster to move the date to the next Friday
+        TemporalAdjuster nextFridayAdjuster = TemporalAdjusters.next(DayOfWeek.FRIDAY);
+        Temporal nextFriday = temporalObj.with(nextFridayAdjuster);
+
+        // Custom TemporalAdjuster: custom logic that moves the date to the end of the month
+        TemporalAdjuster lastDayOfMonth = temporal -> temporal.with(
+                ChronoField.DAY_OF_MONTH,
+                temporal.range(ChronoField.DAY_OF_MONTH).getMaximum());
+        Temporal endOfMonth = temporalObj.with(lastDayOfMonth);
+
+        System.out.println("Next Friday: " + nextFriday);
+        System.out.println("Last day of month (Custom Adjuster): " + endOfMonth);
+
+        // 5. TemporalQuery
+        System.out.println("\n--- 5. TemporalQuery ---");
+        // Use a built-in query to extract the precision
+        TemporalUnit precision = accessorObj.query(TemporalQueries.precision());
+        System.out.println("Precision of LocalDate: " + precision);
+
+        // Custom TemporalQuery: extract whether the date falls on a weekend
+        TemporalQuery<Boolean> isWeekendQuery = temporal -> {
+            int day = temporal.get(ChronoField.DAY_OF_WEEK);
+            return day == DayOfWeek.SATURDAY.getValue() || day == DayOfWeek.SUNDAY.getValue();
+        };
+        Boolean isWeekend = accessorObj.query(isWeekendQuery);
+        System.out.println("Is 2026-09-10 a weekend? " + isWeekend);
     }
 
     // ------------------------------------------------------------------

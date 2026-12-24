@@ -1,6 +1,6 @@
 package tungnn.tutor.java.core.sample.string;
 
-public class StringIsBlank {
+public class StringSample {
 
     // Common Unicode whitespace characters
     private static final String[] WHITESPACES = {
@@ -37,11 +37,46 @@ public class StringIsBlank {
     };
 
     static void main() {
+        isBlank();
+        strip();
+        lines();
+        repeat();
+    }
+
+    private static void isBlank() {
         for (String s : WHITESPACES) {
             if (isNullOrBlank(s)) {
                 System.out.println("String does not contain visible characters");
             }
         }
+    }
+
+    private static void strip() {
+        // IDEOGRAPHIC SPACE (U+3000)
+        String str = "\u3000Hello World\u3000";
+
+        System.out.println("Original: [" + str + "]");
+        System.out.println("Original length: " + str.length());
+
+        String trimmed = str.trim();
+        String stripped = str.strip();
+        String leading = str.stripLeading();
+        String trailing = str.stripTrailing();
+
+        System.out.println("trim(): [" + trimmed + "], length=" + trimmed.length());
+        System.out.println("strip(): [" + stripped + "], length=" + stripped.length());
+        System.out.println("stripLeading(): [" + leading + "], length=" + leading.length());
+        System.out.println("stripTrailing(): [" + trailing + "], length=" + trailing.length());
+    }
+
+    private static void lines() {
+        String text = "line1\r\nline2\nline3\rline4";
+        text.lines().forEach(System.out::println);
+    }
+
+    private static void repeat() {
+        String line = "_".repeat(80);
+        System.out.println(line);
     }
 
     public static boolean isNullOrBlank(String s) {

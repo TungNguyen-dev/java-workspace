@@ -1,11 +1,11 @@
-package tungnn.tutor.java.core.sample.net.socket;
+package tungnn.tutor.java.core.sample.net;
 
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.nio.charset.StandardCharsets;
 import tungnn.tutor.java.foundation.net.SocketUtils;
 
-public class SimpleUdpServer {
+public class UdpServerSample {
 
     static void main() {
         int port = 9876;
