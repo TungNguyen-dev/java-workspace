@@ -73,4 +73,33 @@ class ClaudeCliOptionsTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining(ClaudeCliOptions.MAX_TURNS_ENV);
     }
+
+    @Test
+    void shouldGiveASkillItsOwnTimeoutAndTurnLimit() {
+        var env = Map.of(ClaudeCliOptions.TIMEOUT_SECONDS_ENV, "30", ClaudeCliOptions.MAX_TURNS_ENV, "1");
+
+        var defaults = ClaudeCliOptions.fromSkillEnv(env::get, "sonnet", "X");
+        assertThat(defaults.timeout()).isEqualTo(Duration.ofMinutes(60));
+        assertThat(defaults.maxTurns()).isNull();
+
+        var own = ClaudeCliOptions.fromSkillEnv(
+                Map.of("X_TIMEOUT_SECONDS", " 90 ", "X_MAX_TURNS", "40")::get, "sonnet", "X");
+        assertThat(own.timeout()).isEqualTo(Duration.ofSeconds(90));
+        assertThat(own.maxTurns()).isEqualTo(40);
+        assertThatThrownBy(() -> ClaudeCliOptions.fromSkillEnv(Map.of("X_TIMEOUT_SECONDS", "soon")::get, "sonnet", "X"))
+                .hasMessage("Invalid value for X_TIMEOUT_SECONDS: 'soon'");
+    }
+
+    @Test
+    void shouldSumTheUsageOfTwoRounds() {
+        var earlier = new ClaudeCliResult("a", "tool_use", 0.25, 1, 2, 3, 4, 5, 1, null);
+        var latest = new ClaudeCliResult("b", "end_turn", 0.5, 10, 20, 30, 40, 50, 0, "{}");
+
+        assertThat(ClaudeCliResult.sum(latest, earlier))
+                .isEqualTo(new ClaudeCliResult("b", "end_turn", 0.75, 11, 22, 33, 44, 55, 0, "{}"));
+        assertThat(ClaudeCliResult.sum(ClaudeCliResult.of("b"), earlier).costUsd())
+                .isEqualTo(0.25);
+        assertThat(ClaudeCliResult.sum(null, earlier)).isSameAs(earlier);
+        assertThat(ClaudeCliResult.sum(latest, null)).isSameAs(latest);
+    }
 }

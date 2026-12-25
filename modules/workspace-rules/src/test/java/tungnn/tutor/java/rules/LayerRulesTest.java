@@ -76,6 +76,20 @@ class LayerRulesTest {
     }
 
     @Test
+    void shouldReachTheClaudeCliThroughJavaAiFromToolCore() throws IOException {
+        var toolCore = workspaceRoot().resolve(Path.of("modules", "tool", "tool-core"));
+        var violations = new TreeSet<String>();
+        for (var module : workspace.artifactIds()) {
+            if (workspace.directoryOf(module).startsWith(toolCore)
+                    && workspace.dependenciesOf(module).contains("java-claude")) {
+                violations.add(module + " -> java-claude");
+            }
+        }
+
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
     void shouldKeepEveryModuleInTheFolderOfItsGroup() {
         var root = workspaceRoot();
         var misplaced = new TreeSet<String>();

@@ -21,7 +21,7 @@ final class ClaudeCliRoundUsage {
         for (int i = messages.size() - 1; i >= 0 && !(messages.get(i) instanceof UserMessage); i--) {
             if (messages.get(i) instanceof AssistantMessage message
                     && message.getMetadata().get(PROP_ROUND) instanceof Map<?, ?> round) {
-                total = add(fromProperties(round), total);
+                total = ClaudeCliResult.sum(fromProperties(round), total);
             }
         }
         return total;
@@ -66,26 +66,5 @@ final class ClaudeCliRoundUsage {
 
     static long count(Map<?, ?> round, String key) {
         return round.get(key) instanceof Number value ? value.longValue() : 0L;
-    }
-
-    static ClaudeCliResult add(ClaudeCliResult latest, ClaudeCliResult earlier) {
-        if (latest == null || earlier == null) {
-            return latest == null ? earlier : latest;
-        }
-        var cost = latest.costUsd() == null ? earlier.costUsd() : latest.costUsd();
-        if (latest.costUsd() != null && earlier.costUsd() != null) {
-            cost = Double.valueOf(latest.costUsd() + earlier.costUsd());
-        }
-        return new ClaudeCliResult(
-                latest.text(),
-                latest.stopReason(),
-                cost,
-                latest.inputTokens() + earlier.inputTokens(),
-                latest.outputTokens() + earlier.outputTokens(),
-                latest.thinkingTokens() + earlier.thinkingTokens(),
-                latest.cacheReadTokens() + earlier.cacheReadTokens(),
-                latest.cacheCreationTokens() + earlier.cacheCreationTokens(),
-                latest.permissionDenials(),
-                latest.structuredOutput());
     }
 }

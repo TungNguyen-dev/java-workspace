@@ -12,7 +12,7 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.provider.LlmProvider;
-import tungnn.tutor.java.claude.ClaudeException;
+import tungnn.tutor.java.claude.cli.ClaudeCliException;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.claude.cli.ClaudeCliResult;
@@ -83,7 +83,7 @@ public final class ClaudeCliSessionChatModel implements ChatModel, AutoCloseable
             restartAfterFailure(e);
             throw new ChatModelFailure(
                     e, partial == null ? null : ClaudeCliChatModel.toResponse(partial, null, false, false));
-        } catch (ClaudeException e) {
+        } catch (ClaudeCliException e) {
             restartAfterFailure(e);
             throw e;
         }
