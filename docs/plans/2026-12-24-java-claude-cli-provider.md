@@ -12,7 +12,13 @@
 - Sửa `pom.xml`, `layers.properties`, `.env.example`, README, `docs/`
 - Sẽ mất token counting và prompt caching, mình không thấy `java-ai` có hai phần này
 
-## PR 2: chuẩn hoá provider (sau khi PR 1 merge)
+## PR 2: chuẩn hoá provider
+
+> **Comment (2026-12-25, từ PR 1):** `ClaudeCliProcess` không đổi environment của process con, nên `claude` nhận cả `ANTHROPIC_API_KEY`. Có thể bị tính tiền theo API thay vì dùng login Claude Code; chưa kiểm chứng.
+
+> **Comment (2026-12-25, từ PR 1):** `cli` chỉ dùng `Model` và `ObjectMappers`, nên có thể thu `anthropic-java` về `anthropic-java-core`; chưa thử, nằm ngoài PR 2.
+
+> **Comment (2026-12-25, khi giao PR 2):** `--skill` và `--claude-session` chỉ dùng với `claude-cli` và loại trừ nhau; `TCM_CLAUDE_SKILL` nếu được set cũng chọn skill engine, `--skill` được ưu tiên; dev-desk điền skill name là chạy skill, session là một field riêng.
 - Gộp `claude-chat`, `claude-session`, `claude-skill` thành một provider `claude-cli`
 - Bỏ `isEngine()`, `asChat()`, `chatKeys()` trong `LlmProvider`
 - Session và skill thành lựa chọn riêng của tool, không còn là provider:
