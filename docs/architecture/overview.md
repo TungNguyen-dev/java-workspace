@@ -10,7 +10,8 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 
 | Nhóm | Bậc | Module |
 | --- | --- | --- |
-| app | 10 | `tool-dev-desk-app` |
+| app | 11 | `tool-dev-desk-app` |
+| app | 10 | `tool-dev-desk-mcp` |
 | app | 9 | `tool-dev-desk-core`, `plugin-*` |
 | app | 8 | `tool-dev-desk-api` |
 | tool | 7 | `tool-doc-trans-tcm-core`, `tool-price-compare-core` |
@@ -72,6 +73,7 @@ Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của n
 flowchart TD
     subgraph app[tool-dev-desk]
         dapp[tool-dev-desk-app]
+        dmcp[tool-dev-desk-mcp]
         dcore[tool-dev-desk-core]
         plugins[plugin-*]
         api[tool-dev-desk-api]
@@ -117,6 +119,9 @@ flowchart TD
 
     dapp --> dcore
     dapp --> api
+    dapp --> dmcp
+    dmcp --> dcore
+    dmcp --> api
     dcore --> api
     plugins --> api
     plugins --> med

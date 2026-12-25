@@ -1,6 +1,6 @@
 # Plan: Tách module `tool-dev-desk-mcp`
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`, `modules/workspace-rules`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`, `modules/tool/tool-dev-desk/tool-dev-desk-mcp`, `modules/workspace-rules`
 
 ## Context
 
@@ -43,6 +43,8 @@ Slot `java-workspace-3`, branch `refactor/dev-desk-mcp-module`, tách từ branc
 
 > **Comment (2026-12-25, from Phase 1):** `dependency:tree` của app cho thấy MCP SDK là `io.modelcontextprotocol.sdk:mcp` 2.2.0 (kéo `mcp-json-jackson3`) và `io.modelcontextprotocol.sdk:mcp-core` 2.2.0, đến qua `spring-ai-starter-mcp-server-webmvc`. Không phương thức nào ở `job`/`view` phải đổi visibility.
 
+> **Comment (2026-12-25, from Phase 2):** `spring-ai-bom` và `spring-boot-dependencies` không quản lý version của MCP SDK. Module chỉ khai báo `mcp-core` (code không dùng trực tiếp `mcp` hay `mcp-json-jackson3`, starter ở app vẫn kéo chúng), version lấy từ property mới `mcp-sdk.version` (2.2.0) trong `tool-dev-desk/pom.xml`; khi nâng `spring-ai.version` phải nâng cả property này. `McpSecurityTest` không import lớp `mcp` nào trực tiếp nên không phải sửa `@Import`. Test hiện có không phủ việc ẩn tool `@Experimental` qua MCP.
+
 1. Tạo `tool-dev-desk-mcp/pom.xml`; thêm module vào `tool-dev-desk/pom.xml` trước app; app phụ thuộc module mới.
    - Phụ thuộc: `tool-dev-desk-core`, `tool-dev-desk-api`, MCP SDK, `spring-context`, `spring-web`, `spring-security-core`, `jakarta.servlet-api` (`provided`).
    - Không dùng starter để tránh kéo logback (ADR 0003). `spring-ai-starter-mcp-server-webmvc` vẫn ở app.
@@ -79,4 +81,8 @@ Smoke test (slot 3): chạy jar với `DEV_DESK_PORT=8083`, thư mục data và 
 
 ## Kết quả
 
-Điền khi xong.
+Phase 2 đã làm xong trên branch `refactor/dev-desk-mcp-module` (stacked trên Phase 1), chờ merge.
+
+- `verify` của app (`-am`) và test của `workspace-rules` pass; `dependency:tree` của app không có logback; không còn `hub.app.mcp` ngoài `docs/plans`.
+- Smoke test trên port 8083 với plugin build từ branch: `initialize`, `tools/list` (có `dev-desk-job` và 13 tool của plugin), gọi `base64` thành công, `Origin` lạ nhận 403, trang `llm-chat` render option map của các select phụ thuộc.
+- Chưa kiểm tra: lọc option trên trình duyệt (chỉ kiểm tra HTML), MCP client thật, `tools/list_changed` khi hot reload plugin.

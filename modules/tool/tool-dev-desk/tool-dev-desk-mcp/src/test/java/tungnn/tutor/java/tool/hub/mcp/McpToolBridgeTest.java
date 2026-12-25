@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.mcp;
+package tungnn.tutor.java.tool.hub.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -27,11 +27,13 @@ import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
+import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.job.JobHistory;
 import tungnn.tutor.java.tool.hub.core.job.JobService;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 import tungnn.tutor.java.tool.hub.core.view.ResultViewFactory;
 
 class McpToolBridgeTest {
@@ -40,7 +42,6 @@ class McpToolBridgeTest {
 
     private final ToolRegistry registry = new ToolRegistry();
     private McpSyncServer server;
-    private RunStore runs;
     private JobService jobs;
     private McpToolBridge bridge;
 
@@ -51,20 +52,14 @@ class McpToolBridgeTest {
         ObjectProvider<McpSyncServer> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(server);
         var json = JsonMapper.builder().build();
-        runs = new RunStore(dir.resolve("runs.db"), json, java.time.Clock.systemUTC());
-        jobs = new JobService(runs);
-        var catalog = new ToolCatalog(
-                registry,
-                new tungnn.tutor.java.tool.hub.app.config.HubProperties(
-                        dir,
-                        dir,
-                        false,
-                        null,
-                        false,
-                        new tungnn.tutor.java.tool.hub.app.config.HubProperties.Sidebar(List.of(), List.of()),
-                        new tungnn.tutor.java.tool.hub.app.config.HubProperties.Security("admin", "")));
+        jobs = new JobService(new NoHistory());
         bridge = new McpToolBridge(
-                provider, registry, catalog, jobs, new ResultViewFactory(json), new McpOutputStore(dir.resolve("out")));
+                provider,
+                registry,
+                id -> false,
+                jobs,
+                new ResultViewFactory(json),
+                new McpOutputStore(dir.resolve("out")));
         bridge.start();
     }
 
@@ -72,7 +67,6 @@ class McpToolBridgeTest {
     void close() {
         bridge.stop();
         jobs.shutdown();
-        runs.close();
     }
 
     @Test
@@ -150,6 +144,14 @@ class McpToolBridgeTest {
                 return Path.of("data");
             }
         };
+    }
+
+    private static final class NoHistory implements JobHistory {
+        @Override
+        public void start(String id, String owner, String toolId, Map<String, String> values, long startedAtMs) {}
+
+        @Override
+        public void finish(String id, JobStatus status, String error, ResultView result, ToolFile file) {}
     }
 
     private record Echo(String id) implements ToolExtension {
