@@ -19,6 +19,6 @@ Rule: a module here depends only on `java-infra`, `java-foundation` and lower la
 | [`tool-todo-core`](tool-todo-core/README.md) | Todo tasks in an Obsidian vault | yes |
 | [`tool-price-compare-core`](tool-price-compare-core/README.md) | Finds a product by name on several shops, crawls prices and computes the final price | `PriceCompareApp` |
 | [`tool-db-schema-core`](tool-db-schema-core/README.md) | Metadata of a PostgreSQL or Oracle schema over JDBC | `DbSchemaApp` |
-| [`tool-subtitle-core`](tool-subtitle-core/README.md) | Subtitles of a video with whisper.cpp, added as soft tracks with ffmpeg | `SubtitleApp` |
+| [`tool-subtitle-core`](tool-subtitle-core/README.md) | Subtitles of a video with whisper.cpp, optionally translated by an LLM, added as soft tracks with ffmpeg | `SubtitleApp` |
 
 Running jars: [tools/README.md](../../../tools/README.md).

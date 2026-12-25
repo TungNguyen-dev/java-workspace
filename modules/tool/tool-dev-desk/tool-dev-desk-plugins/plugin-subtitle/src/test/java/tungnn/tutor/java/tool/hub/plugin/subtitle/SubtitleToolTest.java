@@ -24,9 +24,14 @@ import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.subtitle.core.Cue;
 import tungnn.tutor.java.tool.subtitle.core.SubtitleException;
+import tungnn.tutor.java.tool.subtitle.core.Transcript;
 import tungnn.tutor.java.tool.subtitle.core.process.CommandResult;
 import tungnn.tutor.java.tool.subtitle.core.process.CommandRunner;
+import tungnn.tutor.java.tool.subtitle.core.translate.CueTranslator;
 
 class SubtitleToolTest {
 
@@ -41,6 +46,12 @@ class SubtitleToolTest {
     private Map<String, String> env;
     private Path input;
     private Path data;
+    private final List<LlmChoice> choices = new ArrayList<>();
+    private CueTranslator translator = (source, target) -> new Transcript(
+            target,
+            source.cues().stream()
+                    .map(cue -> new Cue(cue.start(), cue.end(), "translated"))
+                    .toList());
 
     @BeforeEach
     void prepare() throws IOException {
@@ -55,7 +66,11 @@ class SubtitleToolTest {
     }
 
     private ToolResult run(Map<String, String> environment, long limit, Map<String, Object> in) throws ToolException {
-        return new SubtitleTool(environment, runner, limit).execute(context(), in);
+        return new SubtitleTool(environment, runner, limit, (choice, lookup) -> {
+                    choices.add(choice);
+                    return translator;
+                })
+                .execute(context(), in);
     }
 
     private ToolContext context() {
@@ -191,6 +206,88 @@ class SubtitleToolTest {
         try (var runs = Files.list(data.resolve("runs"))) {
             assertThat(runs).isEmpty();
         }
+    }
+
+    private Map<String, Object> translating(Path video) {
+        return Map.of(
+                "path",
+                video.toString(),
+                "translate",
+                true,
+                "provider",
+                "anthropic",
+                "model",
+                LlmCatalogUtils.modelKeysByProvider().get("anthropic").getFirst());
+    }
+
+    @Test
+    void addsTheTranslatedSubtitlesToTheDownload() throws Exception {
+        var result = run(translating(video("talk.mp4")));
+
+        assertThat(entries(result))
+                .containsExactly("talk.en.srt", "talk.en.vtt", "talk.vi.srt", "talk.vi.vtt", "talk.subtitled.mp4");
+        assertThat(choices).extracting(LlmChoice::provider).containsExactly("anthropic");
+    }
+
+    @Test
+    void countsTheTranslatedSubtitlesAgainstTheDownloadLimit() throws Exception {
+        var video = video("talk.mp4");
+        run(translating(video));
+        var total = 0L;
+        for (var file : files(data)) {
+            total += Files.size(file);
+        }
+        data = dir.resolve("other-data");
+
+        assertThat(entries(run(env, total, translating(video)))).contains("talk.subtitled.mp4");
+        data = dir.resolve("third-data");
+        assertThat(entries(run(env, total - 1, translating(video))))
+                .containsExactly("talk.en.srt", "talk.en.vtt", "talk.vi.srt", "talk.vi.vtt");
+    }
+
+    @Test
+    void skipsTranslationWhenTheVideoIsAlreadyInTheTargetLanguage() throws Exception {
+        runner.transcript = SPEECH.replace("\"en\"", "\"vi\"");
+
+        var result = run(translating(video("talk.mp4")));
+
+        assertThat(entries(result)).containsExactly("talk.vi.srt", "talk.vi.vtt", "talk.subtitled.mp4");
+        assertThat(result.message()).startsWith("Translation skipped");
+        assertThat(result.incomplete()).isFalse();
+    }
+
+    @Test
+    void handsOverTheOriginalSubtitlesWhenTranslationFails() throws Exception {
+        translator = (source, target) -> {
+            throw new SubtitleException("boom");
+        };
+
+        var result = run(translating(video("talk.mp4")));
+
+        assertThat(result.incomplete()).isTrue();
+        assertThat(result.message()).contains("boom");
+        assertThat(entries(result)).containsExactly("talk.en.srt", "talk.en.vtt");
+        assertThat(files(data)).hasSize(2);
+    }
+
+    @Test
+    void rejectsBadTranslationSettingsBeforeTranscribing() throws Exception {
+        var video = video("talk.mp4");
+        var badModel = new HashMap<>(translating(video));
+        badModel.put("model", "nope");
+        var badTarget = new HashMap<>(translating(video));
+        badTarget.put("translateTo", "english");
+
+        assertThatThrownBy(() -> run(badModel)).hasMessageStartingWith("Invalid LLM");
+        assertThatThrownBy(() -> run(badTarget)).hasMessage("Invalid target language code: english");
+        assertThat(runner.commands).isEmpty();
+    }
+
+    @Test
+    void needsNoLlmWithoutTranslation() throws Exception {
+        run(Map.of("path", video("talk.mp4").toString(), "provider", "nope"));
+
+        assertThat(choices).isEmpty();
     }
 
     private static final class FakeRunner implements CommandRunner {
