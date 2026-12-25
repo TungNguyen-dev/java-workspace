@@ -72,7 +72,7 @@ public final class ClaudeCliChatModel implements ChatModel {
             return response;
         } catch (ClaudeCliFailure e) {
             // the tool loop drops its accumulated usage on failure, so the earlier rounds are reported here
-            var spent = earlier == null ? e.partialResult() : ClaudeCliRoundUsage.add(e.partialResult(), earlier);
+            var spent = earlier == null ? e.partialResult() : ClaudeCliResult.sum(e.partialResult(), earlier);
             throw new ChatModelFailure(e, partialOf(spent));
         }
     }
@@ -128,7 +128,7 @@ public final class ClaudeCliChatModel implements ChatModel {
         if (round > limit) {
             throw new ChatModelFailure(
                     new ToolRoundLimitException("Claude CLI tool loop exceeded " + limit + " rounds"),
-                    partialOf(ClaudeCliRoundUsage.add(result, earlier)));
+                    partialOf(ClaudeCliResult.sum(result, earlier)));
         }
     }
 
@@ -196,7 +196,7 @@ public final class ClaudeCliChatModel implements ChatModel {
                     .build();
         }
         // Spring AI sums the token usage of the tool rounds itself but keeps only the last round's extra metadata
-        var totals = output.hasToolCalls() ? result : ClaudeCliRoundUsage.add(result, earlier);
+        var totals = output.hasToolCalls() ? result : ClaudeCliResult.sum(result, earlier);
         var usage = new DefaultUsage(
                 (int) (result.inputTokens() + result.cacheReadTokens() + result.cacheCreationTokens()),
                 (int) result.outputTokens());

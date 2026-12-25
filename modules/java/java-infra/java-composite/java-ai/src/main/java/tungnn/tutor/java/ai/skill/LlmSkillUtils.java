@@ -1,6 +1,5 @@
 package tungnn.tutor.java.ai.skill;
 
-import java.time.Duration;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmSettings;
@@ -15,8 +14,6 @@ public final class LlmSkillUtils {
 
     public static final String COMMAND_FORMAT = ClaudeCliSkill.COMMAND_FORMAT;
 
-    private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(60);
-
     private LlmSkillUtils() {
         throw new UnsupportedOperationException("cannot instantiate utility class");
     }
@@ -28,7 +25,8 @@ public final class LlmSkillUtils {
                     + " cannot run a skill, expected "
                     + LlmProvider.CLAUDE_CLI.cliName());
         }
-        var options = options(settings, env, envPrefix);
+        var options = ClaudeCliOptions.fromSkillEnv(env, settings.modelId(), envPrefix)
+                .withEffort(settings.effort() == null ? null : settings.effort().key());
         return new LlmSkillClient() {
             @Override
             public LlmSkillResult run(LlmSkillRequest request) {
@@ -51,17 +49,6 @@ public final class LlmSkillUtils {
         return ClaudeCliSkill.name(raw);
     }
 
-    private static ClaudeCliOptions options(LlmSettings settings, UnaryOperator<String> env, String envPrefix) {
-        var maxTurnsEnv = envPrefix + "_MAX_TURNS";
-        // the generic turn limit is meant for single answers and would cut a skill run short
-        return ClaudeCliOptions.fromEnv(
-                        name -> ClaudeCliOptions.MAX_TURNS_ENV.equals(name) ? null : env.apply(name),
-                        settings.modelId())
-                .withEffort(settings.effort() == null ? null : settings.effort().key())
-                .withTimeout(timeout(env, envPrefix + "_TIMEOUT_SECONDS"))
-                .withMaxTurns(ClaudeCliOptions.parseMaxTurns(maxTurnsEnv, env.apply(maxTurnsEnv)));
-    }
-
     private static LlmSkillResult run(LlmSkillRequest request, ClaudeCliOptions options) {
         var cliRequest =
                 ClaudeCliSkillRequest.of(request.skill(), request.prompt(), request.systemPrompt(), request.workDir());
@@ -79,17 +66,5 @@ public final class LlmSkillUtils {
                 cli.inputTokens() + cli.cacheReadTokens() + cli.cacheCreationTokens(),
                 cli.outputTokens(),
                 cli.permissionDenials());
-    }
-
-    private static Duration timeout(UnaryOperator<String> env, String name) {
-        var raw = env.apply(name);
-        if (raw == null || raw.isBlank()) {
-            return DEFAULT_TIMEOUT;
-        }
-        try {
-            return Duration.ofSeconds(Long.parseLong(raw.strip()));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid value for " + name + ": '" + raw + "'", e);
-        }
     }
 }

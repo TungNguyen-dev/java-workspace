@@ -18,8 +18,26 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.anthropic</groupId>
-            <artifactId>anthropic-java</artifactId>
+            <groupId>tools.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
         </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- dummy values in the test JVM, so tests can check that the claude process does not inherit them -->
+                    <environmentVariables>
+                        <ANTHROPIC_API_KEY>test-api-key</ANTHROPIC_API_KEY>
+                        <ANTHROPIC_AUTH_TOKEN>test-auth-token</ANTHROPIC_AUTH_TOKEN>
+                        <ANTHROPIC_BASE_URL>http://127.0.0.1:1</ANTHROPIC_BASE_URL>
+                    </environmentVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
 </project>

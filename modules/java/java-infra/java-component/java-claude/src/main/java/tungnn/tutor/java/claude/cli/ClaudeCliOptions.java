@@ -1,13 +1,11 @@
 package tungnn.tutor.java.claude.cli;
 
-import com.anthropic.models.messages.Model;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
-import tungnn.tutor.java.claude.ClaudeException;
 
 public record ClaudeCliOptions(
         String executable, String model, String effort, Duration timeout, Path workDir, Integer maxTurns) {
@@ -18,6 +16,7 @@ public record ClaudeCliOptions(
     private static final String DEFAULT_EXECUTABLE = "claude";
     private static final String DEFAULT_EFFORT = "medium";
     private static final Duration DEFAULT_TIMEOUT = Duration.ofMinutes(10);
+    private static final Duration DEFAULT_SKILL_TIMEOUT = Duration.ofMinutes(60);
 
     public ClaudeCliOptions {
         Objects.requireNonNull(executable, "executable must not be null");
@@ -42,10 +41,6 @@ public record ClaudeCliOptions(
         return new ClaudeCliOptions(DEFAULT_EXECUTABLE, model, DEFAULT_EFFORT, DEFAULT_TIMEOUT, null);
     }
 
-    public static ClaudeCliOptions forModel(Model model) {
-        return defaults(model.asString());
-    }
-
     public static ClaudeCliOptions fromEnv(String model) {
         return fromEnv(System.getenv(), model);
     }
@@ -59,9 +54,27 @@ public record ClaudeCliOptions(
                 value(env, PATH_ENV, DEFAULT_EXECUTABLE),
                 model,
                 DEFAULT_EFFORT,
-                Duration.ofSeconds(seconds(env)),
+                parseTimeout(
+                        "Invalid value for " + TIMEOUT_SECONDS_ENV, env.apply(TIMEOUT_SECONDS_ENV), DEFAULT_TIMEOUT),
                 null,
                 parseMaxTurns(MAX_TURNS_ENV, env.apply(MAX_TURNS_ENV)));
+    }
+
+    public static ClaudeCliOptions fromSkillEnv(UnaryOperator<String> env, String model, String envPrefix) {
+        var timeoutEnv = envPrefix + "_TIMEOUT_SECONDS";
+        var maxTurnsEnv = envPrefix + "_MAX_TURNS";
+        // the generic turn limit is meant for single answers and would cut a skill run short
+        return fromEnv(name -> MAX_TURNS_ENV.equals(name) ? null : env.apply(name), model)
+                .withTimeout(
+                        parseTimeout("Invalid value for " + timeoutEnv, env.apply(timeoutEnv), DEFAULT_SKILL_TIMEOUT))
+                .withMaxTurns(parseMaxTurns(maxTurnsEnv, env.apply(maxTurnsEnv)));
+    }
+
+    public ClaudeCliOptions withExecutable(String newExecutable) {
+        if (newExecutable == null || newExecutable.isBlank()) {
+            return this;
+        }
+        return new ClaudeCliOptions(newExecutable.strip(), model, effort, timeout, workDir, maxTurns);
     }
 
     public ClaudeCliOptions withModel(String newModel) {
@@ -86,6 +99,17 @@ public record ClaudeCliOptions(
         return new ClaudeCliOptions(executable, model, effort, timeout, workDir, newMaxTurns);
     }
 
+    public static Duration parseTimeout(String error, String raw, Duration fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            return Duration.ofSeconds(Long.parseLong(raw.strip()));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(error + ": '" + raw + "'", e);
+        }
+    }
+
     public static Integer parseMaxTurns(String name, String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
@@ -106,18 +130,6 @@ public record ClaudeCliOptions(
         return raw == null || raw.isBlank() ? defaultValue : raw.strip();
     }
 
-    private static long seconds(UnaryOperator<String> env) {
-        var raw = env.apply(TIMEOUT_SECONDS_ENV);
-        if (raw == null || raw.isBlank()) {
-            return DEFAULT_TIMEOUT.toSeconds();
-        }
-        try {
-            return Long.parseLong(raw.strip());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid value for " + TIMEOUT_SECONDS_ENV + ": '" + raw + "'", e);
-        }
-    }
-
     // An empty directory keeps project CLAUDE.md files and local settings out of the call
     private static Path emptyWorkDir() {
         try {
@@ -125,7 +137,7 @@ public record ClaudeCliOptions(
             dir.toFile().deleteOnExit();
             return dir;
         } catch (java.io.IOException e) {
-            throw new ClaudeException("Cannot create a working directory for the Claude CLI: " + e.getMessage(), e);
+            throw new ClaudeCliException("Cannot create a working directory for the Claude CLI: " + e.getMessage(), e);
         }
     }
 }

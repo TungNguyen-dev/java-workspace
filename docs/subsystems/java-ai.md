@@ -68,7 +68,7 @@ Cấu hình workflow dịch giáo trình (thêm lựa chọn skill và session c
 Hai đường riêng cho Claude:
 
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
-- `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, effort lấy từ `LlmSettings`. Phần gọi tiến trình nằm ở `java-claude`.
+- `LlmProvider.CLAUDE_CLI`: `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, effort lấy từ `LlmSettings`. Phần gọi tiến trình, đọc cấu hình CLI và cộng cost, token giữa các lượt nằm ở `java-claude`; `java-ai` chỉ adapt sang Spring AI. Process `claude` không nhận `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` và `ANTHROPIC_BASE_URL`, xem [README java-claude](../../modules/java/java-infra/java-component/java-claude/README.md#authentication).
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliProcess`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.

@@ -196,4 +196,4 @@ Một số core và workflow cũng chạy độc lập như CLI: `tool-doc-trans
 
 ## Luồng LLM xuyên suốt
 
-Hầu hết tool gọi LLM đều đi qua `java-ai`: cấu hình provider đọc từ môi trường (`LlmEnvConfig`), `LlmProvider` chọn factory, factory dựng `ChatModel`, `SpringAiLlmClient` bọc lại. Chi tiết: [../subsystems/java-ai.md](../subsystems/java-ai.md). `java-claude` chỉ giữ phần gọi tiến trình Claude Code CLI mà `java-ai` bọc lại, gồm cả việc chạy skill (package `tungnn.tutor.java.ai.skill`); gọi API thì đi qua `java-ai`.
+Hầu hết tool gọi LLM đều đi qua `java-ai`: cấu hình provider đọc từ môi trường (`LlmEnvConfig`), `LlmProvider` chọn factory, factory dựng `ChatModel`, `SpringAiLlmClient` bọc lại. Chi tiết: [../subsystems/java-ai.md](../subsystems/java-ai.md). `java-claude` chỉ giữ phần gọi tiến trình Claude Code CLI (đọc cấu hình `CLAUDE_CLI_*`, cộng cost và token giữa các lượt) mà `java-ai` bọc lại, gồm cả việc chạy skill (package `tungnn.tutor.java.ai.skill`); gọi API thì đi qua `java-ai`. Module trong `tool-core` không phụ thuộc trực tiếp vào `java-claude` (`LayerRulesTest`).

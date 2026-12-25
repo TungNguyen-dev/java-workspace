@@ -1,8 +1,6 @@
 package tungnn.tutor.java.claude.cli;
 
-import tungnn.tutor.java.claude.ClaudeException;
-
-public class ClaudeCliFailure extends ClaudeException {
+public class ClaudeCliFailure extends ClaudeCliException {
 
     private final transient ClaudeCliResult partialResult;
 

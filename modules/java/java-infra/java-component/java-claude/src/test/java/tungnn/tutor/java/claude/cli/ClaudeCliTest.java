@@ -12,7 +12,6 @@ import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import tungnn.tutor.java.claude.ClaudeException;
 
 class ClaudeCliTest {
 
@@ -56,6 +55,41 @@ class ClaudeCliTest {
         assertThat(result.thinkingTokens()).isEqualTo(7);
         assertThat(Files.readString(dir.resolve("stdin.txt"))).isEqualTo("USER");
         assertThat(Files.readString(dir.resolve("system.txt"))).isEqualTo("SYSTEM");
+    }
+
+    @Test
+    void shouldNotPassTheApiSettingsToTheClaudeProcess() throws IOException {
+        var options = stub("""
+            cat >/dev/null
+            printf '%%s,%%s,%%s' "${ANTHROPIC_API_KEY-unset}" "${ANTHROPIC_AUTH_TOKEN-unset}" \\
+                "${ANTHROPIC_BASE_URL-unset}" > "%s/env.txt"
+            echo '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
+            """.formatted(dir), Duration.ofSeconds(20));
+        var names = new String[] {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"};
+        assertThat(names).allSatisfy(name -> assertThat(System.getenv(name)).isNotBlank());
+
+        ClaudeCliChat.ask("s", "u", options);
+        assertThat(dir.resolve("env.txt")).content().isEqualTo("unset,unset,unset");
+
+        Files.delete(dir.resolve("env.txt"));
+        ClaudeCliChat.stream(ClaudeCliRequest.of("s", "u"), options, text -> {});
+        assertThat(dir.resolve("env.txt")).content().isEqualTo("unset,unset,unset");
+
+        assertThat(names).allSatisfy(name -> assertThat(System.getenv(name)).isNotBlank());
+    }
+
+    @Test
+    void shouldTolerateMissingNullAndTrailingContentInTheOutput() {
+        var result = ClaudeCliProcess.parse(
+                "{\"result\":\"ok\",\"stop_reason\":null,\"total_cost_usd\":null}\ntrailing text");
+
+        assertThat(result).isEqualTo(ClaudeCliResult.of("ok"));
+        assertThatThrownBy(() -> ClaudeCliProcess.parse("not json"))
+                .isInstanceOf(ClaudeCliException.class)
+                .hasMessageContaining("unreadable output");
+        assertThatThrownBy(() -> ClaudeCliProcess.parse(""))
+                .isInstanceOf(ClaudeCliFailure.class)
+                .hasMessageContaining("empty result");
     }
 
     @Test
@@ -133,7 +167,7 @@ class ClaudeCliTest {
                 Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("usage limit");
     }
 
@@ -145,7 +179,7 @@ class ClaudeCliTest {
                 Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("max_tokens");
     }
 
@@ -165,7 +199,7 @@ class ClaudeCliTest {
         var options = stub("cat >/dev/null; echo boom >&2; exit 3", Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("code 3")
                 .hasMessageContaining("boom");
     }
@@ -178,7 +212,7 @@ class ClaudeCliTest {
                 Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("code 1")
                 .hasMessageContaining("api_status=429")
                 .hasMessageContaining("You have hit your usage limit");
@@ -190,7 +224,7 @@ class ClaudeCliTest {
         var huge = "x".repeat(4_000_000);
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", huge, options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("timed out");
     }
 
@@ -199,7 +233,7 @@ class ClaudeCliTest {
         var options = stub("sleep 30", Duration.ofSeconds(1));
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("timed out");
     }
 
@@ -209,7 +243,7 @@ class ClaudeCliTest {
                 new ClaudeCliOptions(dir.resolve("missing").toString(), "opus", "high", Duration.ofSeconds(5), dir);
 
         assertThatThrownBy(() -> ClaudeCliChat.ask("s", "u", options))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining(ClaudeCliOptions.PATH_ENV);
     }
 
@@ -323,7 +357,7 @@ class ClaudeCliTest {
         var options = stub("cat > /dev/null\necho '{\"type\":\"system\"}'", Duration.ofSeconds(20));
 
         assertThatThrownBy(() -> ClaudeCliChat.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("without a result");
     }
 
@@ -332,7 +366,7 @@ class ClaudeCliTest {
         var options = stub("cat > /dev/null\nsleep 30", Duration.ofMillis(500));
 
         assertThatThrownBy(() -> ClaudeCliChat.stream(ClaudeCliRequest.of(null, "U"), options, text -> {}))
-                .isInstanceOf(ClaudeException.class)
+                .isInstanceOf(ClaudeCliException.class)
                 .hasMessageContaining("timed out");
     }
 }
