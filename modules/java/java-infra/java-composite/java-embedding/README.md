@@ -10,6 +10,23 @@ ollama pull nomic-embed-text
 set -a; source dev.env; set +a
 ```
 
+## Configuration
+
+All variables are optional. The embedding model is only a model name, not an LLM spec.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `EMBEDDING_PROVIDER` | `ollama` | Only `ollama` is supported |
+| `EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model |
+| `EMBEDDING_BASE_URL` | `OLLAMA_NATIVE_BASE_URL`, then `http://localhost:11434` | Embedding endpoint |
+| `EMBEDDING_DIMENSIONS` | not set | Vector size |
+| `VECTOR_STORE_TYPE` | `chroma` | Only `chroma` is supported |
+| `CHROMA_BASE_URL` | `http://localhost:8001` | Chroma server; 8001 because 8000 is the default of the `vllm` provider |
+| `CHROMA_TENANT` | `default_tenant` | Chroma tenant |
+| `CHROMA_DATABASE` | `default_database` | Chroma database |
+| `CHROMA_COLLECTION` | `java-embedding` | Chroma collection |
+| `EMBEDDING_LIVE_TEST` | `false` | `true` enables `EmbeddingLiveIT` |
+
 ## CLI
 
 `tungnn.tutor.java.embedding.cli.EmbeddingCli`

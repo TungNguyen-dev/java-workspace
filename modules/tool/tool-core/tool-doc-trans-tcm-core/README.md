@@ -412,7 +412,7 @@ The app reads the provider from the environment:
 | `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL` | Default LLM provider and model, e.g. `deepseek` and `deepseek-v4-flash`; optional `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE`. No default: a step without any model fails |
 | Provider key, e.g. `DEEPSEEK_API_KEY` | API key for the chosen provider |
 
-See `.env.example` at the repo root for the provider options.
+See [java-ai](../../../java/java-infra/java-composite/java-ai/README.md#configuration) for the provider options.
 
 ## Extending the refine pipeline
 

@@ -64,7 +64,7 @@ Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`tempe
 | `groq`, `openrouter`, `together-ai`, `nvidia-nim`, `perplexity`, `xai-grok`, `hugging-face` | Hosted OpenAI-compatible endpoints | `<PREFIX>_API_KEY` (`HF_TOKEN` for Hugging Face), `<PREFIX>_BASE_URL` | none yet |
 | `custom-openai` | Any OpenAI-compatible endpoint | `LLM_BASE_URL`, `LLM_API_KEY` | none yet |
 
-`.env.example` lists the exact variable names and default URLs.
+`.env.example` lists only the variables to fill in; the optional variables and default URLs are in the [java-ai README](modules/java/java-infra/java-composite/java-ai/README.md#configuration).
 
 ### Models, effort and temperature
 

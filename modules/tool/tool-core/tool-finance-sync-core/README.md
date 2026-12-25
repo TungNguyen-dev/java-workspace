@@ -16,7 +16,14 @@ java -jar target/tool-finance-sync-core-*-all.jar note [--config path] [--date y
 
 After every non-dry `sync`, a Markdown note is written per booked day to `<storage>/out/daily/yyyy-MM-dd.md` (income, expense, net, transactions table, expense by category). `note` rebuilds a day's note from the write ledger; both are idempotent.
 
-Environment variables are listed in the "Personal finance" section of `.env.example`.
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `FINANCE_IMAP_HOST`, `FINANCE_IMAP_USER`, `FINANCE_IMAP_PASSWORD` | none (required with `mailSources`) | Mailbox; use an app password, never the account password |
+| `FINANCE_APPLE_MAIL_ROOT` | `mailRoot` of the source, else the newest `~/Library/Mail/V<n>` | Root of the macOS Mail store |
+| `FINANCE_LLM_PROVIDER`, `FINANCE_LLM_MODEL` | none (PDF/email extraction and LLM categorizing are off) | LLM, e.g. `deepseek` and `deepseek-v4-flash` |
+| `FINANCE_LLM_EFFORT`, `FINANCE_LLM_TEMPERATURE` | none | Optional LLM settings |
+| `FINANCE_INBOX_DIR` | none (source directories are used as written) | Base folder that file source directories are resolved against |
+| `FINANCE_STORAGE_DIR` | `storageDir` of the config, else `storage/finance` | State, ledger and output |
 
 ## Config (`finance-config.json`)
 
