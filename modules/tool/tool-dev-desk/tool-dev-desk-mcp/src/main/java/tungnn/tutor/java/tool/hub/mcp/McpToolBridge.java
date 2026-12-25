@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.mcp;
+package tungnn.tutor.java.tool.hub.mcp;
 
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -17,9 +18,7 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.stereotype.Component;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
-import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolEntry;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 import tungnn.tutor.java.tool.hub.core.job.Job;
@@ -29,7 +28,6 @@ import tungnn.tutor.java.tool.hub.core.view.FieldView;
 import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
 import tungnn.tutor.java.tool.hub.core.view.ResultViewFactory;
 
-@Component
 public class McpToolBridge implements SmartLifecycle {
     private static final Logger log = LoggerFactory.getLogger(McpToolBridge.class);
     static final Duration DEFAULT_WAIT = Duration.ofSeconds(45);
@@ -37,7 +35,7 @@ public class McpToolBridge implements SmartLifecycle {
 
     private final ObjectProvider<McpSyncServer> serverProvider;
     private final ToolRegistry registry;
-    private final ToolCatalog catalog;
+    private final Predicate<String> hiddenTool;
     private final JobService jobs;
     private final ResultViewFactory resultViews;
     private final McpOutputStore outputs;
@@ -47,13 +45,13 @@ public class McpToolBridge implements SmartLifecycle {
     public McpToolBridge(
             ObjectProvider<McpSyncServer> serverProvider,
             ToolRegistry registry,
-            ToolCatalog catalog,
+            Predicate<String> hiddenTool,
             JobService jobs,
             ResultViewFactory resultViews,
             McpOutputStore outputs) {
         this.serverProvider = serverProvider;
         this.registry = registry;
-        this.catalog = catalog;
+        this.hiddenTool = hiddenTool;
         this.jobs = jobs;
         this.resultViews = resultViews;
         this.outputs = outputs;
@@ -83,7 +81,7 @@ public class McpToolBridge implements SmartLifecycle {
         Map<String, ToolExtension> wanted = new LinkedHashMap<>();
         for (ToolExtension ext : registry.all()) {
             String id = ext.descriptor().id();
-            if (!catalog.isHiddenAsExperimental(id)) wanted.put(McpSchemaUtils.toolName(id), ext);
+            if (!hiddenTool.test(id)) wanted.put(McpSchemaUtils.toolName(id), ext);
         }
         for (String name : List.copyOf(published.keySet())) {
             if (!wanted.containsKey(name)) {

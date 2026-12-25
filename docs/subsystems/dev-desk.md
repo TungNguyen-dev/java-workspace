@@ -10,7 +10,8 @@ Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng 
 | --- | --- |
 | `tool-dev-desk-api` | Hợp đồng plugin: `ToolExtension` (extends `org.pf4j.ExtensionPoint`), `ToolDescriptor`, `ParamSpec`, `ToolResult`, `ToolContext`, `ToolFile`, `ToolLayout`, `@Experimental` |
 | `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline`, gói `job` (`JobService`, `JobHistory`), gói `view` (`FieldViewFactory`, `ResultViewFactory`) |
-| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `JobConfig`, `RunStore`, gói `mcp` |
+| `tool-dev-desk-mcp` | Cầu nối MCP server: `McpToolBridge`, `McpInputBinder`, `McpSchemaUtils`, `McpResultMapper`, `McpOutputStore`, `McpOriginFilter` |
+| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `JobConfig`, `McpConfig`, `RunStore` |
 | `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core` |
 
 ## Vòng đời plugin
@@ -64,9 +65,9 @@ Thứ tự tool và nhóm ở sidebar cấu hình bằng `hub.sidebar.categories
 
 ## MCP server
 
-Spring AI MCP server (Streamable HTTP, endpoint `/mcp`) biến mỗi `ToolExtension` trong `ToolRegistry` thành một MCP tool, để AI client gọi cùng các tool với web UI. Cách dùng và biến cấu hình: [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#mcp-server).
+Spring AI MCP server (Streamable HTTP, endpoint `/mcp`) biến mỗi `ToolExtension` trong `ToolRegistry` thành một MCP tool, để AI client gọi cùng các tool với web UI. Cầu nối nằm trong module [`tool-dev-desk-mcp`](../../modules/tool/tool-dev-desk/tool-dev-desk-mcp/README.md); app giữ starter, tạo bean trong `McpConfig` và gắn `McpOriginFilter` trong `SecurityConfig`. Cách dùng và biến cấu hình: [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#mcp-server).
 
-1. `McpToolBridge` đồng bộ tool khi app khởi động và mỗi khi `ToolRegistry` đổi (listener `addChangeListener`, bắn sau `register` và `unregisterPlugin`). Tool `@Experimental` bị ẩn theo `ToolCatalog`. Chỉ tool có schema hoặc mô tả đổi mới bị gỡ rồi thêm lại; SDK tự gửi `tools/list_changed`.
+1. `McpToolBridge` đồng bộ tool khi app khởi động và mỗi khi `ToolRegistry` đổi (listener `addChangeListener`, bắn sau `register` và `unregisterPlugin`). Tool `@Experimental` bị ẩn theo `Predicate<String>` mà app truyền vào (`ToolCatalog::isHiddenAsExperimental`). Chỉ tool có schema hoặc mô tả đổi mới bị gỡ rồi thêm lại; SDK tự gửi `tools/list_changed`.
 2. `McpSchemaUtils` dựng JSON Schema từ `FieldView` (cùng nguồn với form web, kèm đoạn mô tả các option phụ thuộc `optionsBy`). Field có `default` hoặc `visibleWhen` không vào `required`; `McpInputBinder` điền default và kiểm tra lại giống `ParamBinder`. `file`, `files`, `folder` nhận đường dẫn local và được đọc thành `ToolFile` (tối đa 20 MB mỗi file, 1000 file mỗi thư mục).
 3. Mỗi lời gọi đi qua `JobService.submit` như web UI, nên có cancel, continue-gate và lịch sử Runs (owner `anonymous` hoặc user đăng nhập). `Job.awaitSettled` chờ tối đa 45 giây; quá hạn trả job id, client tiếp tục bằng tool `dev-desk-job` (`status`, `continue`, `cancel`). Nhờ vậy tool chạy lâu không vướng timeout của client và gate của `web-crawl` do người dùng chủ động bấm tiếp.
 4. File kết quả ghi vào `<DEV_DESK_DATA_DIR>/mcp-output/<uuid>/` (`McpOutputStore`, giữ 1 ngày) và trả đường dẫn, vì MCP client chạy cùng máy.
