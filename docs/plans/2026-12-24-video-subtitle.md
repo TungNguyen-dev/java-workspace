@@ -30,7 +30,7 @@
 >
 > **Comment (2026-12-25, từ Phase 3):** tham số LLM của plugin cần thêm phụ thuộc `tool-llm-core` và làm theo mục "Tham số LLM" ở [guide](../guides/add-dev-desk-plugin.md#điều-cần-chú-ý).
 >
-> **Comment (2026-12-25, từ Phase 2):** phần dịch trong core và tùy chọn dịch trong `plugin-subtitle` đã code ở `java-workspace-4`, trên nền `feat/subtitle-plugin` (PR #34), `mvn install` đạt, chưa commit.
+> **Comment (2026-12-25, từ Phase 2):** phần dịch trong core và tùy chọn dịch trong `plugin-subtitle` đã code ở `java-workspace-4`, trên nền `feat/subtitle-plugin` (PR #34), `mvn install` đạt, đã mở PR #35.
 >
 > **Comment (2026-12-25, từ Phase 2):** plugin gọi `LlmCueTranslator.create(LlmChoice, env)`, `SubtitleService.create(config, runner, translator)`, và `SubtitleRequest` với tham số thứ năm `translateTo` (`null` là không dịch); kết quả thêm `translation()`, `translatedSrt()`, `translatedVtt()`.
 >
@@ -60,6 +60,6 @@
 - Bước 1: làm một phần. Đã chạy đạt trên MP4, MKV, WebM, MOV và so model trên 20 giây tiếng Việt do máy đọc; chưa thử video thật và trình phát.
 - Phase 1: đã merge (PR #30).
 - Phase 3: đã mở PR #34 (`plugin-subtitle`), chưa merge; chưa chạy thử trên Dev Desk với `ffmpeg` và `whisper.cpp` thật.
-- Phase 2: đã code phần core và tùy chọn dịch trong plugin (trên nền PR #34), test với fake đạt, chưa commit; chưa thử dịch thật.
+- Phase 2: đã code phần core và tùy chọn dịch trong plugin (trên nền PR #34), test với fake đạt, đã mở PR #35 (chồng lên PR #34); chưa thử dịch thật.
 - Trên máy này `whisper-cli` cần build với `-DGGML_METAL=OFF`, vì chạy qua Metal cho ra chữ rác.
 - Dòng phụ đề còn dài tới khoảng 8 giây, code chưa giới hạn độ dài.
