@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.job;
+package tungnn.tutor.java.tool.hub.core.job;
 
 public enum JobStatus {
     RUNNING,

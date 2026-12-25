@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.ui;
+package tungnn.tutor.java.tool.hub.core.view;
 
 public enum Widget {
     INPUT,

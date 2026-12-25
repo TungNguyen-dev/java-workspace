@@ -23,11 +23,12 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.app.config.HubProperties;
-import tungnn.tutor.java.tool.hub.app.job.JobStatus;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.job.JobHistory;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 @Component
-public class RunStore {
+public class RunStore implements JobHistory {
     static final Duration RETENTION = Duration.ofDays(30);
     private static final TypeReference<LinkedHashMap<String, String>> VALUES = new TypeReference<>() {};
     private final JsonMapper json;
@@ -79,6 +80,7 @@ public class RunStore {
         }
     }
 
+    @Override
     public synchronized void start(
             String id, String owner, String toolId, Map<String, String> values, long startedAtMs) {
         try {
@@ -96,6 +98,7 @@ public class RunStore {
         }
     }
 
+    @Override
     public synchronized void finish(String id, JobStatus status, String error, ResultView result, ToolFile file) {
         try {
             update(

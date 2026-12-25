@@ -2,6 +2,8 @@ package tungnn.tutor.java.tool.hub.app.ui;
 
 import java.util.List;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.Widget;
 
 public final class LayoutResolver {
     private LayoutResolver() {}

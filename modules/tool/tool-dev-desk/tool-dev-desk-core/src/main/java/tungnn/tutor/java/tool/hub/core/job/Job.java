@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.job;
+package tungnn.tutor.java.tool.hub.core.job;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Future;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 public final class Job {
     private final String id = UUID.randomUUID().toString();

@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import tungnn.tutor.java.tool.hub.app.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
 
 public record RunSummary(
         String id,

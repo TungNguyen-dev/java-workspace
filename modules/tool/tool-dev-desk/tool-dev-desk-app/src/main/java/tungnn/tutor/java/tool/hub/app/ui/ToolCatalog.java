@@ -16,6 +16,8 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.app.config.HubProperties;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 import tungnn.tutor.java.tool.hub.core.pipeline.PipelineTool;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
 
 @Component
 public class ToolCatalog {

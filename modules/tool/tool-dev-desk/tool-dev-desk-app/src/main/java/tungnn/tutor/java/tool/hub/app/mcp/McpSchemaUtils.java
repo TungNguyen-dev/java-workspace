@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
-import tungnn.tutor.java.tool.hub.app.ui.FieldView;
-import tungnn.tutor.java.tool.hub.app.ui.Widget;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.Widget;
 
 public final class McpSchemaUtils {
     private static final Pattern INVALID_NAME_CHARS = Pattern.compile("[^a-zA-Z0-9_-]");

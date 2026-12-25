@@ -16,22 +16,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import tungnn.tutor.java.tool.hub.app.config.HubProperties;
+import tungnn.tutor.java.tool.hub.app.config.JobConfig;
 import tungnn.tutor.java.tool.hub.app.config.SecurityConfig;
-import tungnn.tutor.java.tool.hub.app.job.JobService;
 import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ResultViewFactory;
 import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
 
 @WebMvcTest(ToolController.class)
-@Import({
-    SecurityConfig.class,
-    ToolCatalog.class,
-    ResultViewFactory.class,
-    DownloadStore.class,
-    JobService.class,
-    RunStore.class
-})
+@Import({SecurityConfig.class, ToolCatalog.class, JobConfig.class, DownloadStore.class, RunStore.class})
 @EnableConfigurationProperties(HubProperties.class)
 class McpSecurityTest {
     @TestConfiguration

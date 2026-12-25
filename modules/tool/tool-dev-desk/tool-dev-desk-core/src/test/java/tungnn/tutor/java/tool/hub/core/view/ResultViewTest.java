@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.ui;
+package tungnn.tutor.java.tool.hub.core.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

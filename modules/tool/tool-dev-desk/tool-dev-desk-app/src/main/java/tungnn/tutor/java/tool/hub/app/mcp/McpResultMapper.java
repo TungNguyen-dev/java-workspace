@@ -2,8 +2,8 @@ package tungnn.tutor.java.tool.hub.app.mcp;
 
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.util.List;
-import tungnn.tutor.java.tool.hub.app.job.Job;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.job.Job;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 public final class McpResultMapper {
     public static final String JOB_TOOL = "dev-desk-job";
