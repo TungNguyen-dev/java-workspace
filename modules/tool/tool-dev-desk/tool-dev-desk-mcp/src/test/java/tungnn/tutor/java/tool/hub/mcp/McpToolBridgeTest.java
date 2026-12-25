@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.mcp;
+package tungnn.tutor.java.tool.hub.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,8 +13,10 @@ import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,11 +29,13 @@ import tungnn.tutor.java.tool.hub.api.ToolContext;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
+import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.job.JobHistory;
 import tungnn.tutor.java.tool.hub.core.job.JobService;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 import tungnn.tutor.java.tool.hub.core.view.ResultViewFactory;
 
 class McpToolBridgeTest {
@@ -39,8 +43,8 @@ class McpToolBridgeTest {
     private Path dir;
 
     private final ToolRegistry registry = new ToolRegistry();
+    private final Set<String> hidden = new HashSet<>();
     private McpSyncServer server;
-    private RunStore runs;
     private JobService jobs;
     private McpToolBridge bridge;
 
@@ -51,20 +55,14 @@ class McpToolBridgeTest {
         ObjectProvider<McpSyncServer> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(server);
         var json = JsonMapper.builder().build();
-        runs = new RunStore(dir.resolve("runs.db"), json, java.time.Clock.systemUTC());
-        jobs = new JobService(runs);
-        var catalog = new ToolCatalog(
-                registry,
-                new tungnn.tutor.java.tool.hub.app.config.HubProperties(
-                        dir,
-                        dir,
-                        false,
-                        null,
-                        false,
-                        new tungnn.tutor.java.tool.hub.app.config.HubProperties.Sidebar(List.of(), List.of()),
-                        new tungnn.tutor.java.tool.hub.app.config.HubProperties.Security("admin", "")));
+        jobs = new JobService(new NoHistory());
         bridge = new McpToolBridge(
-                provider, registry, catalog, jobs, new ResultViewFactory(json), new McpOutputStore(dir.resolve("out")));
+                provider,
+                registry,
+                hidden::contains,
+                jobs,
+                new ResultViewFactory(json),
+                new McpOutputStore(dir.resolve("out")));
         bridge.start();
     }
 
@@ -72,7 +70,6 @@ class McpToolBridgeTest {
     void close() {
         bridge.stop();
         jobs.shutdown();
-        runs.close();
     }
 
     @Test
@@ -81,6 +78,20 @@ class McpToolBridgeTest {
 
         var captor = ArgumentCaptor.forClass(SyncToolSpecification.class);
         verify(server, org.mockito.Mockito.times(2)).addTool(captor.capture());
+        assertEquals(
+                List.of(McpResultMapper.JOB_TOOL, "echo"),
+                captor.getAllValues().stream().map(s -> s.tool().name()).toList());
+    }
+
+    @Test
+    void doesNotPublishAHiddenTool() {
+        hidden.add("secret");
+
+        registry.register("p", new Echo("echo"), context());
+        registry.register("q", new Echo("secret"), context());
+
+        var captor = ArgumentCaptor.forClass(SyncToolSpecification.class);
+        verify(server, org.mockito.Mockito.atLeastOnce()).addTool(captor.capture());
         assertEquals(
                 List.of(McpResultMapper.JOB_TOOL, "echo"),
                 captor.getAllValues().stream().map(s -> s.tool().name()).toList());
@@ -150,6 +161,14 @@ class McpToolBridgeTest {
                 return Path.of("data");
             }
         };
+    }
+
+    private static final class NoHistory implements JobHistory {
+        @Override
+        public void start(String id, String owner, String toolId, Map<String, String> values, long startedAtMs) {}
+
+        @Override
+        public void finish(String id, JobStatus status, String error, ResultView result, ToolFile file) {}
     }
 
     private record Echo(String id) implements ToolExtension {

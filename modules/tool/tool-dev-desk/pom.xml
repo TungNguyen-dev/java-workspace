@@ -27,6 +27,7 @@
         <module>tool-dev-desk-plugins/plugin-subtitle</module>
         <module>tool-dev-desk-plugins/plugin-tcm-book-trans</module>
         <module>tool-dev-desk-plugins/plugin-text-correction</module>
+        <module>tool-dev-desk-mcp</module>
         <module>tool-dev-desk-app</module>
     </modules>
     <properties>
@@ -36,6 +37,7 @@
         <java.workspace.infra.version>1.0.0-SNAPSHOT</java.workspace.infra.version>
         <spring-ai.version>2.1.0</spring-ai.version>
         <jackson.version>3.1.8</jackson.version>
+        <mcp-sdk.version>2.2.0</mcp-sdk.version>
     </properties>
     <dependencyManagement>
         <dependencies>

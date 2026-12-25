@@ -8,6 +8,7 @@ Design and internals (Vietnamese): [docs/subsystems/dev-desk.md](../../../docs/s
 | --- | --- |
 | [`tool-dev-desk-api`](tool-dev-desk-api/README.md) | Plugin contract: `ToolResult`, `ToolContext`, `ParamSpec`, `ToolLayout`, `ToolFile`, `Experimental` |
 | [`tool-dev-desk-core`](tool-dev-desk-core/README.md) | Plugin loading (`PluginService`, `IsolatedPluginClassLoader`, `PluginWatcher`), `ToolRegistry`, pipelines |
+| [`tool-dev-desk-mcp`](tool-dev-desk-mcp/README.md) | MCP server bridge that publishes the registered tools |
 | [`tool-dev-desk-app`](tool-dev-desk-app/README.md) | The Spring Boot web application |
 | `tool-dev-desk-plugins/*` | Plugins, see below |
 
