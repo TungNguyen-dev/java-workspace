@@ -13,8 +13,10 @@ import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +43,7 @@ class McpToolBridgeTest {
     private Path dir;
 
     private final ToolRegistry registry = new ToolRegistry();
+    private final Set<String> hidden = new HashSet<>();
     private McpSyncServer server;
     private JobService jobs;
     private McpToolBridge bridge;
@@ -56,7 +59,7 @@ class McpToolBridgeTest {
         bridge = new McpToolBridge(
                 provider,
                 registry,
-                id -> false,
+                hidden::contains,
                 jobs,
                 new ResultViewFactory(json),
                 new McpOutputStore(dir.resolve("out")));
@@ -75,6 +78,20 @@ class McpToolBridgeTest {
 
         var captor = ArgumentCaptor.forClass(SyncToolSpecification.class);
         verify(server, org.mockito.Mockito.times(2)).addTool(captor.capture());
+        assertEquals(
+                List.of(McpResultMapper.JOB_TOOL, "echo"),
+                captor.getAllValues().stream().map(s -> s.tool().name()).toList());
+    }
+
+    @Test
+    void doesNotPublishAHiddenTool() {
+        hidden.add("secret");
+
+        registry.register("p", new Echo("echo"), context());
+        registry.register("q", new Echo("secret"), context());
+
+        var captor = ArgumentCaptor.forClass(SyncToolSpecification.class);
+        verify(server, org.mockito.Mockito.atLeastOnce()).addTool(captor.capture());
         assertEquals(
                 List.of(McpResultMapper.JOB_TOOL, "echo"),
                 captor.getAllValues().stream().map(s -> s.tool().name()).toList());

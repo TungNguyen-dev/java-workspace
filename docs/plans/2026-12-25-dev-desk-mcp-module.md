@@ -86,3 +86,9 @@ Phase 2 đã làm xong trên branch `refactor/dev-desk-mcp-module` (stacked trê
 - `verify` của app (`-am`) và test của `workspace-rules` pass; `dependency:tree` của app không có logback; không còn `hub.app.mcp` ngoài `docs/plans`.
 - Smoke test trên port 8083 với plugin build từ branch: `initialize`, `tools/list` (có `dev-desk-job` và 13 tool của plugin), gọi `base64` thành công, `Origin` lạ nhận 403, trang `llm-chat` render option map của các select phụ thuộc.
 - Chưa kiểm tra: lọc option trên trình duyệt (chỉ kiểm tra HTML), MCP client thật, `tools/list_changed` khi hot reload plugin.
+
+Sửa sau code review:
+
+- Branch Phase 1: README của app mô tả lại gói `ui`; `docs/guides/conventions.md` ghi ngoại lệ Javadoc cho `package-info.java` và `module-info.java`.
+- Ghi chú nâng `mcp-sdk.version` cùng `spring-ai.version`; bỏ import `spring-ai-bom` không dùng trong `tool-dev-desk-mcp/pom.xml`; thêm `-mcp` vào `docs/sdlc/README.md`.
+- Thêm test cho việc ẩn tool qua MCP (`McpToolBridgeTest`, `McpConfigTest`): đã thử bỏ cơ chế ẩn thì test fail.
