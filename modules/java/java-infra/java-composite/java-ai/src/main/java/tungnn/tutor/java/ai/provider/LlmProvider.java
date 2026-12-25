@@ -39,9 +39,7 @@ public enum LlmProvider {
             .apiKeyEnv(null)
             .baseUrlEnv(null)
             .extraEnv(ProviderExtraKeys.REGION, "AWS_REGION")),
-    CLAUDE_CHAT(claudeCli()),
-    CLAUDE_SESSION(claudeCli()),
-    CLAUDE_SKILL(claudeCli()),
+    CLAUDE_CLI(claudeCli()),
     // ===== OpenAI-compatible endpoints =====
     HUGGING_FACE(ProviderSpec.openAiCompatible("HF")
             .baseUrl("https://router.huggingface.co/v1")
@@ -91,17 +89,10 @@ public enum LlmProvider {
                 .toList();
     }
 
-    public static List<String> chatKeys() {
-        return Arrays.stream(values())
-                .filter(p -> !p.models().isEmpty() && !p.isEngine())
-                .map(LlmProvider::cliName)
-                .toList();
-    }
-
-    public static Map<String, List<String>> modelKeysByProvider(boolean chatOnly) {
+    public static Map<String, List<String>> modelKeysByProvider() {
         var result = new LinkedHashMap<String, List<String>>();
         for (var provider : values()) {
-            if (provider.models().isEmpty() || (chatOnly && provider.isEngine())) {
+            if (provider.models().isEmpty()) {
                 continue;
             }
             result.put(
@@ -116,6 +107,7 @@ public enum LlmProvider {
             throw new IllegalArgumentException("LLM provider must not be blank");
         }
         var normalized = name.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace('.', '_');
+        requireNoLegacy(name, normalized);
         return switch (normalized) {
             case "GEMINI", "GOOGLE" -> GOOGLE_GENAI;
             case "HUGGINGFACE", "HF" -> HUGGING_FACE;
@@ -137,10 +129,23 @@ public enum LlmProvider {
         };
     }
 
+    private static void requireNoLegacy(String name, String normalized) {
+        var replacement = switch (normalized) {
+            case "CLAUDE_CHAT" -> "";
+            case "CLAUDE_SESSION" -> " and select the session with --claude-session or the Claude session field";
+            case "CLAUDE_SKILL" -> " and name the skill with --skill or the Skill name field";
+            default -> null;
+        };
+        if (replacement != null) {
+            throw new IllegalArgumentException("LLM provider '%s' is no longer supported, use %s%s"
+                    .formatted(name.strip(), CLAUDE_CLI.cliName(), replacement));
+        }
+    }
+
     public int defaultConcurrency(int fallback) {
         return switch (this) {
             case OLLAMA, OLLAMA_OPENAI, LM_STUDIO, VLLM -> 1;
-            case CLAUDE_CHAT, CLAUDE_SESSION, CLAUDE_SKILL -> 2;
+            case CLAUDE_CLI -> 2;
             case GOOGLE_GENAI, HUGGING_FACE, DEEPSEEK -> 10;
             default -> fallback;
         };
@@ -155,15 +160,7 @@ public enum LlmProvider {
     }
 
     public boolean isClaudeCli() {
-        return this == CLAUDE_CHAT || this == CLAUDE_SESSION || this == CLAUDE_SKILL;
-    }
-
-    public boolean isEngine() {
-        return this == CLAUDE_SESSION || this == CLAUDE_SKILL;
-    }
-
-    public LlmProvider asChat() {
-        return isEngine() ? CLAUDE_CHAT : this;
+        return this == CLAUDE_CLI;
     }
 
     public List<LlmModel> models() {

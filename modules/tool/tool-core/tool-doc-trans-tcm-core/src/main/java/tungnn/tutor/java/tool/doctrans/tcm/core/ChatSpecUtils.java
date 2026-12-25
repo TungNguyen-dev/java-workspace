@@ -7,7 +7,8 @@ import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.LlmChatUtils;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
-import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
+import tungnn.tutor.java.ai.provider.LlmProvider;
+import tungnn.tutor.java.tool.doctrans.tcm.core.translate.ClaudeSkillTranslator;
 
 public final class ChatSpecUtils {
 
@@ -21,10 +22,11 @@ public final class ChatSpecUtils {
     }
 
     public static Map<StepId, LlmSettings> resolve(StepLlmOptions overrides, UnaryOperator<String> env) {
-        return models(overrides, env, null).specs();
+        return models(overrides, env, null, false).specs();
     }
 
-    public static StepModels models(StepLlmOptions overrides, UnaryOperator<String> env, String skill) {
+    public static StepModels models(
+            StepLlmOptions overrides, UnaryOperator<String> env, String skill, boolean claudeSession) {
         requireNoLegacy(env);
         var inherited = LlmSettings.fromEnv(env, ENV_DEV_DESK_DEFAULT);
         inherited = LlmSettings.fromEnv(env, ENV_DEFAULT, inherited);
@@ -42,31 +44,43 @@ public final class ChatSpecUtils {
             if (settings == null) {
                 throw noLlm(step);
             }
-            var explicit = override.provider() != null
-                    || (env.apply(prefix + LlmSettings.PROVIDER_SUFFIX) != null
-                            && !env.apply(prefix + LlmSettings.PROVIDER_SUFFIX).isBlank());
             if (step == StepId.TRANSLATE) {
-                engine = TranslationEngine.of(settings.provider());
                 if (skill != null && !skill.isBlank()) {
-                    if (engine != TranslationEngine.CLAUDE_SKILL) {
-                        throw new IllegalArgumentException("A skill needs the claude-skill provider for translate");
-                    }
                     translateSkill = skill.strip();
                 }
-            } else if (settings.provider().isEngine()) {
-                if (explicit) {
-                    throw new IllegalArgumentException("The provider "
-                            + settings.provider().cliName()
-                            + " is only for "
-                            + StepId.TRANSLATE.cliName()
-                            + ", not for "
-                            + step.cliName());
-                }
-                settings = settings.asChat();
+                engine = engineOf(settings, env, translateSkill, claudeSession);
             }
             specs.put(step, settings);
         }
         return new StepModels(specs, engine, translateSkill);
+    }
+
+    private static TranslationEngine engineOf(
+            LlmSettings translate, UnaryOperator<String> env, String skill, boolean claudeSession) {
+        if (skill != null && claudeSession) {
+            throw new IllegalArgumentException(
+                    "A skill (--skill, Skill name) and a Claude session (--claude-session, Claude session) cannot be"
+                            + " used together");
+        }
+        var claudeCli = translate.provider() == LlmProvider.CLAUDE_CLI;
+        if (!claudeCli && (skill != null || claudeSession)) {
+            throw new IllegalArgumentException((skill != null ? "A skill" : "A Claude session")
+                    + " needs the "
+                    + LlmProvider.CLAUDE_CLI.cliName()
+                    + " provider for "
+                    + StepId.TRANSLATE.cliName());
+        }
+        if (skill != null) {
+            return TranslationEngine.CLAUDE_SKILL;
+        }
+        if (claudeSession) {
+            return TranslationEngine.CLAUDE_SESSION;
+        }
+        // the variable may stay set while another provider is used, so it only counts for the Claude CLI
+        var envSkill = env.apply(ClaudeSkillTranslator.SKILL_ENV);
+        return claudeCli && envSkill != null && !envSkill.isBlank()
+                ? TranslationEngine.CLAUDE_SKILL
+                : TranslationEngine.LLM;
     }
 
     private static LlmSettings resolve(LlmOptions override, LlmSettings fallback) {
@@ -103,13 +117,5 @@ public final class ChatSpecUtils {
 
     public static ConfiguredChat create(LlmSettings settings, UnaryOperator<String> env) {
         return LlmChatUtils.create(settings, env);
-    }
-
-    public static ClaudeCliOptions claudeSessionOptions(UnaryOperator<String> env, LlmSettings settings) {
-        if (settings == null) {
-            throw new IllegalArgumentException("claude-session needs a model");
-        }
-        return ClaudeCliOptions.fromEnv(env, settings.modelId())
-                .withEffort(settings.effort() == null ? null : settings.effort().key());
     }
 }

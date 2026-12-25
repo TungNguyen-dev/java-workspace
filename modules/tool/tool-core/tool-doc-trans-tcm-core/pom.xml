@@ -41,10 +41,6 @@
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-claude</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-document</artifactId>
         </dependency>
         <dependency>

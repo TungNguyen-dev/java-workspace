@@ -33,9 +33,7 @@ public final class TcmTranslators implements AutoCloseable {
 
     static TcmTranslators open(TcmTranslationRequest request, ClaudeEngineSettings settings) {
         // one session per document, closed when the document is done
-        var sessionModel = request.usesClaudeSession()
-                ? new ClaudeCliSessionChatModel(settings.sessionOptions().get())
-                : null;
+        var sessionModel = request.usesClaudeSession() ? settings.sessionModel().get() : null;
         return new TcmTranslators(request, settings, sessionModel);
     }
 
@@ -78,9 +76,8 @@ public final class TcmTranslators implements AutoCloseable {
     }
 
     private LlmMarkdownTranslator sessionTranslator() {
-        var engineKey = "claude-session|" + sessionModel.options().model() + "|"
-                + sessionModel.options().effort();
-        var chat = new LlmClientChat(LlmClientUtils.of(sessionModel, LlmProvider.CLAUDE_CHAT))
+        var engineKey = "claude-session|" + sessionModel.model() + "|" + sessionModel.effort();
+        var chat = new LlmClientChat(LlmClientUtils.of(sessionModel, LlmProvider.CLAUDE_CLI))
                 .withAdvisors(new ChatUsageAdvisor(sessionUsage));
         return LlmMarkdownTranslator.session(chat, engineKey);
     }

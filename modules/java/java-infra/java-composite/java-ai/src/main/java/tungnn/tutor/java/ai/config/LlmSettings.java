@@ -114,10 +114,6 @@ public record LlmSettings(LlmProvider provider, LlmModel model, LlmEffort effort
         return model.id();
     }
 
-    public LlmSettings asChat() {
-        return provider.isEngine() ? new LlmSettings(provider.asChat(), model, effort, null) : this;
-    }
-
     public LlmSettings withEffort(LlmEffort newEffort) {
         return new LlmSettings(provider, model, newEffort, temperature);
     }

@@ -37,7 +37,7 @@ public final class ChatModelUtils {
             case DEEPSEEK -> DEEPSEEK;
             case MISTRAL_AI -> MISTRAL_AI;
             case BEDROCK_CONVERSE -> BEDROCK_CONVERSE;
-            case CLAUDE_CHAT, CLAUDE_SESSION, CLAUDE_SKILL -> CLAUDE_CLI;
+            case CLAUDE_CLI -> CLAUDE_CLI;
             case OPENAI,
                     HUGGING_FACE,
                     OLLAMA_OPENAI,

@@ -23,10 +23,10 @@ public final class LlmSkillUtils {
 
     public static LlmSkillClient create(LlmSettings settings, UnaryOperator<String> env, String envPrefix) {
         Objects.requireNonNull(settings, "settings must not be null");
-        if (settings.provider() != LlmProvider.CLAUDE_SKILL) {
+        if (settings.provider() != LlmProvider.CLAUDE_CLI) {
             throw new IllegalArgumentException(settings.provider().cliName()
                     + " cannot run a skill, expected "
-                    + LlmProvider.CLAUDE_SKILL.cliName());
+                    + LlmProvider.CLAUDE_CLI.cliName());
         }
         var options = options(settings, env, envPrefix);
         return new LlmSkillClient() {

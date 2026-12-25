@@ -45,7 +45,7 @@ class LlmClientLiveIT {
     void claudeCliRemembersEarlierTurns() {
         var chat = tungnn.tutor.java.ai.chat.session.SessionUtils.chat(
                 LlmClientUtils.create(
-                        new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5), System::getenv),
+                        new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_HAIKU_5_5), System::getenv),
                 tungnn.tutor.java.ai.chat.session.SessionUtils.inMemoryService(),
                 "live-cli");
 
@@ -58,7 +58,7 @@ class LlmClientLiveIT {
     @Test
     void claudeCliStreamsText() {
         var client = LlmClientUtils.create(
-                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5), System::getenv);
+                new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_HAIKU_5_5), System::getenv);
 
         var chunks = client.stream(null, "Count from 1 to 5 separated by spaces")
                 .collectList()
@@ -78,7 +78,7 @@ class LlmClientLiveIT {
     @Test
     void claudeCliCallsJavaTools() {
         var client = LlmClientUtils.create(
-                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5), System::getenv);
+                new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_HAIKU_5_5), System::getenv);
 
         var answer = client.chatClient()
                 .prompt()

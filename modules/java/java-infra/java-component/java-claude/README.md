@@ -2,7 +2,7 @@
 
 Runs the Claude Code CLI (`claude -p`) from Java. It uses the Claude Code login, so no API key is needed.
 
-API calls to Claude and other providers go through [java-ai](../../java-composite/java-ai/README.md), which also wraps this module as the `claude-chat`, `claude-session` and `claude-skill` providers.
+API calls to Claude and other providers go through [java-ai](../../java-composite/java-ai/README.md), which also wraps this module as the `claude-cli` provider, its session model and its skill runner.
 
 ## Setup
 
@@ -22,10 +22,10 @@ Package root: `tungnn.tutor.java.claude`.
 
 | Class | Purpose |
 | --- | --- |
-| `cli.ClaudeCliMode` | The three CLI modes and their engine names: `claude-chat`, `claude-session`, `claude-skill` |
-| `cli.ClaudeCliChat` | `claude-chat`: one-shot `ask` and `stream` |
-| `cli.ClaudeCliSession` | `claude-session`: multi-turn conversation in one CLI session (`send`, `restart`, `close`, static `turn`) |
-| `cli.ClaudeCliSkill` | `claude-skill`: runs a Claude Code skill (`run`, `name`) with `ClaudeCliSkillRequest` |
+| `cli.ClaudeCliMode` | The three CLI modes and their names: `claude-chat`, `claude-session`, `claude-skill` (not provider names of `java-ai`) |
+| `cli.ClaudeCliChat` | Chat mode: one-shot `ask` and `stream` |
+| `cli.ClaudeCliSession` | Session mode: multi-turn conversation in one CLI session (`send`, `restart`, `close`, static `turn`) |
+| `cli.ClaudeCliSkill` | Skill mode: runs a Claude Code skill (`run`, `name`) with `ClaudeCliSkillRequest` |
 | `cli.ClaudeCliOptions` | Executable, model, effort, timeout, working directory and max turns |
 | `ClaudeException` | Unchecked error of a failed CLI call |
 

@@ -44,12 +44,12 @@ class LlmChatUtilsTest {
 
     @Test
     void shouldAppendTheEffortToTheCacheKeyOnly() {
-        var plain = new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_6);
+        var plain = new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_SONNET_5_6);
         var high = plain.withEffort(LlmEffort.HIGH);
 
         assertThat(LlmChatUtils.specKey(plain, key -> null))
-                .startsWith("claude-chat:" + LlmModel.CLAUDE_SONNET_5_6.id() + "|");
+                .startsWith("claude-cli:" + LlmModel.CLAUDE_SONNET_5_6.id() + "|");
         assertThat(LlmChatUtils.specKey(high, key -> null))
-                .startsWith("claude-chat:" + LlmModel.CLAUDE_SONNET_5_6.id() + "@high|");
+                .startsWith("claude-cli:" + LlmModel.CLAUDE_SONNET_5_6.id() + "@high|");
     }
 }

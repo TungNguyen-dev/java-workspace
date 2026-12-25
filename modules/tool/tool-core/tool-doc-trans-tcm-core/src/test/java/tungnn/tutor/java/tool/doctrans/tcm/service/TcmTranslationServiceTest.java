@@ -12,10 +12,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
@@ -24,9 +24,10 @@ import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.chat.ConfiguredChat;
 import tungnn.tutor.java.ai.chat.TextChat;
+import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.model.ClaudeCliSessionChatModel;
 import tungnn.tutor.java.ai.skill.LlmSkillFailure;
 import tungnn.tutor.java.ai.skill.LlmSkillResult;
-import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
 import tungnn.tutor.java.tool.doctrans.tcm.core.TranslationEngine;
@@ -1172,7 +1173,8 @@ class TcmTranslationServiceTest {
             echo '{"subtype":"success","is_error":false,"result":"Thang thuoc","total_cost_usd":0.5}'
             """.formatted(dir));
         Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
-        var options = new ClaudeCliOptions(script.toString(), "opus", "high", Duration.ofSeconds(20), dir);
+        var settings = LlmSettings.of("claude-cli", "claude-opus-5.6", "high", null);
+        var env = Map.of("CLAUDE_CLI_PATH", script.toString(), "CLAUDE_CLI_TIMEOUT_SECONDS", "20");
         var service = new TcmTranslationService(
                 // the step cache key reads the label of the configured chat, which the session never
                 // calls
@@ -1188,7 +1190,7 @@ class TcmTranslationServiceTest {
                         () -> {
                             throw new AssertionError("No skill is expected");
                         },
-                        () -> options));
+                        () -> ClaudeCliSessionChatModel.create(settings, env::get)));
         var source = Files.writeString(dir.resolve("session.md"), "白虎汤清热生津。\n");
         var request = request(source, LanguageCode.VI, EnumSet.of(StepId.TRANSLATE, StepId.REFINE_TRANSLATION))
                 .withCache(CacheMode.ON, dir.resolve("cache"))

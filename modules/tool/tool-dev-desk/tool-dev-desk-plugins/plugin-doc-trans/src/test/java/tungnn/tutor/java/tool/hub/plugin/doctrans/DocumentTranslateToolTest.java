@@ -58,9 +58,9 @@ class DocumentTranslateToolTest {
                         .findFirst()
                         .orElseThrow();
 
-        assertThat(provider.type()).startsWith("enum:").contains("claude-chat", "claude-skill", "dummy");
-        assertThat(text.type()).contains("claude-chat", "dummy").doesNotContain("claude-skill");
-        assertThat(skill.visibleWhen()).isEqualTo("provider=claude-skill");
+        assertThat(provider.type()).startsWith("enum:").contains("claude-cli", "dummy");
+        assertThat(text.type()).contains("claude-cli", "dummy");
+        assertThat(skill.visibleWhen()).isEqualTo("provider=claude-cli");
         assertThat(skill.type()).isEqualTo("string");
     }
 }
