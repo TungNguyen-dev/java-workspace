@@ -51,4 +51,5 @@ Running jars and packaging: [tools/README.md](../tools/README.md).
 Conventional Commits: `feat(ai): ...`, `build: ...`, `refactor(logging): ...`.
 
 - Do not commit directly on `master`. For each task, create a new feature branch from an up-to-date `master` (e.g. `feat/<short-name>`, `fix/<short-name>`, `refactor/<short-name>`), commit there, then open a merge request (pull request on GitHub) into `master`.
-- One task, one branch, one MR. Do not merge the MR yourself.
+- One task, one branch, one MR. You may push the branch, open the MR, merge it into `master` and do the follow-up steps (retarget, rebase, delete the merged branch) without asking.
+- Never force push to `master`.

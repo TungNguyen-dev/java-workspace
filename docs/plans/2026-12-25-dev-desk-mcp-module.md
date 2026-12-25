@@ -1,6 +1,6 @@
 # Plan: Tách module `tool-dev-desk-mcp`
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`, `modules/tool/tool-dev-desk/tool-dev-desk-mcp`, `modules/workspace-rules`
+> Trạng thái: Done · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`, `modules/tool/tool-dev-desk/tool-dev-desk-mcp`, `modules/workspace-rules`
 
 ## Context
 
@@ -81,7 +81,7 @@ Smoke test (slot 3): chạy jar với `DEV_DESK_PORT=8083`, thư mục data và 
 
 ## Kết quả
 
-Phase 1 đã merge vào `master` (PR #38). Phase 2 chờ merge ở PR #40: PR #39 đã bị merge vào branch của Phase 1 thay vì `master`, nên branch được rebase lên `master` và mở PR mới.
+Phase 1 đã merge vào `master` (PR #38). Phase 2 đã merge ở PR #40: PR #39 đã bị merge vào branch của Phase 1 thay vì `master`, nên branch được rebase lên `master` và mở PR mới.
 
 - `verify` của app (`-am`) và test của `workspace-rules` pass; `dependency:tree` của app không có logback; không còn `hub.app.mcp` ngoài `docs/plans`.
 - Smoke test trên port 8083 với plugin build từ branch: `initialize`, `tools/list` (có `dev-desk-job` và 13 tool của plugin), gọi `base64` thành công, `Origin` lạ nhận 403, trang `llm-chat` render option map của các select phụ thuộc.
