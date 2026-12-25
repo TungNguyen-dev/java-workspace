@@ -10,7 +10,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CsrfFilter;
-import tungnn.tutor.java.tool.hub.app.mcp.McpOriginFilter;
+import tungnn.tutor.java.tool.hub.mcp.McpOriginFilter;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfig {

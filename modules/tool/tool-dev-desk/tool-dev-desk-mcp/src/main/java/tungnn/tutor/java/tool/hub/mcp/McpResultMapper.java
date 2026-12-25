@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.mcp;
+package tungnn.tutor.java.tool.hub.mcp;
 
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import java.util.List;

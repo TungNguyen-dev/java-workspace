@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.mcp;
+package tungnn.tutor.java.tool.hub.mcp;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

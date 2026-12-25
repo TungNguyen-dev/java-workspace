@@ -1,10 +1,10 @@
 # SDLC: Ứng dụng Spring Boot
 
-> Trạng thái: Active · Cập nhật: 2026-12-09 · Module: `modules/tool/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`
 
 ## Phạm vi
 
-Ứng dụng chạy thật, dùng hằng ngày: Dev Desk, gồm `tool-dev-desk-api` (hợp đồng plugin), `tool-dev-desk-core` (nạp plugin, `ToolRegistry`, pipeline) và `tool-dev-desk-app` (web UI Spring MVC + Thymeleaf). Khác demo Spring ở chỗ có cấu hình, dữ liệu và plugin thật cần giữ qua các lần nâng cấp.
+Ứng dụng chạy thật, dùng hằng ngày: Dev Desk, gồm `tool-dev-desk-api` (hợp đồng plugin), `tool-dev-desk-core` (nạp plugin, `ToolRegistry`, pipeline), `tool-dev-desk-mcp` (cầu nối MCP server) và `tool-dev-desk-app` (web UI Spring MVC + Thymeleaf). Khác demo Spring ở chỗ có cấu hình, dữ liệu và plugin thật cần giữ qua các lần nâng cấp.
 
 ## Các pha
 
@@ -12,7 +12,7 @@ Phần chung: [README SDLC](README.md).
 
 | Pha | Khác biệt của loại này |
 | --- | --- |
-| Yêu cầu | Phân biệt thay đổi ở hợp đồng plugin (`-api`, ảnh hưởng mọi plugin), ở runtime (`-core`) hay ở giao diện (`-app`) |
+| Yêu cầu | Phân biệt thay đổi ở hợp đồng plugin (`-api`, ảnh hưởng mọi plugin), ở runtime (`-core`), ở MCP server (`-mcp`) hay ở giao diện (`-app`) |
 | Thiết kế | Đổi `-api` là đổi hợp đồng: plugin đã build có thể hỏng, nên ghi plan và cân nhắc ADR. Thiết kế hiện tại: [../subsystems/dev-desk.md](../subsystems/dev-desk.md) |
 | Code | Cấu hình đọc qua placeholder trong `application.yaml` (`${DEV_DESK_PORT:8080}`) vào `HubProperties` (prefix `hub`). Module Spring Boot kế thừa root phải khai báo lại `java-logging` với `<optional>false</optional>`, xem [ADR 0003](../decisions/0003-logging-resource-only.md). Version Spring AI và Jackson có bản riêng ở `modules/tool/tool-dev-desk/pom.xml` |
 | Test | `mvn -pl modules/tool/tool-dev-desk/tool-dev-desk-app -am test`. Sau đó chạy app thật với bộ plugin mặc định và mở http://127.0.0.1:8080 để kiểm tra các tool chính |
