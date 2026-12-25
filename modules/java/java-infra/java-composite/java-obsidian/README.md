@@ -15,4 +15,13 @@ Entry points: `Obsidian`, `ObsidianUtils`, `ObsidianDemo`.
 
 ## Configuration
 
-`OBSIDIAN_CLI_PATH`, `OBSIDIAN_VAULT`, `OBSIDIAN_TIMEOUT_SECONDS`, `OBSIDIAN_TEMPLATES_FOLDER`, `OBSIDIAN_REPORTS_FOLDER`, `OBSIDIAN_AUTHOR` (see `dev.env`).
+All variables are optional. It needs Obsidian 1.12.7+ with Settings > General > Command line interface enabled.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `OBSIDIAN_CLI_PATH` | `/usr/local/bin/obsidian` | CLI symlink, not `Obsidian.app/Contents/MacOS/obsidian` (the GUI binary) |
+| `OBSIDIAN_VAULT` | the active vault | Vault name or id |
+| `OBSIDIAN_TIMEOUT_SECONDS` | `60` | Timeout of one CLI call |
+| `OBSIDIAN_TEMPLATES_FOLDER` | none (the folder set in Obsidian's Templates) | Templates folder |
+| `OBSIDIAN_REPORTS_FOLDER` | `Reports` | Folder of the generated reports |
+| `OBSIDIAN_AUTHOR` | none | Author of new notes |

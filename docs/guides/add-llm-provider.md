@@ -1,6 +1,6 @@
 # Thêm một LLM provider vào `java-ai`
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/java/java-infra/java-composite/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/java/java-infra/java-composite/java-ai`
 
 Có hai trường hợp, chi phí rất khác nhau:
 
@@ -28,7 +28,7 @@ Sau đó:
 1. Thêm hằng số mới vào nhánh `OPENAI, HUGGING_FACE, ... -> OPENAI_COMPATIBLE` của `ChatModelUtils.factoryFor`. Đây là `switch` đầy đủ trên enum, nên quên bước này thì compile lỗi.
 2. Nếu muốn dùng alias trong cấu hình (như `HF` cho `HUGGING_FACE`), thêm vào `switch` của `LlmProvider.from`.
 3. Provider không có model mặc định: tool chọn riêng provider và model, nên thêm ít nhất một hằng `LlmModel` (key ghi rõ phiên bản, ví dụ `groq-llama-3.3-70b`, kèm danh sách effort nó nhận nếu có) và đưa hằng đó vào `.models(...)` của `ProviderSpec` thì provider mới dùng được từ CLI và Dev Desk. Provider nhận effort thì gọi `.effort()` trên `ProviderSpec`, nhận temperature thì `.temperature(max)`. Model id của hằng đó lấy từ enum hoặc hằng của thư viện chính thức của provider (như `DeepSeekApi.ChatModel`, `OllamaModel`); chỉ viết tay khi thư viện không có, và thêm một dòng vào `LlmModelTest.shouldTakeEveryModelIdFromTheOfficialLibraries`.
-4. Thêm tên biến vào `.env.example`, và ghi vào [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md) nếu có lưu ý riêng.
+4. Ghi biến và default vào [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration). Chỉ thêm vào `.env.example` biến phải điền (ví dụ API key).
 
 ## B. API riêng
 

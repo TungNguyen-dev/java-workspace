@@ -22,6 +22,8 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 | `DEV_DESK_SHOW_EXPERIMENTAL` | `false` | Show tools marked `@Experimental` |
 | `DEV_DESK_USERNAME` / `DEV_DESK_PASSWORD` | `admin` / empty | Login credentials |
 | `DEV_DESK_MCP_ENABLED` | `true` | Serve the MCP endpoint `/mcp` |
+| `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL` | none | Default LLM of the forms |
+| `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE` | none | Optional settings of that LLM |
 
 ## MCP server
 

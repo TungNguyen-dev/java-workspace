@@ -1,6 +1,6 @@
 # SDLC: Tool CLI
 
-> Trạng thái: Active · Cập nhật: 2026-12-24 · Module: `modules/tool/tool-core`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-core`
 
 ## Phạm vi
 
@@ -18,7 +18,7 @@ Phần chung: [README SDLC](README.md).
 | Test | `*Test` không cần key; bước gọi LLM hoặc dịch vụ ngoài dùng stub hoặc client giả (ví dụ `TcmTranslationServiceTest`). Chạy thật với dữ liệu thật là việc thủ công, kết quả nằm ngoài repo |
 | Build/đóng gói | `mvn -pl modules/tool/tool-core/<module> -am clean package -DskipTests` tạo `<module>-<version>-all.jar`. Dùng jar `-all`, không dùng jar thường |
 | Release/triển khai | Copy jar `-all` vào `tools/bin/` rồi `tools/run-jar.sh <tên-jar> [args]`. Muốn chạy không cần JDK thì đóng portable bằng `tools/package/package-app.sh` với profile trong `tools/package/profiles/` (hiện có `tcm-book-trans`). Lệnh chi tiết: [tools/README.md](../../tools/README.md) |
-| Vận hành/bảo trì | Key và cấu hình nằm trong `dev.env` (không commit), `run-jar.sh` nạp file này; tên biến liệt kê ở `.env.example`. Dữ liệu vào/ra cục bộ ở `storage/`. Run dài dùng `caffeinate` đã có sẵn trong `run-jar.sh` |
+| Vận hành/bảo trì | Key và cấu hình nằm trong `dev.env` (không commit), `run-jar.sh` nạp file này; biến phải điền liệt kê ở `.env.example`, biến tuỳ chọn ở README module. Dữ liệu vào/ra cục bộ ở `storage/`. Run dài dùng `caffeinate` đã có sẵn trong `run-jar.sh` |
 | Ngừng dùng | Gỡ module khỏi `modules/tool/tool-core/pom.xml`, gỡ profile ở `tools/package/profiles/`, cập nhật bảng Applications ở README gốc và [overview](../architecture/overview.md) |
 
 ## Definition of Done riêng
@@ -26,7 +26,7 @@ Phần chung: [README SDLC](README.md).
 - [ ] Jar `-all` build được và chạy được qua `tools/run-jar.sh` với một đầu vào mẫu.
 - [ ] README module có bảng tùy chọn CLI, bảng biến môi trường với default và lệnh chạy.
 - [ ] Thiếu key hoặc đầu vào sai thì báo lỗi rõ ràng, không treo.
-- [ ] Tên biến mới đã có trong `.env.example`, không có giá trị thật.
+- [ ] Biến mới ghi ở README module; biến phải điền có trong `.env.example`, không có giá trị thật.
 - [ ] Nếu tool cũng chạy trong Dev Desk, đã có plugin tương ứng ([dev-desk-plugin.md](dev-desk-plugin.md)).
 
 ## Xem thêm

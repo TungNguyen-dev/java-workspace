@@ -22,7 +22,25 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../d
 
 ## Configuration
 
-Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never a provider variable: a tool sets the provider, the model (a key of `LlmModel`, e.g. `deepseek-v4-flash`), an optional effort and an optional temperature separately, with `*_PROVIDER`, `*_MODEL`, `*_EFFORT` and `*_TEMPERATURE` variables or CLI flags. See `.env.example` for the list of names.
+Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never a provider variable: a tool sets the provider, the model (a key of `LlmModel`, e.g. `deepseek-v4-flash`), an optional effort and an optional temperature separately, with `*_PROVIDER`, `*_MODEL`, `*_EFFORT` and `*_TEMPERATURE` variables or CLI flags. `.env.example` lists only the keys to fill in; the optional variables are below.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI endpoint |
+| `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | Anthropic endpoint |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | DeepSeek endpoint |
+| `GEMINI_BASE_URL` | SDK default (`https://generativelanguage.googleapis.com`) | Gemini endpoint |
+| `HF_BASE_URL` | `https://router.huggingface.co/v1` | Hugging Face endpoint; the key is `HF_TOKEN`, not `HF_API_KEY` |
+| `OLLAMA_BASE_URL` | `http://localhost:11434/v1` | OpenAI-compatible Ollama endpoint (`ollama-openai`) |
+| `OLLAMA_NATIVE_BASE_URL` | `http://localhost:11434` | Native Ollama API (`ollama`) |
+| `OLLAMA_TOKEN` | none (optional) | Token of the `ollama-openai` endpoint |
+| `GOOGLE_CLOUD_PROJECT` | unset | With no `GEMINI_API_KEY`, selects Vertex AI; use one of the two, never both |
+| `GOOGLE_CLOUD_LOCATION` | SDK default | Vertex AI location |
+| `CLAUDE_CLI_CONCURRENCY` | `2` | Parallel `claude` calls; keep it low for subscription rate limits |
+| `CLAUDE_CLI_MAX_TOOL_ROUNDS` | unlimited | Tool rounds per request |
+| `LLM_LIVE_TEST` | `false` | `true` enables `LlmClientLiveIT`, which makes billed API calls |
+
+The other OpenAI-compatible providers (`groq`, `openrouter`, ...) read `<PREFIX>_API_KEY` and `<PREFIX>_BASE_URL`; their default URLs are in `LlmProvider`. The `claude-cli` variables are listed in [java-claude](../../java-component/java-claude/README.md#configuration).
 
 `LlmEnvConfig.lookup()` reads each name from the environment, then from HashiCorp Vault when `VAULT_ADDR` is set, then from `llm.properties`. Vault is a KV v2 secret whose keys are the variable names:
 
@@ -97,9 +115,9 @@ Providers are discovered with `ServiceLoader` (`META-INF/services/tungnn.tutor.j
 
 | Id | Data | Environment |
 | --- | --- | --- |
-| `anthropic` | Tokens and cost per day and model | `ANTHROPIC_ADMIN_KEY` (Admin API key `sk-ant-admin...`, not `ANTHROPIC_API_KEY`), optional `ANTHROPIC_ADMIN_BASE_URL` |
+| `anthropic` | Tokens and cost per day and model | `ANTHROPIC_ADMIN_KEY` (Admin API key `sk-ant-admin...`, not `ANTHROPIC_API_KEY`), optional `ANTHROPIC_ADMIN_BASE_URL` (default `https://api.anthropic.com`, only to point the report at a test stub) |
 | `deepseek` | Account balance | `DEEPSEEK_API_KEY`, optional `DEEPSEEK_BASE_URL` |
-| `gemini` | Request counts and output tokens (Cloud Monitoring), cost (BigQuery billing export) | `GOOGLE_CLOUD_PROJECT`, Application Default Credentials, optional `GEMINI_BILLING_TABLE` (`project.dataset.table`), `GEMINI_BILLING_SERVICE` (default `Gemini API`) |
+| `gemini` | Request counts and output tokens (Cloud Monitoring), cost (BigQuery billing export) | `GOOGLE_CLOUD_PROJECT`, Application Default Credentials, optional `GEMINI_BILLING_TABLE` (`project.dataset.table`), `GEMINI_BILLING_SERVICE` (default `Gemini API`, the service name in the billing export), `GEMINI_MONITORING_BASE_URL` (default `https://monitoring.googleapis.com`) and `GEMINI_BIGQUERY_BASE_URL` (default `https://bigquery.googleapis.com`), both only to point the report at a test stub |
 
 Notes:
 - The two Anthropic report endpoints are marked legacy by Anthropic; paths are constants in `AnthropicUsageProvider`.

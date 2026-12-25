@@ -6,6 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-25-trim-env-example.md](2026-12-25-trim-env-example.md) | Done | `.env.example` chỉ còn 18 biến phải điền; biến tuỳ chọn và default ghi ở README module |
 | [2026-12-25-dev-desk-mcp-module.md](2026-12-25-dev-desk-mcp-module.md) | Done | Tách gói `mcp` thành module `tool-dev-desk-mcp`; Phase 1 (PR #38, chuyển job và view xuống core) đã merge; Phase 2 (PR #40, module mới) đã merge |
 | [2026-12-24-java-claude-cli-provider.md](2026-12-24-java-claude-cli-provider.md) | Done | Phase 1 (PR #31), Phase 2 (PR #33) và Phase 3 (PR #36) đã merge; chưa kiểm tra bằng lệnh gọi `claude` thật |
 | [2026-12-24-video-subtitle.md](2026-12-24-video-subtitle.md) | Active | Phase 1 (PR #30) và Phase 3 (PR #34) đã merge; Phase 2 (dịch) đang chờ merge vào `master`; chưa thử với video và LLM thật |

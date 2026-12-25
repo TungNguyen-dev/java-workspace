@@ -25,7 +25,7 @@ Phần chung: [README SDLC](README.md).
 
 - [ ] App khởi động với bộ plugin mặc định và các tool chính chạy được.
 - [ ] Đổi `-api` thì mọi plugin trong `tool-dev-desk-plugins` vẫn build được: `mvn -f modules/tool/tool-dev-desk/pom.xml clean package -DskipTests`.
-- [ ] Biến `DEV_DESK_*` mới có trong `application.yaml`, README `tool-dev-desk-app` và `.env.example`.
+- [ ] Biến `DEV_DESK_*` mới có trong `application.yaml`, README `tool-dev-desk-app`; chỉ thêm vào `.env.example` nếu phải điền.
 - [ ] Bản portable (nếu phát hành) khởi động được từ thư mục sạch.
 - [ ] Executable jar còn ghi log (backend Log4j2 không bị loại khỏi jar).
 

@@ -44,7 +44,7 @@ Repo hiện không có pipeline CI; pha test và build là lệnh Maven chạy c
 - [ ] Plan (nếu có) đổi sang `Done` và điền phần Kết quả; bảng ở [../plans/README.md](../plans/README.md) khớp.
 - [ ] Code tuân thủ [../guides/conventions.md](../guides/conventions.md), đã chạy `mvn fmt:format`.
 - [ ] `mvn -pl <module> -am verify` pass.
-- [ ] Không secret trong code, test, docs; biến mới có tên trong `.env.example` và ghi ở README module sở hữu.
+- [ ] Không secret trong code, test, docs; biến mới ghi ở README module sở hữu; biến phải điền còn có tên trong `.env.example`.
 - [ ] README của module cập nhật (mục đích, cách chạy, bảng class).
 - [ ] Thêm hoặc đổi phụ thuộc giữa các module thì cập nhật [../architecture/overview.md](../architecture/overview.md).
 - [ ] Commit theo Conventional Commits (`feat(ai): ...`, `build: ...`).

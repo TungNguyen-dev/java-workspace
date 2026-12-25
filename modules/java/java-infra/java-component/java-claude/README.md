@@ -61,7 +61,7 @@ Nothing else is removed. According to the [authentication precedence](https://co
 
 ## Configuration
 
-`ClaudeCliOptions.fromEnv(model)` takes the model name as a `String` argument (no default) and reads these variables (see `.env.example` at the repo root):
+`ClaudeCliOptions.fromEnv(model)` takes the model name as a `String` argument (no default) and reads these variables (all optional):
 
 | Variable | Purpose |
 | --- | --- |
