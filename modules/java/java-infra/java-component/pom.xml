@@ -13,7 +13,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>java-ast</module>
-        <module>java-claude-code</module>
+        <module>java-claude</module>
         <module>java-cron-expression</module>
         <module>java-csv</module>
         <module>java-docker</module>

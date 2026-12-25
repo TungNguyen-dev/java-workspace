@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/java/java-infra/java-composite/java-ai`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/java/java-infra/java-composite/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -68,15 +68,14 @@ Cấu hình workflow dịch giáo trình (thêm provider `claude-skill` và `cla
 Hai đường riêng cho Claude:
 
 - `LlmProvider.ANTHROPIC`: qua Spring AI. Từ Spring AI 2.1 xác thực bằng `Authorization: Bearer`.
-- `LlmProvider.CLAUDE_CHAT` (cùng `CLAUDE_SESSION`, `CLAUDE_SKILL`): `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, effort lấy từ `LlmSettings`. Phần gọi tiến trình nằm ở `java-claude-code`.
+- `LlmProvider.CLAUDE_CHAT` (cùng `CLAUDE_SESSION`, `CLAUDE_SKILL`): `ClaudeCliChatModel` chạy Claude Code CLI như một `ChatModel`; cấu hình bằng `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, effort lấy từ `LlmSettings`. Phần gọi tiến trình nằm ở `java-claude`.
   - Khi `stream`, text nằm trong các chunk delta. Response cuối có text rỗng, chỉ mang usage và `finishReason`, nên caller phải nối các chunk thay vì đọc response cuối.
   - `CLAUDE_CLI_TIMEOUT_SECONDS` bao cả trường hợp CLI ngừng đọc stdin, vì prompt được ghi trên một thread riêng (`ClaudeCliProcess`).
   - `CLAUDE_CLI_MAX_TURNS` (mặc định không giới hạn) truyền `--max-turns`; vượt giới hạn thì lỗi `error_max_turns` và vẫn giữ số liệu chi phí. Structured output chạy được với giá trị `1`. Skill dịch med-doc dùng biến riêng `TCM_CLAUDE_SKILL_MAX_TURNS`. Cờ này chỉ giới hạn trong một lần gọi CLI.
-  - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `ChatModelFailure` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi. `ClaudeToolUtils.runTools` (`java-claude-code`) vẫn không bị chặn.
+  - `CLAUDE_CLI_MAX_TOOL_ROUNDS` (mặc định không giới hạn, ghi đè từng request bằng `ClaudeCliChatOptions.maxToolRounds`) chặn vòng tool của Spring AI qua `ClaudeCliChatModel`, vì `ToolCallingAdvisor` không có giới hạn riêng. Khi reply đòi vòng thứ `n + 1`, `call` ném `ChatModelFailure` bọc `ToolRoundLimitException`, mang chi phí của mọi vòng đã chạy kể cả vòng vừa gọi.
   - Trong vòng tool, response cuối (hoặc `ChatModelFailure` khi một vòng lỗi với `ClaudeCliFailure`) mang chi phí của cả vòng lặp; không tự cộng thêm chi phí từng vòng.
-  - Phiên nhiều lượt: `ClaudeCliSessionChatModel` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude-code`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
+  - Phiên nhiều lượt: `ClaudeCliSessionChatModel` mở phiên mới sau mỗi lượt lỗi. `ClaudeCliSession` (`java-claude`) cũng đổi session id khi lượt đầu lỗi, vì CLI có thể đã tạo phiên trước khi lỗi nên retry không được dùng lại id cũ.
 - Chạy skill của Claude Code không phải lời gọi chat nên không đi qua `LlmClient`: dùng package `skill`, `LlmSkillUtils.create(settings, env, prefix)` (chỉ nhận `claude-skill`) rồi `LlmSkillClient.run(LlmSkillRequest)`, trong đó tên skill là input của request. `ClaudeSkillDocumentTranslator` gọi skill qua API này.
-- Cần tính năng của SDK (prompt caching, đếm token): dùng trực tiếp [java-claude-code](../../modules/java/java-infra/java-component/java-claude-code/README.md).
 
 ## Điểm mở rộng
 
