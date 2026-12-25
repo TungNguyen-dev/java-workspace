@@ -12,11 +12,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.pf4j.Extension;
+import tungnn.tutor.java.tool.hub.api.LlmParamUtils;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.PluginClassLoaderUtils;
 import tungnn.tutor.java.tool.hub.api.ToolContext;
@@ -26,11 +29,17 @@ import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
+import tungnn.tutor.java.tool.llm.LlmCatalogUtils;
+import tungnn.tutor.java.tool.llm.LlmChoice;
+import tungnn.tutor.java.tool.llm.LlmEnv;
 import tungnn.tutor.java.tool.subtitle.config.SubtitleConfig;
 import tungnn.tutor.java.tool.subtitle.core.SubtitleException;
 import tungnn.tutor.java.tool.subtitle.core.TranscribeOptions;
 import tungnn.tutor.java.tool.subtitle.core.process.CommandRunner;
 import tungnn.tutor.java.tool.subtitle.core.process.ProcessCommandRunner;
+import tungnn.tutor.java.tool.subtitle.core.translate.CueTranslator;
+import tungnn.tutor.java.tool.subtitle.core.translate.LlmCueTranslator;
+import tungnn.tutor.java.tool.subtitle.core.translate.TranslationFailedException;
 import tungnn.tutor.java.tool.subtitle.service.SubtitleRequest;
 import tungnn.tutor.java.tool.subtitle.service.SubtitleResult;
 import tungnn.tutor.java.tool.subtitle.service.SubtitleService;
@@ -45,15 +54,31 @@ public class SubtitleTool implements ToolExtension {
     private final Map<String, String> env;
     private final CommandRunner runner;
     private final long maxDownloadBytes;
+    private final BiFunction<LlmChoice, UnaryOperator<String>, CueTranslator> translators;
+    private volatile LlmEnv llmEnv;
 
     public SubtitleTool() {
-        this(System.getenv(), new ProcessCommandRunner(), MAX_DOWNLOAD_BYTES);
+        this(System.getenv(), new ProcessCommandRunner(), MAX_DOWNLOAD_BYTES, LlmCueTranslator::create);
     }
 
-    SubtitleTool(Map<String, String> env, CommandRunner runner, long maxDownloadBytes) {
+    SubtitleTool(
+            Map<String, String> env,
+            CommandRunner runner,
+            long maxDownloadBytes,
+            BiFunction<LlmChoice, UnaryOperator<String>, CueTranslator> translators) {
+        this.translators = translators;
         this.env = env;
         this.runner = runner;
         this.maxDownloadBytes = maxDownloadBytes;
+    }
+
+    @Override
+    public void init(ToolContext ctx) {
+        if (ctx != null && ctx.dataDir() != null) {
+            var dir = ctx.dataDir().toAbsolutePath();
+            // The parent is the hub data root, so one llm.properties there serves every plugin
+            llmEnv = LlmEnv.of(dir, dir.getParent());
+        }
     }
 
     @Override
@@ -61,14 +86,14 @@ public class SubtitleTool implements ToolExtension {
         return new ToolDescriptor(
                 "subtitle",
                 "Video Subtitles",
-                "Create subtitles of a video in its spoken language with whisper.cpp and add them as a soft track",
+                "Create subtitles of a video with whisper.cpp, optionally translate them, and add them as soft tracks",
                 "media",
                 ToolLayout.FILE);
     }
 
     @Override
     public List<ParamSpec> params() {
-        return List.of(
+        var params = new ArrayList<>(List.of(
                 new ParamSpec(
                         "file", "file", false, "Video file", null, "Up to 20 MB; use the path below for larger videos"),
                 new ParamSpec(
@@ -91,7 +116,35 @@ public class SubtitleTool implements ToolExtension {
                         false,
                         "Add the subtitle track to the video",
                         "true",
-                        "mp4, m4v, mov, mkv or webm"));
+                        "mp4, m4v, mov, mkv or webm"),
+                new ParamSpec(
+                        "translate",
+                        "boolean",
+                        false,
+                        "Translate the subtitles",
+                        "false",
+                        "Sends the subtitle text to the chosen LLM")));
+        var translating = "translate=true";
+        params.add(new ParamSpec(
+                        "translateTo",
+                        "string",
+                        false,
+                        "Translate to",
+                        SubtitleRequest.DEFAULT_TRANSLATE_TO,
+                        "Two-letter ISO 639-1 code")
+                .withVisibleWhen(translating));
+        var defaults = llmEnv().defaultChoiceOrNull(LlmParamUtils.ENV_DEFAULT_PREFIX);
+        LlmParamUtils.specs(
+                        "",
+                        "LLM",
+                        false,
+                        LlmCatalogUtils.modelKeysByProvider(),
+                        LlmCatalogUtils.effortKeysByModel(),
+                        defaults == null ? null : defaults.provider(),
+                        defaults == null ? null : defaults.model(),
+                        null)
+                .forEach(spec -> params.add(spec.withVisibleWhen(translating)));
+        return params;
     }
 
     @Override
@@ -104,22 +157,29 @@ public class SubtitleTool implements ToolExtension {
         var options = options(in.get("language"));
         var mux = !"false".equalsIgnoreCase(String.valueOf(in.get("mux")));
         var video = upload == null ? existingVideo(path) : null;
+        var translateTo = translateTo(in);
 
         return PluginClassLoaderUtils.withPluginClassLoader(SubtitleTool.class, () -> {
             var config = config();
+            // built before transcribing, so that a wrong LLM setting fails at once
+            var translator = translateTo == null ? null : translator(in);
             Path runDir = createRunDir(ctx);
             var succeeded = false;
             try {
                 var input = upload == null ? video : save(upload, runDir.resolve("input"));
-                var result = SubtitleService.create(config, runner)
-                        .generate(new SubtitleRequest(input, runDir.resolve("output"), options, mux));
-                var response = response(input, result, mux);
+                var request = request(input, runDir.resolve("output"), options, mux, translateTo);
+                ToolResult response;
+                try {
+                    var result =
+                            SubtitleService.create(config, runner, translator).generate(request);
+                    response = response(input, result, request);
+                } catch (TranslationFailedException e) {
+                    // the transcription is slow, so its subtitles are handed over instead of being removed
+                    response = ToolResult.incomplete(
+                            archive(input, List.of(e.originalSrt(), e.originalVtt())), e.getMessage());
+                }
                 succeeded = true;
-                ctx.logger()
-                        .info(
-                                "subtitles of {} written to {}",
-                                input.getFileName(),
-                                result.srt().getParent());
+                ctx.logger().info("subtitles of {} written to {}", input.getFileName(), request.outputDir());
                 return response;
             } catch (SubtitleException e) {
                 throw new ToolException(e.getMessage(), e);
@@ -127,6 +187,52 @@ public class SubtitleTool implements ToolExtension {
                 delete(succeeded ? runDir.resolve("input") : runDir);
             }
         });
+    }
+
+    private static String translateTo(Map<String, Object> in) {
+        if (!"true".equalsIgnoreCase(String.valueOf(in.get("translate")))) {
+            return null;
+        }
+        var target = in.get("translateTo") == null
+                ? ""
+                : in.get("translateTo").toString().strip();
+        return target.isEmpty() ? SubtitleRequest.DEFAULT_TRANSLATE_TO : target;
+    }
+
+    private static SubtitleRequest request(
+            Path input, Path outputDir, TranscribeOptions options, boolean mux, String translateTo)
+            throws ToolException {
+        try {
+            return new SubtitleRequest(input, outputDir, options, mux, translateTo);
+        } catch (IllegalArgumentException e) {
+            throw new ToolException(e.getMessage(), e);
+        }
+    }
+
+    private CueTranslator translator(Map<String, Object> in) throws ToolException {
+        var values = LlmParamUtils.values(in, "");
+        LlmChoice choice;
+        try {
+            choice = llmEnv().requireChoice(
+                            LlmParamUtils.ENV_DEFAULT_PREFIX, values[0], values[1], values[2], values[3]);
+        } catch (IllegalArgumentException e) {
+            throw new ToolException("Invalid LLM: " + e.getMessage(), e);
+        }
+        try {
+            return translators.apply(choice, llmEnv().lookup());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new ToolException(
+                    "Incomplete LLM configuration: " + e.getMessage() + ". " + llmEnv().configHint(), e);
+        }
+    }
+
+    private LlmEnv llmEnv() {
+        var current = llmEnv;
+        if (current == null) {
+            current = LlmEnv.of(Path.of(System.getProperty("java.io.tmpdir"), "subtitle"));
+            llmEnv = current;
+        }
+        return current;
     }
 
     private static TranscribeOptions options(Object language) throws ToolException {
@@ -200,26 +306,40 @@ public class SubtitleTool implements ToolExtension {
         return Files.write(directory.resolve(name), upload.content());
     }
 
-    private ToolResult response(Path input, SubtitleResult result, boolean mux) throws IOException {
+    private ToolResult response(Path input, SubtitleResult result, SubtitleRequest request) throws IOException {
         var files = new ArrayList<>(List.of(result.srt(), result.vtt()));
+        if (result.translation() != null) {
+            files.add(result.translatedSrt());
+            files.add(result.translatedVtt());
+        }
         var message = "Files are in " + result.srt().getParent();
         var muxed = result.muxedVideo();
         if (muxed != null) {
-            var size = Files.size(muxed) + Files.size(result.srt()) + Files.size(result.vtt());
+            var size = Files.size(muxed);
+            for (var file : files) {
+                size += Files.size(file);
+            }
             if (size <= maxDownloadBytes) {
                 files.add(muxed);
             } else {
                 message = "The subtitled video is too large to download here, take it from " + muxed;
             }
         }
-        var fileName = input.getFileName().toString();
-        var dot = fileName.lastIndexOf('.');
-        var archive = new ToolFile(
-                (dot > 0 ? fileName.substring(0, dot) : fileName) + "-subtitles.zip", "application/zip", zip(files));
-        if (mux && muxed == null) {
+        if (request.translateTo() != null && result.translation() == null) {
+            message = "Translation skipped: no speech detected or it is already in the target language. " + message;
+        }
+        var archive = archive(input, files);
+        if (request.mux() && muxed == null) {
             return ToolResult.incomplete(archive, "No speech detected: the video was not muxed. " + message);
         }
         return new ToolResult(true, archive, message);
+    }
+
+    private static ToolFile archive(Path input, List<Path> files) throws IOException {
+        var fileName = input.getFileName().toString();
+        var dot = fileName.lastIndexOf('.');
+        return new ToolFile(
+                (dot > 0 ? fileName.substring(0, dot) : fileName) + "-subtitles.zip", "application/zip", zip(files));
     }
 
     private static byte[] zip(List<Path> files) throws IOException {

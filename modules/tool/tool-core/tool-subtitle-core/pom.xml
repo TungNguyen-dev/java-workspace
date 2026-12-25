@@ -18,12 +18,21 @@
     </properties>
 
     <name>tool-subtitle-core</name>
-    <description>Generates subtitles for videos with whisper.cpp and adds them as soft tracks with ffmpeg</description>
+    <description>Generates subtitles for videos with whisper.cpp, optionally translates them and adds them as soft tracks with ffmpeg</description>
 
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java</groupId>
             <artifactId>java-foundation</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-ai</artifactId>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
@@ -47,6 +56,16 @@
                             <createDependencyReducedPom>false</createDependencyReducedPom>
                             <shadedArtifactAttached>true</shadedArtifactAttached>
                             <shadedClassifierName>all</shadedClassifierName>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
                             <transformers>
                                 <transformer
                                         implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
