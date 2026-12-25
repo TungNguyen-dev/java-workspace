@@ -20,19 +20,38 @@
 **Các bước**
 1. Thử nghiệm: cài `ffmpeg`, `whisper.cpp`; so model `base`, `small`, `medium` trên đoạn 5 phút bạn chọn; thử ghép và mở bằng trình phát bạn dùng.
 2. PR 1: module, interface, engine, tách audio, ghi SRT/VTT, ghép video, CLI.
-3. PR 2: dịch cue theo lô bằng `LlmClient`, giữ timestamp, ghép thêm track tiếng Việt.
-4. PR 3: `plugin-subtitle` cho Dev Desk, trả video và file phụ đề để tải về.
+3. PR 2: dịch cue theo lô bằng `LlmClient`, giữ timestamp, ghép thêm track tiếng Việt, và thêm tùy chọn dịch vào `plugin-subtitle`.
+
+> **Comment (2026-12-25, từ PR 3):** `plugin-subtitle` dựng service bằng `SubtitleService.create(config, runner)`; phần nối dịch nên đi qua factory này để CLI và plugin dùng chung.
+>
+> **Comment (2026-12-25, từ PR 3):** plugin gói file tải về từ `srt()`, `vtt()`, `muxedVideo()` của `SubtitleResult`. Khi có thêm file đã dịch phải đưa vào zip và tính vào ngưỡng 200 MB (`SubtitleTool.response`).
+>
+> **Comment (2026-12-25, từ PR 3):** file phụ đề đặt tên theo `<tên>.<ngôn ngữ>.srt`; nguồn đã là tiếng Việt thì bản dịch sẽ trùng tên, cần bỏ qua dịch hoặc đặt tên khác.
+>
+> **Comment (2026-12-25, từ PR 3):** tham số LLM của plugin cần thêm phụ thuộc `tool-llm-core` và làm theo mục "Tham số LLM" ở [guide](../guides/add-dev-desk-plugin.md#điều-cần-chú-ý).
+>
+> **Comment (2026-12-25, từ PR 2):** phần dịch trong core đã code ở `java-workspace-4`, nhánh `feat/subtitle-translate`, `mvn install` đạt, chưa commit. Còn phải thêm tùy chọn dịch vào plugin.
+>
+> **Comment (2026-12-25, từ PR 2):** plugin sẽ gọi `LlmCueTranslator.create(LlmChoice, env)`, constructor 4 tham số của `SubtitleService`, và `SubtitleRequest` với tham số thứ năm `translateTo` (`null` là không dịch); kết quả thêm `translation()`, `translatedSrt()`, `translatedVtt()`.
+>
+> **Comment (2026-12-25, từ PR 2):** `tool-subtitle-core` nay kéo theo `tool-llm-core`, `java-ai` và Spring AI, cần kiểm tra kích thước zip và cách đóng gói của plugin.
+>
+> **Comment (2026-12-25, từ PR 2):** dịch lỗi thì không tạo video dù nhận giọng đã xong; `.srt` gốc được giữ lại và chạy lại sẽ nhận giọng từ đầu.
+>
+> **Comment (2026-12-25, từ PR 2):** chưa thử dịch thật và chưa ghép hai track bằng `ffmpeg` thật. Bước kiểm tra phản hồi không phát hiện được chữ bị chuyển sang cue bên cạnh.
+4. PR 3: `plugin-subtitle` cho Dev Desk, trả video và file phụ đề để tải về. Làm trước PR 2 (chốt ngày 2026-12-25), nên plugin chỉ tạo phụ đề theo ngôn ngữ trong video.
 
 **Kiểm thử:** engine và process runner giả; kiểm tra output parse và tham số `ffmpeg`, không cần binary khi chạy test.
 **Tài liệu:** cập nhật `layers.properties`, README, `.env.example` theo từng PR.
 
-**Chia việc:** làm lần lượt PR 1, 2, 3; `slot-planner` gán slot.
+**Chia việc:** làm lần lượt PR 1, 3, 2; `slot-planner` gán slot.
 
-**Rủi ro:** chậm trên CPU, nghe sai thuật ngữ, một số trình phát và trình duyệt không hiện track nhúng, upload video lớn trên Dev Desk (chưa kiểm tra).
+**Rủi ro:** chậm trên CPU, nghe sai thuật ngữ, một số trình phát và trình duyệt không hiện track nhúng, video lớn trên Dev Desk (upload giới hạn 20 MB nên dùng đường dẫn; zip quá 200 MB thì không kèm video; thư mục kết quả không tự xóa).
 
 ## Tiến độ (2026-12-25)
 - Bước 1: làm một phần. Đã chạy đạt trên MP4, MKV, WebM, MOV và so model trên 20 giây tiếng Việt do máy đọc; chưa thử video thật và trình phát.
 - PR 1: đã merge (#30).
-- PR 2, PR 3: chưa làm.
+- PR 3: đã mở PR #34 (`plugin-subtitle`), chưa merge; chưa chạy thử trên Dev Desk với `ffmpeg` và `whisper.cpp` thật.
+- PR 2: phần core đã code (nhánh `feat/subtitle-translate`), chưa commit; tùy chọn dịch trong plugin chưa làm.
 - Trên máy này `whisper-cli` cần build với `-DGGML_METAL=OFF`, vì chạy qua Metal cho ra chữ rác.
 - Dòng phụ đề còn dài tới khoảng 8 giây, code chưa giới hạn độ dài.

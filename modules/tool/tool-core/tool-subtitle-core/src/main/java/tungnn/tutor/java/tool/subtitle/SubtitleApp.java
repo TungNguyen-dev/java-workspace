@@ -8,9 +8,6 @@ import java.util.Set;
 import tungnn.tutor.java.tool.subtitle.config.SubtitleConfig;
 import tungnn.tutor.java.tool.subtitle.core.SubtitleException;
 import tungnn.tutor.java.tool.subtitle.core.TranscribeOptions;
-import tungnn.tutor.java.tool.subtitle.core.engine.WhisperCppEngine;
-import tungnn.tutor.java.tool.subtitle.core.media.AudioExtractor;
-import tungnn.tutor.java.tool.subtitle.core.media.SubtitleMuxer;
 import tungnn.tutor.java.tool.subtitle.core.process.CommandRunner;
 import tungnn.tutor.java.tool.subtitle.core.process.ProcessCommandRunner;
 import tungnn.tutor.java.tool.subtitle.service.SubtitleRequest;
@@ -47,12 +44,7 @@ public final class SubtitleApp {
                     outputDir == null ? null : Path.of(outputDir),
                     new TranscribeOptions(arguments.options().get("--lang")),
                     arguments.mux());
-            var service = new SubtitleService(
-                    new WhisperCppEngine(config.whisper(), runner),
-                    new AudioExtractor(config.ffmpegPath(), config.ffprobePath(), config.timeout(), runner),
-                    new SubtitleMuxer(config.ffmpegPath(), config.ffprobePath(), config.timeout(), runner));
-
-            var result = service.generate(request);
+            var result = SubtitleService.create(config, runner).generate(request);
             out.println(result.srt());
             out.println(result.vtt());
             if (result.muxedVideo() != null) {

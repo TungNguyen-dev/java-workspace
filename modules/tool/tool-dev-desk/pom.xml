@@ -24,6 +24,7 @@
         <module>tool-dev-desk-plugins/plugin-doc-trans</module>
         <module>tool-dev-desk-plugins/plugin-llm-chat</module>
         <module>tool-dev-desk-plugins/plugin-price-compare</module>
+        <module>tool-dev-desk-plugins/plugin-subtitle</module>
         <module>tool-dev-desk-plugins/plugin-tcm-book-trans</module>
         <module>tool-dev-desk-plugins/plugin-text-correction</module>
         <module>tool-dev-desk-app</module>

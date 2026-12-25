@@ -5,14 +5,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import tungnn.tutor.java.tool.subtitle.config.SubtitleConfig;
 import tungnn.tutor.java.tool.subtitle.core.SubtitleException;
 import tungnn.tutor.java.tool.subtitle.core.TranscribeOptions;
 import tungnn.tutor.java.tool.subtitle.core.Transcript;
 import tungnn.tutor.java.tool.subtitle.core.engine.SpeechToTextEngine;
+import tungnn.tutor.java.tool.subtitle.core.engine.WhisperCppEngine;
 import tungnn.tutor.java.tool.subtitle.core.format.SubtitleFormat;
 import tungnn.tutor.java.tool.subtitle.core.media.AudioExtractor;
 import tungnn.tutor.java.tool.subtitle.core.media.SubtitleMuxer;
 import tungnn.tutor.java.tool.subtitle.core.media.SubtitleTrack;
+import tungnn.tutor.java.tool.subtitle.core.process.CommandRunner;
 
 public class SubtitleService {
 
@@ -24,6 +27,13 @@ public class SubtitleService {
         this.engine = engine;
         this.extractor = extractor;
         this.muxer = muxer;
+    }
+
+    public static SubtitleService create(SubtitleConfig config, CommandRunner runner) {
+        return new SubtitleService(
+                new WhisperCppEngine(config.whisper(), runner),
+                new AudioExtractor(config.ffmpegPath(), config.ffprobePath(), config.timeout(), runner),
+                new SubtitleMuxer(config.ffmpegPath(), config.ffprobePath(), config.timeout(), runner));
     }
 
     public SubtitleResult generate(SubtitleRequest request) {

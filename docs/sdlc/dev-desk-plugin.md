@@ -1,10 +1,10 @@
 # SDLC: Plugin Dev Desk
 
-> Trạng thái: Active · Cập nhật: 2026-12-09 · Module: `modules/tool/tool-dev-desk/tool-dev-desk-plugins`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk/tool-dev-desk-plugins`
 
 ## Phạm vi
 
-Mỗi `plugin-<tên>` là một zip nạp lúc runtime bởi pf4j; mỗi `ToolExtension` trong đó thành một tool với giao diện dựng từ `params()`. Hiện có: `plugin-ai-usage`, `plugin-base64`, `plugin-citation-check`, `plugin-crawler`, `plugin-document-converter`, `plugin-doc-trans`, `plugin-tcm-book-trans`, `plugin-text-correction`. Mẫu nhỏ nhất: `plugin-base64`.
+Mỗi `plugin-<tên>` là một zip nạp lúc runtime bởi pf4j; mỗi `ToolExtension` trong đó thành một tool với giao diện dựng từ `params()`. Hiện có: `plugin-ai-usage`, `plugin-base64`, `plugin-citation-check`, `plugin-crawler`, `plugin-document-converter`, `plugin-doc-trans`, `plugin-subtitle`, `plugin-tcm-book-trans`, `plugin-text-correction`. Mẫu nhỏ nhất: `plugin-base64`.
 
 ## Các pha
 

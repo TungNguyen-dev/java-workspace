@@ -31,7 +31,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `CRAWLER_MAX_URLS` | `plugin-crawler` | tool crawler | [README plugin-crawler](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-crawler/README.md) |
 | `PRICE_COMPARE_CONFIG`, `PRICE_COMPARE_LLM_*` (`_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-price-compare-core` | `PriceCompareConfig.CONFIG_ENV`, `PriceCompareApp` (`MODEL_ENV`) | [README tool-price-compare-core](../../modules/tool/tool-core/tool-price-compare-core/README.md#config) |
 | `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java/java-infra/java-composite/java-obsidian/README.md) |
-| `SUBTITLE_*` | `tool-subtitle-core` | `SubtitleConfig` (`ENV_*`) | [README tool-subtitle-core](../../modules/tool/tool-core/tool-subtitle-core/README.md#configuration) |
+| `SUBTITLE_*` | `tool-subtitle-core`, `plugin-subtitle` | `SubtitleConfig` (`ENV_*`) | [README tool-subtitle-core](../../modules/tool/tool-core/tool-subtitle-core/README.md#configuration) |
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-component/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-composite/java-aws/README.md) |
 | `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |
