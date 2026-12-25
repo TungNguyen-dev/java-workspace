@@ -1,12 +1,12 @@
 # Quy ước code và đặt tên
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: toàn workspace
 
 Đây là các quy ước của repo, đúc kết từ code hiện có và cấu hình build. Phần lớn code mới tuân theo chúng, nhưng code cũ có thể lệch; khi sửa code cũ không cần dọn hàng loạt.
 
 ## Code
 
-- Không viết Javadoc (`/** ... */`, `@param`, `@return`) và không viết comment đầu class, method, field. Tên và kiểu mang ý nghĩa.
+- Không viết Javadoc (`/** ... */`, `@param`, `@return`) và không viết comment đầu class, method, field. Tên và kiểu mang ý nghĩa. Ngoại lệ: `package-info.java` và `module-info.java`.
 - Comment `//` trong thân method chỉ cho logic quan trọng: lý do không hiển nhiên, ràng buộc, workaround, đánh đổi. Không kể lại điều code đã nói.
 - Không thêm hay xóa comment trong code có sẵn khi sửa, trừ khi được yêu cầu.
 - Comment và message (exception, log, console, validation, UI) viết bằng tiếng Anh. Tiếng Việt chỉ nằm trong dữ liệu mà code xử lý: regex, tiêu đề tài liệu cần khớp, prompt, fixture test.

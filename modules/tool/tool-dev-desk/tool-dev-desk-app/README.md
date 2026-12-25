@@ -4,7 +4,7 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 
 | Package | Content |
 | --- | --- |
-| `ui` | Builds the form and result views from `ParamSpec` and `ToolLayout` |
+| `ui` | Page layout and form binding: `ToolCatalog`, `ToolView`, `LayoutResolver`, `ParamBinder`; field and result views come from `hub.core.view` in [tool-dev-desk-core](../tool-dev-desk-core/README.md) |
 | `web` | `ToolController`, `DownloadStore` |
 | `mcp` | MCP server bridge: every registered tool is published as an MCP tool (`McpToolBridge`) |
 | `run` | Run history in SQLite (`<DEV_DESK_DATA_DIR>/runs.db`, kept 30 days): `RunStore` |
