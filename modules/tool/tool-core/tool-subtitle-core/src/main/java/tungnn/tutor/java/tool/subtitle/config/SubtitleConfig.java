@@ -20,6 +20,9 @@ public record SubtitleConfig(
     public static final String ENV_WHISPER_THREADS = "SUBTITLE_WHISPER_THREADS";
     public static final String ENV_TIMEOUT_MINUTES = "SUBTITLE_TIMEOUT_MINUTES";
 
+    // prefix of the _PROVIDER, _MODEL, _EFFORT and _TEMPERATURE variables used for translation
+    public static final String ENV_LLM_PREFIX = "SUBTITLE_LLM";
+
     private static final int DEFAULT_TIMEOUT_MINUTES = 60;
 
     public static SubtitleConfig fromEnv(Map<String, String> env) {
