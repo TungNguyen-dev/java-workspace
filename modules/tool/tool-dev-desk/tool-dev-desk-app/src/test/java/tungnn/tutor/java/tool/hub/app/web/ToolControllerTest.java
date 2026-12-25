@@ -36,24 +36,16 @@ import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
 import tungnn.tutor.java.tool.hub.app.config.HubProperties;
+import tungnn.tutor.java.tool.hub.app.config.JobConfig;
 import tungnn.tutor.java.tool.hub.app.config.SecurityConfig;
-import tungnn.tutor.java.tool.hub.app.job.JobService;
-import tungnn.tutor.java.tool.hub.app.job.JobStatus;
 import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
-import tungnn.tutor.java.tool.hub.app.ui.ResultViewFactory;
 import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 @WebMvcTest(ToolController.class)
-@Import({
-    SecurityConfig.class,
-    ToolCatalog.class,
-    ResultViewFactory.class,
-    DownloadStore.class,
-    JobService.class,
-    RunStore.class
-})
+@Import({SecurityConfig.class, ToolCatalog.class, JobConfig.class, DownloadStore.class, RunStore.class})
 @EnableConfigurationProperties(HubProperties.class)
 class ToolControllerTest {
     @TestConfiguration

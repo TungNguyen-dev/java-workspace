@@ -1,4 +1,4 @@
-package tungnn.tutor.java.tool.hub.app.ui;
+package tungnn.tutor.java.tool.hub.core.view;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -7,13 +7,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView.Kind;
+import tungnn.tutor.java.tool.hub.core.view.ResultView.Kind;
 
-@Component
 public class ResultViewFactory {
     private final JsonMapper json;
 

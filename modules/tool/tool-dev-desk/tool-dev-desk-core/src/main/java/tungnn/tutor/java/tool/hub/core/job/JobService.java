@@ -1,6 +1,5 @@
-package tungnn.tutor.java.tool.hub.app.job;
+package tungnn.tutor.java.tool.hub.core.job;
 
-import jakarta.annotation.PreDestroy;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Iterator;
@@ -12,15 +11,11 @@ import java.util.concurrent.Executors;
 import java.util.function.BiFunction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
-@Service
 public class JobService {
     private static final Logger log = LoggerFactory.getLogger(JobService.class);
     static final int MAX_FINISHED_PER_OWNER = 20;
@@ -28,16 +23,15 @@ public class JobService {
     private final ExecutorService executor = Executors.newThreadPerTaskExecutor(
             Thread.ofVirtual().name("tool-job-", 0).factory());
     private final Map<String, Job> jobs = new LinkedHashMap<>();
-    private final RunStore runs;
+    private final JobHistory runs;
     private final Clock clock;
     private volatile boolean closing;
 
-    @Autowired
-    public JobService(RunStore runs) {
+    public JobService(JobHistory runs) {
         this(runs, Clock.systemUTC());
     }
 
-    JobService(RunStore runs, Clock clock) {
+    JobService(JobHistory runs, Clock clock) {
         this.runs = runs;
         this.clock = clock;
     }
@@ -73,7 +67,6 @@ public class JobService {
         return find(owner, jobId).filter(Job::resume).isPresent();
     }
 
-    @PreDestroy
     public void shutdown() {
         closing = true;
         executor.shutdownNow();

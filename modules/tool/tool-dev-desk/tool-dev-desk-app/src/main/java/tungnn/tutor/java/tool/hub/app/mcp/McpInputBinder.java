@@ -11,8 +11,8 @@ import java.util.Map;
 import java.util.stream.Stream;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
-import tungnn.tutor.java.tool.hub.app.ui.FieldView;
-import tungnn.tutor.java.tool.hub.app.ui.Widget;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.Widget;
 
 public final class McpInputBinder {
     static final long MAX_FILE_BYTES = 20L * 1024 * 1024;

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
-import tungnn.tutor.java.tool.hub.app.ui.FieldViewFactory;
+import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
 
 class McpSchemaUtilsTest {
     @SuppressWarnings("unchecked")

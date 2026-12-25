@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView.Kind;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
+import tungnn.tutor.java.tool.hub.core.view.ResultView.Kind;
 
 class McpResultMapperTest {
     private static ResultView view(Kind kind, String text, List<String> cols, List<List<String>> rows, String token) {

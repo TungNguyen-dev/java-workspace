@@ -13,13 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
-import tungnn.tutor.java.tool.hub.app.ui.FieldViewFactory;
+import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
 
 class McpInputBinderTest {
     @TempDir
     private Path dir;
 
-    private static List<tungnn.tutor.java.tool.hub.app.ui.FieldView> fields(ParamSpec... specs) {
+    private static List<tungnn.tutor.java.tool.hub.core.view.FieldView> fields(ParamSpec... specs) {
         return FieldViewFactory.of(List.of(specs));
     }
 

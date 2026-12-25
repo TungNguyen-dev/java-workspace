@@ -1,6 +1,6 @@
 # Dev Desk: plugin runtime, classloader, pipeline
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/tool/tool-dev-desk`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-dev-desk`
 
 Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng tool từ khai báo tham số của tool. Tool nằm trong plugin (zip) nạp lúc runtime. Bảng module, plugin và định dạng pipeline nằm ở [README Dev Desk](../../modules/tool/tool-dev-desk/README.md); cấu hình ở [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration).
 
@@ -9,8 +9,8 @@ Dev Desk là web UI (Spring MVC + Thymeleaf) tự dựng giao diện cho từng 
 | Module | Vai trò |
 | --- | --- |
 | `tool-dev-desk-api` | Hợp đồng plugin: `ToolExtension` (extends `org.pf4j.ExtensionPoint`), `ToolDescriptor`, `ParamSpec`, `ToolResult`, `ToolContext`, `ToolFile`, `ToolLayout`, `@Experimental` |
-| `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline` |
-| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `ResultViewFactory`, gói `mcp` |
+| `tool-dev-desk-core` | `PluginService`, `PluginWatcher`, `IsolatedPluginClassLoader`, `ToolRegistry`, `DefaultToolContext`, gói `pipeline`, gói `job` (`JobService`, `JobHistory`), gói `view` (`FieldViewFactory`, `ResultViewFactory`) |
+| `tool-dev-desk-app` | Ứng dụng Spring Boot: `HubConfig`, `HubProperties`, `ToolController`, `ToolCatalog`, `JobConfig`, `RunStore`, gói `mcp` |
 | `plugin-*` | Mỗi plugin là một zip độc lập, chỉ phụ thuộc `tool-dev-desk-api` và module của `tool-core` |
 
 ## Vòng đời plugin

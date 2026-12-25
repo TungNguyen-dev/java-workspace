@@ -4,12 +4,11 @@ Spring Boot web application (Spring MVC, Thymeleaf, Spring Security). Root packa
 
 | Package | Content |
 | --- | --- |
-| `ui` | Builds the form and result views from `ParamSpec` and `ToolLayout` |
+| `ui` | Page layout and form binding: `ToolCatalog`, `ToolView`, `LayoutResolver`, `ParamBinder`; field and result views come from `hub.core.view` in [tool-dev-desk-core](../tool-dev-desk-core/README.md) |
 | `web` | `ToolController`, `DownloadStore` |
-| `job` | Runs tools in the background: `JobService`, `Job` |
 | `mcp` | MCP server bridge: every registered tool is published as an MCP tool (`McpToolBridge`) |
 | `run` | Run history in SQLite (`<DEV_DESK_DATA_DIR>/runs.db`, kept 30 days): `RunStore` |
-| `config` | `HubProperties`, `SecurityConfig`, plugin and pipeline watchers |
+| `config` | `HubProperties`, `SecurityConfig`, `JobConfig` (beans for the job and result view classes of [tool-dev-desk-core](../tool-dev-desk-core/README.md)), plugin and pipeline watchers |
 
 ## Configuration
 

@@ -9,6 +9,8 @@ import java.util.Map;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.Widget;
 
 public record ToolView(ToolDescriptor descriptor, ToolLayout layout, List<FieldView> fields) {
     public String id() {

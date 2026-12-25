@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import tungnn.tutor.java.tool.hub.api.ParamSpec;
 import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolLayout;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
+import tungnn.tutor.java.tool.hub.core.view.Widget;
 
 class ToolViewTest {
     private static ToolView view(List<ParamSpec> params) {

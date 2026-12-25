@@ -1,11 +1,10 @@
-package tungnn.tutor.java.tool.hub.app.job;
+package tungnn.tutor.java.tool.hub.core.job;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -14,38 +13,33 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.tool.hub.api.ToolException;
+import tungnn.tutor.java.tool.hub.api.ToolFile;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 class JobServiceTest {
     private final MutableClock clock = new MutableClock();
 
-    @TempDir
-    private Path dir;
-
-    private RunStore runs;
+    private FakeJobHistory runs;
     private JobService jobs;
 
     @BeforeEach
     void open() {
-        runs = new RunStore(dir.resolve("runs.db"), JsonMapper.builder().build(), clock);
+        runs = new FakeJobHistory();
         jobs = new JobService(runs, clock);
     }
 
     @AfterEach
     void shutdown() {
         jobs.shutdown();
-        runs.close();
     }
 
     @Test
@@ -56,7 +50,7 @@ class JobServiceTest {
 
         assertEquals(JobStatus.SUCCEEDED, job.status());
         assertEquals("done", job.result().text());
-        assertEquals("done", runs.find("ann", job.id()).orElseThrow().result().text());
+        assertEquals("done", runs.outcome("ann", job.id()).result().text());
         assertNull(job.error());
     }
 
@@ -102,8 +96,7 @@ class JobServiceTest {
         assertEquals(JobStatus.CANCELLED, job.status());
         assertEquals("Cancelled by user", job.error());
         assertNull(job.result());
-        assertEquals(
-                JobStatus.CANCELLED, runs.find("ann", job.id()).orElseThrow().status());
+        assertEquals(JobStatus.CANCELLED, runs.outcome("ann", job.id()).status());
     }
 
     @Test
@@ -242,6 +235,28 @@ class JobServiceTest {
             if (System.nanoTime() > deadline) fail("Job did not finish in time");
             Thread.sleep(5);
         }
+    }
+
+    private static final class FakeJobHistory implements JobHistory {
+        private final Map<String, String> owners = new ConcurrentHashMap<>();
+        private final Map<String, Outcome> outcomes = new ConcurrentHashMap<>();
+
+        @Override
+        public void start(String id, String owner, String toolId, Map<String, String> values, long startedAtMs) {
+            owners.put(id, owner);
+        }
+
+        @Override
+        public void finish(String id, JobStatus status, String error, ResultView result, ToolFile file) {
+            outcomes.put(id, new Outcome(status, result));
+        }
+
+        Outcome outcome(String owner, String id) {
+            assertEquals(owner, owners.get(id));
+            return outcomes.get(id);
+        }
+
+        private record Outcome(JobStatus status, ResultView result) {}
     }
 
     private static final class MutableClock extends Clock {

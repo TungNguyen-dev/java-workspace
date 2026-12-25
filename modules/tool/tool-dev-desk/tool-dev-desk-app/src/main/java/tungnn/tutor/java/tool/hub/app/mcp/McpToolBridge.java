@@ -19,15 +19,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
-import tungnn.tutor.java.tool.hub.app.job.Job;
-import tungnn.tutor.java.tool.hub.app.job.JobService;
-import tungnn.tutor.java.tool.hub.app.job.JobToolContext;
-import tungnn.tutor.java.tool.hub.app.ui.FieldView;
-import tungnn.tutor.java.tool.hub.app.ui.FieldViewFactory;
-import tungnn.tutor.java.tool.hub.app.ui.ResultViewFactory;
 import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolEntry;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.job.Job;
+import tungnn.tutor.java.tool.hub.core.job.JobService;
+import tungnn.tutor.java.tool.hub.core.job.JobToolContext;
+import tungnn.tutor.java.tool.hub.core.view.FieldView;
+import tungnn.tutor.java.tool.hub.core.view.FieldViewFactory;
+import tungnn.tutor.java.tool.hub.core.view.ResultViewFactory;
 
 @Component
 public class McpToolBridge implements SmartLifecycle {

@@ -28,11 +28,11 @@ import tungnn.tutor.java.tool.hub.api.ToolDescriptor;
 import tungnn.tutor.java.tool.hub.api.ToolException;
 import tungnn.tutor.java.tool.hub.api.ToolExtension;
 import tungnn.tutor.java.tool.hub.api.ToolResult;
-import tungnn.tutor.java.tool.hub.app.job.JobService;
 import tungnn.tutor.java.tool.hub.app.run.RunStore;
-import tungnn.tutor.java.tool.hub.app.ui.ResultViewFactory;
 import tungnn.tutor.java.tool.hub.app.ui.ToolCatalog;
 import tungnn.tutor.java.tool.hub.core.ToolRegistry;
+import tungnn.tutor.java.tool.hub.core.job.JobService;
+import tungnn.tutor.java.tool.hub.core.view.ResultViewFactory;
 
 class McpToolBridgeTest {
     @TempDir

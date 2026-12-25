@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 import tungnn.tutor.java.tool.hub.api.ToolFile;
-import tungnn.tutor.java.tool.hub.app.job.JobStatus;
-import tungnn.tutor.java.tool.hub.app.ui.ResultView;
+import tungnn.tutor.java.tool.hub.core.job.JobStatus;
+import tungnn.tutor.java.tool.hub.core.view.ResultView;
 
 class RunStoreTest {
     private static final Instant NOW = Instant.parse("2026-06-01T00:00:00Z");
