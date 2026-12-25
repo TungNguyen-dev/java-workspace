@@ -25,7 +25,7 @@ Each plugin builds a zip into `dist/plugins/` and declares itself in `src/main/r
 | `doc-trans` | [plugin-doc-trans](tool-dev-desk-plugins/plugin-doc-trans/README.md) | Document and text translation |
 | `llm-chat` | [plugin-llm-chat](tool-dev-desk-plugins/plugin-llm-chat/README.md) | Chat with an LLM chosen by provider, model and effort |
 | `price-compare` | [plugin-price-compare](tool-dev-desk-plugins/plugin-price-compare/README.md) | Product price comparison (experimental) |
-| `subtitle` | [plugin-subtitle](tool-dev-desk-plugins/plugin-subtitle/README.md) | Video subtitles with whisper.cpp and ffmpeg |
+| `subtitle` | [plugin-subtitle](tool-dev-desk-plugins/plugin-subtitle/README.md) | Video subtitles with whisper.cpp and ffmpeg, optionally translated by an LLM |
 | `tcm-book-trans` | [plugin-tcm-book-trans](tool-dev-desk-plugins/plugin-tcm-book-trans/README.md) | TCM textbook translation |
 | `text-correction` | [plugin-text-correction](tool-dev-desk-plugins/plugin-text-correction/README.md) | Spelling and OCR correction |
 

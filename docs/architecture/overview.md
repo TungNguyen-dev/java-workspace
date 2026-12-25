@@ -170,6 +170,8 @@ flowchart TD
     hist --> ai
     hist --> jackson
     conv --> doc
+    sub --> llm
+    sub --> ai
     sub --> jackson
 
     embed --> ai

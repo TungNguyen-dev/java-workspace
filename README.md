@@ -39,7 +39,7 @@ Other folders: `tools/` holds the run and packaging scripts, `storage/` the loca
 | `tool-ai-usage-core` | CLI that reports usage, balance and cost of AI provider accounts | [README](modules/tool/tool-core/tool-ai-usage-core/README.md) |
 | `tool-ai-history-core` | CLI that turns the local history of AI coding tools into work blocks | [README](modules/tool/tool-core/tool-ai-history-core/README.md) |
 | `tool-db-schema-core` | CLI that prints the metadata of a PostgreSQL or Oracle schema | [README](modules/tool/tool-core/tool-db-schema-core/README.md) |
-| `tool-subtitle-core` | CLI that generates subtitles for a video and adds them as a soft track | [README](modules/tool/tool-core/tool-subtitle-core/README.md) |
+| `tool-subtitle-core` | CLI that generates subtitles for a video, optionally translates them and adds them as soft tracks | [README](modules/tool/tool-core/tool-subtitle-core/README.md) |
 | `tool-todo-core` | CLI for Obsidian Tasks style todos | [README](modules/tool/tool-core/tool-todo-core/README.md) |
 | `tool-finance-sync-core` | CLI that syncs personal finance transactions | [README](modules/tool/tool-core/tool-finance-sync-core/README.md) |
 | `tool-price-compare-core` | CLI that finds a product by name on several shops and compares the final price | [README](modules/tool/tool-core/tool-price-compare-core/README.md) |

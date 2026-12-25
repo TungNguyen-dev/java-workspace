@@ -10,10 +10,49 @@
         <relativePath>../../pom.xml</relativePath>
     </parent>
     <artifactId>plugin-subtitle</artifactId>
-    <description>Plugin that generates video subtitles with whisper.cpp and ffmpeg, using tool-subtitle-core</description>
+    <description>Plugin that generates video subtitles with whisper.cpp and ffmpeg, optionally translated by an LLM, using tool-subtitle-core</description>
     <properties>
+        <llm-core.version>0.0.1-SNAPSHOT</llm-core.version>
         <subtitle-core.version>0.0.1-SNAPSHOT</subtitle-core.version>
+        <guava.version>33.4.0-jre</guava.version>
     </properties>
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-bom</artifactId>
+                <version>${log4j2.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-bom</artifactId>
+                <version>${slf4j.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
@@ -29,6 +68,23 @@
             <groupId>tungnn.tutor.java.tool</groupId>
             <artifactId>tool-subtitle-core</artifactId>
             <version>${subtitle-core.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java.tool</groupId>
+            <artifactId>tool-llm-core</artifactId>
+            <version>${llm-core.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
     <build>

@@ -6,8 +6,8 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| [2026-12-24-java-claude-cli-provider.md](2026-12-24-java-claude-cli-provider.md) | Active | Phase 1 (đổi tên thành `java-claude`) đã merge (PR #31), Phase 2 (provider `claude-cli`) đã merge (PR #33); Phase 3 (chuẩn hoá `java-claude`) đã mở PR #36, chờ merge |
-| [2026-12-24-video-subtitle.md](2026-12-24-video-subtitle.md) | Active | PR 1 đã merge (#30); PR 3 (plugin, làm trước) đã mở PR #34; PR 2 (dịch) đã code phần core, chưa commit; tùy chọn dịch trong plugin chưa làm |
+| [2026-12-24-java-claude-cli-provider.md](2026-12-24-java-claude-cli-provider.md) | Done | Phase 1 (PR #31), Phase 2 (PR #33) và Phase 3 (PR #36) đã merge; chưa kiểm tra bằng lệnh gọi `claude` thật |
+| [2026-12-24-video-subtitle.md](2026-12-24-video-subtitle.md) | Active | Phase 1 (PR #30) và Phase 3 (PR #34) đã merge; Phase 2 (dịch) đang chờ merge vào `master`; chưa thử với video và LLM thật |
 | [2026-12-17-price-compare.md](2026-12-17-price-compare.md) | Active | Phase 1, 3, 4 và 5 xong (core, CLI, plugin, quy tắc giá của skill product-price-lookup, report bảng phẳng); Shopee/Lazada/generic và 3 shop mới chưa chạy thử trên trang thật |
 | [2026-12-10-vault-secrets.md](2026-12-10-vault-secrets.md) | Active | PoC xong: Vault là nguồn tra của `LlmEnvConfig` và demo `spring-vault`; còn bước triển khai Vault thật |
 | [2026-10-24-huggingface-text-translator.md](2026-10-24-huggingface-text-translator.md) | Superseded | Đã làm ở `d905377`, các class bị gỡ ở `af1797b`; Hugging Face nay là `LlmProvider.HUGGING_FACE` trong `java-ai` |
