@@ -34,7 +34,7 @@
 
 - Mỗi phụ thuộc nội bộ phải đi xuống một lớp thấp hơn, không đi ngang và không nhảy nhóm; `workspace-rules` kiểm tra, quy tắc ở [../architecture/overview.md](../architecture/overview.md#quy-tắc-phân-lớp).
 - Plugin Dev Desk chỉ phụ thuộc `tool-dev-desk-api` (scope `provided`) và module của `tool-core`. Không phụ thuộc `tool-dev-desk-core`.
-- Trong `java-infra`, version của Spring AI và Jackson khai báo một lần ở `modules/java/java-infra/pom.xml`, không lặp trong submodule. Dev Desk (`modules/tool/tool-dev-desk/pom.xml`) có bản khai báo riêng của hai version này, nên khi nâng phiên bản phải sửa cả hai nơi.
+- Trong `java-infra`, version của Spring AI và Jackson khai báo một lần ở `modules/java/java-infra/pom.xml`, không lặp trong submodule. Dev Desk (`modules/tool/tool-dev-desk/pom.xml`) có bản khai báo riêng của hai version này, nên khi nâng phiên bản phải sửa cả hai nơi. BOM được import không quản lý MCP SDK, nên khi nâng `spring-ai.version` của Dev Desk phải nâng cùng `mcp-sdk.version` trong `modules/tool/tool-dev-desk/pom.xml`.
 - Thêm phụ thuộc giữa các module thì cập nhật [../architecture/overview.md](../architecture/overview.md).
 
 ## Git
