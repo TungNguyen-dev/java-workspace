@@ -73,4 +73,4 @@ Other containers can only be used with `--no-mux`. When no speech is detected, e
 
 ## Use as a library
 
-`SubtitleService.generate(SubtitleRequest)` runs the whole flow. `SpeechToTextEngine` is the extension point for another recognizer, `WhisperCppEngine` is the only implementation. `SubtitleMuxer` accepts several `SubtitleTrack`s at once.
+`SubtitleService.create(SubtitleConfig, CommandRunner)` wires the default implementations and `generate(SubtitleRequest)` runs the whole flow; the Dev Desk plugin [plugin-subtitle](../../tool-dev-desk/tool-dev-desk-plugins/plugin-subtitle/README.md) uses both. `SpeechToTextEngine` is the extension point for another recognizer, `WhisperCppEngine` is the only implementation. `SubtitleMuxer` accepts several `SubtitleTrack`s at once.

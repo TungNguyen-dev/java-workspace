@@ -127,6 +127,7 @@ flowchart TD
     plugins --> cr
     plugins --> usage
     plugins --> conv
+    plugins --> sub
     plugins --> llm
 
     med --> dt
