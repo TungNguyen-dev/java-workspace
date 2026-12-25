@@ -51,7 +51,7 @@
 ## Tiến độ (2026-12-25)
 - Bước 1: làm một phần. Đã chạy đạt trên MP4, MKV, WebM, MOV và so model trên 20 giây tiếng Việt do máy đọc; chưa thử video thật và trình phát.
 - PR 1: đã merge (#30).
-- PR 3: đã code (`plugin-subtitle`), chưa merge; chưa chạy thử trên Dev Desk với `ffmpeg` và `whisper.cpp` thật.
+- PR 3: đã mở PR #34 (`plugin-subtitle`), chưa merge; chưa chạy thử trên Dev Desk với `ffmpeg` và `whisper.cpp` thật.
 - PR 2: phần core đã code (nhánh `feat/subtitle-translate`), chưa commit; tùy chọn dịch trong plugin chưa làm.
 - Trên máy này `whisper-cli` cần build với `-DGGML_METAL=OFF`, vì chạy qua Metal cho ra chữ rác.
 - Dòng phụ đề còn dài tới khoảng 8 giây, code chưa giới hạn độ dài.
