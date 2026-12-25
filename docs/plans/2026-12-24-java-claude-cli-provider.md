@@ -82,4 +82,4 @@ Các phase làm tuần tự nên mình lập plan trực tiếp, không dùng `s
 ## Tiến độ (2026-12-25)
 - Phase 1: đã làm xong ở `java-workspace-3` (`refactor/rename-java-claude`), `mvn install` pass; đã merge (PR #31).
 - Phase 2: đã merge (PR #33).
-- Phase 3: đã làm xong ở `java-workspace-5` (`refactor/java-claude-cli-only`, rebase lên `master` sau khi PR #33 merge), `mvn clean install` pass.
+- Phase 3: đã làm xong ở `java-workspace-5` (`refactor/java-claude-cli-only`, rebase lên `master` sau khi PR #33 merge), `mvn clean install` pass; đã mở PR #36, chờ merge.
