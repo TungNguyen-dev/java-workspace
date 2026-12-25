@@ -105,7 +105,7 @@
         <!-- Other dependencies -->
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-claude-code</artifactId>
+            <artifactId>java-claude</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

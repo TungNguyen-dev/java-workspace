@@ -41,7 +41,7 @@
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
-            <artifactId>java-claude-code</artifactId>
+            <artifactId>java-claude</artifactId>
         </dependency>
         <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>

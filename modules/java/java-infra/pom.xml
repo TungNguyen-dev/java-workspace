@@ -32,7 +32,7 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- spring-ai-anthropic pulls an older SDK; pin one version so LlmModel sees the same Model enum as java-claude-code -->
+            <!-- spring-ai-anthropic pulls an older SDK; pin one version so LlmModel sees the same Model enum as java-claude -->
             <dependency>
                 <groupId>com.anthropic</groupId>
                 <artifactId>anthropic-java</artifactId>

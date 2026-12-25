@@ -9,7 +9,7 @@ One module wraps one library or service. A component depends on `java-base` only
 | Module | Content |
 | --- | --- |
 | [`java-ast`](java-component/java-ast/README.md) | Java and Dockerfile parsing |
-| [`java-claude-code`](java-component/java-claude-code/README.md) | Claude through the Anthropic Java SDK |
+| [`java-claude`](java-component/java-claude/README.md) | Claude Code CLI from Java |
 | [`java-cron-expression`](java-component/java-cron-expression/README.md) | Cron expression helpers |
 | [`java-csv`](java-component/java-csv/README.md) | CSV reading and writing |
 | [`java-docker`](java-component/java-docker/README.md) | docker-java wrappers |

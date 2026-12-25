@@ -11,10 +11,10 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
 
-    <artifactId>java-claude-code</artifactId>
+    <artifactId>java-claude</artifactId>
 
-    <name>java-claude-code</name>
-    <description>Utilities for calling Claude from Java through the official Anthropic Java SDK</description>
+    <name>java-claude</name>
+    <description>Runs the Claude Code CLI from Java</description>
 
     <dependencies>
         <dependency>

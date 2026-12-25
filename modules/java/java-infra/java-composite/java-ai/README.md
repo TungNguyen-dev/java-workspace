@@ -1,6 +1,6 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`; `skill` uses only `config`, `provider` and `java-claude-code`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`; `skill` uses only `config`, `provider` and `java-claude`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../../../docs/guides/add-llm-provider.md).
 
@@ -38,8 +38,6 @@ The secret is read once per `lookup()` call with a 3 second timeout. A failed re
 `ChatReply` also carries `finishReason` (`truncated()` / `filtered()`) and `reasoning` (the model's thinking text) when the provider reports them.
 
 Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Bearer` instead of `X-Api-Key`, so a proxy set through `ANTHROPIC_BASE_URL` must accept Bearer tokens. Cached tokens are already included in the prompt tokens Spring AI reports, for every provider.
-
-For Claude only, with SDK features such as prompt caching and token counting, see [java-claude-code](../../java-component/java-claude-code/README.md).
 
 ## Skills
 
