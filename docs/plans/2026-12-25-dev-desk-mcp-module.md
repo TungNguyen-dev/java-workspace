@@ -81,7 +81,7 @@ Smoke test (slot 3): chạy jar với `DEV_DESK_PORT=8083`, thư mục data và 
 
 ## Kết quả
 
-Phase 2 đã làm xong trên branch `refactor/dev-desk-mcp-module` (stacked trên Phase 1), chờ merge.
+Phase 1 đã merge vào `master` (PR #38). Phase 2 chờ merge ở PR #40: PR #39 đã bị merge vào branch của Phase 1 thay vì `master`, nên branch được rebase lên `master` và mở PR mới.
 
 - `verify` của app (`-am`) và test của `workspace-rules` pass; `dependency:tree` của app không có logback; không còn `hub.app.mcp` ngoài `docs/plans`.
 - Smoke test trên port 8083 với plugin build từ branch: `initialize`, `tools/list` (có `dev-desk-job` và 13 tool của plugin), gọi `base64` thành công, `Origin` lạ nhận 403, trang `llm-chat` render option map của các select phụ thuộc.
