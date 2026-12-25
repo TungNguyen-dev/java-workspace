@@ -54,10 +54,14 @@ class TcmDocTransAppTest {
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--translate-engine", "x"}))
                 .hasMessageContaining("Unknown option");
         var args = TcmDocTransApp.parse(new String[] {
-            "book.md", "--translate-provider", "claude-skill", "--translate-model", "claude-opus-5.6", "--skill", "x"
+            "book.md", "--translate-provider", "claude-cli", "--translate-model", "claude-opus-5.6", "--skill", "x"
         });
-        assertThat(args.llm().forStep(StepId.TRANSLATE).provider()).isEqualTo("claude-skill");
+        assertThat(args.llm().forStep(StepId.TRANSLATE).provider()).isEqualTo("claude-cli");
         assertThat(args.skill()).isEqualTo("x");
+        assertThat(args.claudeSession()).isFalse();
+        assertThat(TcmDocTransApp.parse(new String[] {"book.md", "--claude-session", "--lang", "VI"})
+                        .claudeSession())
+                .isTrue();
     }
 
     @Test
@@ -84,7 +88,7 @@ class TcmDocTransAppTest {
             "--effort",
             "high",
             "--translate-provider",
-            "claude-chat",
+            "claude-cli",
             "--translate-model",
             "claude-opus-5.6",
             "--refine-translation-temperature",
@@ -93,7 +97,7 @@ class TcmDocTransAppTest {
 
         assertThat(args.llm().defaults()).isEqualTo(new LlmOptions("deepseek", "deepseek-v4-flash", "high", null));
         assertThat(args.llm().forStep(StepId.TRANSLATE))
-                .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.6", null, null));
+                .isEqualTo(new LlmOptions("claude-cli", "claude-opus-5.6", null, null));
         assertThat(args.llm().forStep(StepId.REFINE_TRANSLATION)).isEqualTo(new LlmOptions(null, null, null, "0.4"));
     }
 

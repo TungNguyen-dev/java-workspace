@@ -1,6 +1,7 @@
 package tungnn.tutor.java.ai.model;
 
 import java.util.Objects;
+import java.util.function.UnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -9,6 +10,8 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.claude.ClaudeException;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
@@ -27,8 +30,29 @@ public final class ClaudeCliSessionChatModel implements ChatModel, AutoCloseable
         this.options = Objects.requireNonNull(options, "options must not be null");
     }
 
+    public static ClaudeCliSessionChatModel create(LlmSettings settings, UnaryOperator<String> env) {
+        if (settings == null) {
+            throw new IllegalArgumentException("A Claude CLI session needs a model");
+        }
+        if (settings.provider() != LlmProvider.CLAUDE_CLI) {
+            throw new IllegalArgumentException(settings.provider().cliName()
+                    + " cannot run a session, expected "
+                    + LlmProvider.CLAUDE_CLI.cliName());
+        }
+        return new ClaudeCliSessionChatModel(ClaudeCliOptions.fromEnv(env, settings.modelId())
+                .withEffort(settings.effort() == null ? null : settings.effort().key()));
+    }
+
     public ClaudeCliOptions options() {
         return options;
+    }
+
+    public String model() {
+        return options.model();
+    }
+
+    public String effort() {
+        return options.effort();
     }
 
     @Override

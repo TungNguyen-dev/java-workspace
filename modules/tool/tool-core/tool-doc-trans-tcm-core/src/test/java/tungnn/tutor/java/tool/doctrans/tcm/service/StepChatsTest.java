@@ -59,7 +59,7 @@ class StepChatsTest {
         var created = new AtomicInteger();
         var specs = Map.of(
                 StepId.TRANSLATE,
-                new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_6),
+                new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_SONNET_5_6),
                 StepId.REFINE_TRANSLATION,
                 new LlmSettings(LlmProvider.DEEPSEEK, LlmModel.DEEPSEEK_V4_FLASH));
         var fromSpecs = StepChats.of(specs, key -> null);
@@ -80,7 +80,7 @@ class StepChatsTest {
     @Test
     void shouldBuildAClaudeCliChatFromASpecWithoutStartingAProcess() {
         var chats = StepChats.of(
-                Map.of(StepId.TRANSLATE, new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5)),
+                Map.of(StepId.TRANSLATE, new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_HAIKU_5_5)),
                 Map.of("CLAUDE_CLI_CONCURRENCY", "3")::get);
 
         var chat = chats.forStep(StepId.TRANSLATE);
@@ -178,7 +178,7 @@ class StepChatsTest {
             throw new ChatModelFailure(
                     new IllegalStateException("truncated"), response(null, new DefaultUsage(900, 300), 0.02));
         });
-        var chats = StepChats.of(step -> new ConfiguredChat(failing.chat(), null, false, "claude-chat:sonnet@medium"));
+        var chats = StepChats.of(step -> new ConfiguredChat(failing.chat(), null, false, "claude-cli:sonnet@medium"));
         var chat = chats.forStep(StepId.TRANSLATE).chat();
 
         assertThatThrownBy(() -> chat.chat("s", "u"))
@@ -186,7 +186,7 @@ class StepChatsTest {
                 .hasMessage("truncated");
 
         assertThat(chats.usageLine(StepId.TRANSLATE))
-                .isEqualTo("translate (claude-chat:sonnet@medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
+                .isEqualTo("translate (claude-cli:sonnet@medium): 1 calls, 1 failed, $0.02, in 900 (cache 0),"
                         + " out 300, thinking 0");
     }
 

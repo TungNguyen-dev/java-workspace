@@ -64,13 +64,13 @@ final class TransSupport {
     }
 
     static List<ParamSpec> llmParams(TranslatorFactory f, boolean withSkill) {
-        var provider = f.defaultProvider(withSkill);
+        var provider = f.defaultProvider();
         var defaultModel = TranslatorFactory.DUMMY.equals(provider) ? null : f.defaultModelKey();
         var specs = new ArrayList<>(LlmParamUtils.specs(
                 "",
                 "LLM",
                 true,
-                TranslatorFactory.providerModels(withSkill),
+                TranslatorFactory.providerModels(),
                 LlmCatalogUtils.effortKeysByModel(),
                 provider,
                 defaultModel,
@@ -105,8 +105,10 @@ final class TransSupport {
                             false,
                             "Skill name",
                             null,
-                            "Name of an installed Claude Code skill. Empty = " + TranslatorFactory.DEFAULT_SKILL)
-                    .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_SKILL));
+                            "Name of an installed Claude Code skill, e.g. "
+                                    + TranslatorFactory.DEFAULT_SKILL
+                                    + ". Empty = no skill")
+                    .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_CLI));
         }
         return specs;
     }

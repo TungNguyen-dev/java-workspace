@@ -53,7 +53,7 @@ class ChatSpecUtilsTest {
         var env = Map.of(
                 "TCM_LLM_CORRECT_TEXT_PROVIDER", "deepseek",
                 "TCM_LLM_CORRECT_TEXT_MODEL", "deepseek-v4-flash",
-                "TCM_LLM_TRANSLATE_PROVIDER", "claude-chat",
+                "TCM_LLM_TRANSLATE_PROVIDER", "claude-cli",
                 "TCM_LLM_TRANSLATE_MODEL", "claude-sonnet-5.6",
                 "TCM_LLM_REFINE_TRANSLATION_PROVIDER", "deepseek",
                 "TCM_LLM_REFINE_TRANSLATION_MODEL", "deepseek-v4-flash",
@@ -68,19 +68,19 @@ class ChatSpecUtilsTest {
         var env = Map.of(
                 "TCM_LLM_DEFAULT_PROVIDER", "ollama",
                 "TCM_LLM_DEFAULT_MODEL", "qwen3-4b",
-                "TCM_LLM_TRANSLATE_PROVIDER", "claude-chat",
+                "TCM_LLM_TRANSLATE_PROVIDER", "claude-cli",
                 "TCM_LLM_TRANSLATE_MODEL", "claude-sonnet-5.6",
                 "TCM_LLM_FORMAT_FORMULAS_PROVIDER", "google-genai",
                 "TCM_LLM_FORMAT_FORMULAS_MODEL", "gemini-3.6-flash");
 
         var specs = ChatSpecUtils.resolve(
                 StepLlmOptions.NONE
-                        .withStep(StepId.TRANSLATE, new LlmOptions("claude-chat", "claude-opus-5.6", "high", null))
+                        .withStep(StepId.TRANSLATE, new LlmOptions("claude-cli", "claude-opus-5.6", "high", null))
                         .withStep(StepId.CORRECT_TEXT, of("deepseek", "deepseek-v4-flash")),
                 env::get);
 
         assertThat(specs.get(StepId.TRANSLATE))
-                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.HIGH, null));
+                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.HIGH, null));
         assertThat(specs.get(StepId.CORRECT_TEXT)).isEqualTo(DEEPSEEK);
         assertThat(specs.get(StepId.FORMAT_FORMULAS)).isEqualTo(GEMINI);
         assertThat(specs.get(StepId.REFINE_TRANSLATION))
@@ -89,7 +89,7 @@ class ChatSpecUtilsTest {
 
     @Test
     void shouldLetAStepChangeOnlyTheEffortOfTheDefault() {
-        var defaults = new LlmOptions("claude-chat", "claude-sonnet-5.6", "low", null);
+        var defaults = new LlmOptions("claude-cli", "claude-sonnet-5.6", "low", null);
 
         var specs = ChatSpecUtils.resolve(
                 StepLlmOptions.NONE
@@ -147,53 +147,70 @@ class ChatSpecUtilsTest {
     }
 
     @Test
-    void shouldApplyAnEngineProviderOfTheDefaultToTranslateOnly() {
+    void shouldSelectTheSessionForTranslate() {
         var models = ChatSpecUtils.models(
-                StepLlmOptions.NONE.withDefaults(new LlmOptions("claude-session", "claude-opus-5.6", "high", null)),
+                StepLlmOptions.NONE.withDefaults(new LlmOptions("claude-cli", "claude-opus-5.6", "high", null)),
                 key -> null,
-                null);
-        var chat = new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.HIGH, null);
+                null,
+                true);
+        var claude = new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_OPUS_5_6, LlmEffort.HIGH, null);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SESSION);
-        assertThat(models.translateSpec().provider()).isEqualTo(LlmProvider.CLAUDE_SESSION);
-        assertThat(models.specs().get(StepId.CORRECT_TEXT)).isEqualTo(chat);
+        assertThat(models.translateSpec()).isEqualTo(claude);
+        assertThat(models.specs().get(StepId.CORRECT_TEXT)).isEqualTo(claude);
     }
 
     @Test
-    void shouldReadTheEngineFromTheTranslateVariablesAndTheSkillFromTheArgument() {
+    void shouldReadTheProviderFromTheTranslateVariablesAndTheSkillFromTheArgument() {
         var env = Map.of(
-                "TCM_LLM_TRANSLATE_PROVIDER", "claude-skill",
-                "TCM_LLM_TRANSLATE_MODEL", "claude-sonnet-5.6");
+                "TCM_LLM_TRANSLATE_PROVIDER", "claude-cli",
+                "TCM_LLM_TRANSLATE_MODEL", "claude-sonnet-5.6",
+                "TCM_CLAUDE_SKILL", "from-env");
 
         var models = ChatSpecUtils.models(
-                StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash")), env::get, "dich-sach-dong-y");
+                StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash")),
+                env::get,
+                "dich-sach-dong-y",
+                false);
 
         assertThat(models.engine()).isEqualTo(TranslationEngine.CLAUDE_SKILL);
         assertThat(models.translateSkill()).isEqualTo("dich-sach-dong-y");
         assertThat(models.translateSpec())
-                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_SKILL, LlmModel.CLAUDE_SONNET_5_6));
+                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_SONNET_5_6));
         assertThat(models.specs().get(StepId.CORRECT_TEXT)).isEqualTo(DEEPSEEK);
     }
 
     @Test
-    void shouldRejectASkillWithoutTheSkillProvider() {
-        assertThatThrownBy(() -> ChatSpecUtils.models(
-                        StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash")), key -> null, "dich"))
-                .hasMessageContaining("claude-skill provider");
+    void shouldSelectTheSkillByTheVariableOnlyForTheClaudeCli() {
+        var env = Map.of("TCM_CLAUDE_SKILL", "dich");
+        var claude = StepLlmOptions.NONE.withDefaults(of("claude-cli", "claude-sonnet-5.6"));
+        var deepSeek = StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash"));
+
+        assertThat(ChatSpecUtils.models(claude, env::get, null, false).engine())
+                .isEqualTo(TranslationEngine.CLAUDE_SKILL);
+        assertThat(ChatSpecUtils.models(claude, env::get, null, true).engine())
+                .isEqualTo(TranslationEngine.CLAUDE_SESSION);
+        assertThat(ChatSpecUtils.models(deepSeek, env::get, null, false).engine())
+                .isEqualTo(TranslationEngine.LLM);
+        assertThat(ChatSpecUtils.models(claude, key -> null, null, false).engine())
+                .isEqualTo(TranslationEngine.LLM);
     }
 
     @Test
-    void shouldRejectAnEngineProviderForOtherSteps() {
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(
-                        StepLlmOptions.NONE.withStep(StepId.CORRECT_TEXT, of("claude-session", "claude-opus-5.6")),
-                        key -> null))
-                .hasMessageContaining("only for translate");
-        var env = Map.of(
-                "TCM_LLM_CORRECT_TEXT_PROVIDER", "claude-skill",
-                "TCM_LLM_CORRECT_TEXT_MODEL", "claude-sonnet-5.6",
-                "DEV_DESK_DEFAULT_PROVIDER", "deepseek",
-                "DEV_DESK_DEFAULT_MODEL", "deepseek-v4-flash");
-        assertThatThrownBy(() -> ChatSpecUtils.resolve(StepLlmOptions.NONE, env::get))
-                .hasMessageContaining("only for translate");
+    void shouldRejectASkillOrASessionWithoutTheClaudeCli() {
+        var deepSeek = StepLlmOptions.NONE.withDefaults(of("deepseek", "deepseek-v4-flash"));
+
+        assertThatThrownBy(() -> ChatSpecUtils.models(deepSeek, key -> null, "dich", false))
+                .hasMessageContaining("A skill needs the claude-cli provider");
+        assertThatThrownBy(() -> ChatSpecUtils.models(deepSeek, key -> null, null, true))
+                .hasMessageContaining("A Claude session needs the claude-cli provider");
+    }
+
+    @Test
+    void shouldRejectASkillTogetherWithASession() {
+        var claude = StepLlmOptions.NONE.withDefaults(of("claude-cli", "claude-sonnet-5.6"));
+
+        assertThatThrownBy(() -> ChatSpecUtils.models(claude, key -> null, "dich", true))
+                .hasMessageContaining("cannot be used together");
     }
 }

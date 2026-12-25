@@ -3,21 +3,22 @@
 # Keys match .env.example; only the ones dev-desk reads are listed here.
 
 # --- Default LLM of the dev-desk forms ---
-# Provider and a model it runs, e.g. deepseek + deepseek-v4-flash | claude-chat + claude-sonnet-5.6 | anthropic + claude-opus-5.6 | google-genai + gemini-3.6-flash | ollama + qwen3-4b
+# Provider and a model it runs, e.g. deepseek + deepseek-v4-flash | claude-cli + claude-sonnet-5.6 | anthropic + claude-opus-5.6 | google-genai + gemini-3.6-flash | ollama + qwen3-4b
 # Optional DEV_DESK_DEFAULT_EFFORT (low | medium | high | xhigh | max) and DEV_DESK_DEFAULT_TEMPERATURE.
 DEV_DESK_DEFAULT_PROVIDER=deepseek
 DEV_DESK_DEFAULT_MODEL=deepseek-v4-flash
 DEEPSEEK_API_KEY=
 
 # --- TCM textbook translation ---
-# The engine is the "provider" field: claude-skill or claude-session
+# With the claude-cli provider the form picks a skill (Skill name) or one session (Claude session)
 # (TCM_LLM_* do not apply in dev-desk, use the form fields instead). Effort is the "effort" field (medium when empty).
-TCM_CLAUDE_SKILL=dich-sach-dong-y
+# Set it to run this skill for every claude-cli translation without a skill name in the form
+#TCM_CLAUDE_SKILL=dich-sach-dong-y
 TCM_CLAUDE_SKILL_FILE=
 TCM_CLAUDE_SKILL_TIMEOUT_SECONDS=3600
 # TCM_CLAUDE_SKILL_MAX_TURNS=
 
-# Claude Code CLI (claude-chat, claude-session and claude-skill providers); commented-out values are the built-in defaults
+# Claude Code CLI (claude-cli provider); commented-out values are the built-in defaults
 #CLAUDE_CLI_PATH=claude
 #CLAUDE_CLI_TIMEOUT_SECONDS=600
 # CLAUDE_CLI_MAX_TURNS=

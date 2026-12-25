@@ -31,12 +31,8 @@ public record LlmChoice(String provider, String model, String effort, Double tem
         return LlmSettings.of(provider, model, effort, temperature == null ? null : temperature.toString());
     }
 
-    public boolean isEngine() {
-        return LlmProvider.from(provider).isEngine();
-    }
-
-    public boolean isClaudeSkill() {
-        return LlmProvider.from(provider) == LlmProvider.CLAUDE_SKILL;
+    public boolean isClaudeCli() {
+        return LlmProvider.from(provider).isClaudeCli();
     }
 
     @Override

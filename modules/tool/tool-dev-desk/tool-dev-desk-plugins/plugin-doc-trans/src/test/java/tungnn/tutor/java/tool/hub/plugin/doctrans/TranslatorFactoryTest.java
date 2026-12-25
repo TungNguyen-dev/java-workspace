@@ -1,7 +1,6 @@
 package tungnn.tutor.java.tool.hub.plugin.doctrans;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
@@ -18,45 +17,41 @@ import tungnn.tutor.java.tool.llm.LlmChoice;
 
 class TranslatorFactoryTest {
 
-    private static final LlmChoice SKILL =
-            LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_SKILL, LlmModel.CLAUDE_OPUS_5_6));
+    private static final LlmChoice CLAUDE =
+            LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_OPUS_5_6));
 
     @TempDir
     Path dir;
 
     @Test
-    void shouldKeepTheSkillOutOfTheTextProviders() {
+    void shouldCreateADocumentTranslatorOnlyForASkillName() throws ToolException {
         var factory = new TranslatorFactory(dir);
 
-        assertThatCode(() -> factory.defaultProvider(true)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> factory.create(SKILL))
-                .isInstanceOf(ToolException.class)
-                .hasMessageContaining("whole documents only");
-    }
-
-    @Test
-    void shouldCreateADocumentTranslatorOnlyForTheSkillProvider() throws ToolException {
-        var factory = new TranslatorFactory(dir);
-
-        assertThat(factory.documentTranslator(SKILL, null, DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator(CLAUDE, "my-skill", DocumentFormat.MARKDOWN))
                 .isPresent();
         assertThat(factory.documentTranslator(
-                        LlmChoice.of(SKILL.toSettings().withEffort(LlmEffort.HIGH)), "my-skill", DocumentFormat.DOCX))
+                        LlmChoice.of(CLAUDE.toSettings().withEffort(LlmEffort.HIGH)), "my-skill", DocumentFormat.DOCX))
                 .isPresent();
-        assertThat(factory.documentTranslator(
-                        LlmChoice.of(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_OPUS_5_6)),
-                        null,
-                        DocumentFormat.MARKDOWN))
+        assertThat(factory.documentTranslator(CLAUDE, " ", DocumentFormat.MARKDOWN))
                 .isEmpty();
         assertThat(factory.documentTranslator(null, null, DocumentFormat.MARKDOWN))
                 .isEmpty();
     }
 
     @Test
+    void shouldRejectASkillWithoutTheClaudeCli() {
+        var factory = new TranslatorFactory(dir);
+
+        assertThatThrownBy(() -> factory.documentTranslator(null, "my-skill", DocumentFormat.MARKDOWN))
+                .isInstanceOf(ToolException.class)
+                .hasMessageContaining("needs the claude-cli provider");
+    }
+
+    @Test
     void shouldRejectFormatsWithoutASkill() {
         var factory = new TranslatorFactory(dir);
 
-        assertThatThrownBy(() -> factory.documentTranslator(SKILL, null, DocumentFormat.XLSX))
+        assertThatThrownBy(() -> factory.documentTranslator(CLAUDE, "my-skill", DocumentFormat.XLSX))
                 .isInstanceOf(ToolException.class)
                 .hasMessageContaining("supports only");
     }
@@ -66,11 +61,11 @@ class TranslatorFactoryTest {
         var factory = new TranslatorFactory(dir);
 
         var settings =
-                factory.settingsOf(Map.of("provider", "claude-chat", "model", "claude-haiku-5.5", "effort", "low"));
+                factory.settingsOf(Map.of("provider", "claude-cli", "model", "claude-haiku-5.5", "effort", "low"));
 
         assertThat(settings)
                 .isEqualTo(LlmChoice.of(
-                        new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_HAIKU_5_5, LlmEffort.LOW, null)));
+                        new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_HAIKU_5_5, LlmEffort.LOW, null)));
         assertThat(factory.settingsOf(Map.of("provider", "dummy"))).isNull();
         assertThatThrownBy(() -> factory.settingsOf(Map.of("provider", "deepseek", "model", "claude-haiku-5.5")))
                 .isInstanceOf(ToolException.class)

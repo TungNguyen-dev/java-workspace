@@ -3,7 +3,11 @@
 > Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/java/java-infra/java-component/java-claude`, `modules/java/java-infra/java-composite/java-ai`
 
 **Mục tiêu:** tool chọn Claude CLI giống mọi provider khác và chỉ làm việc với `java-ai`.
-`java-claude` là phần chạy process nằm bên dưới.
+
+**Ranh giới giữa hai module:**
+- API: nằm ở `java-ai`, chuẩn hoá trên Spring AI.
+- `claude-cli`: logic custom nằm ở `java-claude`; `java-ai` chỉ adapt sang interface của Spring AI.
+- `java-claude` chỉ chứa code liên quan tới CLI.
 
 ## PR 1: đổi tên và thu gọn module
 - `java-claude-code` → `java-claude` (thư mục, `artifactId`), giữ package `tungnn.tutor.java.claude`
@@ -29,6 +33,30 @@
 - Tên cũ bị từ chối kèm thông báo tên mới, như cách repo đang làm với biến cũ
 - Giữ cache key phân biệt được bản dịch thường và bản dịch theo session
 
+> **Comment (2026-12-25, từ PR 2):** đã làm xong ở `java-workspace-3` (`refactor/claude-cli-provider`), `mvn install` pass, chưa commit.
+
+> **Comment (2026-12-25, từ PR 2):** `claude -p` luôn dùng `ANTHROPIC_API_KEY` nếu biến này được set ([tài liệu](https://code.claude.com/docs/en/authentication)), nên câu "dùng login Claude Code" trong README của `java-claude` và `.env.example` không đúng khi key được export. Chưa đổi hành vi; cần quyết định bỏ key khỏi process con hay sửa tài liệu.
+
+> **Comment (2026-12-25, từ PR 2):** thay đổi hành vi: ô Skill name trống ở dev-desk nghĩa là không chạy skill; `TCM_CLAUDE_SKILL` đang set sẽ biến mọi bản dịch `claude-cli` thành chạy skill; tên provider cũ trong `DEV_DESK_DEFAULT_PROVIDER` bị bỏ qua và rơi về `dummy` mà không báo lỗi; cache `claude-chat:` bị miss một lần.
+
+> **Comment (2026-12-25, từ PR 2):** `ClaudeCliMode` trong `java-claude` còn ba tên cũ và chỉ test của nó dùng, có thể xoá ở việc sau.
+
+## PR 3: chuẩn hoá `java-claude` và cách `java-ai` dùng nó
+
+Branch từ `refactor/claude-cli-provider` sau khi PR 2 được commit và push, không chờ merge.
+
+`java-claude` chỉ còn phần CLI:
+- Bỏ dependency `anthropic-java`: `ClaudeCliOptions` nhận model là `String`, `ClaudeCliProcess` parse JSON bằng Jackson thay cho `ObjectMappers` của SDK
+- Xoá `ClaudeCliMode` cùng test của nó
+- Chuyển `ClaudeException` vào package `cli`, đổi tên thành `ClaudeCliException`
+
+`java-ai` dùng `java-claude` cho toàn bộ logic của `claude-cli`:
+- Chuyển sang `java-claude`: cộng cost và token giữa các lượt (phần tính trên `ClaudeCliResult` của `ClaudeCliRoundUsage`), đọc timeout và các biến `CLAUDE_CLI_*` (đang lặp ở `ClaudeCliChatModelFactory` và `LlmSkillUtils`)
+- Giữ ở `java-ai`: `ClaudeCliChatModel`, `ClaudeCliSessionChatModel`, `ClaudeCliChatOptions`, mapping message và tool sang prompt, metadata của Spring AI
+- Module trong `tool-core` không phụ thuộc trực tiếp vào `java-claude`; thêm rule trong `workspace-rules` để giữ điều này
+
+Đề xuất, chờ bạn xác nhận: `ClaudeCliProcess` bỏ `ANTHROPIC_API_KEY` khỏi environment của process con để `claude-cli` luôn dùng login.
+
 ## Kiểm tra
 - Slot `java-workspace-3`, mỗi PR một branch; `mvn install` ở root của slot
 - `git grep` để chắc không còn tên cũ
@@ -39,8 +67,9 @@
    README của TCM ghi `--translate-engine` đã bị bỏ để chọn engine bằng provider, nên PR 2 đảo lại một phần quyết định đó.
 2. Xoá phần SDK là cách mình hiểu câu "gọi API thì dùng `java-ai`".
 
-Hai PR làm tuần tự nên mình lập plan trực tiếp, không dùng `slot-planner`.
+Các PR làm tuần tự nên mình lập plan trực tiếp, không dùng `slot-planner`.
 
 ## Tiến độ (2026-12-25)
 - PR 1: đã làm xong ở `java-workspace-3` (`refactor/rename-java-claude`), `mvn install` pass; đã merge (#31).
-- PR 2: chưa làm.
+- PR 2: làm xong ở `java-workspace-3`, chưa commit.
+- PR 3: chưa làm.

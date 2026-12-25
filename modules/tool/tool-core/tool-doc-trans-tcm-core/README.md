@@ -426,7 +426,7 @@ For an LLM-based step, use `MarkdownActionUtils.llmSection(headingText, level, l
 
 ## Claude skill engine
 
-The provider `claude-skill` for `translate` (CLI: `--translate-provider claude-skill --translate-model claude-opus-5.6 --translate-effort high`, dev-desk: the **LLM** provider field or **LLM translate**, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill `/dich-sach-dong-y` once on the whole document. Without it the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
+A skill for `translate` (CLI: `--translate-provider claude-cli --translate-model claude-opus-5.6 --translate-effort high --skill dich-sach-dong-y`, dev-desk: provider `claude-cli` and the **Skill name** or **LLM translate skill name** field, or the variable `TCM_CLAUDE_SKILL`, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SKILL)`) replaces the chunked LLM translation: the Claude Code CLI runs the skill once on the whole document. Without a skill or a [session](#claude-session-engine) the engine is `llm`. The model and effort come from the same settings (`medium` when no effort is set). The glossary found in the document is added to the skill prompt (Markdown and text only).
 
 - `correct-text` and `refine-translation` are always skipped, while `load-glossary` still runs and the glossary entries found in the document are appended to the skill's system prompt (office documents are not matched). `correct-text` and `refine-translation` are skipped because the skill repairs the OCR errors and its translation needs no polishing. `report.md` lists both as skipped; `read-source` still reads the source. The other selected steps run as usual, and `format-formulas` still uses the LLM chosen for it.
 - `LOG_LEVEL=DEBUG` logs the command, the prompt and the appended system prompt of every Claude CLI call. They can hold document text, so keep such logs private.
@@ -439,35 +439,39 @@ Requirements: the `claude` CLI is logged in and the skill is installed in the us
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TCM_CLAUDE_SKILL` | `dich-sach-dong-y` | Skill name, for example a namespaced one. A skill given by `--skill` or the dev-desk **Skill name** field wins over it. When only the translate step uses `claude-skill`, the dev-desk field is **LLM translate skill name**, which wins over **Skill name** |
+| `TCM_CLAUDE_SKILL` | unset | Skill name, for example `dich-sach-dong-y` or a namespaced one. When set and the translate provider is `claude-cli`, it selects the skill engine; `--claude-session` wins over it, and other providers ignore it. A skill given by `--skill` or the dev-desk **Skill name** field wins over it, and **LLM translate skill name** wins over **Skill name** |
 | `TCM_CLAUDE_SKILL_FILE` | unset | Path of a `SKILL.md` passed as system prompt instead of calling the skill by name |
 | `TCM_CLAUDE_SKILL_TIMEOUT_SECONDS` | `3600` | Time limit for one document |
 | `TCM_CLAUDE_SKILL_MAX_TURNS` | none | `--max-turns` of the skill run; `CLAUDE_CLI_MAX_TURNS` does not apply to it |
 | `CLAUDE_CLI_PATH` | `claude` | CLI used for the run; the model and effort come from the translate settings |
 
-The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. Choose the engine with the provider, e.g. `TCM_LLM_TRANSLATE_PROVIDER=claude-skill`, `TCM_LLM_TRANSLATE_MODEL=claude-opus-5.6`, `TCM_LLM_TRANSLATE_EFFORT=high`. The old `--llm`, `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>`, `CLAUDE_CLI_EFFORT` and `TCM_CLAUDE_SKILL_EFFORT` are rejected with the name to use instead. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do.
+The old variables `MEDDOC_*` and the CLI flag `--translate-engine` are gone and ignored. The providers `claude-chat`, `claude-session` and `claude-skill` are rejected: use `claude-cli`, with `--claude-session` or `--skill <name>`. The old `--llm`, `TCM_LLM_DEFAULT`, `TCM_LLM_<STEP>`, `CLAUDE_CLI_EFFORT` and `TCM_CLAUDE_SKILL_EFFORT` are rejected with the name to use instead. In dev-desk the `TCM_LLM_*` variables do not apply, the form fields do.
+
+## Claude session engine
+
+`--claude-session` (dev-desk: the **Claude session** or **LLM translate Claude session** field, Java: `request.withTranslationEngine(TranslationEngine.CLAUDE_SESSION)`) with the `claude-cli` translate provider sends the sections one after another in a single Claude CLI session per document. `refine-translation` is skipped. Limits: [Claude session engine debt](#claude-session-engine-debt).
 
 ## Choosing the LLM per step
 
-Each LLM step has its own client, and you choose it with four separate values (`java-ai`): the **provider** (`deepseek`, `google-genai`, `anthropic`, `ollama`, `claude-chat` (the `claude -p` command line, which uses a Claude Code login and no API key, one independent command per request), ...), the **model** (a key of `LlmModel` that the provider runs, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `claude-sonnet-5.6`, `qwen3-4b`), an optional **effort** (`low`, `medium`, `high`, `xhigh` or `max`, only for the models that take one) and an optional **temperature**. Provider and model are required, there is no default model, and a combination the provider cannot run is rejected. `claude-sonnet-5.6` with `--effort low` sets the effort of the default; the Claude CLI providers use `medium` when none is set. A model that is not in `LlmModel` has to be added there first.
+Each LLM step has its own client, and you choose it with four separate values (`java-ai`): the **provider** (`deepseek`, `google-genai`, `anthropic`, `ollama`, `claude-cli` (the `claude -p` command line, which uses a Claude Code login and no API key, one independent command per request), ...), the **model** (a key of `LlmModel` that the provider runs, e.g. `deepseek-v4-flash`, `gemini-3.6-flash`, `claude-sonnet-5.6`, `qwen3-4b`), an optional **effort** (`low`, `medium`, `high`, `xhigh` or `max`, only for the models that take one) and an optional **temperature**. Provider and model are required, there is no default model, and a combination the provider cannot run is rejected. `claude-sonnet-5.6` with `--effort low` sets the effort of the default; the Claude CLI providers use `medium` when none is set. A model that is not in `LlmModel` has to be added there first.
 
-`translate`, and the default, also take the providers `claude-skill` and `claude-session` (see [Claude skill engine](#claude-skill-engine) and [Claude session engine](#claude-session-engine-claude-session)); `--skill <name>` sets the skill of `claude-skill`. A provider of this kind in the default applies to `translate`, and every other LLM step without its own provider gets `claude-chat` with the same model and effort. Any other step rejects it.
+With `claude-cli` for `translate`, `--skill <name>` selects the [Claude skill engine](#claude-skill-engine) and `--claude-session` the [Claude session engine](#claude-session-engine). They cannot be used together, and another translate provider rejects both.
 
 ```
 java -jar tool-doc-trans-tcm-core-*-all.jar book.docx \
     --provider deepseek --model deepseek-v4-flash \
-    --translate-provider claude-chat --translate-model claude-sonnet-5.6 --translate-effort medium \
+    --translate-provider claude-cli --translate-model claude-sonnet-5.6 --translate-effort medium \
     --refine-translation-provider google-genai --refine-translation-model gemini-3.6-flash
-TCM_LLM_TRANSLATE_PROVIDER=claude-chat TCM_LLM_TRANSLATE_MODEL=claude-sonnet-5.6 java -jar ... book.md --steps translate,export-docx
+TCM_LLM_TRANSLATE_PROVIDER=claude-cli TCM_LLM_TRANSLATE_MODEL=claude-sonnet-5.6 java -jar ... book.md --steps translate,export-docx
 ```
 
 Each of the four fields is resolved on its own, and the first value found wins: `--<step>-<field>` (`--translate-model`), then `TCM_LLM_<STEP>_<FIELD>` (`CORRECT_TEXT`, `TRANSLATE`, `REFINE_TRANSLATION`, `FORMAT_FORMULAS`; fields `PROVIDER`, `MODEL`, `EFFORT`, `TEMPERATURE`), then the default. The default is `--<field>`, then `TCM_LLM_DEFAULT_<FIELD>`, then `DEV_DESK_DEFAULT_<FIELD>`. A step that sets only the effort keeps the provider and model of the default. With no provider and model anywhere, a step without its own LLM fails. The other steps do not use an LLM and cannot be configured.
 
 The dev-desk tool differs: each step uses its `llm-<step>-provider`, `-model`, `-effort` and `-temperature` fields, else the **LLM** fields of the form. `TCM_LLM_DEFAULT_*` and `TCM_LLM_<STEP>_*` do not override the form. API keys, base URLs and model names still come from the environment or `llm.properties`.
 
-When the `translate` step uses Claude (`claude-chat`, `claude-skill`, `claude-session` or the `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--refine-translation-provider`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
+When the `translate` step uses Claude (the `claude-cli` or `anthropic` provider), the `refine-translation` step is always skipped, even when it is selected with `--steps` or configured with `--refine-translation-provider`. This rule has priority over every other setting, applies whatever the steps of the run are, and is written in the skipped list of `report.md`. Running only `--steps refine-translation` in that case fails because nothing is left to run.
 
-A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --translate-provider claude-chat --translate-model claude-sonnet-5.6`, no API key is needed at all.
+A client is created only when its step runs, so a missing API key only matters for the steps that need it. With `--steps translate,export-docx --translate-provider claude-cli --translate-model claude-sonnet-5.6`, no API key is needed at all.
 
 Claude CLI calls run in an empty working directory with no tools, MCP servers, slash commands or user settings, so `CLAUDE.md` files and hooks do not reach the prompt. Every section is one call: the prompt is the system prompt, the Markdown section goes through stdin, and the reply is read from the JSON output.
 
@@ -497,7 +501,7 @@ If a code change alters the output of a cached step without changing its prompt,
 
 Known gaps and shortcuts, to be handled later. They are grouped by area, with the reason each one matters.
 
-### Claude session engine (`claude-session`)
+### Claude session engine debt
 
 The engine translates section by section, one after another, in a single Claude CLI session per document (`ClaudeCliSession.turn`, `ClaudeCliSession`, `ClaudeCliSessionChatModel` (java-ai), `LlmMarkdownTranslator.session`). `TcmTranslators` (package `service`) owns the choice of engine: the steps an engine drops, the translate step runner, the session lifecycle, the section counters and the usage line. Each translator builds its own step cache key (`cacheKey`); polishing is `LlmMarkdownPolisher`. `CLAUDE_CLI_MAX_TURNS` applies to this engine too: it limits each section call (not the whole session), and a section that hits it is kept untranslated while the session restarts.
 
@@ -520,5 +524,5 @@ The engine translates section by section, one after another, in a single Claude 
 
 ### Tests
 
-- No automated test runs the session engine through `TcmTranslationService`: skipping `refine-translation`, one session per file in a batch, the cache key that tells `llm` and `claude-session` apart, and closing the session after a failed run.
+- No automated test runs the session engine through `TcmTranslationService`: skipping `refine-translation`, one session per file in a batch, the cache key that tells `llm` and the session engine apart, and closing the session after a failed run.
 - No automated test uses the real `claude` binary. The end-to-end check was done by hand with a 4-section file and the `haiku` model.
