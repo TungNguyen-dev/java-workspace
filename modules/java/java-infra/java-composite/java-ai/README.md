@@ -15,9 +15,9 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../d
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory |
 | `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
-| `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost), `ChatModelFailure`, `TextChatModel` |
+| `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost, built with `create(settings, env)`), `ChatModelFailure`, `TextChatModel` |
 | `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
-| `skill` | Runs a Claude Code skill (provider `claude-skill`) with the skill name as input: `LlmSkillUtils`, `LlmSkillClient`, `LlmSkillRequest`, `LlmSkillResult`, `LlmSkillFailure` |
+| `skill` | Runs a Claude Code skill (provider `claude-cli`) with the skill name as input: `LlmSkillUtils`, `LlmSkillClient`, `LlmSkillRequest`, `LlmSkillResult`, `LlmSkillFailure` |
 | `advisor.cache` | `ChatCacheAdvisor`, `FileChatCache`, `CacheMode`: cache of answers per request, attached with `LlmClient.withAdvisors` |
 
 ## Configuration
@@ -42,7 +42,7 @@ Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Be
 ## Skills
 
 ```java
-var client = LlmSkillUtils.create(LlmSettings.of("claude-skill", "claude-opus-5.6", "high", null), System::getenv, "MY_SKILL");
+var client = LlmSkillUtils.create(LlmSettings.of("claude-cli", "claude-opus-5.6", "high", null), System::getenv, "MY_SKILL");
 var result = client.run(new LlmSkillRequest("dich-sach-dong-y", "Translate /path/book.md", null, workDir));
 ```
 
@@ -72,7 +72,7 @@ chat.chat("What is my name?");   // the earlier turn is sent along
 
 ## Claude Code CLI provider
 
-`LlmProvider.CLAUDE_CHAT` runs `claude -p` and behaves like any other `ChatClient`:
+`LlmProvider.CLAUDE_CLI` runs `claude -p` and behaves like any other `ChatClient`:
 
 - Multi-turn: the whole history of the `Prompt` is sent as a transcript, so `SessionChat` and any memory advisor work. Each call is still a separate process.
 - Streaming: `LlmClient.stream` reads `stream-json` and emits text deltas as they arrive.

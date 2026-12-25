@@ -55,6 +55,8 @@ public class TcmDocTransTool implements ToolExtension {
     private static final String LLM_GROUP = "LLM";
     private static final String TRANSLATE_PREFIX = LLM_PREFIX + StepId.TRANSLATE.cliName();
     private static final String TRANSLATE_SKILL_PARAM = TRANSLATE_PREFIX + "-" + SKILL_PARAM;
+    private static final String SESSION_PARAM = "claude-session";
+    private static final String TRANSLATE_SESSION_PARAM = TRANSLATE_PREFIX + "-" + SESSION_PARAM;
 
     private volatile TcmLlmClientFactory factory;
 
@@ -152,12 +154,10 @@ public class TcmDocTransTool implements ToolExtension {
 
     private static final String MODEL_FORMAT =
             "Pick a provider and a model it runs; the effort (low..max) and temperature are optional.\n"
-                    + "translate also takes the providers claude-skill (the Claude CLI skill ("
+                    + "With claude-cli, translate can also run a skill (Skill name or "
                     + ClaudeSkillTranslator.SKILL_ENV
-                    + ") on the whole file, correct-text and refine-translation"
-                    + " are skipped) and claude-session (sections"
-                    + " sent one after another in a single Claude CLI session,"
-                    + " refine-translation is skipped); claude-chat sends every section as its own request.";
+                    + ") on the whole file (correct-text and refine-translation are skipped) or send the sections one"
+                    + " after another in a single Claude session (refine-translation is skipped).";
     private static final String LLM_STEP_HINT = "Empty = use the LLM above.\n" + MODEL_FORMAT;
 
     private static String stepHint(StepId step) {
@@ -192,7 +192,7 @@ public class TcmDocTransTool implements ToolExtension {
                 "",
                 "LLM",
                 true,
-                LlmCatalogUtils.modelKeysByProvider(false),
+                LlmCatalogUtils.modelKeysByProvider(),
                 LlmCatalogUtils.effortKeysByModel(),
                 defaults == null ? null : defaults.provider(),
                 defaults == null ? null : defaults.model(),
@@ -213,7 +213,10 @@ public class TcmDocTransTool implements ToolExtension {
                         + ClaudeSkillTranslator.SKILL_ENV
                         + ", else "
                         + ClaudeSkillTranslator.DEFAULT_SKILL)
-                .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_SKILL));
+                .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_CLI));
+        params.add(new ParamSpec(SESSION_PARAM, "boolean", false, "Claude session", "false", null, LLM_GROUP)
+                .withMcpHint("Translate section by section in one Claude session. Not together with a skill name.")
+                .withVisibleWhen("provider=" + LlmCatalogUtils.CLAUDE_CLI));
         for (StepId step : StepId.values()) {
             var param = new ParamSpec(
                             STEP_PREFIX + step.cliName(),
@@ -243,7 +246,7 @@ public class TcmDocTransTool implements ToolExtension {
                         LLM_PREFIX + step.cliName(),
                         "LLM " + step.cliName(),
                         false,
-                        LlmCatalogUtils.modelKeysByProvider(step != StepId.TRANSLATE),
+                        LlmCatalogUtils.modelKeysByProvider(),
                         LlmCatalogUtils.effortKeysByModel(),
                         null,
                         null,
@@ -266,7 +269,19 @@ public class TcmDocTransTool implements ToolExtension {
                                     + ClaudeSkillTranslator.DEFAULT_SKILL)
                             .withVisibleWhen(LlmParamUtils.name(TRANSLATE_PREFIX, LlmParamUtils.PROVIDER)
                                     + "="
-                                    + LlmCatalogUtils.CLAUDE_SKILL));
+                                    + LlmCatalogUtils.CLAUDE_CLI));
+                    params.add(new ParamSpec(
+                                    TRANSLATE_SESSION_PARAM,
+                                    "boolean",
+                                    false,
+                                    "LLM translate Claude session",
+                                    "false",
+                                    null,
+                                    ParamSpec.advancedSubgroup("LLM " + step.cliName()))
+                            .withMcpHint("Same as the Claude session field, for the LLM of the translate step")
+                            .withVisibleWhen(LlmParamUtils.name(TRANSLATE_PREFIX, LlmParamUtils.PROVIDER)
+                                    + "="
+                                    + LlmCatalogUtils.CLAUDE_CLI));
                 }
                 firstLlmStep = false;
             }
@@ -284,6 +299,10 @@ public class TcmDocTransTool implements ToolExtension {
             }
         }
         return null;
+    }
+
+    static boolean claudeSessionOf(Map<String, Object> in) {
+        return Boolean.TRUE.equals(in.get(SESSION_PARAM)) || Boolean.TRUE.equals(in.get(TRANSLATE_SESSION_PARAM));
     }
 
     static StepLlmOptions llmOverrides(LlmChoice fallback, Map<String, Object> in) throws ToolException {
@@ -478,7 +497,8 @@ public class TcmDocTransTool implements ToolExtension {
             var inputs = writeInputs(jobDir, files);
             var lookup = factory().lookup();
             var skill = skillOf(in);
-            var setup = TcmSetup.of(llmOverrides(factory().defaultSettings(), in), lookup, skill);
+            var overrides = llmOverrides(factory().defaultSettings(), in);
+            var setup = TcmSetup.of(overrides, lookup, skill, claudeSessionOf(in));
             var request = new TcmTranslationRequest(inputs.getFirst(), target, data.resolve("runs"), steps)
                     .withGlossarySource(GlossarySourceUtils.userSource(GlossarySourceUtils.glossaryDir(lookup), null))
                     .withCache(cache, data.resolve("cache"))

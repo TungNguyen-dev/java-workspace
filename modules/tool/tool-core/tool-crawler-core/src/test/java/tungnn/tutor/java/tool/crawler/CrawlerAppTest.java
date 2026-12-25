@@ -43,10 +43,10 @@ class CrawlerAppTest {
     void parseReadsLlmSettingsAndDefaultsToNull() {
         assertThat(CrawlerApp.parse(new String[] {"https://a.com"}).llm()).isNull();
         var llm = CrawlerApp.parse(new String[] {
-                    "https://a.com", "--provider", "claude-chat", "--model", "claude-sonnet-5.6", "--effort", "low"
+                    "https://a.com", "--provider", "claude-cli", "--model", "claude-sonnet-5.6", "--effort", "low"
                 })
                 .llm();
-        assertThat(llm.provider()).isEqualTo(LlmProvider.CLAUDE_CHAT);
+        assertThat(llm.provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
         assertThat(llm.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_6);
         assertThat(llm.effort()).isEqualTo(LlmEffort.LOW);
     }

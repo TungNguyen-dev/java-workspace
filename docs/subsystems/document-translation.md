@@ -1,6 +1,6 @@
 # Dịch văn bản và tài liệu
 
-> Trạng thái: Active · Cập nhật: 2026-12-19 · Module: `modules/tool/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-doc-trans-tcm-core`
+> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/tool/tool-core/tool-doc-trans-core`, `plugin-doc-trans`, `tool-doc-trans-tcm-core`
 
 `tool-doc-trans-core` là thư viện dịch dùng chung. Mọi action dịch đi qua `TranslationService`. Bảng class: [README core](../../modules/tool/tool-core/tool-doc-trans-core/README.md).
 
@@ -60,7 +60,7 @@ Cả hai nơi dưới đây dùng cùng `LlmProvider` của `java-ai`, nhưng c�
 
 | Nơi dùng | Chọn provider ở đâu |
 | --- | --- |
-| `plugin-doc-trans` | Form có bốn trường `provider` (dropdown `LlmProvider` cộng `dummy`), `model`, `effort` (Claude CLI mặc định `medium`) và `temperature`; mặc định `DEV_DESK_DEFAULT_PROVIDER`/`_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Provider `claude-skill` chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`), tên skill lấy từ trường `skill` của form, nếu trống thì `dich-sach-dong-y` |
+| `plugin-doc-trans` | Form có bốn trường `provider` (dropdown `LlmProvider` cộng `dummy`), `model`, `effort` (Claude CLI mặc định `medium`) và `temperature`; mặc định `DEV_DESK_DEFAULT_PROVIDER`/`_MODEL`, nếu thiếu thì dùng `dummy` (không gọi LLM). Giới hạn song song/batch: `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`. Provider `claude-cli` kèm trường `skill` đã điền thì chạy cả file qua `ClaudeSkillDocumentTranslator` (chỉ `.md`, `.txt`, `.docx`); trường trống thì dịch như provider thường |
 | `tool-doc-trans-tcm-core` | `ChatSpecUtils`, từng trường (provider, model, effort, temperature) theo thứ tự: cờ `--<step>-<trường>`, `TCM_LLM_<STEP>_<TRƯỜNG>`, cờ `--<trường>`, `TCM_LLM_DEFAULT_<TRƯỜNG>`, rồi `DEV_DESK_DEFAULT_<TRƯỜNG>` (không có mặc định, thiếu hết thì báo lỗi) |
 
 Hugging Face không có translator riêng; nó chỉ là một `LlmProvider` (`HUGGING_FACE`). Translator riêng `HuggingFaceTextTranslator` từng có rồi đã được gộp vào `LlmTextTranslator` (commit `af1797b`); plan cũ: [../plans/2026-10-24-huggingface-text-translator.md](../plans/2026-10-24-huggingface-text-translator.md).

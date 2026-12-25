@@ -121,7 +121,7 @@ public class PriceCompareTool implements ToolExtension {
                 "",
                 "LLM",
                 true,
-                LlmCatalogUtils.modelKeysByProvider(true),
+                LlmCatalogUtils.modelKeysByProvider(),
                 LlmCatalogUtils.effortKeysByModel(),
                 defaults == null ? null : defaults.provider(),
                 defaults == null ? null : defaults.model(),

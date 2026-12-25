@@ -52,9 +52,7 @@ Every place that picks an LLM (CLI flags, the `provider`/`model`/`effort`/`tempe
 
 | Provider | Backend | Credentials in `dev.env` | Models |
 | --- | --- | --- | --- |
-| `claude-chat` | `claude -p` command line, one independent command per request (no shared session), uses the Claude Code login | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` |
-| `claude-session` | The same CLI, sections sent one after another in one session | as `claude-chat` | as `claude-chat` |
-| `claude-skill` | The same CLI, a skill runs on the whole file | as `claude-chat` | as `claude-chat` |
+| `claude-cli` | `claude -p` command line, one independent command per request (no shared session), uses the Claude Code login | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS` | `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` |
 | `anthropic` | Anthropic API | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` | the four Claude models |
 | `openai` | OpenAI API | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | none yet |
 | `google-genai` (`gemini`, `google`) | Gemini API, or Vertex AI when only `GOOGLE_CLOUD_PROJECT` is set | `GEMINI_API_KEY`, `GEMINI_BASE_URL` | `gemini-3.6-flash` |
@@ -74,23 +72,23 @@ The Dev Desk forms (document and text translation, TCM book translation, text co
 
 | Model | Effort | Providers |
 | --- | --- | --- |
-| `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` | `low` to `max` | `claude-chat`, `claude-session`, `claude-skill`, `anthropic` |
+| `claude-opus-5.6`, `claude-sonnet-5.6`, `claude-haiku-5.5`, `claude-fable-5.2` | `low` to `max` | `claude-cli`, `anthropic` |
 | `gemini-3.6-flash` | `low`, `medium`, `high` | `google-genai` |
 | `deepseek-v4-flash` | `high`, `max` | `deepseek` |
 | `qwen3-4b`, `qwen2.5-3b` | none | `ollama`, `ollama-openai` |
 
 Without an effort the Claude CLI providers use `medium`; the other providers use their own default. The Claude CLI providers take no temperature; `anthropic` takes 0 to 1, the others 0 to 2. Document and text translation also offer `dummy` as a provider (no LLM call).
 
-### Translation engines (`claude-skill` and `claude-session`)
+### Claude skill and session
 
-These two providers run the Claude Code CLI as a translation engine instead of a chat client, so they are only accepted for the `translate` step (and the default) of the TCM translation, plus `claude-skill` in the document translation plugin.
+With the `claude-cli` provider a translation can also use the CLI in two other ways. These are choices of the tool, not providers. The old names `claude-chat`, `claude-session` and `claude-skill` are rejected.
 
-| Provider | What it does | Where it works | Notes |
+| Choice | What it does | Where it works | Notes |
 | --- | --- | --- | --- |
-| `claude-skill` | Runs the skill (`--skill`, else `TCM_CLAUDE_SKILL*` / `DOCTRANS_CLAUDE_SKILL_*`, default `dich-sach-dong-y`) once on the whole document | TCM CLI (`--translate-provider claude-skill`, `TCM_LLM_TRANSLATE_PROVIDER`), Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `refine-translation`; the glossary is passed for Markdown and text; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents |
-| `claude-session` | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
+| Skill (`--skill`, the **Skill name** field, or `TCM_CLAUDE_SKILL` for TCM) | Runs the skill once on the whole document | TCM CLI, Dev Desk TCM plugin, and the document translation plugin (`.md`, `.txt`, `.docx`) | Skips `refine-translation`; the glossary is passed for Markdown and text; needs the skill in `~/.claude/skills`; unattended run with file access, so only translate trusted documents |
+| Session (`--claude-session`, the **Claude session** field) | Translates section by section in one Claude CLI session per document | TCM CLI and Dev Desk TCM plugin | Skips `refine-translation`; strictly sequential, no per-section cache, context limit unverified. `CLAUDE_CLI_MAX_TURNS` limits each section |
 
-For any other step these providers are rejected, and in the default they apply to `translate` only: every other step gets `claude-chat` with the same model and effort. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
+Both need `claude-cli` for the `translate` step and cannot be used together. Full behavior, variables and limits: [tool-doc-trans-tcm-core](modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#claude-skill-engine).
 
 ## Run
 

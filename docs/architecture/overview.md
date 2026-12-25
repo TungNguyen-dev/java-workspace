@@ -140,7 +140,6 @@ flowchart TD
     llm --> ai
 
     med --> ai
-    med --> claude
     med --> pipe
     med --> doc
     med --> csv

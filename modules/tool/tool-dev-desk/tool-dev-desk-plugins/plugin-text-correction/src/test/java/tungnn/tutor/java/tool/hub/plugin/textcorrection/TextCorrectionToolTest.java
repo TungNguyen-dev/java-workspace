@@ -140,6 +140,6 @@ class TextCorrectionToolTest {
                         .orElseThrow();
 
         assertThat(model.type()).startsWith("enum:").contains("claude-sonnet-5.6", "deepseek-v4-flash");
-        assertThat(provider.type()).contains("claude-chat", "deepseek").doesNotContain("claude-skill");
+        assertThat(provider.type()).contains("claude-cli", "deepseek").doesNotContain("claude-skill");
     }
 }

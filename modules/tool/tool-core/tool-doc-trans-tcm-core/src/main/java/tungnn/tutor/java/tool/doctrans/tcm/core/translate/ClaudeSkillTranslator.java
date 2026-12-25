@@ -56,9 +56,9 @@ public final class ClaudeSkillTranslator implements TcmTranslator {
     public static ClaudeSkillTranslator fromEnv(
             UnaryOperator<String> env, LlmModel model, LlmEffort effort, String skill) {
         if (model == null) {
-            throw new IllegalArgumentException("claude-skill needs a model, one of " + LlmModel.keys());
+            throw new IllegalArgumentException("A skill run needs a model, one of " + LlmModel.keys());
         }
-        var settings = new LlmSettings(LlmProvider.CLAUDE_SKILL, model, effort, null);
+        var settings = new LlmSettings(LlmProvider.CLAUDE_CLI, model, effort, null);
         var client = LlmSkillUtils.create(settings, env, ENV_PREFIX);
         return new ClaudeSkillTranslator(
                 ClaudeSkillDocumentTranslator.create(env, ENV_PREFIX, SKILL_ENV, DEFAULT_SKILL, skill, client),

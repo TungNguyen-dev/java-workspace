@@ -13,11 +13,7 @@ public final class StepOverridesUtils {
     }
 
     public static StepLlmOptions of(LlmChoice shared, Function<StepId, LlmInput> perStep) {
-        var settings = shared.toSettings();
-        var full = optionsOf(settings);
-        // an engine provider such as claude-session is for translate, the other steps get the same
-        // claude-chat model
-        var plain = optionsOf(settings.asChat());
+        var full = optionsOf(shared.toSettings());
         var overrides = StepLlmOptions.NONE.withDefaults(full);
         for (var step : StepId.values()) {
             if (!step.usesLlm()) {
@@ -27,8 +23,7 @@ public final class StepOverridesUtils {
             var options = new LlmOptions(own.provider(), own.model(), own.effort(), own.temperature());
             // every step gets an override, so a TCM_LLM_<STEP>_* variable cannot replace what the
             // form shows
-            overrides = overrides.withStep(
-                    step, LlmOptions.NONE.equals(options) ? (step == StepId.TRANSLATE ? full : plain) : options);
+            overrides = overrides.withStep(step, LlmOptions.NONE.equals(options) ? full : options);
         }
         return overrides;
     }

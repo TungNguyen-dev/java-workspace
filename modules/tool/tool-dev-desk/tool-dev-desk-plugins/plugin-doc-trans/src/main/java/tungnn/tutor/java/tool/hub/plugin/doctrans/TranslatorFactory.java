@@ -32,10 +32,10 @@ final class TranslatorFactory {
     static final String CONFIG_FILE = "llm.properties";
     static final String MODEL_HINT = "Pick a provider and a model it runs; the effort and temperature are optional.\n"
             + "Defaults of these fields: DEV_DESK_DEFAULT_PROVIDER, _MODEL, _EFFORT, _TEMPERATURE.\n"
-            + "dummy = no LLM call, for trying the tool. claude-chat needs no key.";
+            + "dummy = no LLM call, for trying the tool. claude-cli needs no key.";
 
     static final String DOCUMENT_MODEL_HINT = MODEL_HINT
-            + "\nclaude-skill = a Claude Code skill translates the whole file"
+            + "\nclaude-cli with a Skill name = a Claude Code skill translates the whole file"
             + " (.md, .txt, .docx only), without translation memory.";
     static final String SKILL_PARAM = "skill";
     static final String ENV_DEFAULT_PREFIX = LlmParamUtils.ENV_DEFAULT_PREFIX;
@@ -77,10 +77,10 @@ final class TranslatorFactory {
         }
     }
 
-    String defaultProvider(boolean withSkill) {
+    String defaultProvider() {
         var settings = defaultSettings();
         var name = settings == null ? null : settings.provider();
-        return name != null && providerOptions(withSkill).contains(name) ? name : DUMMY;
+        return name != null && providerOptions().contains(name) ? name : DUMMY;
     }
 
     String defaultModelKey() {
@@ -88,17 +88,14 @@ final class TranslatorFactory {
         return settings == null ? null : settings.model();
     }
 
-    static Map<String, List<String>> providerModels(boolean withSkill) {
-        var options = new LinkedHashMap<>(LlmCatalogUtils.modelKeysByProvider(true));
-        if (withSkill) {
-            options.put(LlmCatalogUtils.CLAUDE_SKILL, LlmCatalogUtils.claudeSkillModelKeys());
-        }
+    static Map<String, List<String>> providerModels() {
+        var options = new LinkedHashMap<>(LlmCatalogUtils.modelKeysByProvider());
         options.put(DUMMY, List.of());
         return options;
     }
 
-    static List<String> providerOptions(boolean withSkill) {
-        return List.copyOf(providerModels(withSkill).keySet());
+    static List<String> providerOptions() {
+        return List.copyOf(providerModels().keySet());
     }
 
     static boolean isDummy(String provider) {
@@ -128,15 +125,16 @@ final class TranslatorFactory {
 
     Optional<DocumentTranslator> documentTranslator(LlmChoice settings, String skill, DocumentFormat format)
             throws ToolException {
-        if (settings == null || !settings.isClaudeSkill()) {
+        if (skill == null || skill.isBlank()) {
             return Optional.empty();
+        }
+        if (settings == null || !settings.isClaudeCli()) {
+            throw new ToolException("A skill needs the " + LlmCatalogUtils.CLAUDE_CLI + " provider");
         }
         return Optional.of(
                 switch (format) {
                     case MARKDOWN, DOCX -> skillTranslator(settings, skill);
-                    case XLSX, PPTX ->
-                        throw new ToolException(
-                                LlmCatalogUtils.CLAUDE_SKILL + " supports only .md, .txt and .docx files");
+                    case XLSX, PPTX -> throw new ToolException("A skill supports only .md, .txt and .docx files");
                 });
     }
 
@@ -151,10 +149,6 @@ final class TranslatorFactory {
     TextTranslator create(LlmChoice settings) throws ToolException {
         if (settings == null) {
             return new DummyTextTranslator();
-        }
-        if (settings.isEngine()) {
-            throw new ToolException(
-                    settings.provider() + " translates whole documents only, pick another provider here");
         }
         UnaryOperator<String> lookup = lookup();
         try {

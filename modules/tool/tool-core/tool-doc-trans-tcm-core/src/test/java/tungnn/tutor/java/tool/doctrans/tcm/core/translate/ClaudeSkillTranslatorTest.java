@@ -136,7 +136,7 @@ class ClaudeSkillTranslatorTest {
     void shouldRequireAModel() {
         assertThatThrownBy(() -> ClaudeSkillTranslator.fromEnv(Map.<String, String>of()::get, null, LlmEffort.LOW))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("claude-skill needs a model");
+                .hasMessageContaining("A skill run needs a model");
     }
 
     @Test

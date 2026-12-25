@@ -32,15 +32,15 @@ public class TcmDocTransApp {
                             .formatted(StepId.validNames().replace(", ", ","))
                     + " [--cache on|off|refresh] [--provider p] [--model m] [--effort e] [--temperature t]"
                     + " [--<correct-text|translate|refine-translation|format-formulas>-<provider|model|effort|temperature>"
-                    + " v]... [--skill name] (provider claude-skill or claude-session is only for translate, e.g."
-                    + " --provider claude-skill --model claude-opus-5.6 --effort high --skill dich-sach-dong-y)";
+                    + " v]... [--skill name | --claude-session] (both need the claude-cli provider for translate, e.g."
+                    + " --provider claude-cli --model claude-opus-5.6 --effort high --skill dich-sach-dong-y)";
 
     static void main(String[] args) throws IOException {
         Args parsed;
         StepModels models;
         try {
             parsed = parse(args, System::getenv);
-            models = ChatSpecUtils.models(parsed.llm(), System::getenv, parsed.skill());
+            models = ChatSpecUtils.models(parsed.llm(), System::getenv, parsed.skill(), parsed.claudeSession());
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.err.println(USAGE);
@@ -103,6 +103,7 @@ public class TcmDocTransApp {
         Path glossaryDir = null;
         var llm = StepLlmOptions.NONE;
         String skill = null;
+        var claudeSession = false;
         var cache = CacheMode.ON;
         for (int i = sources.size(); i < args.length; i++) {
             if (args[i].startsWith("--cache=")) {
@@ -118,6 +119,7 @@ public class TcmDocTransApp {
                 case "--glossary-dir" -> glossaryDir = Path.of(value(args, ++i, "--glossary-dir"));
                 case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
                 case "--skill" -> skill = value(args, ++i, "--skill");
+                case "--claude-session" -> claudeSession = true;
                 default -> {
                     llm = addLlm(llm, args[i], i + 1 < args.length ? args[i + 1] : null);
                     i++;
@@ -137,7 +139,7 @@ public class TcmDocTransApp {
         }
         var userGlossary = GlossarySourceUtils.userSource(glossaryDir, glossary);
         var request = new TcmTranslationRequest(source, lang, out, steps, userGlossary, cache, null, null);
-        return new Args(sources, request, llm, skill);
+        return new Args(sources, request, llm, skill, claudeSession);
     }
 
     private static StepLlmOptions addLlm(StepLlmOptions llm, String option, String value) {
@@ -177,5 +179,10 @@ public class TcmDocTransApp {
         }
     }
 
-    record Args(List<Path> sources, TcmTranslationRequest request, StepLlmOptions llm, String skill) {}
+    record Args(
+            List<Path> sources,
+            TcmTranslationRequest request,
+            StepLlmOptions llm,
+            String skill,
+            boolean claudeSession) {}
 }

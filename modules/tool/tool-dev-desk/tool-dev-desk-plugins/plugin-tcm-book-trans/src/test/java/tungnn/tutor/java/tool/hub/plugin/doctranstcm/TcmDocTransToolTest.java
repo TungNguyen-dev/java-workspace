@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -70,40 +71,33 @@ class TcmDocTransToolTest {
                 .singleElement()
                 .extracting(p -> p.mcpHint())
                 .asString()
-                .contains("claude-session", "claude-chat");
+                .contains("claude-cli", "Claude session");
     }
 
     @Test
-    void shouldOfferTheEngineProvidersOnlyForTranslate() {
+    void shouldOfferTheSkillAndTheSessionForTheClaudeCli() {
         var params = tool.params();
-        var provider = params.stream()
-                .filter(p -> p.name().equals("provider"))
-                .findFirst()
-                .orElseThrow();
-        var translate = params.stream()
-                .filter(p -> p.name().equals("llm-translate-provider"))
-                .findFirst()
-                .orElseThrow();
-        var refine = params.stream()
-                .filter(p -> p.name().equals("llm-refine-translation-provider"))
-                .findFirst()
-                .orElseThrow();
-        var skill = params.stream()
-                .filter(p -> p.name().equals("skill"))
-                .findFirst()
-                .orElseThrow();
+        var byName = params.stream().collect(Collectors.toMap(ParamSpec::name, p -> p));
 
-        assertThat(provider.type()).startsWith("enum:").contains("claude-chat", "claude-skill", "claude-session");
-        assertThat(translate.type()).contains("claude-session", "claude-skill");
-        assertThat(refine.type()).contains("claude-chat").doesNotContain("claude-session", "claude-skill");
-        assertThat(refine.required()).isFalse();
-        assertThat(skill.visibleWhen()).isEqualTo("provider=claude-skill");
-        var translateSkill = params.stream()
-                .filter(p -> p.name().equals("llm-translate-skill"))
-                .findFirst()
-                .orElseThrow();
-        assertThat(translateSkill.visibleWhen()).isEqualTo("llm-translate-provider=claude-skill");
-        assertThat(List.of(skill, translateSkill)).extracting(ParamSpec::type).containsOnly("string");
+        assertThat(byName.get("provider").type()).startsWith("enum:").contains("claude-cli");
+        assertThat(byName.get("llm-refine-translation-provider").type()).contains("claude-cli");
+        assertThat(byName.get("llm-refine-translation-provider").required()).isFalse();
+        assertThat(List.of(byName.get("skill"), byName.get("claude-session")))
+                .extracting(ParamSpec::visibleWhen)
+                .containsOnly("provider=claude-cli");
+        assertThat(List.of(byName.get("llm-translate-skill"), byName.get("llm-translate-claude-session")))
+                .extracting(ParamSpec::visibleWhen)
+                .containsOnly("llm-translate-provider=claude-cli");
+    }
+
+    @Test
+    void shouldReadTheSessionChoiceOfEitherField() {
+        assertThat(TcmDocTransTool.claudeSessionOf(Map.of("claude-session", true)))
+                .isTrue();
+        assertThat(TcmDocTransTool.claudeSessionOf(Map.of("llm-translate-claude-session", true)))
+                .isTrue();
+        assertThat(TcmDocTransTool.claudeSessionOf(Map.of("claude-session", false)))
+                .isFalse();
     }
 
     @Test
@@ -184,7 +178,7 @@ class TcmDocTransToolTest {
     }
 
     @Test
-    void shouldRejectAnEngineSpecForAnotherStep() {
+    void shouldRejectAnOldProviderName() {
         var md = new ToolFile("book.md", "text/markdown", "# a".getBytes());
 
         assertThatThrownBy(() -> tool.execute(
@@ -195,26 +189,21 @@ class TcmDocTransToolTest {
                                 "targetLang",
                                 "VI",
                                 "provider",
-                                "deepseek",
-                                "model",
-                                "deepseek-v4-flash",
-                                "llm-correct-text-provider",
                                 "claude-session",
-                                "llm-correct-text-model",
+                                "model",
                                 "claude-opus-5.6")))
                 .isInstanceOf(ToolException.class)
-                .hasMessageContaining("only for translate");
+                .hasMessageContaining("use claude-cli");
     }
 
     @Test
-    void shouldGiveTheOtherStepsTheClaudeOfAnEngineModel() throws ToolException {
+    void shouldGiveEveryStepTheSharedClaudeModel() throws ToolException {
         var overrides = TcmDocTransTool.llmOverrides(
-                null, Map.of("provider", "claude-session", "model", "claude-opus-5.6", "effort", "high"));
+                null, Map.of("provider", "claude-cli", "model", "claude-opus-5.6", "effort", "high"));
+        var expected = new LlmOptions("claude-cli", "claude-opus-5.6", "high", null);
 
-        assertThat(overrides.forStep(StepId.TRANSLATE))
-                .isEqualTo(new LlmOptions("claude-session", "claude-opus-5.6", "high", null));
-        assertThat(overrides.forStep(StepId.CORRECT_TEXT))
-                .isEqualTo(new LlmOptions("claude-chat", "claude-opus-5.6", "high", null));
+        assertThat(overrides.forStep(StepId.TRANSLATE)).isEqualTo(expected);
+        assertThat(overrides.forStep(StepId.CORRECT_TEXT)).isEqualTo(expected);
     }
 
     @Test
@@ -241,7 +230,8 @@ class TcmDocTransToolTest {
                         "llm-translate-model",
                         "llm-translate-effort",
                         "llm-translate-temperature",
-                        "llm-translate-skill");
+                        "llm-translate-skill",
+                        "llm-translate-claude-session");
         assertThat(fields).extracting(ParamSpec::group).containsOnly(ParamSpec.advancedSubgroup("LLM translate"));
     }
 
@@ -251,7 +241,7 @@ class TcmDocTransToolTest {
 
         assertThat(params.stream().filter(p -> "LLM".equals(p.group())))
                 .extracting(ParamSpec::name)
-                .containsExactly("provider", "model", "effort", "temperature", "skill");
+                .containsExactly("provider", "model", "effort", "temperature", "skill", "claude-session");
         assertThat(params.stream()
                         .map(ParamSpec::group)
                         .filter(Objects::nonNull)
@@ -292,7 +282,7 @@ class TcmDocTransToolTest {
                 new ToolFile("book.md", "text/markdown", "# b\n\ntext\n".getBytes()));
         // only the export step, so no LLM is called
         var in = new HashMap<String, Object>(
-                Map.of("file", files, "targetLang", "VI", "provider", "claude-chat", "model", "claude-sonnet-5.6"));
+                Map.of("file", files, "targetLang", "VI", "provider", "claude-cli", "model", "claude-sonnet-5.6"));
         tool.params().stream().filter(p -> p.name().startsWith("step-")).forEach(p -> in.put(p.name(), false));
         in.put("step-export-docx", true);
 

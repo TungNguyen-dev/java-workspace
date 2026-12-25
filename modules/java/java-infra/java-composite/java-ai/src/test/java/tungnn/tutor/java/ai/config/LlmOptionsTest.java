@@ -28,19 +28,19 @@ class LlmOptionsTest {
 
     @Test
     void shouldBuildSettingsFromAllFourFields() {
-        var settings = new LlmOptions("claude-chat", "claude-sonnet-5.6", "low", null).settings();
+        var settings = new LlmOptions("claude-cli", "claude-sonnet-5.6", "low", null).settings();
 
         assertThat(settings)
-                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_6, LlmEffort.LOW, null));
+                .isEqualTo(new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_SONNET_5_6, LlmEffort.LOW, null));
     }
 
     @Test
     void shouldFillMissingFieldsFromTheFallback() {
-        var fallback = new LlmSettings(LlmProvider.CLAUDE_CHAT, LlmModel.CLAUDE_SONNET_5_6);
+        var fallback = new LlmSettings(LlmProvider.CLAUDE_CLI, LlmModel.CLAUDE_SONNET_5_6);
 
         var settings = new LlmOptions(null, null, "high", null).settings(fallback);
 
-        assertThat(settings.provider()).isEqualTo(LlmProvider.CLAUDE_CHAT);
+        assertThat(settings.provider()).isEqualTo(LlmProvider.CLAUDE_CLI);
         assertThat(settings.model()).isEqualTo(LlmModel.CLAUDE_SONNET_5_6);
         assertThat(settings.effort()).isEqualTo(LlmEffort.HIGH);
     }
