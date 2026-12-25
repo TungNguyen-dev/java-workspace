@@ -55,7 +55,7 @@ Branch từ `refactor/claude-cli-provider` sau khi PR 2 được commit và push
 - Giữ ở `java-ai`: `ClaudeCliChatModel`, `ClaudeCliSessionChatModel`, `ClaudeCliChatOptions`, mapping message và tool sang prompt, metadata của Spring AI
 - Module trong `tool-core` không phụ thuộc trực tiếp vào `java-claude`; thêm rule trong `workspace-rules` để giữ điều này
 
-Đề xuất, chờ bạn xác nhận: `ClaudeCliProcess` bỏ `ANTHROPIC_API_KEY` khỏi environment của process con để `claude-cli` luôn dùng login.
+Đã xác nhận (2026-12-25): `ClaudeCliProcess` bỏ `ANTHROPIC_API_KEY` khỏi environment của process con để `claude-cli` luôn dùng login. Biến này vẫn giữ nguyên cho các API call thật qua `java-ai`.
 
 ## Kiểm tra
 - Slot `java-workspace-3`, mỗi PR một branch; `mvn install` ở root của slot
@@ -71,5 +71,5 @@ Các PR làm tuần tự nên mình lập plan trực tiếp, không dùng `slot
 
 ## Tiến độ (2026-12-25)
 - PR 1: đã làm xong ở `java-workspace-3` (`refactor/rename-java-claude`), `mvn install` pass; đã merge (#31).
-- PR 2: làm xong ở `java-workspace-3`, chưa commit.
+- PR 2: đã mở PR #33, chờ merge.
 - PR 3: chưa làm.
