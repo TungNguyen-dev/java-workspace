@@ -41,6 +41,17 @@ class CronUtilsTest {
             }
 
             @Test
+            @DisplayName("Should keep day of week for UNIX cron")
+            void shouldKeepDayOfWeek_WhenUnixCronGiven() {
+                LocalDate dateFrom = LocalDate.of(2026, 10, 1);
+                LocalDate dateEnd = LocalDate.of(2026, 10, 5);
+
+                String result = CronUtils.generateCronForDateRanges("0 12 * * 1-5", CronType.UNIX, dateFrom, dateEnd);
+
+                assertEquals("0 12 1-5 10 1-5", result);
+            }
+
+            @Test
             @DisplayName("Should generate valid range cron when dateFrom is before dateEnd")
             void shouldGenerateCron_WhenDateRangeGiven() {
                 // Given
