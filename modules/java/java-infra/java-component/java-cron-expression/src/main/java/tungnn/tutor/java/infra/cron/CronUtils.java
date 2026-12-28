@@ -10,9 +10,11 @@ import com.cronutils.descriptor.CronDescriptor;
 import com.cronutils.mapper.CronMapper;
 import com.cronutils.model.Cron;
 import com.cronutils.model.CronType;
+import com.cronutils.model.definition.CronDefinition;
 import com.cronutils.model.definition.CronDefinitionBuilder;
 import com.cronutils.model.field.CronFieldName;
 import com.cronutils.model.field.expression.FieldExpression;
+import com.cronutils.model.field.value.SpecialChar;
 import com.cronutils.model.time.ExecutionTime;
 import com.cronutils.parser.CronParser;
 import java.time.Duration;
@@ -37,7 +39,11 @@ public final class CronUtils {
     public static Cron parseAndValidate(String cronExpression, CronType cronType) {
         Objects.requireNonNull(cronExpression, "cronExpression must not be null");
         Objects.requireNonNull(cronType, "cronType must not be null");
-        CronParser parser = new CronParser(CronDefinitionBuilder.instanceDefinitionFor(cronType));
+        return parseAndValidate(cronExpression, CronDefinitionBuilder.instanceDefinitionFor(cronType));
+    }
+
+    static Cron parseAndValidate(String cronExpression, CronDefinition definition) {
+        CronParser parser = new CronParser(definition);
         Cron cron = parser.parse(cronExpression);
         cron.validate();
         return cron;
@@ -122,6 +128,31 @@ public final class CronUtils {
 
         Cron baseCron = parseAndValidate(cronExpression, cronType);
 
+        return buildForDateRange(
+                baseCron,
+                CronDefinitionBuilder.instanceDefinitionFor(cronType),
+                usesQuestionMarkDayOfWeek(cronType),
+                dateFrom,
+                dateEnd);
+    }
+
+    static String generateCronForDateRanges(
+            String cronExpression, CronDefinition definition, LocalDate dateFrom, LocalDate dateEnd) {
+
+        validateDateRange(dateFrom, dateEnd);
+
+        Cron baseCron = parseAndValidate(cronExpression, definition);
+
+        return buildForDateRange(baseCron, definition, supportsQuestionMarkDayOfWeek(definition), dateFrom, dateEnd);
+    }
+
+    private static String buildForDateRange(
+            Cron baseCron,
+            CronDefinition definition,
+            boolean questionMarkDayOfWeek,
+            LocalDate dateFrom,
+            LocalDate dateEnd) {
+
         int startDay = dateFrom.getDayOfMonth();
         int endDay = dateEnd.getDayOfMonth();
         int month = dateFrom.getMonthValue();
@@ -129,7 +160,7 @@ public final class CronUtils {
 
         FieldExpression domExpression = (startDay == endDay) ? on(startDay) : between(startDay, endDay);
 
-        return buildCronExpression(baseCron, cronType, domExpression, month, year);
+        return buildCronExpression(baseCron, definition, questionMarkDayOfWeek, domExpression, month, year);
     }
 
     // Validate start date and end date range
@@ -157,13 +188,42 @@ public final class CronUtils {
 
         Cron baseCron = parseAndValidate(cronExpression, cronType);
 
+        return buildForDayOfMonths(
+                baseCron,
+                CronDefinitionBuilder.instanceDefinitionFor(cronType),
+                usesQuestionMarkDayOfWeek(cronType),
+                dayOfMonths,
+                month,
+                year);
+    }
+
+    static String generateCronForDayOfMonths(
+            String cronExpression, CronDefinition definition, Set<Integer> dayOfMonths, int month, int year) {
+
+        validateDayOfMonths(dayOfMonths);
+        validateMonth(month);
+
+        Cron baseCron = parseAndValidate(cronExpression, definition);
+
+        return buildForDayOfMonths(
+                baseCron, definition, supportsQuestionMarkDayOfWeek(definition), dayOfMonths, month, year);
+    }
+
+    private static String buildForDayOfMonths(
+            Cron baseCron,
+            CronDefinition definition,
+            boolean questionMarkDayOfWeek,
+            Set<Integer> dayOfMonths,
+            int month,
+            int year) {
+
         List<FieldExpression> domExpressions = new ArrayList<>();
         dayOfMonths.stream().sorted().forEach(day -> domExpressions.add(on(day)));
 
         FieldExpression finalDomExpression =
                 domExpressions.size() == 1 ? domExpressions.getFirst() : and(domExpressions);
 
-        return buildCronExpression(baseCron, cronType, finalDomExpression, month, year);
+        return buildCronExpression(baseCron, definition, questionMarkDayOfWeek, finalDomExpression, month, year);
     }
 
     // Validate dayOfMonths set
@@ -185,11 +245,25 @@ public final class CronUtils {
         }
     }
 
+    private static boolean usesQuestionMarkDayOfWeek(CronType cronType) {
+        return cronType == CronType.QUARTZ || cronType == CronType.SPRING;
+    }
+
+    private static boolean supportsQuestionMarkDayOfWeek(CronDefinition definition) {
+        var dayOfWeek = definition.getFieldDefinition(CronFieldName.DAY_OF_WEEK);
+        return dayOfWeek != null && dayOfWeek.getConstraints().getSpecialChars().contains(SpecialChar.QUESTION_MARK);
+    }
+
     // Reconstruct new cron expression using CronBuilder
     private static String buildCronExpression(
-            Cron baseCron, CronType cronType, FieldExpression domExpression, int month, int year) {
+            Cron baseCron,
+            CronDefinition definition,
+            boolean questionMarkDayOfWeek,
+            FieldExpression domExpression,
+            int month,
+            int year) {
 
-        CronBuilder builder = CronBuilder.cron(CronDefinitionBuilder.instanceDefinitionFor(cronType));
+        CronBuilder builder = CronBuilder.cron(definition);
 
         // Copy standard time fields from base cron
         copyFieldIfPresent(baseCron, builder, CronFieldName.SECOND);
@@ -207,7 +281,7 @@ public final class CronUtils {
 
         // Handle DAY_OF_WEEK compatibility for QUARTZ and SPRING formats
         if (baseCron.retrieve(CronFieldName.DAY_OF_WEEK) != null) {
-            if (cronType == CronType.QUARTZ || cronType == CronType.SPRING) {
+            if (questionMarkDayOfWeek) {
                 builder.withDoW(questionMark());
             } else {
                 builder.withDoW(baseCron.retrieve(CronFieldName.DAY_OF_WEEK).getExpression());
