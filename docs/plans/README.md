@@ -1,11 +1,12 @@
 # Plans
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-28 · Module: toàn workspace
 
 Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ thống hiện tại: nguồn đúng về hiện trạng là code và các doc trong [architecture/](../architecture/overview.md) và [subsystems/](../subsystems/dev-desk.md). Khi xong hoặc bị thay thế, đổi trạng thái ở header và ở bảng dưới.
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-28-tcm-revise-translation.md](2026-12-28-tcm-revise-translation.md) | Draft | TCM translator chạy theo def.yaml dạng steps (engine, actions, verify); dev-desk chỉ còn file, def và cache; **TODO**, chưa thực hiện |
 | [2026-12-25-trim-env-example.md](2026-12-25-trim-env-example.md) | Done | `.env.example` chỉ còn 18 biến phải điền; biến tuỳ chọn và default ghi ở README module |
 | [2026-12-25-dev-desk-mcp-module.md](2026-12-25-dev-desk-mcp-module.md) | Done | Tách gói `mcp` thành module `tool-dev-desk-mcp`; Phase 1 (PR #38, chuyển job và view xuống core) đã merge; Phase 2 (PR #40, module mới) đã merge |
 | [2026-12-24-java-claude-cli-provider.md](2026-12-24-java-claude-cli-provider.md) | Done | Phase 1 (PR #31), Phase 2 (PR #33) và Phase 3 (PR #36) đã merge; chưa kiểm tra bằng lệnh gọi `claude` thật |
