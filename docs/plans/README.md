@@ -6,6 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-29-java-cron-optimize.md](2026-12-29-java-cron-optimize.md) | Active | `java-cron`: đặt tên lại, lõi generic theo `CronDialect`, method convenience, sửa lỗi; 5 Phase (Phase 5 tuỳ chọn), đang thực hiện |
 | [2026-12-28-tcm-revise-translation.md](2026-12-28-tcm-revise-translation.md) | Draft | TCM translator chạy theo def.yaml dạng steps (engine, actions, verify); dev-desk chỉ còn file, def và cache; **TODO**, chưa thực hiện |
 | [2026-12-25-aws-cron-expression.md](2026-12-25-aws-cron-expression.md) | Done | Thêm dialect cron AWS EventBridge cho `java-cron` (`AwsCronUtils`); chưa đối chiếu với AWS thật |
 | [2026-12-25-trim-env-example.md](2026-12-25-trim-env-example.md) | Done | `.env.example` chỉ còn 18 biến phải điền; biến tuỳ chọn và default ghi ở README module |
