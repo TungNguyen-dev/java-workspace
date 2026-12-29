@@ -11,8 +11,11 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -316,6 +319,117 @@ class CronUtilsTest {
                                 BASE_QUARTZ_CRON, CronType.QUARTZ, validDays, 13, TARGET_YEAR))
                         .withMessage("month must be between 1 and 12");
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("Tests for the generic core")
+    class GenericCoreTests {
+
+        private final ZonedDateTime reference = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
+
+        @ParameterizedTest
+        @CsvSource(
+                delimiter = ';',
+                value = {
+                    "UNIX;     0 12 * * *",
+                    "CRON4J;   0 12 * * *",
+                    "QUARTZ;   0 0 12 * * ?",
+                    "SPRING;   0 0 12 * * ?",
+                    "SPRING53; 0 0 12 * * *",
+                    "AWS;      0 12 * * ? *"
+                })
+        void shouldParseAndEvaluateEveryDialect(CronDialect dialect, String expression) {
+            ZonedDateTime expected = ZonedDateTime.of(2026, 10, 2, 12, 0, 0, 0, ZoneOffset.UTC);
+
+            assertThat(CronUtils.parse(expression, dialect).asString()).isEqualTo(expression);
+            assertThat(CronUtils.executionTimeOf(expression, dialect).nextExecution(reference))
+                    .contains(expected);
+            assertThat(CronUtils.<Optional<ZonedDateTime>>evaluate(
+                            expression, dialect, time -> time.nextExecution(reference)))
+                    .contains(expected);
+        }
+
+        @Test
+        void shouldNormalizeAwsInput() {
+            assertThat(CronUtils.parse("cron(0 20-2 * * ? *)", CronDialect.AWS).asString())
+                    .isEqualTo("0 20-23,0-2 * * ? *");
+        }
+
+        @Test
+        void shouldRejectNullArguments() {
+            assertThatNullPointerException()
+                    .isThrownBy(() -> CronUtils.parse(null, CronDialect.UNIX))
+                    .withMessage("cronExpression must not be null");
+            assertThatNullPointerException()
+                    .isThrownBy(() -> CronUtils.executionTimeOf("0 12 * * *", null))
+                    .withMessage("dialect must not be null");
+            assertThatNullPointerException()
+                    .isThrownBy(() -> CronUtils.evaluate("0 12 * * *", CronDialect.UNIX, null))
+                    .withMessage("query must not be null");
+            assertThatNullPointerException()
+                    .isThrownBy(() -> CronUtils.convert("0 12 * * *", null, CronDialect.UNIX))
+                    .withMessage("source must not be null");
+            assertThatNullPointerException()
+                    .isThrownBy(() -> CronUtils.convert("0 12 * * *", CronDialect.UNIX, null))
+                    .withMessage("target must not be null");
+        }
+
+        @ParameterizedTest
+        @CsvSource(
+                delimiter = ';',
+                value = {
+                    "AWS;    QUARTZ; 0 18 ? * MON-FRI *;   0 0 18 ? * MON-FRI *",
+                    "QUARTZ; AWS;    0 0 18 ? * MON-FRI *; 0 18 ? * MON-FRI *",
+                    "AWS;    UNIX;   0 18 ? * MON-FRI *;   0 18 * * 1-5",
+                    "UNIX;   AWS;    0 18 * * 1-5;         0 18 ? * 2-6 *",
+                    "QUARTZ; UNIX;   0 0 12 ? * MON-FRI;   0 12 * * 1-5",
+                    "UNIX;   QUARTZ; 0 12 * * 1-5;         0 0 12 ? * 2-6 *",
+                    "QUARTZ; CRON4J; 0 0 12 ? * MON-FRI;   0 12 * * 1-5",
+                    "CRON4J; QUARTZ; 0 12 * * 1-5;         0 0 12 ? * 2-6 *",
+                    "QUARTZ; SPRING; 0 0 12 ? * MON-FRI;   0 0 12 ? * 1-5",
+                    "SPRING; QUARTZ; 0 0 12 ? * 1-5;       0 0 12 ? * 2-6 *"
+                })
+        void shouldConvertSupportedPairs(CronDialect source, CronDialect target, String expression, String expected) {
+            assertThat(CronUtils.convert(expression, source, target)).isEqualTo(expected);
+        }
+
+        @ParameterizedTest
+        @CsvSource({"UNIX, SPRING", "AWS, SPRING53", "SPRING53, QUARTZ", "CRON4J, UNIX", "SPRING, AWS"})
+        void shouldRejectUnsupportedPairs(CronDialect source, CronDialect target) {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> CronUtils.convert("0 12 * * *", source, target))
+                    .withMessage("Unsupported cron conversion from " + source + " to " + target);
+        }
+
+        @Test
+        void shouldValidateAndNormalize_WhenSourceEqualsTarget() {
+            assertThat(CronUtils.convert("cron(0 12 * * ? *)", CronDialect.AWS, CronDialect.AWS))
+                    .isEqualTo("0 12 * * ? *");
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> CronUtils.convert("invalid", CronDialect.UNIX, CronDialect.UNIX));
+        }
+
+        @Test
+        void shouldExposeDialectCapabilities() {
+            assertThat(CronDialect.values())
+                    .filteredOn(CronDialect::supportsYear)
+                    .containsExactly(CronDialect.QUARTZ, CronDialect.AWS);
+            assertThat(CronDialect.values())
+                    .filteredOn(CronDialect::replacesDayOfWeekWithQuestionMark)
+                    .containsExactly(CronDialect.QUARTZ, CronDialect.SPRING, CronDialect.AWS);
+        }
+
+        @Test
+        void shouldReturnEqualResults_WhenEvaluatedConcurrently() {
+            List<ZonedDateTime> results = IntStream.range(0, 1_000)
+                    .parallel()
+                    .mapToObj(index -> CronUtils.evaluate(
+                                    "0 12 * * ? *", CronDialect.AWS, time -> time.nextExecution(reference))
+                            .orElseThrow())
+                    .toList();
+
+            assertThat(results).hasSize(1_000).containsOnly(ZonedDateTime.of(2026, 10, 2, 12, 0, 0, 0, ZoneOffset.UTC));
         }
     }
 }
