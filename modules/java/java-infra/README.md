@@ -10,7 +10,7 @@ One module wraps one library or service. A component depends on `java-base` only
 | --- | --- |
 | [`java-ast`](java-component/java-ast/README.md) | Java and Dockerfile parsing |
 | [`java-claude`](java-component/java-claude/README.md) | Claude Code CLI from Java |
-| [`java-cron-expression`](java-component/java-cron-expression/README.md) | Cron expression helpers |
+| [`java-cron`](java-component/java-cron/README.md) | Cron expression helpers |
 | [`java-csv`](java-component/java-csv/README.md) | CSV reading and writing |
 | [`java-docker`](java-component/java-docker/README.md) | docker-java wrappers |
 | [`java-document`](java-component/java-document/README.md) | Word, Excel, PowerPoint, PDF, Markdown and Tika |
