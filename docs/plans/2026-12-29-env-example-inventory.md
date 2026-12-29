@@ -81,7 +81,7 @@ Thêm: mỗi tên trong file tìm được nơi đọc trong code; `tools/packag
 
 ## Kết quả
 
-Phase 1 xong ngày 2026-12-30 trên branch `refactor/env-example-groups`; Phase 2 không làm.
+Phase 1 xong ngày 2026-12-30 trên branch `refactor/env-example-groups` (PR #53); Phase 2 không làm.
 
 Đã kiểm chứng:
 
