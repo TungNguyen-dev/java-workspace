@@ -1,6 +1,6 @@
-# Plan: Cron AWS cho `java-cron-expression`
+# Plan: Cron AWS cho `java-cron`
 
-> Trạng thái: Done · Cập nhật: 2026-12-29 · Module: `modules/java/java-infra/java-component/java-cron-expression`
+> Trạng thái: Done · Cập nhật: 2026-12-29 · Module: `modules/java/java-infra/java-component/java-cron`
 
 ## Context
 
@@ -71,7 +71,7 @@ Một agent `slot-coder`, slot `java-workspace-2`, branch `feat/aws-cron-express
 
 ```bash
 mvn fmt:format
-mvn -pl modules/java/java-infra/java-component/java-cron-expression -am test
+mvn -pl modules/java/java-infra/java-component/java-cron -am test
 mvn -B -ntp verify
 ```
 
@@ -88,5 +88,5 @@ Phase 1 đã xong:
 
 - `AwsCronUtils` mới; `CronUtils` tách lõi package-private nhận `CronDefinition`, API public không đổi.
 - README và `package-info.java` của module đã cập nhật.
-- `mvn -pl modules/java/java-infra/java-component/java-cron-expression -am test` và `mvn -B -ntp verify` pass.
+- `mvn -pl modules/java/java-infra/java-component/java-cron -am test` và `mvn -B -ntp verify` pass.
 - DST đã thử với `America/New_York`: giờ bị nhảy thì bỏ qua, giờ lặp thì chạy ở lần đầu, đúng như mục Rủi ro.

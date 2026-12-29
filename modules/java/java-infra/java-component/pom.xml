@@ -14,7 +14,7 @@
     <modules>
         <module>java-ast</module>
         <module>java-claude</module>
-        <module>java-cron-expression</module>
+        <module>java-cron</module>
         <module>java-csv</module>
         <module>java-docker</module>
         <module>java-document</module>

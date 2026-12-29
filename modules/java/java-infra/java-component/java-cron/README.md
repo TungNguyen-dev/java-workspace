@@ -1,4 +1,4 @@
-# java-cron-expression
+# java-cron
 
 Cron expression helpers in `tungnn.tutor.java.infra.cron`: `CronUtils` and `AwsCronUtils`.
 
