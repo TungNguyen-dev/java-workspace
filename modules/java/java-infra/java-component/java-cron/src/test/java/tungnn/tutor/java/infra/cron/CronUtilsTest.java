@@ -16,11 +16,13 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 class CronUtilsTest {
 
@@ -64,6 +66,33 @@ class CronUtilsTest {
             assertThatNullPointerException()
                     .isThrownBy(() -> CronUtils.parse("0 12 * * *", null))
                     .withMessage("dialect must not be null");
+        }
+    }
+
+    @Nested
+    @DisplayName("Tests for null input")
+    class NullInputTests {
+
+        @ParameterizedTest
+        @EnumSource(CronDialect.class)
+        void shouldTreatNullExpressionAsInvalid(CronDialect dialect) {
+            assertThat(CronUtils.isValid(null, dialect)).isFalse();
+        }
+
+        @Test
+        void shouldRejectNullReferenceTime() {
+            List<ThrowingCallable> calls = List.of(
+                    () -> CronUtils.nextExecution("0 12 * * *", CronDialect.UNIX, null),
+                    () -> CronUtils.lastExecution("0 12 * * *", CronDialect.UNIX, null),
+                    () -> CronUtils.timeUntilNextExecution("0 12 * * *", CronDialect.UNIX, null),
+                    () -> CronUtils.timeSinceLastExecution("0 12 * * *", CronDialect.UNIX, null),
+                    () -> CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, null, 0),
+                    () -> CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, null, 1));
+
+            assertThat(calls)
+                    .allSatisfy(call -> assertThatNullPointerException()
+                            .isThrownBy(call)
+                            .withMessage("referenceTime must not be null"));
         }
     }
 
@@ -200,14 +229,21 @@ class CronUtilsTest {
             }
 
             @Test
-            @DisplayName("Should keep day of week for UNIX cron")
-            void shouldKeepDayOfWeek_WhenUnixCronGiven() {
-                LocalDate dateFrom = LocalDate.of(2026, 10, 1);
-                LocalDate dateEnd = LocalDate.of(2026, 10, 5);
+            void shouldPinYear_WhenBaseExpressionOmitsIt() {
+                LocalDate date = LocalDate.of(2026, 10, 15);
 
-                String result = CronUtils.restrictToDateRange("0 12 * * 1-5", CronDialect.UNIX, dateFrom, dateEnd);
+                assertThat(CronUtils.restrictToDateRange("0 0 12 * * ?", CronDialect.QUARTZ, date, date))
+                        .isEqualTo("0 0 12 15 10 ? 2026");
+                assertThat(CronUtils.restrictToDaysOfMonth(
+                                "0 0 12 ? * MON-FRI", CronDialect.QUARTZ, Set.of(15), TARGET_YEAR_MONTH))
+                        .isEqualTo("0 0 12 15 10 ? 2026");
+            }
 
-                assertThat(result).isEqualTo("0 12 1-5 10 1-5");
+            @Test
+            void shouldAcceptLeapDay_InLeapYear() {
+                assertThat(CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, Set.of(29), YearMonth.of(2028, 2)))
+                        .isEqualTo("0 0 12 29 2 ? 2028");
             }
 
             @Test
@@ -225,6 +261,28 @@ class CronUtilsTest {
         @Nested
         @DisplayName("Validation Failure Cases")
         class ExceptionCases {
+
+            @ParameterizedTest
+            @CsvSource(
+                    delimiter = ';',
+                    value = {
+                        "UNIX;     0 12 * * 1-5",
+                        "CRON4J;   0 12 * * 1-5",
+                        "SPRING;   0 0 12 * * ?",
+                        "SPRING53; 0 0 12 * * MON-FRI"
+                    })
+            void shouldRejectDialectWithoutYearField(CronDialect dialect, String expression) {
+                LocalDate date = LocalDate.of(2026, 10, 15);
+                String message = "Cannot pin a year: " + dialect + " cron has no year field";
+
+                assertThatIllegalArgumentException()
+                        .isThrownBy(() -> CronUtils.restrictToDateRange(expression, dialect, date, date))
+                        .withMessage(message);
+                assertThatIllegalArgumentException()
+                        .isThrownBy(() ->
+                                CronUtils.restrictToDaysOfMonth(expression, dialect, Set.of(15), TARGET_YEAR_MONTH))
+                        .withMessage(message);
+            }
 
             @Test
             @DisplayName("Should throw exception when dateFrom or dateEnd is null")
@@ -357,6 +415,23 @@ class CronUtilsTest {
                         .withMessage("dayOfMonths must contain values between 1 and 31");
             }
 
+            @ParameterizedTest
+            @CsvSource({"2026-02, 31", "2027-02, 29", "2026-04, 31"})
+            void shouldRejectDay_MissingFromYearMonth(YearMonth yearMonth, int day) {
+                assertThatIllegalArgumentException()
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, Set.of(1, day), yearMonth))
+                        .withMessage("Days [" + day + "] do not exist in " + yearMonth);
+            }
+
+            @Test
+            void shouldRejectNullDay() {
+                assertThatIllegalArgumentException()
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, Collections.singleton(null), TARGET_YEAR_MONTH))
+                        .withMessage("daysOfMonth must not contain null");
+            }
+
             @Test
             @DisplayName("Should throw exception when yearMonth is null")
             void shouldThrowException_WhenYearMonthIsNull() {
@@ -461,9 +536,6 @@ class CronUtilsTest {
             assertThat(CronDialect.values())
                     .filteredOn(CronDialect::supportsYear)
                     .containsExactly(CronDialect.QUARTZ, CronDialect.AWS);
-            assertThat(CronDialect.values())
-                    .filteredOn(CronDialect::replacesDayOfWeekWithQuestionMark)
-                    .containsExactly(CronDialect.QUARTZ, CronDialect.SPRING, CronDialect.AWS);
         }
 
         @Test

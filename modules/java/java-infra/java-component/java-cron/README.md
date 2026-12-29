@@ -21,11 +21,15 @@ CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, referenceTime, 3);
 // [2026-10-02T12:00Z, 2026-10-03T12:00Z, 2026-10-04T12:00Z]
 
 CronUtils.restrictToDateRange(
-        "0 0 12 * * ? *", CronDialect.QUARTZ, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5)); // 0 0 12 1-5 10 ? 2026
+        "0 0 12 * * ?", CronDialect.QUARTZ, LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5)); // 0 0 12 1-5 10 ? 2026
 CronUtils.restrictToDaysOfMonth(
         "0 0 12 * * ? *", CronDialect.QUARTZ, Set.of(15, 1), YearMonth.of(2026, 10)); // 0 0 12 1,15 10 ? 2026
 CronUtils.convert("0 0 12 ? * MON-FRI", CronDialect.QUARTZ, CronDialect.UNIX); // 0 12 * * 1-5
 ```
+
+`restrictToDateRange` and `restrictToDaysOfMonth` always write the year and set day-of-week to `?`, so the result runs only on the selected dates. They need a dialect with a year field, `QUARTZ` or `AWS`, and throw `IllegalArgumentException` for any other dialect, for an empty selection, for a `null` day and for a day that does not exist in the month, such as 29 February 2027.
+
+`isValid` returns `false` for a `null` expression. The execution time methods throw `NullPointerException` for a `null` `referenceTime`.
 
 `describe` without a `Locale` uses the default locale. `nextExecutions` returns an immutable list in ascending order. It is shorter than `count` when the schedule ends, empty when `count` is `0`, and a negative `count` throws `IllegalArgumentException`.
 
@@ -87,8 +91,6 @@ Conversion throws `IllegalArgumentException` when the target cannot express the 
 
 ## Limitations
 
-- `restrictToDateRange` and `restrictToDaysOfMonth` keep the year only when the dialect has a year field and the base expression writes it. Otherwise the result repeats every year.
-- `restrictToDateRange` and `restrictToDaysOfMonth` replace the original day-of-week with `?` for `QUARTZ`, `SPRING` and `AWS`. Other dialects keep it, so a run can fall outside the selected days.
 - Conversions from `QUARTZ` to `CRON4J` can silently drop seconds and year.
 - A range that wraps around is accepted only in AWS minutes and hours, without a step (`20-2` means `20-23,0-2`). It is evaluated per calendar day, so `20-2` with `MON-FRI` runs on Monday at 00:00 but not on Saturday at 00:00. This may differ from AWS.
 - Daylight saving time is not adjusted. When a time occurs twice, a schedule at a fixed hour returns the first occurrence, while EventBridge Scheduler runs at the second one.

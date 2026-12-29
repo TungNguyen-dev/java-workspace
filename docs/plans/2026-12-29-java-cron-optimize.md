@@ -118,6 +118,10 @@ Method convenience:
 
 > **Comment (2026-12-29, từ Phase 2):** `convert` `QUARTZ` sang `CRON4J` âm thầm bỏ seconds và year (`30 0 10 ? * MON 2026` thành `0 10 * * 1`); kết quả từ mapper của thư viện không được parse lại; đang chờ người dùng quyết định.
 
+> **Comment (2026-12-29, từ Phase 4):** Chỉ `QUARTZ` và `AWS` có field year và cả hai đều dùng `?`, nên sau khi từ chối dialect không có year thì nhánh đặt day-of-week `*` và cờ `replacesDayOfWeekWithQuestionMark` thành dead code. Đã xoá cờ cùng method public `CronDialect.replacesDayOfWeekWithQuestionMark()`; `restrictDates` luôn đặt `?`. Vì vậy mục 2 không cần đổi gì riêng cho `SPRING53`.
+> **Comment (2026-12-29, từ Phase 4):** `isValid(null, null)` vẫn ném NPE `dialect must not be null`. Các message cũ `dayOfMonths ...` được giữ nguyên, chỉ message mới dùng `daysOfMonth`.
+> **Comment (2026-12-29, từ Phase 4):** Chưa đổi `convert` mất dữ liệu (`QUARTZ` sang `CRON4J`), vẫn chờ người dùng quyết định. Phase 5 chưa làm nên plan giữ `Active` và chưa điền Kết quả.
+
 ### Phase 5: JMH benchmark (tuỳ chọn)
 
 1. Thêm `CronBenchmark` vào `java-benchmark`, so sánh `nextExecution` với `ExecutionTime` tái dùng; cập nhật README.

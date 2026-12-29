@@ -96,6 +96,10 @@ public final class CronUtils {
     }
 
     public static boolean isValid(String expression, CronDialect dialect) {
+        Objects.requireNonNull(dialect, "dialect must not be null");
+        if (expression == null) {
+            return false;
+        }
         try {
             parse(expression, dialect);
             return true;
@@ -120,21 +124,25 @@ public final class CronUtils {
 
     public static Optional<ZonedDateTime> nextExecution(
             String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        requireReferenceTime(referenceTime);
         return evaluate(expression, dialect, time -> time.nextExecution(referenceTime));
     }
 
     public static Optional<ZonedDateTime> lastExecution(
             String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        requireReferenceTime(referenceTime);
         return evaluate(expression, dialect, time -> time.lastExecution(referenceTime));
     }
 
     public static Optional<Duration> timeUntilNextExecution(
             String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        requireReferenceTime(referenceTime);
         return evaluate(expression, dialect, time -> time.timeToNextExecution(referenceTime));
     }
 
     public static Optional<Duration> timeSinceLastExecution(
             String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        requireReferenceTime(referenceTime);
         return evaluate(expression, dialect, time -> time.timeFromLastExecution(referenceTime));
     }
 
@@ -143,6 +151,7 @@ public final class CronUtils {
         if (count < 0) {
             throw new IllegalArgumentException("count must not be negative: " + count);
         }
+        requireReferenceTime(referenceTime);
         ExecutionTime executionTime = executionTimeOf(expression, dialect);
         return Stream.iterate(
                         executionTime.nextExecution(referenceTime),
@@ -151,6 +160,10 @@ public final class CronUtils {
                 .limit(count)
                 .map(Optional::orElseThrow)
                 .toList();
+    }
+
+    private static void requireReferenceTime(ZonedDateTime referenceTime) {
+        Objects.requireNonNull(referenceTime, "referenceTime must not be null");
     }
 
     public static String restrictToDateRange(
@@ -170,6 +183,7 @@ public final class CronUtils {
 
         validateDaysOfMonth(days);
         Objects.requireNonNull(yearMonth, "yearMonth must not be null");
+        requireDaysExistIn(days, yearMonth);
 
         List<FieldExpression> sortedDays = new ArrayList<>();
         days.stream().sorted().forEach(day -> sortedDays.add(on(day)));
@@ -199,9 +213,20 @@ public final class CronUtils {
             throw new IllegalArgumentException("dayOfMonths cannot be null or empty");
         }
         for (Integer day : days) {
-            if (day == null || day < 1 || day > 31) {
+            if (day == null) {
+                throw new IllegalArgumentException("daysOfMonth must not contain null");
+            }
+            if (day < 1 || day > 31) {
                 throw new IllegalArgumentException("dayOfMonths must contain values between 1 and 31");
             }
+        }
+    }
+
+    private static void requireDaysExistIn(Set<Integer> days, YearMonth yearMonth) {
+        List<Integer> missingDays =
+                days.stream().filter(day -> !yearMonth.isValidDay(day)).sorted().toList();
+        if (!missingDays.isEmpty()) {
+            throw new IllegalArgumentException("Days " + missingDays + " do not exist in " + yearMonth);
         }
     }
 
@@ -209,6 +234,9 @@ public final class CronUtils {
             String expression, CronDialect dialect, FieldExpression daysOfMonth, YearMonth yearMonth) {
 
         Cron baseCron = parse(expression, dialect);
+        if (!dialect.supportsYear()) {
+            throw new IllegalArgumentException("Cannot pin a year: " + dialect + " cron has no year field");
+        }
         CronBuilder builder = CronBuilder.cron(dialect.definition());
 
         copyTimeFieldIfPresent(baseCron, builder, CronFieldName.SECOND);
@@ -218,17 +246,8 @@ public final class CronUtils {
         builder.withDoM(daysOfMonth);
         builder.withMonth(on(yearMonth.getMonthValue()));
 
-        if (baseCron.retrieve(CronFieldName.YEAR) != null) {
-            builder.withYear(on(yearMonth.getYear()));
-        }
-
-        if (baseCron.retrieve(CronFieldName.DAY_OF_WEEK) != null) {
-            if (dialect.replacesDayOfWeekWithQuestionMark()) {
-                builder.withDoW(questionMark());
-            } else {
-                builder.withDoW(baseCron.retrieve(CronFieldName.DAY_OF_WEEK).getExpression());
-            }
-        }
+        builder.withYear(on(yearMonth.getYear()));
+        builder.withDoW(questionMark());
 
         return builder.instance().asString();
     }
