@@ -1,0 +1,131 @@
+# Plan: Tối ưu và chuẩn hoá java-cron
+
+> Trạng thái: Active · Cập nhật: 2026-12-29 · Module: `modules/java/java-infra/java-component/java-cron`, `modules/benchmark/java-benchmark`
+
+## Context
+
+`java-cron` (`CronUtils`, `AwsCronUtils`) chưa có module nào phụ thuộc, nên đổi API hay hành vi chỉ ảnh hưởng chính module. Khảo sát cho thấy ba nhóm vấn đề.
+
+Lỗi hành vi (đã kiểm chứng bằng probe hoặc đọc code):
+
+- `generateCronFor*` âm thầm bỏ year khi dialect không có field year (UNIX, CRON4J, SPRING, SPRING53) hoặc base QUARTZ không ghi year, nên biểu thức chạy lại mỗi năm.
+- UNIX/CRON4J/SPRING53 giữ day-of-week gốc, thành ngữ nghĩa OR: lần chạy có thể nằm ngoài các ngày đã chọn.
+- Ngày không tồn tại (31/2) vẫn sinh biểu thức, không bao giờ chạy.
+- `isValid(null)` ném NPE; `fromTime = null` ném NPE không có message.
+
+Hiệu năng: mỗi lần gọi dựng lại parser rồi parse và tạo `ExecutionTime`; vài đường parse hai lần. Cache parser chỉ lợi vài µs, lợi lớn hơn nằm ở việc cho caller tái dùng `ExecutionTime` (số đo microbench thô, chưa phải JMH).
+
+Chuẩn hoá: comment `//` trên đầu method và section header; test dùng JUnit `Assertions` thay vì AssertJ; thiếu test cho phần lớn API của `CronUtils`; hai hàm quyết định `?` khác nhau; README chỉ mô tả phần AWS.
+
+## Hướng làm
+
+Nguyên tắc:
+
+- Không còn comment `//` nào trong `java-cron` (kể cả comment giải thích trong `AwsCronUtils`); ý nghĩa nằm ở tên method, biến, hằng và tên test. Giữ Javadoc của `package-info.java`.
+- Một lõi generic nhận `CronDialect`, sau đó mới tới các method convenience chỉ uỷ quyền vào lõi, không lặp logic.
+- Chưa module nào phụ thuộc `java-cron`, nên đổi tên thẳng, không giữ alias cũ.
+
+`CronDialect` là enum mới (`UNIX`, `CRON4J`, `QUARTZ`, `SPRING`, `SPRING53`, `AWS`), giữ definition, parser đã cache, bước chuẩn hoá input và khả năng (`year`, `?`) của từng dialect. Nhờ đó bỏ được hai đường song song `CronType` / `CronDefinition`.
+
+Lõi generic trong `CronUtils`:
+
+```java
+public static Cron parse(String expression, CronDialect dialect)
+public static ExecutionTime executionTimeOf(String expression, CronDialect dialect)
+public static <T> T evaluate(String expression, CronDialect dialect, Function<ExecutionTime, T> query)
+public static String convert(String expression, CronDialect source, CronDialect target)
+private static String restrictDates(String expression, CronDialect dialect, FieldExpression daysOfMonth, YearMonth yearMonth)
+```
+
+`convert` chỉ nhận các cặp đang hỗ trợ (`AWS` với `QUARTZ`, `UNIX`) và các cặp `cron-utils` có mapper sẵn; cặp khác ném `IllegalArgumentException`.
+
+Method convenience:
+
+| Method | Dựa trên |
+| --- | --- |
+| `isValid`, `describe` | `parse` |
+| `nextExecution`, `lastExecution`, `timeUntilNextExecution`, `timeSinceLastExecution` | `evaluate` |
+| `nextExecutions(expression, dialect, referenceTime, count)` (mới) | `executionTimeOf` |
+| `restrictToDateRange`, `restrictToDaysOfMonth` | `restrictDates` |
+| `AwsCronUtils`: cùng tên như trên, không cần `dialect` | `CronUtils` với `CronDialect.AWS` |
+| `AwsCronUtils.toQuartz`, `fromQuartz`, `toUnix`, `fromUnix` | `convert` |
+
+Đổi tên:
+
+| Hiện tại | Mới |
+| --- | --- |
+| `parseAndValidate` | `parse` |
+| `migrate(..., CronMapper)` | `convert(..., source, target)` |
+| `getNextExecution`, `getLastExecution` | `nextExecution`, `lastExecution` |
+| `getTimeToNextExecution` | `timeUntilNextExecution` |
+| `getTimeFromLastExecution` | `timeSinceLastExecution` |
+| `generateCronForDateRanges` | `restrictToDateRange` |
+| `generateCronForDayOfMonths(..., month, year)` | `restrictToDaysOfMonth(..., YearMonth)` |
+| `toAwsExpression` | `wrapInCronFunction` |
+| `fromTime` | `referenceTime` |
+| `closeSteps` | `boundOpenStepsToSaturday` |
+| `rejectAmbiguousUnixDays` | `rejectOpenStepsAndRangesEndingOnSunday` |
+| `unwrapRanges`, `span` | `splitWrapAroundRanges`, `formatRange` |
+| `withQuestionMark` | `markUnrestrictedDayAsQuestionMark` |
+
+## Các bước
+
+| Phase | Slot | Branch | Phụ thuộc |
+| --- | --- | --- | --- |
+| 1: dọn comment, đặt tên, test | `java-workspace-2` | `refactor/cron-standardize` | — |
+| 2: lõi generic | `java-workspace-3` | `refactor/cron-generic-core` | Phase 1 |
+| 3: convenience | `java-workspace-4` | `refactor/cron-convenience` | Phase 2 |
+| 4: sửa lỗi | `java-workspace-5` | `fix/cron-generate-semantics` | Phase 3 |
+| 5: benchmark (tuỳ chọn) | `java-workspace-6` | `feat/cron-benchmark` | Phase 3 |
+
+### Phase 1: dọn comment, đặt tên, test (không đổi hành vi)
+
+1. Thêm test khoá hành vi cho `parseAndValidate`, `isValid`, `describe`, `migrate` và bốn hàm execution time; chuyển test sang AssertJ.
+2. Xoá toàn bộ comment `//`; đổi tên method private, biến và hằng; tách method để tên thay cho comment.
+3. Commit plan này và dòng index.
+
+### Phase 2: lõi generic (đổi API, không đổi kết quả)
+
+1. Thêm `CronDialect` với definition và parser cache dạng immutable.
+2. Viết `parse`, `executionTimeOf`, `evaluate`, `convert`, `restrictDates`; bỏ parse hai lần.
+3. Chuyển logic riêng của AWS (chuẩn hoá, mapping) vào sau `CronDialect` và `convert`.
+4. Test cho từng method generic và một test đa luồng.
+
+### Phase 3: convenience (đổi tên API public)
+
+1. Viết các method convenience theo bảng trên, xoá tên cũ.
+2. `AwsCronUtils` chỉ còn uỷ quyền.
+3. Cập nhật test theo tên mới, giữ nguyên giá trị kỳ vọng; README mô tả cả hai class.
+
+### Phase 4: sửa lỗi (đổi hành vi)
+
+1. Luôn pin year khi dialect có field year; ngược lại ném lỗi.
+2. SPRING53 nhận `?`; dialect không hỗ trợ `?` đặt day-of-week `*`.
+3. Kiểm tra ngày theo `YearMonth`.
+4. `isValid(null)` trả `false`; `Objects.requireNonNull` cho `referenceTime`; message riêng cho phần tử `null`.
+5. Mỗi lỗi một test hồi quy, cập nhật README; commit `fix(cron)!:` kèm `BREAKING CHANGE`; điền Kết quả.
+
+### Phase 5: JMH benchmark (tuỳ chọn)
+
+1. Thêm `CronBenchmark` vào `java-benchmark`, so sánh `nextExecution` với `ExecutionTime` tái dùng; cập nhật README.
+
+Ngoài phạm vi: `describe` sai với `*/2`, `convert` AWS sang UNIX trả `0/15`, chấp nhận `1|2` ở UNIX, đối chiếu range vòng, DST và `L-3` với AWS thật.
+
+## Verification
+
+```bash
+mvn fmt:format
+mvn -pl modules/java/java-infra/java-component/java-cron -am test
+mvn -B -ntp verify
+```
+
+Phase 5 thêm:
+
+```bash
+mvn -pl modules/benchmark/java-benchmark -am clean package -DskipTests
+mvn -pl modules/workspace-rules -am test
+```
+
+## Kết quả
+
+Chưa thực hiện.

@@ -1,10 +1,8 @@
 package tungnn.tutor.java.infra.cron;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.cronutils.model.CronType;
 import java.time.Duration;
@@ -47,9 +45,10 @@ class AwsCronUtilsTest {
                     "15 10 ? * 6L 2019-2022"
                 })
         void shouldAcceptAwsExamples_InBothForms(String expression) {
-            assertDoesNotThrow(() -> AwsCronUtils.parseAndValidate(expression));
-            assertDoesNotThrow(() -> AwsCronUtils.parseAndValidate("cron(" + expression + ")"));
-            assertEquals("cron(" + expression + ")", AwsCronUtils.toAwsExpression(expression));
+            assertThatCode(() -> AwsCronUtils.parseAndValidate(expression)).doesNotThrowAnyException();
+            assertThatCode(() -> AwsCronUtils.parseAndValidate("cron(" + expression + ")"))
+                    .doesNotThrowAnyException();
+            assertThat(AwsCronUtils.toAwsExpression(expression)).isEqualTo("cron(" + expression + ")");
         }
 
         @ParameterizedTest
@@ -86,13 +85,13 @@ class AwsCronUtilsTest {
                     ""
                 })
         void shouldRejectInvalidExpression(String expression) {
-            assertFalse(AwsCronUtils.isValid(expression));
-            assertThrows(IllegalArgumentException.class, () -> AwsCronUtils.parseAndValidate(expression));
+            assertThat(AwsCronUtils.isValid(expression)).isFalse();
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.parseAndValidate(expression));
         }
 
         @Test
         void shouldDescribeExpression() {
-            assertTrue(AwsCronUtils.describe(BASE_CRON, Locale.ENGLISH).contains("12:00"));
+            assertThat(AwsCronUtils.describe(BASE_CRON, Locale.ENGLISH)).contains("12:00");
         }
     }
 
@@ -102,7 +101,6 @@ class AwsCronUtilsTest {
 
         @ParameterizedTest
         @CsvSource({
-            // 2026-10-01 is a Thursday
             "0 10 ? * 1 *,           2026-10-01T00:00Z, 2026-10-04T10:00Z",
             "0 10 ? * SUN *,         2026-10-01T00:00Z, 2026-10-04T10:00Z",
             "0 10 ? * L *,           2026-10-01T00:00Z, 2026-10-03T10:00Z",
@@ -118,29 +116,22 @@ class AwsCronUtilsTest {
             "50-10 10 * * ? *,       2026-10-01T10:10Z, 2026-10-01T10:50Z"
         })
         void shouldComputeNextExecution(String expression, ZonedDateTime from, ZonedDateTime expected) {
-            assertEquals(
-                    expected, AwsCronUtils.getNextExecution(expression, from).orElseThrow());
+            assertThat(AwsCronUtils.getNextExecution(expression, from)).contains(expected);
         }
 
         @Test
         void shouldComputeLastExecutionAndDurations() {
             ZonedDateTime from = utc(2026, 10, 1, 13, 0);
 
-            assertEquals(
-                    utc(2026, 10, 1, 12, 0),
-                    AwsCronUtils.getLastExecution(BASE_CRON, from).orElseThrow());
-            assertEquals(
-                    Duration.ofHours(23),
-                    AwsCronUtils.getTimeToNextExecution(BASE_CRON, from).orElseThrow());
-            assertEquals(
-                    Duration.ofHours(1),
-                    AwsCronUtils.getTimeFromLastExecution(BASE_CRON, from).orElseThrow());
+            assertThat(AwsCronUtils.getLastExecution(BASE_CRON, from)).contains(utc(2026, 10, 1, 12, 0));
+            assertThat(AwsCronUtils.getTimeToNextExecution(BASE_CRON, from)).contains(Duration.ofHours(23));
+            assertThat(AwsCronUtils.getTimeFromLastExecution(BASE_CRON, from)).contains(Duration.ofHours(1));
         }
 
         @Test
         void shouldReturnEmpty_WhenYearIsPast() {
-            assertTrue(AwsCronUtils.getNextExecution("0 10 * * ? 2019", utc(2026, 1, 1, 0, 0))
-                    .isEmpty());
+            assertThat(AwsCronUtils.getNextExecution("0 10 * * ? 2019", utc(2026, 1, 1, 0, 0)))
+                    .isEmpty();
         }
     }
 
@@ -153,13 +144,13 @@ class AwsCronUtilsTest {
             String result = AwsCronUtils.generateCronForDateRanges(
                     "cron(0 12 ? * MON-FRI *)", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5));
 
-            assertEquals("0 12 1-5 10 ? 2026", result);
+            assertThat(result).isEqualTo("0 12 1-5 10 ? 2026");
         }
 
         @Test
         void shouldGenerateCronForDayOfMonths() {
-            assertEquals(
-                    "0 12 1,15 10 ? 2026", AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(15, 1), 10, 2026));
+            assertThat(AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(15, 1), 10, 2026))
+                    .isEqualTo("0 12 1,15 10 ? 2026");
         }
 
         @Test
@@ -167,11 +158,10 @@ class AwsCronUtilsTest {
             LocalDate from = LocalDate.of(2026, 10, 5);
             LocalDate end = LocalDate.of(2026, 10, 1);
 
-            assertThrows(
-                    IllegalArgumentException.class, () -> AwsCronUtils.generateCronForDateRanges(BASE_CRON, from, end));
-            assertThrows(
-                    IllegalArgumentException.class,
-                    () -> AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(1), 10, 2200));
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> AwsCronUtils.generateCronForDateRanges(BASE_CRON, from, end));
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(1), 10, 2200));
         }
     }
 
@@ -189,24 +179,24 @@ class AwsCronUtilsTest {
                     "0 10 LW * ? *;       0 0 10 LW * ? *"
                 })
         void shouldMapToAndFromQuartz(String aws, String quartz) {
-            assertEquals(quartz, AwsCronUtils.toQuartz(aws));
-            assertEquals(aws, AwsCronUtils.fromQuartz(quartz));
+            assertThat(AwsCronUtils.toQuartz(aws)).isEqualTo(quartz);
+            assertThat(AwsCronUtils.fromQuartz(quartz)).isEqualTo(aws);
         }
 
         @Test
         void shouldAddYear_WhenQuartzHasNone() {
-            assertEquals("0 12 * * ? *", AwsCronUtils.fromQuartz("0 0 12 * * ?"));
+            assertThat(AwsCronUtils.fromQuartz("0 0 12 * * ?")).isEqualTo("0 12 * * ? *");
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"30 0 12 * * ?", "* 0 12 * * ?", "0 0 12 ? * FRI-MON", "invalid"})
         void shouldRejectUnmappableQuartz(String quartz) {
-            assertThrows(IllegalArgumentException.class, () -> AwsCronUtils.fromQuartz(quartz));
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.fromQuartz(quartz));
         }
 
         @Test
         void shouldRejectYearBeyondQuartzRange() {
-            assertThrows(IllegalArgumentException.class, () -> AwsCronUtils.toQuartz("0 10 * * ? 2150"));
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.toQuartz("0 10 * * ? 2150"));
         }
 
         @ParameterizedTest
@@ -220,8 +210,8 @@ class AwsCronUtilsTest {
                     "15 12 * * ? *;      15 12 * * *"
                 })
         void shouldMapToAndFromUnix(String aws, String unix) {
-            assertEquals(unix, AwsCronUtils.toUnix(aws));
-            assertEquals(unix, AwsCronUtils.toUnix(AwsCronUtils.fromUnix(unix)));
+            assertThat(AwsCronUtils.toUnix(aws)).isEqualTo(unix);
+            assertThat(AwsCronUtils.toUnix(AwsCronUtils.fromUnix(unix))).isEqualTo(unix);
         }
 
         @ParameterizedTest
@@ -235,7 +225,7 @@ class AwsCronUtilsTest {
                     "0 8 * * *;    0 8 * * ? *"
                 })
         void shouldMapFromUnix(String unix, String aws) {
-            assertEquals(aws, AwsCronUtils.fromUnix(unix));
+            assertThat(AwsCronUtils.fromUnix(unix)).isEqualTo(aws);
         }
 
         @ParameterizedTest
@@ -248,8 +238,10 @@ class AwsCronUtilsTest {
 
             for (int i = 0; i < 14; i++) {
                 expected = AwsCronUtils.getNextExecution(aws, expected).orElseThrow();
-                actual = CronUtils.getNextExecution(unix, CronType.UNIX, actual).orElseThrow();
-                assertEquals(expected, actual, unix);
+                assertThat(CronUtils.getNextExecution(unix, CronType.UNIX, actual))
+                        .as(unix)
+                        .contains(expected);
+                actual = expected;
             }
         }
 
@@ -265,13 +257,13 @@ class AwsCronUtilsTest {
                     "0 10 ? * 2#1 *"
                 })
         void shouldRejectUnmappableToUnix(String aws) {
-            assertThrows(IllegalArgumentException.class, () -> AwsCronUtils.toUnix(aws));
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.toUnix(aws));
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"0 8 1 * 1", "0 8 * * 5-7", "0 8 * * 0-7", "0 8 * * 1/2", "0 0 8 * * *"})
         void shouldRejectUnmappableFromUnix(String unix) {
-            assertThrows(IllegalArgumentException.class, () -> AwsCronUtils.fromUnix(unix));
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.fromUnix(unix));
         }
     }
 }
