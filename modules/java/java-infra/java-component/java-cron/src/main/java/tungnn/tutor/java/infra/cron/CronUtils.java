@@ -9,7 +9,6 @@ import com.cronutils.builder.CronBuilder;
 import com.cronutils.descriptor.CronDescriptor;
 import com.cronutils.mapper.CronMapper;
 import com.cronutils.model.Cron;
-import com.cronutils.model.CronType;
 import com.cronutils.model.field.CronFieldName;
 import com.cronutils.model.field.expression.FieldExpression;
 import com.cronutils.model.time.ExecutionTime;
@@ -24,6 +23,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 public final class CronUtils {
 
@@ -95,13 +95,9 @@ public final class CronUtils {
         return new IllegalArgumentException("Unsupported cron conversion from " + source + " to " + target);
     }
 
-    public static Cron parseAndValidate(String cronExpression, CronType cronType) {
-        return parse(cronExpression, dialectFor(cronExpression, cronType));
-    }
-
-    public static boolean isValid(String cronExpression, CronType cronType) {
+    public static boolean isValid(String expression, CronDialect dialect) {
         try {
-            parseAndValidate(cronExpression, cronType);
+            parse(expression, dialect);
             return true;
         } catch (IllegalArgumentException e) {
             return false;
@@ -114,52 +110,51 @@ public final class CronUtils {
         return CronDescriptor.instance(locale).describe(cron);
     }
 
-    public static String describe(String cronExpression, CronType cronType, Locale locale) {
-        Cron cron = parseAndValidate(cronExpression, cronType);
-        return describe(cron, locale);
+    public static String describe(String expression, CronDialect dialect, Locale locale) {
+        return describe(parse(expression, dialect), locale);
     }
 
-    public static String describe(String cronExpression, CronType cronType) {
-        return describe(cronExpression, cronType, Locale.getDefault());
+    public static String describe(String expression, CronDialect dialect) {
+        return describe(expression, dialect, Locale.getDefault());
     }
 
-    public static String migrate(String cronExpression, CronType sourceType, CronMapper mapper) {
-        Objects.requireNonNull(mapper, "mapper must not be null");
-        return mapWith(mapper, cronExpression, dialectFor(cronExpression, sourceType));
+    public static Optional<ZonedDateTime> nextExecution(
+            String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        return evaluate(expression, dialect, time -> time.nextExecution(referenceTime));
     }
 
-    public static Optional<ZonedDateTime> getNextExecution(
-            String cronExpression, CronType cronType, ZonedDateTime fromTime) {
-        return evaluate(cronExpression, dialectFor(cronExpression, cronType), time -> time.nextExecution(fromTime));
+    public static Optional<ZonedDateTime> lastExecution(
+            String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        return evaluate(expression, dialect, time -> time.lastExecution(referenceTime));
     }
 
-    public static Optional<ZonedDateTime> getLastExecution(
-            String cronExpression, CronType cronType, ZonedDateTime fromTime) {
-        return evaluate(cronExpression, dialectFor(cronExpression, cronType), time -> time.lastExecution(fromTime));
+    public static Optional<Duration> timeUntilNextExecution(
+            String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        return evaluate(expression, dialect, time -> time.timeToNextExecution(referenceTime));
     }
 
-    public static Optional<Duration> getTimeToNextExecution(
-            String cronExpression, CronType cronType, ZonedDateTime fromTime) {
-        return evaluate(
-                cronExpression, dialectFor(cronExpression, cronType), time -> time.timeToNextExecution(fromTime));
+    public static Optional<Duration> timeSinceLastExecution(
+            String expression, CronDialect dialect, ZonedDateTime referenceTime) {
+        return evaluate(expression, dialect, time -> time.timeFromLastExecution(referenceTime));
     }
 
-    public static Optional<Duration> getTimeFromLastExecution(
-            String cronExpression, CronType cronType, ZonedDateTime fromTime) {
-        return evaluate(
-                cronExpression, dialectFor(cronExpression, cronType), time -> time.timeFromLastExecution(fromTime));
+    public static List<ZonedDateTime> nextExecutions(
+            String expression, CronDialect dialect, ZonedDateTime referenceTime, int count) {
+        if (count < 0) {
+            throw new IllegalArgumentException("count must not be negative: " + count);
+        }
+        ExecutionTime executionTime = executionTimeOf(expression, dialect);
+        return Stream.iterate(
+                        executionTime.nextExecution(referenceTime),
+                        Optional::isPresent,
+                        previous -> executionTime.nextExecution(previous.orElseThrow()))
+                .limit(count)
+                .map(Optional::orElseThrow)
+                .toList();
     }
 
-    public static String generateCronForDateRanges(
-            String cronExpression, CronType cronType, LocalDate dateFrom, LocalDate dateEnd) {
-
-        validateDateRange(dateFrom, dateEnd);
-
-        return generateCronForDateRanges(cronExpression, dialectFor(cronExpression, cronType), dateFrom, dateEnd);
-    }
-
-    static String generateCronForDateRanges(
-            String cronExpression, CronDialect dialect, LocalDate dateFrom, LocalDate dateEnd) {
+    public static String restrictToDateRange(
+            String expression, CronDialect dialect, LocalDate dateFrom, LocalDate dateEnd) {
 
         validateDateRange(dateFrom, dateEnd);
 
@@ -167,7 +162,21 @@ public final class CronUtils {
         int endDay = dateEnd.getDayOfMonth();
         FieldExpression daysOfMonth = (startDay == endDay) ? on(startDay) : between(startDay, endDay);
 
-        return restrictDates(cronExpression, dialect, daysOfMonth, YearMonth.from(dateFrom));
+        return restrictDates(expression, dialect, daysOfMonth, YearMonth.from(dateFrom));
+    }
+
+    public static String restrictToDaysOfMonth(
+            String expression, CronDialect dialect, Set<Integer> days, YearMonth yearMonth) {
+
+        validateDaysOfMonth(days);
+        Objects.requireNonNull(yearMonth, "yearMonth must not be null");
+
+        List<FieldExpression> sortedDays = new ArrayList<>();
+        days.stream().sorted().forEach(day -> sortedDays.add(on(day)));
+
+        FieldExpression daysOfMonth = sortedDays.size() == 1 ? sortedDays.getFirst() : and(sortedDays);
+
+        return restrictDates(expression, dialect, daysOfMonth, yearMonth);
     }
 
     private static void validateDateRange(LocalDate dateFrom, LocalDate dateEnd) {
@@ -185,50 +194,15 @@ public final class CronUtils {
         }
     }
 
-    public static String generateCronForDayOfMonths(
-            String cronExpression, CronType cronType, Set<Integer> dayOfMonths, int month, int year) {
-
-        validateDayOfMonths(dayOfMonths);
-        validateMonth(month);
-
-        return generateCronForDayOfMonths(
-                cronExpression, dialectFor(cronExpression, cronType), dayOfMonths, month, year);
-    }
-
-    static String generateCronForDayOfMonths(
-            String cronExpression, CronDialect dialect, Set<Integer> dayOfMonths, int month, int year) {
-
-        validateDayOfMonths(dayOfMonths);
-        validateMonth(month);
-
-        List<FieldExpression> sortedDays = new ArrayList<>();
-        dayOfMonths.stream().sorted().forEach(day -> sortedDays.add(on(day)));
-
-        FieldExpression daysOfMonth = sortedDays.size() == 1 ? sortedDays.getFirst() : and(sortedDays);
-
-        return restrictDates(cronExpression, dialect, daysOfMonth, YearMonth.of(year, month));
-    }
-
-    private static void validateDayOfMonths(Set<Integer> dayOfMonths) {
-        if (dayOfMonths == null || dayOfMonths.isEmpty()) {
+    private static void validateDaysOfMonth(Set<Integer> days) {
+        if (days == null || days.isEmpty()) {
             throw new IllegalArgumentException("dayOfMonths cannot be null or empty");
         }
-        for (Integer day : dayOfMonths) {
+        for (Integer day : days) {
             if (day == null || day < 1 || day > 31) {
                 throw new IllegalArgumentException("dayOfMonths must contain values between 1 and 31");
             }
         }
-    }
-
-    private static void validateMonth(int month) {
-        if (month < 1 || month > 12) {
-            throw new IllegalArgumentException("month must be between 1 and 12");
-        }
-    }
-
-    private static CronDialect dialectFor(String cronExpression, CronType cronType) {
-        Objects.requireNonNull(cronExpression, "cronExpression must not be null");
-        return CronDialect.from(cronType);
     }
 
     private static String restrictDates(

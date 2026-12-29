@@ -54,17 +54,6 @@ public enum CronDialect {
         return replacesDayOfWeekWithQuestionMark;
     }
 
-    static CronDialect from(CronType cronType) {
-        Objects.requireNonNull(cronType, "cronType must not be null");
-        return switch (cronType) {
-            case UNIX -> UNIX;
-            case CRON4J -> CRON4J;
-            case QUARTZ -> QUARTZ;
-            case SPRING -> SPRING;
-            case SPRING53 -> SPRING53;
-        };
-    }
-
     String normalize(String expression) {
         return Objects.requireNonNull(expression, "cronExpression must not be null");
     }

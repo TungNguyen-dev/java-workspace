@@ -103,6 +103,11 @@ Method convenience:
 2. `AwsCronUtils` chỉ còn uỷ quyền.
 3. Cập nhật test theo tên mới, giữ nguyên giá trị kỳ vọng; README mô tả cả hai class.
 
+> **Comment (2026-12-29, từ Phase 3):** `restrictToDaysOfMonth` nhận `YearMonth` nên test message `month must be between 1 and 12` được thay bằng test `yearMonth must not be null`; month ngoài khoảng giờ ném `DateTimeException` ngay khi caller tạo `YearMonth`.
+> **Comment (2026-12-29, từ Phase 3):** `migrate` với `CronMapper` tuỳ biến không còn method riêng; vẫn viết được bằng `mapper.map(CronUtils.parse(expression, dialect)).asString()`.
+> **Comment (2026-12-29, từ Phase 3):** `nextExecutions` vẫn validate expression khi `count = 0` và chưa kiểm tra `referenceTime` null (với `count = 0` và `null` trả list rỗng hoặc NPE tuỳ thư viện); Phase 4 thêm `requireNonNull` cho cả method này.
+> **Comment (2026-12-29, từ Phase 3):** `AwsCronUtils.restrictTo*` không còn normalize trước khi validate ngày, nên khi cả expression lẫn ngày đều sai thì lỗi về ngày được ném trước và message lỗi parse hiện expression gốc.
+
 ### Phase 4: sửa lỗi (đổi hành vi)
 
 1. Luôn pin year khi dialect có field year; ngược lại ném lỗi.
@@ -110,6 +115,8 @@ Method convenience:
 3. Kiểm tra ngày theo `YearMonth`.
 4. `isValid(null)` trả `false`; `Objects.requireNonNull` cho `referenceTime`; message riêng cho phần tử `null`.
 5. Mỗi lỗi một test hồi quy, cập nhật README; commit `fix(cron)!:` kèm `BREAKING CHANGE`; điền Kết quả.
+
+> **Comment (2026-12-29, từ Phase 2):** `convert` `QUARTZ` sang `CRON4J` âm thầm bỏ seconds và year (`30 0 10 ? * MON 2026` thành `0 10 * * 1`); kết quả từ mapper của thư viện không được parse lại; đang chờ người dùng quyết định.
 
 ### Phase 5: JMH benchmark (tuỳ chọn)
 

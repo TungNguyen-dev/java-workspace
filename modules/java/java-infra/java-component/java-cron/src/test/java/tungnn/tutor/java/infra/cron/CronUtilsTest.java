@@ -1,13 +1,13 @@
 package tungnn.tutor.java.infra.cron;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-import com.cronutils.mapper.CronMapper;
-import com.cronutils.model.CronType;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Collections;
@@ -25,8 +25,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class CronUtilsTest {
 
     private static final String BASE_QUARTZ_CRON = "0 0 12 * * ? *";
-    private static final int TARGET_MONTH = 10;
-    private static final int TARGET_YEAR = 2026;
+    private static final YearMonth TARGET_YEAR_MONTH = YearMonth.of(2026, 10);
 
     @Nested
     @DisplayName("Tests for parsing")
@@ -36,10 +35,9 @@ class CronUtilsTest {
         @CsvSource(
                 delimiter = ';',
                 value = {"QUARTZ; 0 0 12 * * ? *", "UNIX; 0 12 * * 1-5", "SPRING; 0 0 12 * * ?"})
-        void shouldParseAndAcceptValidExpression(CronType cronType, String expression) {
-            assertThat(CronUtils.parseAndValidate(expression, cronType).asString())
-                    .isEqualTo(expression);
-            assertThat(CronUtils.isValid(expression, cronType)).isTrue();
+        void shouldParseAndAcceptValidExpression(CronDialect dialect, String expression) {
+            assertThat(CronUtils.parse(expression, dialect).asString()).isEqualTo(expression);
+            assertThat(CronUtils.isValid(expression, dialect)).isTrue();
         }
 
         @ParameterizedTest
@@ -53,19 +51,19 @@ class CronUtilsTest {
                     "SPRING; 0 0 12 * *",
                     "SPRING; 0 0 24 * * ?"
                 })
-        void shouldRejectInvalidExpression(CronType cronType, String expression) {
-            assertThat(CronUtils.isValid(expression, cronType)).isFalse();
-            assertThatIllegalArgumentException().isThrownBy(() -> CronUtils.parseAndValidate(expression, cronType));
+        void shouldRejectInvalidExpression(CronDialect dialect, String expression) {
+            assertThat(CronUtils.isValid(expression, dialect)).isFalse();
+            assertThatIllegalArgumentException().isThrownBy(() -> CronUtils.parse(expression, dialect));
         }
 
         @Test
         void shouldRejectNullArguments() {
             assertThatNullPointerException()
-                    .isThrownBy(() -> CronUtils.parseAndValidate(null, CronType.UNIX))
+                    .isThrownBy(() -> CronUtils.parse(null, CronDialect.UNIX))
                     .withMessage("cronExpression must not be null");
             assertThatNullPointerException()
-                    .isThrownBy(() -> CronUtils.parseAndValidate("0 12 * * *", (CronType) null))
-                    .withMessage("cronType must not be null");
+                    .isThrownBy(() -> CronUtils.parse("0 12 * * *", null))
+                    .withMessage("dialect must not be null");
         }
     }
 
@@ -75,31 +73,37 @@ class CronUtilsTest {
 
         @Test
         void shouldDescribeExpression_InGivenLocale() {
-            assertThat(CronUtils.describe("0 12 * * *", CronType.UNIX, Locale.ENGLISH))
+            assertThat(CronUtils.describe("0 12 * * *", CronDialect.UNIX, Locale.ENGLISH))
                     .isEqualTo("at 12:00");
         }
 
         @Test
+        void shouldDescribeExpression_InDefaultLocale() {
+            assertThat(CronUtils.describe("0 12 * * *", CronDialect.UNIX))
+                    .isEqualTo(CronUtils.describe("0 12 * * *", CronDialect.UNIX, Locale.getDefault()));
+        }
+
+        @Test
         void shouldDescribeParsedCron_InGivenLocale() {
-            assertThat(CronUtils.describe(CronUtils.parseAndValidate("0 0 12 * * ?", CronType.QUARTZ), Locale.ENGLISH))
+            assertThat(CronUtils.describe(CronUtils.parse("0 0 12 * * ?", CronDialect.QUARTZ), Locale.ENGLISH))
                     .isEqualTo("at 12:00");
         }
     }
 
     @Nested
-    @DisplayName("Tests for migrate")
-    class MigrateTests {
+    @DisplayName("Tests for convert")
+    class ConvertTests {
 
         @Test
-        void shouldMigrateQuartzToUnix() {
-            assertThat(CronUtils.migrate("0 0 12 ? * MON-FRI", CronType.QUARTZ, CronMapper.fromQuartzToUnix()))
+        void shouldConvertQuartzToUnix() {
+            assertThat(CronUtils.convert("0 0 12 ? * MON-FRI", CronDialect.QUARTZ, CronDialect.UNIX))
                     .isEqualTo("0 12 * * 1-5");
         }
 
         @Test
         void shouldRejectInvalidSourceExpression() {
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> CronUtils.migrate("invalid", CronType.QUARTZ, CronMapper.fromQuartzToUnix()));
+                    .isThrownBy(() -> CronUtils.convert("invalid", CronDialect.QUARTZ, CronDialect.UNIX));
         }
     }
 
@@ -107,27 +111,78 @@ class CronUtilsTest {
     @DisplayName("Tests for execution times")
     class ExecutionTimeTests {
 
-        private final ZonedDateTime reference = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
+        private final ZonedDateTime referenceTime = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
 
         @ParameterizedTest
         @CsvSource(
                 delimiter = ';',
                 value = {"UNIX; 0 12 * * *", "QUARTZ; 0 0 12 * * ?"})
-        void shouldComputeExecutionTimesAndDurations(CronType cronType, String expression) {
-            assertThat(CronUtils.getNextExecution(expression, cronType, reference))
+        void shouldComputeExecutionTimesAndDurations(CronDialect dialect, String expression) {
+            assertThat(CronUtils.nextExecution(expression, dialect, referenceTime))
                     .contains(ZonedDateTime.of(2026, 10, 2, 12, 0, 0, 0, ZoneOffset.UTC));
-            assertThat(CronUtils.getLastExecution(expression, cronType, reference))
+            assertThat(CronUtils.lastExecution(expression, dialect, referenceTime))
                     .contains(ZonedDateTime.of(2026, 10, 1, 12, 0, 0, 0, ZoneOffset.UTC));
-            assertThat(CronUtils.getTimeToNextExecution(expression, cronType, reference))
+            assertThat(CronUtils.timeUntilNextExecution(expression, dialect, referenceTime))
                     .contains(Duration.ofHours(23));
-            assertThat(CronUtils.getTimeFromLastExecution(expression, cronType, reference))
+            assertThat(CronUtils.timeSinceLastExecution(expression, dialect, referenceTime))
                     .contains(Duration.ofHours(1));
         }
     }
 
     @Nested
-    @DisplayName("Tests for generateCronForDateRanges")
-    class GenerateCronForDateRangesTests {
+    @DisplayName("Tests for nextExecutions")
+    class NextExecutionsTests {
+
+        private final ZonedDateTime referenceTime = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
+
+        @Test
+        void shouldReturnRequestedNumberOfExecutions_InAscendingOrder() {
+            assertThat(CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, referenceTime, 3))
+                    .containsExactly(
+                            ZonedDateTime.of(2026, 10, 2, 12, 0, 0, 0, ZoneOffset.UTC),
+                            ZonedDateTime.of(2026, 10, 3, 12, 0, 0, 0, ZoneOffset.UTC),
+                            ZonedDateTime.of(2026, 10, 4, 12, 0, 0, 0, ZoneOffset.UTC));
+        }
+
+        @Test
+        void shouldReturnEmptyList_WhenCountIsZero() {
+            assertThat(CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, referenceTime, 0))
+                    .isEmpty();
+        }
+
+        @Test
+        void shouldReturnFewerResults_WhenScheduleEnds() {
+            assertThat(CronUtils.nextExecutions("0 0 12 1 1 ? 2027-2028", CronDialect.QUARTZ, referenceTime, 5))
+                    .containsExactly(
+                            ZonedDateTime.of(2027, 1, 1, 12, 0, 0, 0, ZoneOffset.UTC),
+                            ZonedDateTime.of(2028, 1, 1, 12, 0, 0, 0, ZoneOffset.UTC));
+        }
+
+        @Test
+        void shouldReturnImmutableList() {
+            List<ZonedDateTime> executions = CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, referenceTime, 1);
+
+            assertThatExceptionOfType(UnsupportedOperationException.class)
+                    .isThrownBy(() -> executions.add(referenceTime));
+        }
+
+        @Test
+        void shouldRejectNegativeCount() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> CronUtils.nextExecutions("0 12 * * *", CronDialect.UNIX, referenceTime, -1))
+                    .withMessage("count must not be negative: -1");
+        }
+
+        @Test
+        void shouldRejectInvalidExpression_WhenCountIsZero() {
+            assertThatIllegalArgumentException()
+                    .isThrownBy(() -> CronUtils.nextExecutions("invalid", CronDialect.UNIX, referenceTime, 0));
+        }
+    }
+
+    @Nested
+    @DisplayName("Tests for restrictToDateRange")
+    class RestrictToDateRangeTests {
 
         @Nested
         @DisplayName("Happy Path Cases")
@@ -135,12 +190,11 @@ class CronUtilsTest {
 
             @Test
             @DisplayName("Should generate valid cron when dateFrom equals dateEnd")
-            void shouldGenerateCron_WhenSingleDayGiven() {
+            void shouldRestrict_WhenSingleDayGiven() {
                 LocalDate dateFrom = LocalDate.of(2026, 10, 15);
                 LocalDate dateEnd = LocalDate.of(2026, 10, 15);
 
-                String result =
-                        CronUtils.generateCronForDateRanges(BASE_QUARTZ_CRON, CronType.QUARTZ, dateFrom, dateEnd);
+                String result = CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, dateFrom, dateEnd);
 
                 assertThat(result).isEqualTo("0 0 12 15 10 ? 2026");
             }
@@ -151,19 +205,18 @@ class CronUtilsTest {
                 LocalDate dateFrom = LocalDate.of(2026, 10, 1);
                 LocalDate dateEnd = LocalDate.of(2026, 10, 5);
 
-                String result = CronUtils.generateCronForDateRanges("0 12 * * 1-5", CronType.UNIX, dateFrom, dateEnd);
+                String result = CronUtils.restrictToDateRange("0 12 * * 1-5", CronDialect.UNIX, dateFrom, dateEnd);
 
                 assertThat(result).isEqualTo("0 12 1-5 10 1-5");
             }
 
             @Test
             @DisplayName("Should generate valid range cron when dateFrom is before dateEnd")
-            void shouldGenerateCron_WhenDateRangeGiven() {
+            void shouldRestrict_WhenDateRangeGiven() {
                 LocalDate dateFrom = LocalDate.of(2026, 10, 1);
                 LocalDate dateEnd = LocalDate.of(2026, 10, 5);
 
-                String result =
-                        CronUtils.generateCronForDateRanges(BASE_QUARTZ_CRON, CronType.QUARTZ, dateFrom, dateEnd);
+                String result = CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, dateFrom, dateEnd);
 
                 assertThat(result).isEqualTo("0 0 12 1-5 10 ? 2026");
             }
@@ -180,12 +233,12 @@ class CronUtilsTest {
 
                 assertThatIllegalArgumentException()
                         .isThrownBy(() ->
-                                CronUtils.generateCronForDateRanges(BASE_QUARTZ_CRON, CronType.QUARTZ, null, validDate))
+                                CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, null, validDate))
                         .withMessage("dateFrom and dateEnd must not be null");
 
                 assertThatIllegalArgumentException()
                         .isThrownBy(() ->
-                                CronUtils.generateCronForDateRanges(BASE_QUARTZ_CRON, CronType.QUARTZ, validDate, null))
+                                CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, validDate, null))
                         .withMessage("dateFrom and dateEnd must not be null");
             }
 
@@ -196,8 +249,8 @@ class CronUtilsTest {
                 LocalDate dateEnd = LocalDate.of(2026, 10, 5);
 
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDateRanges(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, dateFrom, dateEnd))
+                        .isThrownBy(() ->
+                                CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, dateFrom, dateEnd))
                         .withMessage("dateFrom must be before or equal to dateEnd");
             }
 
@@ -208,8 +261,8 @@ class CronUtilsTest {
                 LocalDate dateEnd = LocalDate.of(2026, 11, 5);
 
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDateRanges(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, dateFrom, dateEnd))
+                        .isThrownBy(() ->
+                                CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, dateFrom, dateEnd))
                         .withMessage("dateFrom and dateEnd must be in the same month");
             }
 
@@ -220,8 +273,8 @@ class CronUtilsTest {
                 LocalDate dateEnd = LocalDate.of(2026, 10, 5);
 
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDateRanges(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, dateFrom, dateEnd))
+                        .isThrownBy(() ->
+                                CronUtils.restrictToDateRange(BASE_QUARTZ_CRON, CronDialect.QUARTZ, dateFrom, dateEnd))
                         .withMessage("dateFrom and dateEnd must be in the same year");
             }
 
@@ -233,15 +286,15 @@ class CronUtilsTest {
                 LocalDate dateEnd = LocalDate.of(2026, 10, 5);
 
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDateRanges(
-                                invalidBaseCron, CronType.QUARTZ, dateFrom, dateEnd));
+                        .isThrownBy(() ->
+                                CronUtils.restrictToDateRange(invalidBaseCron, CronDialect.QUARTZ, dateFrom, dateEnd));
             }
         }
     }
 
     @Nested
-    @DisplayName("Tests for generateCronForDayOfMonths")
-    class GenerateCronForDayOfMonthsTests {
+    @DisplayName("Tests for restrictToDaysOfMonth")
+    class RestrictToDaysOfMonthTests {
 
         @Nested
         @DisplayName("Happy Path Cases")
@@ -249,22 +302,22 @@ class CronUtilsTest {
 
             @Test
             @DisplayName("Should generate valid cron for a single day of month")
-            void shouldGenerateCron_WhenSingleDayGiven() {
+            void shouldRestrict_WhenSingleDayGiven() {
                 Set<Integer> dayOfMonths = Set.of(15);
 
-                String result = CronUtils.generateCronForDayOfMonths(
-                        BASE_QUARTZ_CRON, CronType.QUARTZ, dayOfMonths, TARGET_MONTH, TARGET_YEAR);
+                String result = CronUtils.restrictToDaysOfMonth(
+                        BASE_QUARTZ_CRON, CronDialect.QUARTZ, dayOfMonths, TARGET_YEAR_MONTH);
 
                 assertThat(result).isEqualTo("0 0 12 15 10 ? 2026");
             }
 
             @Test
             @DisplayName("Should generate valid sorted cron for multiple discrete days of month")
-            void shouldGenerateCron_WhenMultipleDaysGiven() {
+            void shouldRestrict_WhenMultipleDaysGiven() {
                 Set<Integer> dayOfMonths = Set.of(20, 1, 10, 5);
 
-                String result = CronUtils.generateCronForDayOfMonths(
-                        BASE_QUARTZ_CRON, CronType.QUARTZ, dayOfMonths, TARGET_MONTH, TARGET_YEAR);
+                String result = CronUtils.restrictToDaysOfMonth(
+                        BASE_QUARTZ_CRON, CronDialect.QUARTZ, dayOfMonths, TARGET_YEAR_MONTH);
 
                 assertThat(result).isEqualTo("0 0 12 1,5,10,20 10 ? 2026");
             }
@@ -278,13 +331,13 @@ class CronUtilsTest {
             @DisplayName("Should throw exception when dayOfMonths is null or empty")
             void shouldThrowException_WhenDayOfMonthsIsNullOrEmpty() {
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, null, TARGET_MONTH, TARGET_YEAR))
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, null, TARGET_YEAR_MONTH))
                         .withMessage("dayOfMonths cannot be null or empty");
 
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, Collections.emptySet(), TARGET_MONTH, TARGET_YEAR))
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, Collections.emptySet(), TARGET_YEAR_MONTH))
                         .withMessage("dayOfMonths cannot be null or empty");
             }
 
@@ -293,31 +346,24 @@ class CronUtilsTest {
             void shouldThrowException_WhenDayOfMonthIsOutOfRange() {
                 Set<Integer> invalidLowDays = Set.of(0, 5);
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, invalidLowDays, TARGET_MONTH, TARGET_YEAR))
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, invalidLowDays, TARGET_YEAR_MONTH))
                         .withMessage("dayOfMonths must contain values between 1 and 31");
 
                 Set<Integer> invalidHighDays = Set.of(1, 32);
                 assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, invalidHighDays, TARGET_MONTH, TARGET_YEAR))
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, invalidHighDays, TARGET_YEAR_MONTH))
                         .withMessage("dayOfMonths must contain values between 1 and 31");
             }
 
             @Test
-            @DisplayName("Should throw exception when month is outside 1-12")
-            void shouldThrowException_WhenMonthIsOutOfRange() {
-                Set<Integer> validDays = Set.of(1, 5);
-
-                assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, validDays, 0, TARGET_YEAR))
-                        .withMessage("month must be between 1 and 12");
-
-                assertThatIllegalArgumentException()
-                        .isThrownBy(() -> CronUtils.generateCronForDayOfMonths(
-                                BASE_QUARTZ_CRON, CronType.QUARTZ, validDays, 13, TARGET_YEAR))
-                        .withMessage("month must be between 1 and 12");
+            @DisplayName("Should throw exception when yearMonth is null")
+            void shouldThrowException_WhenYearMonthIsNull() {
+                assertThatNullPointerException()
+                        .isThrownBy(() -> CronUtils.restrictToDaysOfMonth(
+                                BASE_QUARTZ_CRON, CronDialect.QUARTZ, Set.of(1, 5), null))
+                        .withMessage("yearMonth must not be null");
             }
         }
     }
@@ -326,7 +372,7 @@ class CronUtilsTest {
     @DisplayName("Tests for the generic core")
     class GenericCoreTests {
 
-        private final ZonedDateTime reference = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
+        private final ZonedDateTime referenceTime = ZonedDateTime.of(2026, 10, 1, 13, 0, 0, 0, ZoneOffset.UTC);
 
         @ParameterizedTest
         @CsvSource(
@@ -343,10 +389,10 @@ class CronUtilsTest {
             ZonedDateTime expected = ZonedDateTime.of(2026, 10, 2, 12, 0, 0, 0, ZoneOffset.UTC);
 
             assertThat(CronUtils.parse(expression, dialect).asString()).isEqualTo(expression);
-            assertThat(CronUtils.executionTimeOf(expression, dialect).nextExecution(reference))
+            assertThat(CronUtils.executionTimeOf(expression, dialect).nextExecution(referenceTime))
                     .contains(expected);
             assertThat(CronUtils.<Optional<ZonedDateTime>>evaluate(
-                            expression, dialect, time -> time.nextExecution(reference)))
+                            expression, dialect, time -> time.nextExecution(referenceTime)))
                     .contains(expected);
         }
 
@@ -425,7 +471,7 @@ class CronUtilsTest {
             List<ZonedDateTime> results = IntStream.range(0, 1_000)
                     .parallel()
                     .mapToObj(index -> CronUtils.evaluate(
-                                    "0 12 * * ? *", CronDialect.AWS, time -> time.nextExecution(reference))
+                                    "0 12 * * ? *", CronDialect.AWS, time -> time.nextExecution(referenceTime))
                             .orElseThrow())
                     .toList();
 

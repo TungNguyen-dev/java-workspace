@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-import com.cronutils.model.CronType;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.Locale;
@@ -45,10 +45,9 @@ class AwsCronUtilsTest {
                     "15 10 ? * 6L 2019-2022"
                 })
         void shouldAcceptAwsExamples_InBothForms(String expression) {
-            assertThatCode(() -> AwsCronUtils.parseAndValidate(expression)).doesNotThrowAnyException();
-            assertThatCode(() -> AwsCronUtils.parseAndValidate("cron(" + expression + ")"))
-                    .doesNotThrowAnyException();
-            assertThat(AwsCronUtils.toAwsExpression(expression)).isEqualTo("cron(" + expression + ")");
+            assertThatCode(() -> AwsCronUtils.parse(expression)).doesNotThrowAnyException();
+            assertThatCode(() -> AwsCronUtils.parse("cron(" + expression + ")")).doesNotThrowAnyException();
+            assertThat(AwsCronUtils.wrapInCronFunction(expression)).isEqualTo("cron(" + expression + ")");
         }
 
         @ParameterizedTest
@@ -86,7 +85,7 @@ class AwsCronUtilsTest {
                 })
         void shouldRejectInvalidExpression(String expression) {
             assertThat(AwsCronUtils.isValid(expression)).isFalse();
-            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.parseAndValidate(expression));
+            assertThatIllegalArgumentException().isThrownBy(() -> AwsCronUtils.parse(expression));
         }
 
         @Test
@@ -115,53 +114,61 @@ class AwsCronUtilsTest {
             "0/30 20-2 ? * MON-FRI *, 2026-10-02T23:45Z, 2026-10-05T00:00Z",
             "50-10 10 * * ? *,       2026-10-01T10:10Z, 2026-10-01T10:50Z"
         })
-        void shouldComputeNextExecution(String expression, ZonedDateTime from, ZonedDateTime expected) {
-            assertThat(AwsCronUtils.getNextExecution(expression, from)).contains(expected);
+        void shouldComputeNextExecution(String expression, ZonedDateTime referenceTime, ZonedDateTime expected) {
+            assertThat(AwsCronUtils.nextExecution(expression, referenceTime)).contains(expected);
         }
 
         @Test
         void shouldComputeLastExecutionAndDurations() {
-            ZonedDateTime from = utc(2026, 10, 1, 13, 0);
+            ZonedDateTime referenceTime = utc(2026, 10, 1, 13, 0);
 
-            assertThat(AwsCronUtils.getLastExecution(BASE_CRON, from)).contains(utc(2026, 10, 1, 12, 0));
-            assertThat(AwsCronUtils.getTimeToNextExecution(BASE_CRON, from)).contains(Duration.ofHours(23));
-            assertThat(AwsCronUtils.getTimeFromLastExecution(BASE_CRON, from)).contains(Duration.ofHours(1));
+            assertThat(AwsCronUtils.lastExecution(BASE_CRON, referenceTime)).contains(utc(2026, 10, 1, 12, 0));
+            assertThat(AwsCronUtils.timeUntilNextExecution(BASE_CRON, referenceTime))
+                    .contains(Duration.ofHours(23));
+            assertThat(AwsCronUtils.timeSinceLastExecution(BASE_CRON, referenceTime))
+                    .contains(Duration.ofHours(1));
+        }
+
+        @Test
+        void shouldListUpcomingExecutions() {
+            assertThat(AwsCronUtils.nextExecutions(BASE_CRON, utc(2026, 10, 1, 13, 0), 2))
+                    .containsExactly(utc(2026, 10, 2, 12, 0), utc(2026, 10, 3, 12, 0));
         }
 
         @Test
         void shouldReturnEmpty_WhenYearIsPast() {
-            assertThat(AwsCronUtils.getNextExecution("0 10 * * ? 2019", utc(2026, 1, 1, 0, 0)))
+            assertThat(AwsCronUtils.nextExecution("0 10 * * ? 2019", utc(2026, 1, 1, 0, 0)))
                     .isEmpty();
         }
     }
 
     @Nested
-    @DisplayName("Tests for generation")
-    class GenerationTests {
+    @DisplayName("Tests for date restriction")
+    class DateRestrictionTests {
 
         @Test
-        void shouldGenerateCronForDateRange() {
-            String result = AwsCronUtils.generateCronForDateRanges(
+        void shouldRestrictToDateRange() {
+            String result = AwsCronUtils.restrictToDateRange(
                     "cron(0 12 ? * MON-FRI *)", LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5));
 
             assertThat(result).isEqualTo("0 12 1-5 10 ? 2026");
         }
 
         @Test
-        void shouldGenerateCronForDayOfMonths() {
-            assertThat(AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(15, 1), 10, 2026))
+        void shouldRestrictToDaysOfMonth() {
+            assertThat(AwsCronUtils.restrictToDaysOfMonth(BASE_CRON, Set.of(15, 1), YearMonth.of(2026, 10)))
                     .isEqualTo("0 12 1,15 10 ? 2026");
         }
 
         @Test
         void shouldRejectInvalidInput() {
-            LocalDate from = LocalDate.of(2026, 10, 5);
-            LocalDate end = LocalDate.of(2026, 10, 1);
+            LocalDate dateFrom = LocalDate.of(2026, 10, 5);
+            LocalDate dateEnd = LocalDate.of(2026, 10, 1);
 
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> AwsCronUtils.generateCronForDateRanges(BASE_CRON, from, end));
+                    .isThrownBy(() -> AwsCronUtils.restrictToDateRange(BASE_CRON, dateFrom, dateEnd));
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> AwsCronUtils.generateCronForDayOfMonths(BASE_CRON, Set.of(1), 10, 2200));
+                    .isThrownBy(() -> AwsCronUtils.restrictToDaysOfMonth(BASE_CRON, Set.of(1), YearMonth.of(2200, 10)));
         }
     }
 
@@ -237,8 +244,8 @@ class AwsCronUtilsTest {
             ZonedDateTime actual = expected;
 
             for (int i = 0; i < 14; i++) {
-                expected = AwsCronUtils.getNextExecution(aws, expected).orElseThrow();
-                assertThat(CronUtils.getNextExecution(unix, CronType.UNIX, actual))
+                expected = AwsCronUtils.nextExecution(aws, expected).orElseThrow();
+                assertThat(CronUtils.nextExecution(unix, CronDialect.UNIX, actual))
                         .as(unix)
                         .contains(expected);
                 actual = expected;
