@@ -89,6 +89,11 @@ class AwsCronUtilsTest {
         }
 
         @Test
+        void shouldTreatNullExpressionAsInvalid() {
+            assertThat(AwsCronUtils.isValid(null)).isFalse();
+        }
+
+        @Test
         void shouldDescribeExpression() {
             assertThat(AwsCronUtils.describe(BASE_CRON, Locale.ENGLISH)).contains("12:00");
         }

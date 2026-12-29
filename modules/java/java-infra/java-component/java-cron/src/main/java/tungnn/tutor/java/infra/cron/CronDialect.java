@@ -9,12 +9,12 @@ import com.cronutils.parser.CronParser;
 import java.util.Objects;
 
 public enum CronDialect {
-    UNIX(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX), false),
-    CRON4J(CronDefinitionBuilder.instanceDefinitionFor(CronType.CRON4J), false),
-    QUARTZ(CronDefinitionBuilder.instanceDefinitionFor(CronType.QUARTZ), true),
-    SPRING(CronDefinitionBuilder.instanceDefinitionFor(CronType.SPRING), true),
-    SPRING53(CronDefinitionBuilder.instanceDefinitionFor(CronType.SPRING53), false),
-    AWS(AwsDialectUtils.DEFINITION, true) {
+    UNIX(CronDefinitionBuilder.instanceDefinitionFor(CronType.UNIX)),
+    CRON4J(CronDefinitionBuilder.instanceDefinitionFor(CronType.CRON4J)),
+    QUARTZ(CronDefinitionBuilder.instanceDefinitionFor(CronType.QUARTZ)),
+    SPRING(CronDefinitionBuilder.instanceDefinitionFor(CronType.SPRING)),
+    SPRING53(CronDefinitionBuilder.instanceDefinitionFor(CronType.SPRING53)),
+    AWS(AwsDialectUtils.DEFINITION) {
         @Override
         String normalize(String expression) {
             return AwsDialectUtils.normalize(expression);
@@ -34,12 +34,10 @@ public enum CronDialect {
 
     private final CronDefinition definition;
     private final CronParser parser;
-    private final boolean replacesDayOfWeekWithQuestionMark;
 
-    CronDialect(CronDefinition definition, boolean replacesDayOfWeekWithQuestionMark) {
+    CronDialect(CronDefinition definition) {
         this.definition = definition;
         this.parser = new CronParser(definition);
-        this.replacesDayOfWeekWithQuestionMark = replacesDayOfWeekWithQuestionMark;
     }
 
     public CronDefinition definition() {
@@ -48,10 +46,6 @@ public enum CronDialect {
 
     public boolean supportsYear() {
         return definition.getFieldDefinition(CronFieldName.YEAR) != null;
-    }
-
-    public boolean replacesDayOfWeekWithQuestionMark() {
-        return replacesDayOfWeekWithQuestionMark;
     }
 
     String normalize(String expression) {
