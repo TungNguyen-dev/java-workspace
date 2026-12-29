@@ -1,6 +1,6 @@
 # Vòng đời phát triển (SDLC)
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: toàn workspace
 
 Repo là một multi-module Maven nhưng các module không có cùng vòng đời: thư viện chỉ cần `mvn install`, tool CLI đóng thành jar chạy được, plugin Dev Desk đóng thành zip, demo Spring không có release. File này giữ khung 8 pha và Definition of Done chung; mỗi loại project chỉ ghi phần khác biệt ở file riêng.
 
@@ -44,7 +44,7 @@ Repo hiện không có pipeline CI; pha test và build là lệnh Maven chạy c
 - [ ] Plan (nếu có) đổi sang `Done` và điền phần Kết quả; bảng ở [../plans/README.md](../plans/README.md) khớp.
 - [ ] Code tuân thủ [../guides/conventions.md](../guides/conventions.md), đã chạy `mvn fmt:format`.
 - [ ] `mvn -pl <module> -am verify` pass.
-- [ ] Không secret trong code, test, docs; biến mới ghi ở README module sở hữu; biến phải điền còn có tên trong `.env.example`.
+- [ ] Không secret trong code, test, docs; biến mới ghi ở README module sở hữu; biến phải điền và biến tuỳ chọn do project đặt tên còn có trong `.env.example`.
 - [ ] README của module cập nhật (mục đích, cách chạy, bảng class).
 - [ ] Thêm hoặc đổi phụ thuộc giữa các module thì cập nhật [../architecture/overview.md](../architecture/overview.md).
 - [ ] Commit theo Conventional Commits (`feat(ai): ...`, `build: ...`).

@@ -1,6 +1,6 @@
 # Docs kỹ thuật java-workspace
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: toàn workspace
 
 `docs/` là nơi giữ kiến trúc, luồng xử lý, quy ước, hướng dẫn mở rộng và lý do thiết kế. README trong từng module vẫn là entry ngắn bằng tiếng Anh (mục đích, cách chạy, bảng class). Docs ở đây viết bằng tiếng Việt, giữ nguyên identifier, path và thuật ngữ kỹ thuật.
 
@@ -32,7 +32,7 @@ Mỗi loại thông tin chỉ được mô tả đầy đủ ở một file. Nơ
 | Lệnh build/run jar, đóng gói portable | [tools/README.md](../tools/README.md) |
 | Biến môi trường và default của một app | README của module app, ví dụ [tool-dev-desk-app](../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
 | Biến môi trường của provider LLM | README [java-ai](../modules/java/java-infra/java-composite/java-ai/README.md) và `LlmProvider` trong code |
-| Biến phải điền để chạy | `.env.example` ở root (không có giá trị thật); biến tuỳ chọn ở README module, xem [guides/configuration.md](guides/configuration.md) |
+| Danh sách biến môi trường | `.env.example` ở root (không có giá trị thật): biến phải điền và, dạng comment, biến tuỳ chọn do project đặt tên; mô tả ở README module, xem [guides/configuration.md](guides/configuration.md) |
 | Bảng class/package của module | README của module đó |
 | Workflow chi tiết của tcm-book-trans | [tool-doc-trans-tcm-core/README.md](../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md) |
 | Kiến trúc, luồng xử lý, how-to mở rộng | `docs/` |

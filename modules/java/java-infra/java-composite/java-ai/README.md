@@ -22,7 +22,7 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../d
 
 ## Configuration
 
-Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never a provider variable: a tool sets the provider, the model (a key of `LlmModel`, e.g. `deepseek-v4-flash`), an optional effort and an optional temperature separately, with `*_PROVIDER`, `*_MODEL`, `*_EFFORT` and `*_TEMPERATURE` variables or CLI flags. `.env.example` lists only the keys to fill in; the optional variables are below.
+Providers are configured with environment variables such as `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL` (for example `DEEPSEEK_API_KEY`, `OLLAMA_BASE_URL`, `GEMINI_API_KEY`), or the generic `LLM_BASE_URL`, `LLM_API_KEY`. The model is never a provider variable: a tool sets the provider, the model (a key of `LlmModel`, e.g. `deepseek-v4-flash`), an optional effort and an optional temperature separately, with `*_PROVIDER`, `*_MODEL`, `*_EFFORT` and `*_TEMPERATURE` variables or CLI flags. `.env.example` lists the keys to fill in and, as comments, the optional variables this project names; vendor base URLs are only listed below.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

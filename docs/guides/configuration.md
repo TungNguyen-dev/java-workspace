@@ -1,12 +1,12 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
 
-Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. `.env.example` (root) chỉ liệt kê biến phải điền (secret, giá trị không có default và LLM mặc định của Dev Desk). Bảng giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
+Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. `.env.example` (root) liệt kê biến phải điền khi dùng tính năng tương ứng (dạng `NAME=`) và biến tuỳ chọn do project đặt tên (dạng comment `#NAME=default`). Bảng mô tả giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
 ## Quy tắc chung
 
-- `dev.env` ở root chứa giá trị thật và không được commit. `.env.example` chỉ chứa tên biến. Không ghi secret vào docs, README hay test.
+- `dev.env` ở root chứa giá trị thật và không được commit. `.env.example` không chứa giá trị thật. Không ghi secret vào docs, README hay test.
 - `tools/run-jar.sh` nạp `dev.env` (đổi bằng `ENV_FILE=...`) rồi chạy jar. Xem [tools/README.md](../../tools/README.md).
 - Spring Boot app đọc biến qua placeholder trong `application.yaml`, ví dụ `${DEV_DESK_PORT:8080}`; giá trị sau dấu `:` là default.
 - Đường dẫn trong `DEV_DESK_PLUGINS_DIR` và `DEV_DESK_DATA_DIR` nên là đường dẫn tuyệt đối. `HubProperties` chuẩn hóa `~` và đường dẫn tương đối theo thư mục làm việc.
@@ -19,7 +19,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`), parse ở `ClaudeCliOptions` (`java-claude`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MAX_TOOL_ROUNDS` (model và effort lấy từ `LlmSettings`, không từ biến này) |
-| `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS` | `plugin-doc-trans` | `TranslatorFactory` | [README plugin-doc-trans](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans/README.md#configuration) |
+| `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`, `DOCTRANS_PROMPT_DIR`, `DOCTRANS_PROMPT` | `plugin-doc-trans` | `TranslatorFactory` | [README plugin-doc-trans](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans/README.md#configuration) |
 | `DEV_DESK_DEFAULT_PROVIDER`, `DEV_DESK_DEFAULT_MODEL`, `DEV_DESK_DEFAULT_EFFORT`, `DEV_DESK_DEFAULT_TEMPERATURE` (LLM mặc định: provider như `deepseek`, model là một key của `LlmModel` như `deepseek-v4-flash`; effort và temperature tuỳ chọn) | `plugin-doc-trans`, `plugin-subtitle`, `plugin-tcm-book-trans`, `plugin-text-correction`, CLI `tool-doc-trans-tcm-core` | `TranslatorFactory`, `TcmLlmClientFactory`, `TextCorrectionTool`, `SubtitleTool`, `ChatSpecUtils` (đọc qua `LlmEnvConfig`, không qua `application.yaml`) | Giá trị sai (provider không chạy model đó, effort hoặc temperature không hợp lệ) báo lỗi nêu giá trị hợp lệ. Nếu thiếu: các dropdown để trống (`plugin-doc-trans` dùng `dummy`) |
 | `TCM_LLM_DEFAULT_*`, `TCM_LLM_<STEP>_*` (hậu tố `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-doc-trans-tcm-core` | `ChatSpecUtils` (`ENV_DEFAULT`, `ENV_STEP_PREFIX`) | [README tcm-book-trans](../../modules/tool/tool-core/tool-doc-trans-tcm-core/README.md#choosing-the-llm-per-step) |
 | `DOCTRANS_CLAUDE_SKILL_FILE`, `DOCTRANS_CLAUDE_SKILL_TIMEOUT_SECONDS`, `DOCTRANS_CLAUDE_SKILL_MAX_TURNS` | `plugin-doc-trans` | `TranslatorFactory` | Chỉ dùng khi provider là `claude-cli` và có tên skill: file `SKILL.md` thay cho việc gọi skill theo tên, và giới hạn của một lần chạy |
@@ -33,7 +33,10 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `OBSIDIAN_*` | `java-obsidian` | cấu hình Obsidian CLI/vault | [README java-obsidian](../../modules/java/java-infra/java-composite/java-obsidian/README.md) |
 | `SUBTITLE_*` (gồm `SUBTITLE_LLM_*` cho CLI dịch phụ đề) | `tool-subtitle-core`, `plugin-subtitle` | `SubtitleConfig` (`ENV_*`) | [README tool-subtitle-core](../../modules/tool/tool-core/tool-subtitle-core/README.md#configuration) |
 | `EMBEDDING_*`, `VECTOR_STORE_TYPE`, `CHROMA_*` | `java-embedding` | `EmbeddingProperties`, `VectorStoreProperties` | [README java-embedding](../../modules/java/java-infra/java-composite/java-embedding/README.md#configuration) |
-| `FINANCE_*` | `tool-finance-sync-core` | `FinanceSyncAssembler` | [README tool-finance-sync-core](../../modules/tool/tool-core/tool-finance-sync-core/README.md#run) |
+| `FINANCE_*` (gồm `FINANCE_LLM_*`: `_PROVIDER`, `_MODEL`, `_EFFORT`, `_TEMPERATURE`) | `tool-finance-sync-core` | `FinanceSyncAssembler` | [README tool-finance-sync-core](../../modules/tool/tool-core/tool-finance-sync-core/README.md#run) |
+| `TODO_*` | `tool-todo-core` | `TodoConfig` (`*_ENV`) | [README tool-todo-core](../../modules/tool/tool-core/tool-todo-core/README.md#run) |
+| `AI_HISTORY_*` | `tool-ai-history-core` | `AiHistoryConfig` | [README tool-ai-history-core](../../modules/tool/tool-core/tool-ai-history-core/README.md#sources) |
+| `CROSSREF_MAILTO` | `tool-citation-check-core` | `JdkHttpFetcher` (`MAILTO_ENV`) | [README tool-citation-check-core](../../modules/tool/tool-core/tool-citation-check-core/README.md#configuration) |
 | `LOG4J_DEBUG`, `LOG4J_CONFIGURATION_FILE` | `java-logging` | Log4j2 | [README java-logging](../../modules/java/java-base/java-logging/README.md#configuration) |
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-component/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-composite/java-aws/README.md) |
@@ -57,6 +60,6 @@ Trong Dev Desk, plugin truyền thư mục dữ liệu của plugin và thư m�
 ## Khi thêm một biến cấu hình mới
 
 1. Đọc nó ở đúng một nơi trong code (hằng số `ENV_*`), không rải chuỗi tên biến.
-2. Chỉ thêm tên vào `.env.example` (không có giá trị thật) khi biến không có default và người dùng phải điền.
+2. Thêm vào `.env.example` (không có giá trị thật): biến phải điền ở phần 1 dạng `NAME=`; biến tuỳ chọn do project đặt tên ở phần 2 dạng `#NAME=default`, default lấy từ code. Biến chuẩn tuỳ chọn của vendor hay nền tảng (`AWS_*`, `GOOGLE_*`, `VAULT_ADDR`, `LOG4J_*`, `*_BASE_URL` của vendor) không đưa vào.
 3. Ghi biến và default vào README của module sở hữu.
 4. Nếu là prefix mới, thêm một dòng vào bảng trên.

@@ -1,6 +1,7 @@
 # Copy to <DEV_DESK_DATA_DIR>/llm.properties (default: data/llm.properties) or to its parent folder.
 # The environment variable wins over this file. Empty values count as unset.
-# Only the keys you must fill in are listed; optional keys and their defaults are in the module READMEs.
+# Only the common keys are listed; .env.example at the repository root has the other keys and the
+# optional ones, and the module READMEs describe them.
 # Other providers use <PREFIX>_API_KEY; claude-cli and Ollama need no key.
 
 # --- Default LLM of the dev-desk forms ---
