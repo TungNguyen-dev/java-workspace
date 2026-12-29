@@ -2,6 +2,8 @@
 
 > Trạng thái: Done · Cập nhật: 2026-12-25 · Module: `.env.example`, `docs/`, README các module
 
+> **Comment (2026-12-30, from env-example-inventory):** quyết định "không đưa biến tuỳ chọn vào, kể cả dạng comment" đã được thay bởi [2026-12-29-env-example-inventory.md](2026-12-29-env-example-inventory.md). Plan này giữ trạng thái `Done`.
+
 ## Context
 
 `.env.example` có khoảng 140 biến, phần lớn đã có default trong code hoặc SDK (URL, timeout, pool, model embedding…). Người dùng muốn file chỉ còn **biến phải điền**. Không đổi code Java; `dev.env` hiện có vẫn chạy như cũ.

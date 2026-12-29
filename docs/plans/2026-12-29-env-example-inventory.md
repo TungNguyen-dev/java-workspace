@@ -1,6 +1,6 @@
 # Plan: .env.example theo biến bắt buộc và biến do project tự đặt
 
-> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: `.env.example`, `docs/`, README các module
+> Trạng thái: Done · Cập nhật: 2026-12-30 · Module: `.env.example`, `docs/`, README các module
 
 ## Context
 
@@ -54,11 +54,18 @@ Không đưa vào: biến chuẩn của vendor hay nền tảng mà tuỳ chọn
 Slot `java-workspace-2`, branch `refactor/env-example-groups`.
 
 1. Viết lại `.env.example` theo hai phần.
+   > **Comment (2026-12-30, from Phase 1):** đã đối chiếu với code, 147 tên trong file đều có nơi đọc và không thiếu biến nào do project đặt tên. Các điểm lệch so với bảng ở "Hướng làm":
+   >
+   > - Chỉ `anthropic`, `claude-cli`, `deepseek`, `google-genai`, `ollama`, `ollama-openai` có model trong `LlmModel`. `LlmSettings` từ chối các provider còn lại, nên `OPENAI_API_KEY`, `HF_TOKEN`, `MISTRAL_AI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `TOGETHER_API_KEY`, `NVIDIA_API_KEY`, `PERPLEXITY_API_KEY`, `XAI_API_KEY`, `LLM_BASE_URL` (và `LLM_API_KEY`, `LM_STUDIO_*`, `VLLM_*`) chỉ tới được qua `LlmClientProperties.fromEnv(provider, model)`, không app nào chọn được. Vẫn giữ trong file, kèm comment ghi rõ.
+   > - `_PROVIDER`/`_MODEL` của `SUBTITLE_LLM`, `PRICE_COMPARE_LLM`, `TCM_LLM_DEFAULT` nằm ở Phần 1; `_EFFORT`/`_TEMPERATURE` của chúng ở Phần 2 (không lặp tên).
+   > - Biến không có default cố định trong code, hoặc default phụ thuộc home folder, OS, provider hay định dạng tài liệu (`WEBDRIVER_CHROME_*`, `AI_HISTORY_*_DIR`, `FINANCE_APPLE_MAIL_ROOT`, `DOCTRANS_MAX_*`), để `#NAME=` rỗng và mô tả bằng comment. Nhờ vậy bỏ comment không tạo giá trị sai khi `source` hay khi `run.cmd` đọc.
 2. `docs/guides/configuration.md`: bổ sung prefix còn thiếu, sửa câu mô tả nội dung `.env.example`.
 3. Sửa các câu "chỉ liệt kê biến phải điền" ở `README.md`, `docs/README.md`, `docs/guides/add-llm-provider.md`, `docs/guides/add-usage-provider.md`, `docs/sdlc/`, README `java-ai`, skill `add-llm-provider`.
 4. Đồng bộ comment đầu file `llm.properties.example` của Dev Desk; ghi chú ở plan trim và index.
 
 ### Phase 2 (tuỳ chọn): script kiểm tra drift
+
+> **Comment (2026-12-30, from Phase 1):** không thực hiện theo đề xuất đã duyệt.
 
 Branch `feat/env-example-check` từ Phase 1: mọi tên trong `.env.example` phải có nơi đọc trong code, và ngược lại trừ danh sách loại trừ.
 
@@ -74,4 +81,16 @@ Thêm: mỗi tên trong file tìm được nơi đọc trong code; `tools/packag
 
 ## Kết quả
 
-Chưa thực hiện.
+Phase 1 xong ngày 2026-12-30 trên branch `refactor/env-example-groups`; Phase 2 không làm.
+
+Đã kiểm chứng:
+
+- `bash -n` và `source` file với `env -i`: đạt. 147 tên, không trùng, không giá trị nào chứa khoảng trắng, `<`, `>`, `$` ngoài `#GEMINI_BILLING_SERVICE="Gemini API"` (có dấu nháy, `source` và `run.cmd` đều bỏ nháy).
+- Mỗi tên đều có nơi đọc trong `src/main` (literal hoặc ghép từ prefix), kiểm bằng script tạm, không commit.
+- `tools/build-jar.sh tool-dev-desk-app`: BUILD SUCCESS. Dev Desk chạy với `ENV_FILE=.env.example` ở port 8082 trả `200`; khi trỏ `DEV_DESK_PLUGINS_DIR` tới `tools/bin/plugins` thì load đủ 11 plugin, không có `ERROR`.
+- Đoạn `sed` của `tools/package/package-app.sh` thay được `#DEV_DESK_PLUGINS_DIR=` và `#DEV_DESK_DATA_DIR=` (thử trên bản sao, không đóng gói thật).
+- Link Markdown trong các file đã sửa còn đúng; `mvn fmt:format` không đổi file nào.
+
+Lệch so với lệnh ở "Verification": jar phải gọi là `tool-dev-desk-app-1.0-SNAPSHOT`; build đặt thêm `ENV_FILE=.env.example` để không đọc `dev.env`.
+
+Chưa kiểm chứng: `run.cmd` trên Windows (chỉ đọc code), đóng gói portable thật, và việc biến rỗng ghi đè default của Spring.
