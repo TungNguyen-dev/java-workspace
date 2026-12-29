@@ -23,6 +23,11 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>tungnn.tutor.java.infra</groupId>
+            <artifactId>java-cron</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- JMH Core -->
         <dependency>
             <groupId>org.openjdk.jmh</groupId>

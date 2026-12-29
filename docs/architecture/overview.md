@@ -1,6 +1,6 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-29 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
@@ -115,7 +115,10 @@ flowchart TD
         mail[java-mail]
         ini[java-ini]
         pipe[java-pipeline]
+        cron[java-cron]
     end
+
+    bench[java-benchmark]
 
     dapp --> dcore
     dapp --> api
@@ -184,6 +187,8 @@ flowchart TD
     ai --> claude
     obs --> jackson
     aws --> ini
+
+    bench --> cron
 ```
 
 Cách đọc:

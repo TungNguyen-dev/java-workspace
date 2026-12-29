@@ -1,6 +1,6 @@
 # Plan: Tối ưu và chuẩn hoá java-cron
 
-> Trạng thái: Active · Cập nhật: 2026-12-29 · Module: `modules/java/java-infra/java-component/java-cron`, `modules/benchmark/java-benchmark`
+> Trạng thái: Done · Cập nhật: 2026-12-29 · Module: `modules/java/java-infra/java-component/java-cron`, `modules/benchmark/java-benchmark`
 
 ## Context
 
@@ -145,4 +145,30 @@ mvn -pl modules/workspace-rules -am test
 
 ## Kết quả
 
-Chưa thực hiện.
+Cả 5 Phase đã làm xong:
+
+| Phase | Pull request | Nội dung |
+| --- | --- | --- |
+| 1 | PR #47 | Bỏ comment `//`, đặt tên lại, bổ sung test và chuyển sang AssertJ |
+| 2 | PR #49 | `CronDialect` và lõi generic trong `CronUtils` |
+| 3 | PR #50 | Method convenience, đổi tên API public, `AwsCronUtils` chỉ uỷ quyền |
+| 4 | PR #51 | Pin year và day-of-week khi giới hạn ngày, sửa xử lý `null` và ngày không tồn tại |
+| 5 | PR #52 | `CronBenchmark` trong `java-benchmark` |
+
+Benchmark (chạy ngắn, chỉ mang tính tham khảo): dùng lại `ExecutionTime` tốn khoảng 20-22 µs/op, parse mỗi lần gọi tốn khoảng 49 µs/op. Số đo, máy và cấu hình JMH: [README java-benchmark](../../modules/benchmark/java-benchmark/README.md#results).
+
+Lệch so với plan:
+
+- `convert` hỗ trợ `AWS`↔`QUARTZ`, `AWS`↔`UNIX`, `QUARTZ`↔`UNIX`, `QUARTZ`↔`CRON4J`, `QUARTZ`↔`SPRING`; `SPRING53` không có cặp nào. Logic riêng của AWS nằm trong `AwsDialectUtils`.
+- `migrate` với `CronMapper` tuỳ biến không còn method riêng; caller gọi `mapper.map(CronUtils.parse(expression, dialect)).asString()`.
+- `restrictToDaysOfMonth` nhận `YearMonth`, nên test message `month must be between 1 and 12` được thay bằng test `yearMonth must not be null`.
+- `AwsCronUtils.restrictTo*` không còn normalize trước khi validate ngày: khi cả expression lẫn ngày đều sai, lỗi về ngày được ném trước.
+- Chỉ `QUARTZ` và `AWS` có field year và cả hai dùng `?`, nên nhánh đặt day-of-week `*` và method `CronDialect.replacesDayOfWeekWithQuestionMark()` đã bị xoá; `SPRING53` không cần đổi riêng.
+- `isValid(null, null)` vẫn ném NPE `dialect must not be null`; các message cũ `dayOfMonths ...` được giữ nguyên.
+- 7 test Testcontainers ngoài module lỗi khi verify ở Phase 1 do không lấy được Docker image; từ Phase 2 không gặp lại.
+
+Còn mở:
+
+- `convert` `QUARTZ` sang `CRON4J` vẫn âm thầm bỏ seconds và year, và kết quả từ mapper của `cron-utils` không được parse lại: chờ người dùng quyết định.
+- Chưa đối chiếu với AWS thật (gồm range vòng, DST, `L-3`).
+- Các mục ngoài phạm vi: `describe` sai với `*/2`, `convert` AWS sang UNIX trả `0/15`, UNIX chấp nhận `1|2`.
