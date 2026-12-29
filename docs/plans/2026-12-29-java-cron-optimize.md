@@ -91,6 +91,12 @@ Method convenience:
 3. Chuyển logic riêng của AWS (chuẩn hoá, mapping) vào sau `CronDialect` và `convert`.
 4. Test cho từng method generic và một test đa luồng.
 
+> **Comment (2026-12-29, từ Phase 1):** PR #47 đã squash merge; `mvn verify` trên máy này lỗi ở 7 test Testcontainers ngoài module vì không lấy được Docker image; tham số `fromTime` đổi tên ở Phase 3.
+> **Comment (2026-12-29, từ Phase 2):** Chạy `mvn -B -ntp verify` ở Phase 2 thì toàn bộ module pass (BUILD SUCCESS), không gặp lại lỗi Testcontainers.
+> **Comment (2026-12-29, từ Phase 2):** `convert` hỗ trợ `AWS`↔`QUARTZ`, `AWS`↔`UNIX`, `QUARTZ`↔`UNIX`, `QUARTZ`↔`CRON4J`, `QUARTZ`↔`SPRING` (theo các factory của `CronMapper`; `SPRING53` không có). `source == target` chỉ validate và trả dạng chuẩn hoá, tương đương `CronMapper.sameCron`.
+> **Comment (2026-12-29, từ Phase 2):** Các cặp dùng mapper của `cron-utils` không parse lại kết quả và có thể âm thầm mất dữ liệu (ví dụ `QUARTZ` sang `CRON4J` bỏ seconds và year); nên quyết định ở Phase 4.
+> **Comment (2026-12-29, từ Phase 2):** `CronDialect.replacesDayOfWeekWithQuestionMark` vẫn là `false` cho `SPRING53` để giữ hành vi cũ, Phase 4 đổi ở đây. Logic riêng của AWS nằm trong `AwsDialectUtils`; các overload package-private `generateCronFor*(…, CronDialect, …)` để Phase 3 đổi thành `restrictToDateRange` và `restrictToDaysOfMonth`.
+
 ### Phase 3: convenience (đổi tên API public)
 
 1. Viết các method convenience theo bảng trên, xoá tên cũ.
