@@ -41,7 +41,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-component/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-composite/java-aws/README.md) |
 | `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |
-| `DB_URL`, `DB_USER`, `DB_PASS` | `tool-db-schema-core`, `java-jasper`, `java-liquibase` | mẫu kết nối DB | README module tương ứng |
+| `DB_URL`, `DB_USER`, `DB_PASS` | `java-sample` | `jdbc.MetadataExtractorDemo` | [README java-sample](../../modules/java/java-core/java-sample/README.md) |
 
 ## Thứ tự tra giá trị của `java-ai`
 

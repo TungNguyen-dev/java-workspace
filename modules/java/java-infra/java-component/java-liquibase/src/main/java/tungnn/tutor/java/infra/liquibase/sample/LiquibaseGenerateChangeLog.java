@@ -1,33 +1,42 @@
 package tungnn.tutor.java.infra.liquibase.sample;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import liquibase.command.CommandScope;
 import liquibase.command.core.GenerateChangelogCommandStep;
 import liquibase.command.core.helpers.DbUrlConnectionArgumentsCommandStep;
 import liquibase.database.Database;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
+import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
+import tungnn.tutor.java.foundation.jdbc.ConnectionUtils.ConnectionConfig;
 
 public class LiquibaseGenerateChangeLog {
 
     private static final String OUTPUT_FILE = "storage/db/changelog/generated-changelog.xml";
-    private static final String DEFAULT_SCHEMA = "HR";
+    private static final String USAGE = "Usage: " + ConnectionUtils.USAGE + " [--schema <name>]";
 
-    static void main() {
-        String dbUrl = System.getenv("DB_URL");
-        String username = System.getenv("DB_USER");
-        String password = System.getenv("DB_PASS");
+    public static void main(String[] args) {
+        ConnectionConfig config;
+        try {
+            config = ConnectionUtils.parse(args);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.err.println(e.getMessage());
+            System.err.println(USAGE);
+            System.exit(2);
+            return;
+        }
 
         try {
-            try (Connection connection = DriverManager.getConnection(dbUrl, username, password)) {
+            try (Connection connection = ConnectionUtils.open(config)) {
                 Database database = createDatabase(connection);
-                database.setDefaultSchemaName(DEFAULT_SCHEMA);
+                if (config.schema() != null) {
+                    database.setDefaultSchemaName(config.schema());
+                }
 
                 generateChangeLog(database, OUTPUT_FILE);
             }
         } catch (Exception e) {
-            System.err.println("Failed to generate Liquibase changelog.");
+            System.err.println("Failed to generate Liquibase changelog: " + e.getMessage());
         }
     }
 

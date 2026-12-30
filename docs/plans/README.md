@@ -1,11 +1,12 @@
 # Plans
 
-> Trạng thái: Active · Cập nhật: 2026-12-29 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: toàn workspace
 
 Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ thống hiện tại: nguồn đúng về hiện trạng là code và các doc trong [architecture/](../architecture/overview.md) và [subsystems/](../subsystems/dev-desk.md). Khi xong hoặc bị thay thế, đổi trạng thái ở header và ở bảng dưới.
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-30-db-connection-args.md](2026-12-30-db-connection-args.md) | Active | `DbSchemaApp`, `JasperReportApp`, `LiquibaseGenerateChangeLog` nhận kết nối qua args (`ConnectionUtils`); đã làm xong, chờ merge; chưa chạy Jasper/Liquibase với DB thật |
 | [2026-12-29-env-example-inventory.md](2026-12-29-env-example-inventory.md) | Done | `.env.example` chia hai phần: biến phải điền và biến tuỳ chọn do project đặt tên (dạng comment); PR #53; không làm script kiểm tra drift |
 | [2026-12-29-java-cron-optimize.md](2026-12-29-java-cron-optimize.md) | Done | `java-cron`: đặt tên lại, lõi generic theo `CronDialect`, method convenience, sửa lỗi, benchmark JMH (PR #47, #49, #50, #51, #52); còn mở: `convert` `QUARTZ` sang `CRON4J` mất dữ liệu, chưa đối chiếu với AWS thật |
 | [2026-12-28-tcm-revise-translation.md](2026-12-28-tcm-revise-translation.md) | Draft | TCM translator chạy theo def.yaml dạng steps (engine, actions, verify); dev-desk chỉ còn file, def và cache; **TODO**, chưa thực hiện |
