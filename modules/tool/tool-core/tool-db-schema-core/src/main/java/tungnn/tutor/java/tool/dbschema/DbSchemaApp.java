@@ -1,55 +1,73 @@
 package tungnn.tutor.java.tool.dbschema;
 
+import java.io.PrintStream;
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
+import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
+import tungnn.tutor.java.foundation.jdbc.ConnectionUtils.ConnectionConfig;
+import tungnn.tutor.java.foundation.jdbc.JdbcException;
 import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
-public class DbSchemaApp {
+public final class DbSchemaApp {
 
-    static void main(String[] args) {
-        String url = System.getenv("DB_URL");
-        String user = System.getenv("DB_USER");
-        String password = System.getenv("DB_PASS");
+    private static final String USAGE = "Usage: " + ConnectionUtils.USAGE + " [--schema <name>]";
 
-        if (url == null || url.isBlank()) {
-            System.err.println("Error: the DB_URL environment variable is not set");
-            System.err.println("Set DB_URL, DB_USER and DB_PASS before running.");
-            return;
+    private DbSchemaApp() {}
+
+    public static void main(String[] args) {
+        var code = run(args, ConnectionUtils::open, ConnectionUtils::readPassword, System.out, System.err);
+        if (code != 0) {
+            System.exit(code);
+        }
+    }
+
+    static int run(
+            String[] args,
+            Function<ConnectionConfig, Connection> opener,
+            Function<String, char[]> passwordPrompt,
+            PrintStream out,
+            PrintStream err) {
+        if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+            out.println(USAGE);
+            return 0;
         }
 
-        // Change the catalog/schema to match the target database
-        // PostgreSQL: catalog = null / database_name, schema = "public"
-        // Oracle    : catalog = null, schema = "USERNAME" (upper case)
-        String catalog = null;
-        String schema = "HR";
+        ConnectionConfig config;
+        try {
+            config = ConnectionUtils.parse(args, passwordPrompt);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            err.println(e.getMessage());
+            err.println(USAGE);
+            return 2;
+        }
 
-        System.out.println("Connecting to Database...");
+        out.println("Connecting to Database...");
 
-        try (Connection connection = DriverManager.getConnection(url, user, password)) {
-            System.out.println("Connected successfully!");
+        try (Connection connection = opener.apply(config)) {
+            out.println("Connected successfully!");
 
             MetadataExtractor extractor = new DefaultMetadataExtractor();
 
             // -----------------------------------------------------------------
             // DEMO 1: Extract the whole schema (default)
             // -----------------------------------------------------------------
-            System.out.println("\n>>> Running Full Metadata Extraction...");
+            out.println("\n>>> Running Full Metadata Extraction...");
             long startTime = System.currentTimeMillis();
-            DatabaseSchema dbSchema = extractor.extract(connection, catalog, schema);
+            DatabaseSchema dbSchema = extractor.extract(connection, null, config.schema());
             long duration = System.currentTimeMillis() - startTime;
 
-            System.out.printf("Extractor completed in %d ms%n%n", duration);
+            out.printf("Extractor completed in %d ms%n%n", duration);
 
             // Print the extracted information
-            printSchemaOverview(dbSchema);
-            printDetailedSchema(dbSchema);
-
-        } catch (SQLException e) {
-            System.err.println("Database Connection / Extraction Error: " + e.getMessage());
-            e.printStackTrace();
+            printSchemaOverview(dbSchema, out);
+            printDetailedSchema(dbSchema, out);
+            return 0;
+        } catch (JdbcException | SQLException | MetadataExtractionException e) {
+            err.println("Database Connection / Extraction Error: " + e.getMessage());
+            return 1;
         }
     }
 
@@ -57,56 +75,56 @@ public class DbSchemaApp {
     // PRINT HELPERS
     // =========================================================================
 
-    private static void printSchemaOverview(DatabaseSchema schema) {
+    private static void printSchemaOverview(DatabaseSchema schema, PrintStream out) {
         if (schema == null) {
-            System.out.println("Schema is null!");
+            out.println("Schema is null!");
             return;
         }
 
-        System.out.println("==================================================");
-        System.out.println("               SCHEMA OVERVIEW                    ");
-        System.out.println("==================================================");
+        out.println("==================================================");
+        out.println("               SCHEMA OVERVIEW                    ");
+        out.println("==================================================");
         if (schema.meta() != null) {
-            System.out.printf("Database Name  : %s%n", schema.meta().databaseName());
-            System.out.printf("Schema Name    : %s%n", schema.meta().schemaName());
-            System.out.printf(
+            out.printf("Database Name  : %s%n", schema.meta().databaseName());
+            out.printf("Schema Name    : %s%n", schema.meta().schemaName());
+            out.printf(
                     "Engine         : %s (v%s)%n",
                     schema.meta().engineName(), schema.meta().engineVersion());
-            System.out.printf("Extracted At   : %s%n", schema.meta().extractedAt());
+            out.printf("Extracted At   : %s%n", schema.meta().extractedAt());
         }
-        System.out.println("--------------------------------------------------");
-        System.out.printf(
+        out.println("--------------------------------------------------");
+        out.printf(
                 "Tables Count    : %d%n",
                 schema.tables() != null ? schema.tables().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Views Count     : %d%n",
                 schema.views() != null ? schema.views().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Procedures Count: %d%n",
                 schema.procedures() != null ? schema.procedures().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Functions Count : %d%n",
                 schema.functions() != null ? schema.functions().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Triggers Count  : %d%n",
                 schema.triggers() != null ? schema.triggers().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Sequences Count : %d%n",
                 schema.sequences() != null ? schema.sequences().size() : 0);
-        System.out.printf(
+        out.printf(
                 "Custom Types    : %d%n",
                 schema.customTypes() != null ? schema.customTypes().size() : 0);
-        System.out.println("==================================================\n");
+        out.println("==================================================\n");
     }
 
-    private static void printDetailedSchema(DatabaseSchema schema) {
+    private static void printDetailedSchema(DatabaseSchema schema, PrintStream out) {
         if (schema == null) return;
 
         // 1. Tables & Columns
         if (schema.tables() != null && !schema.tables().isEmpty()) {
-            System.out.println("### 1. TABLES & COLUMNS");
+            out.println("### 1. TABLES & COLUMNS");
             schema.tables().forEach((tableName, table) -> {
-                System.out.printf(
+                out.printf(
                         "%n[Table]: %s (Engine: %s, Comment: %s)%n",
                         tableName, table.engine() != null ? table.engine() : "", formatComment(table.comment()));
 
@@ -154,59 +172,58 @@ public class DbSchemaApp {
                 for (int i = 0; i < items.size(); i++) {
                     boolean isLast = (i == items.size() - 1);
                     String prefix = isLast ? "  └─ " : "  ├─ ";
-                    System.out.println(prefix + items.get(i));
+                    out.println(prefix + items.get(i));
                 }
             });
-            System.out.println();
+            out.println();
         }
 
         // 2. Views
         if (schema.views() != null && !schema.views().isEmpty()) {
-            System.out.println("### 2. VIEWS");
+            out.println("### 2. VIEWS");
             schema.views().forEach((viewName, view) -> {
-                System.out.printf("- [View]: %s (Comment: %s)%n", viewName, formatComment(view.comment()));
+                out.printf("- [View]: %s (Comment: %s)%n", viewName, formatComment(view.comment()));
             });
-            System.out.println();
+            out.println();
         }
 
         // 3. Routines (Functions & Procedures)
         if (schema.functions() != null && !schema.functions().isEmpty()) {
-            System.out.println("### 3. FUNCTIONS");
+            out.println("### 3. FUNCTIONS");
             schema.functions().forEach((funcName, func) -> {
-                System.out.printf("- [Function]: %s | ReturnType: %s%n", funcName, func.rawReturnType());
+                out.printf("- [Function]: %s | ReturnType: %s%n", funcName, func.rawReturnType());
             });
-            System.out.println();
+            out.println();
         }
 
         // 4. Triggers
         if (schema.triggers() != null && !schema.triggers().isEmpty()) {
-            System.out.println("### 4. TRIGGERS");
+            out.println("### 4. TRIGGERS");
             schema.triggers().forEach((trigName, trig) -> {
-                System.out.printf(
+                out.printf(
                         "- [Trigger]: %s | Target: %s | Timing: %s | Event: %s%n",
                         trigName, trig.targetTable(), trig.timing(), trig.event());
             });
-            System.out.println();
+            out.println();
         }
 
         // 5. Sequences
         if (schema.sequences() != null && !schema.sequences().isEmpty()) {
-            System.out.println("### 5. SEQUENCES");
+            out.println("### 5. SEQUENCES");
             schema.sequences().forEach((seqName, seq) -> {
-                System.out.printf(
+                out.printf(
                         "- [Sequence]: %s | Start: %s | Increment: %s%n", seqName, seq.startValue(), seq.increment());
             });
-            System.out.println();
+            out.println();
         }
 
         // 6. Custom Types (ENUMs, Composite, etc.)
         if (schema.customTypes() != null && !schema.customTypes().isEmpty()) {
-            System.out.println("### 6. CUSTOM TYPES");
+            out.println("### 6. CUSTOM TYPES");
             schema.customTypes().forEach((typeName, type) -> {
-                System.out.printf(
-                        "- [Type]: %s | Category: %s | Values: %s%n", typeName, type.category(), type.enumValues());
+                out.printf("- [Type]: %s | Category: %s | Values: %s%n", typeName, type.category(), type.enumValues());
             });
-            System.out.println();
+            out.println();
         }
     }
 
