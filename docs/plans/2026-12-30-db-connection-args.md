@@ -75,7 +75,7 @@ git grep -nE 'DB_(URL|USER|PASS)' -- modules/tool modules/java/java-infra   # no
 
 ## Kết quả
 
-Đã làm đủ bốn Phase trên branch `feat/db-connection-args`, chưa merge.
+Đã làm đủ bốn Phase trên branch `feat/db-connection-args` (PR #54), chưa merge.
 
 - `mvn fmt:format` và `mvn -B -ntp verify`: pass; `ConnectionUtilsTest` 8 test, `DbSchemaAppTest` 7 test.
 - Jar `-all`: không có args thì usage, exit `2`; port 1 thì lỗi connection, exit `1`; thiếu `--password` khi stdin không phải terminal thì exit `2`; `--help` thì exit `0`.
