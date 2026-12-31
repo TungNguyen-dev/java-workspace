@@ -1,6 +1,6 @@
 # Plan: Utils parse argument/option dùng chung
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/java/java-base/java-foundation`, `modules/java/java-infra/java-composite/java-ai`, `modules/java/java-infra/java-composite/java-embedding`, `modules/tool/tool-core/*`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/java/java-base/java-foundation`, `modules/java/java-infra/java-composite/java-ai`, `modules/java/java-infra/java-composite/java-embedding`, `modules/tool/tool-core/*`
 
 ## Context
 
@@ -134,4 +134,10 @@ Sau khi merge hết: `mvn -B -ntp verify` trên `master`, và `grep` không còn
 
 ## Kết quả
 
-Chưa thực hiện.
+Xong cả 5 Phase (PR #58, #61, #62, #63, #65, đã merge); `mvn verify` toàn repo pass. Chưa chạy các app end-to-end với DB, LLM hay vector store thật.
+
+Khác với "Thay đổi hành vi" ở trên:
+
+- Token bắt đầu bằng một dấu `-` (ví dụ mô tả task `"- foo"`) ở `TodoApp`, `SubtitleApp`, `PriceCompareApp`, `EmbeddingCli` nay là `Unknown option`; dùng `--` đứng trước.
+- `FinanceSyncApp` in thêm `Missing command` / `Unknown command` trước `USAGE`.
+- `EmbeddingCli` vẫn bỏ qua positional thừa (chưa quyết có báo lỗi không).

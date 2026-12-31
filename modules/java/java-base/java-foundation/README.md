@@ -86,6 +86,6 @@ Driver notes:
 - Oracle: `insertReturningKeys` needs `keyColumns`, otherwise the key is the `ROWID`.
 - `queryValue` relies on `ResultSet.getObject(int, Class)`, whose conversions differ between drivers. For example, `count(*)` is `BIGINT` on PostgreSQL, MySQL and H2 but `NUMBER` on Oracle. Use `queryOne` with `rs.getLong(1)` when a conversion is not supported.
 
-Demo programs live in `java-sample` (`java-core`), not here.
+Demo programs live in `java-sample-foundation` (`java-sample`), not here.
 
 Schema metadata extraction lives in [`tool-db-schema-core`](../../../tool/tool-core/tool-db-schema-core/README.md).

@@ -1,6 +1,6 @@
 # Plan: Module `modules/java/java-sample` và sample ôn thi CCDV-F
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/java/java-sample`, `modules/java/java-core`, `modules/java/java-base/java-base-starter`, `modules/java/java-infra`, `modules/workspace-rules`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/java/java-sample`, `modules/java/java-core`, `modules/java/java-base/java-base-starter`, `modules/java/java-infra`, `modules/workspace-rules`
 
 ## Context
 
@@ -85,4 +85,10 @@ Mỗi Phase: `mvn fmt:format`, rồi `env -u ANTHROPIC_API_KEY mvn -pl <module>,
 
 ## Kết quả
 
-Phase 1 (PR #59, chưa merge): đã dựng `java-sample`, nhóm layer `sample` và dời version SDK; `verify` pass, `com.anthropic` vẫn 3.27.0, `StatementSample` chạy được. Chưa sửa dòng nhắc `java-sample (java-core)` trong `modules/java/java-base/java-foundation/README.md` (branch `feat/cli-args-utils` đang sửa file đó). Phase 2-6 chưa thực hiện.
+Xong cả 6 Phase (PR #59, #60, #64, #66, #67, #68, đã merge); `mvn verify` toàn repo pass với `ANTHROPIC_API_KEY` để trống. Chưa chạy `main` nào với API thật; tỷ trọng đề thi chưa đối chiếu bản chính thức.
+
+Cần biết khi làm tiếp:
+
+- MCP server mẫu dùng bản giao thức `2025-11-25` (có `initialize`); bản `2026-07-28` chưa làm.
+- `ToolRunnerSample` tắt message threads (`thread(false)`) để giữ lịch sử append-only.
+- Chưa sample nào cấu hình refusal `fallbacks`.
