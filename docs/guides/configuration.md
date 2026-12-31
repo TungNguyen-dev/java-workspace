@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`, `java-sample-anthropic`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. `.env.example` (root) liệt kê biến phải điền khi dùng tính năng tương ứng (dạng `NAME=`) và biến tuỳ chọn do project đặt tên (dạng comment `#NAME=default`). Bảng mô tả giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -17,6 +17,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | --- | --- | --- | --- |
 | `DEV_DESK_*` | `tool-dev-desk-app` | `src/main/resources/application.yaml` → `HubProperties` (prefix `hub`) | [README tool-dev-desk-app](../../modules/tool/tool-dev-desk/tool-dev-desk-app/README.md#configuration) |
 | `<PROVIDER>_API_KEY`, `<PROVIDER>_BASE_URL`, `LLM_*` | `java-ai` | `LlmProvider` (mỗi provider có `ProviderSpec`), đọc qua `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` (chạy `main` của sample: gọi API thật, tốn tiền; test không cần) | `java-sample-anthropic` | `AnthropicSampleUtils.clientFromEnv()` | [README java-sample-anthropic](../../modules/java/java-sample/java-sample-anthropic/README.md#running) |
 | `HF_TOKEN` | `java-ai` | `LlmProvider.HUGGING_FACE` (`apiKeyEnv("HF_TOKEN")`) | Hugging Face đọc key từ `HF_TOKEN`, không theo mẫu `<PREFIX>_API_KEY` |
 | `CLAUDE_CLI_*` | `java-ai` (`ClaudeCliChatModelFactory`), parse ở `ClaudeCliOptions` (`java-claude`) | `LlmProvider.CLAUDE_CLI` (`extraEnv`) | `CLAUDE_CLI_PATH`, `CLAUDE_CLI_TIMEOUT_SECONDS`, `CLAUDE_CLI_MAX_TURNS`, `CLAUDE_CLI_MAX_TOOL_ROUNDS` (model và effort lấy từ `LlmSettings`, không từ biến này) |
 | `DOCTRANS_MAX_CONCURRENCY`, `DOCTRANS_MAX_BATCH_UNITS`, `DOCTRANS_MAX_BATCH_CHARS`, `DOCTRANS_PROMPT_DIR`, `DOCTRANS_PROMPT` | `plugin-doc-trans` | `TranslatorFactory` | [README plugin-doc-trans](../../modules/tool/tool-dev-desk/tool-dev-desk-plugins/plugin-doc-trans/README.md#configuration) |
