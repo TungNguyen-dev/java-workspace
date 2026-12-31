@@ -4,6 +4,7 @@ General purpose Java utility library without third-party dependencies in main sc
 
 | Package | Content |
 | --- | --- |
+| `cli` | `ArgsUtils` (see [cli](#cli)), `ArgsSpec`, `ParsedArgs` |
 | `collection` | `CollectionUtils`, `MapUtils`, `ChunkUtils` (chunks collections, lists, sets, maps and streams; `AsStream` variants are lazy) |
 | `lang` | `ObjectUtils`, `NumberUtils` |
 | `string`, `regex` | `StringUtils`, `RegexUtils` |
@@ -11,7 +12,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| `jdbc` | `JdbcUtils` (see [jdbc](#jdbc); nests `JdbcParameters` and `QueryOptions`), `ConnectionUtils` (opens a connection, masking passwords in errors; nests `ConnectionConfig` and `ConnectionArgsUtils`, which parses `--url`, `--user`, `--password`, `--schema`), `RowMapper`, `ConnectionCallback`, `JdbcException` |
+| `jdbc` | `JdbcUtils` (see [jdbc](#jdbc); nests `JdbcParameters` and `QueryOptions`), `ConnectionUtils` (opens a connection, masking passwords in errors; nests `ConnectionConfig` and `ConnectionArgsUtils`, which parses `--url`, `--user`, `--password`, `--schema` with `cli` and never echoes a value given without an option), `RowMapper`, `ConnectionCallback`, `JdbcException` |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
@@ -19,6 +20,33 @@ General purpose Java utility library without third-party dependencies in main sc
 Each topic has one package directly under the root; there are no `utils` sub-packages. Static helper classes must end in `Utils`.
 
 `ResourceUtils` takes a path relative to the `resources` root, such as `prompts/a.md`. `find...` methods return an `Optional`; `get...` methods throw `IllegalArgumentException` when the resource is missing.
+
+## cli
+
+`ArgsUtils.parse` reads command line arguments as described by an `ArgsSpec`. Names in the spec have no leading `--`.
+
+```java
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
+
+var spec = ArgsSpec.builder()
+        .flag("translate")
+        .value("to", "out", "tag")
+        .requires("translate", "to")
+        .build();
+if (ArgsUtils.isHelp(args)) {
+    System.out.println(USAGE);
+    return;
+}
+var parsed = ArgsUtils.parse(args, spec);
+var out = Path.of(parsed.value("out", "target"));
+```
+
+- Both `--name value` and `--name=value` work. After `--` every token is a positional, and `-` alone is a positional.
+- A repeated option: `value` gives the last one, `values` all of them. `list` splits `a,b,c`, `map` reads `key=value[,key=value]`.
+- `noPositionals()` and `positionalsFirst()` restrict positionals, `secret()` keeps them out of error messages, and `dynamicValues` accepts value options matched by a predicate.
+- `ArgsSpec.ofCommands` gives each subcommand its own spec, and `ParsedArgs.command()` tells which one was used.
+- Wrong input throws `IllegalArgumentException`; a broken spec or asking for an undeclared name throws `IllegalStateException`.
 
 ## jdbc
 
