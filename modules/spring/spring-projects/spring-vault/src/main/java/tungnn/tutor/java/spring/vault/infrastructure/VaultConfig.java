@@ -1,10 +1,11 @@
-package tungnn.tutor.java.spring.vault;
+package tungnn.tutor.java.spring.vault.infrastructure;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.vault.authentication.TokenAuthentication;
 import org.springframework.vault.client.VaultEndpoint;
 import org.springframework.vault.core.VaultTemplate;
+import tungnn.tutor.java.spring.vault.application.DemoProperties;
 
 @Configuration(proxyBeanMethods = false)
 public class VaultConfig {

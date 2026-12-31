@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.security;
+package tungnn.tutor.java.spring.security.infrastructure;
 
 import javax.sql.DataSource;
 import org.springframework.context.annotation.Bean;

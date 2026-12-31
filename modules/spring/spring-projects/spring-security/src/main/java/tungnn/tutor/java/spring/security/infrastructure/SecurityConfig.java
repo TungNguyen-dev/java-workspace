@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.security;
+package tungnn.tutor.java.spring.security.infrastructure;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

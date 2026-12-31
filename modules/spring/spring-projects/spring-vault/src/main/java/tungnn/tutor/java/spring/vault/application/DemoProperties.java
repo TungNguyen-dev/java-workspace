@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.vault;
+package tungnn.tutor.java.spring.vault.application;
 
 import java.net.URI;
 import java.util.List;
