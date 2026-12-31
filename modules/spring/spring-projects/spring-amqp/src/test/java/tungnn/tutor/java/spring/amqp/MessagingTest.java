@@ -11,6 +11,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
+import tungnn.tutor.java.spring.amqp.interfaces.Listeners;
+import tungnn.tutor.java.spring.amqp.interfaces.MessageController;
 
 @SpringBootTest
 @Testcontainers

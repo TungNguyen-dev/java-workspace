@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.dataredis;
+package tungnn.tutor.java.spring.dataredis.domain;
 
 import java.util.List;
 import org.springframework.data.repository.CrudRepository;

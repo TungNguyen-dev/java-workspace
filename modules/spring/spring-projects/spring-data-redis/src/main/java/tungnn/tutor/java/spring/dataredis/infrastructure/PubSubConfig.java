@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.dataredis;
+package tungnn.tutor.java.spring.dataredis.infrastructure;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -8,11 +8,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.listener.ChannelTopic;
 import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+import tungnn.tutor.java.spring.dataredis.application.RedisService;
 
 @Configuration
 public class PubSubConfig {
-
-    public static final String CHANNEL = "news";
 
     @Bean
     public List<String> receivedMessages() {
@@ -26,7 +25,7 @@ public class PubSubConfig {
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(
                 (message, pattern) -> receivedMessages.add(new String(message.getBody(), StandardCharsets.UTF_8)),
-                new ChannelTopic(CHANNEL));
+                new ChannelTopic(RedisService.CHANNEL));
         return container;
     }
 }

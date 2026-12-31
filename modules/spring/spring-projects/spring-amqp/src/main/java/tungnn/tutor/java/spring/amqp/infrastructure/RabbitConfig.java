@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.amqp;
+package tungnn.tutor.java.spring.amqp.infrastructure;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
@@ -10,16 +10,10 @@ import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tungnn.tutor.java.spring.amqp.application.MessageService;
 
 @Configuration
 public class RabbitConfig {
-
-    public static final String TASK_EXCHANGE = "demo.tasks";
-    public static final String TASK_QUEUE = "demo.tasks.queue";
-    public static final String EVENT_EXCHANGE = "demo.events";
-    public static final String EVENT_QUEUE = "demo.events.user";
-    public static final String DEAD_LETTER_EXCHANGE = "demo.dlx";
-    public static final String DEAD_LETTER_QUEUE = "demo.dlq";
 
     @Bean
     public MessageConverter messageConverter() {
@@ -28,14 +22,14 @@ public class RabbitConfig {
 
     @Bean
     public DirectExchange taskExchange() {
-        return new DirectExchange(TASK_EXCHANGE);
+        return new DirectExchange(MessageService.TASK_EXCHANGE);
     }
 
     @Bean
     public Queue taskQueue() {
-        return QueueBuilder.durable(TASK_QUEUE)
-                .deadLetterExchange(DEAD_LETTER_EXCHANGE)
-                .deadLetterRoutingKey(DEAD_LETTER_QUEUE)
+        return QueueBuilder.durable(MessageService.TASK_QUEUE)
+                .deadLetterExchange(MessageService.DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(MessageService.DEAD_LETTER_QUEUE)
                 .build();
     }
 
@@ -46,12 +40,12 @@ public class RabbitConfig {
 
     @Bean
     public TopicExchange eventExchange() {
-        return new TopicExchange(EVENT_EXCHANGE);
+        return new TopicExchange(MessageService.EVENT_EXCHANGE);
     }
 
     @Bean
     public Queue userEventQueue() {
-        return QueueBuilder.durable(EVENT_QUEUE).build();
+        return QueueBuilder.durable(MessageService.EVENT_QUEUE).build();
     }
 
     @Bean
@@ -61,16 +55,16 @@ public class RabbitConfig {
 
     @Bean
     public DirectExchange deadLetterExchange() {
-        return new DirectExchange(DEAD_LETTER_EXCHANGE);
+        return new DirectExchange(MessageService.DEAD_LETTER_EXCHANGE);
     }
 
     @Bean
     public Queue deadLetterQueue() {
-        return QueueBuilder.durable(DEAD_LETTER_QUEUE).build();
+        return QueueBuilder.durable(MessageService.DEAD_LETTER_QUEUE).build();
     }
 
     @Bean
     public Binding deadLetterBinding() {
-        return BindingBuilder.bind(deadLetterQueue()).to(deadLetterExchange()).with(DEAD_LETTER_QUEUE);
+        return BindingBuilder.bind(deadLetterQueue()).to(deadLetterExchange()).with(MessageService.DEAD_LETTER_QUEUE);
     }
 }
