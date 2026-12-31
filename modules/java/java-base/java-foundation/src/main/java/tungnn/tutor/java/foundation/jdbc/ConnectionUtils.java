@@ -6,9 +6,10 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 
 public final class ConnectionUtils {
 
@@ -52,7 +53,12 @@ public final class ConnectionUtils {
 
         public static final String USAGE = "--url <jdbc-url> --user <user> [--password <password>]";
 
-        private static final Set<String> OPTIONS = Set.of("--url", "--user", "--password", "--schema");
+        // The argument may be a mistyped or unquoted password, so never echo a value
+        private static final ArgsSpec SPEC = ArgsSpec.builder()
+                .value("url", "user", "password", "schema")
+                .noPositionals()
+                .secret()
+                .build();
 
         private ConnectionArgsUtils() {
             throw new UnsupportedOperationException("Utility class");
@@ -63,26 +69,11 @@ public final class ConnectionUtils {
         }
 
         public static ConnectionConfig parse(String[] args, Function<String, char[]> passwordPrompt) {
-            String url = null;
-            String user = null;
-            String password = null;
-            String schema = null;
-            for (var i = 0; i < args.length; i += 2) {
-                var option = args[i];
-                if (!OPTIONS.contains(option)) {
-                    throw unknownArgument(option);
-                }
-                if (i + 1 >= args.length || OPTIONS.contains(args[i + 1])) {
-                    throw new IllegalArgumentException("Missing value for " + option);
-                }
-                var value = args[i + 1];
-                switch (option) {
-                    case "--url" -> url = value;
-                    case "--user" -> user = value;
-                    case "--password" -> password = value;
-                    default -> schema = value;
-                }
-            }
+            var parsed = ArgsUtils.parse(args, SPEC);
+            var url = parsed.value("url");
+            var user = parsed.value("user");
+            var password = parsed.value("password");
+            var schema = parsed.value("schema");
             // Validate everything else first, so that nobody types a password for a command that is going to fail
             requireOption("--url", url);
             requireOption("--user", user);
@@ -97,16 +88,6 @@ public final class ConnectionUtils {
             if (value == null || value.isBlank()) {
                 throw new IllegalArgumentException("Missing required option " + option);
             }
-        }
-
-        // The argument may be a mistyped or unquoted password, so never echo a value
-        private static IllegalArgumentException unknownArgument(String argument) {
-            if (!argument.startsWith("-")) {
-                return new IllegalArgumentException("Unexpected argument: every value must follow an option");
-            }
-            var equals = argument.indexOf('=');
-            var name = equals < 0 ? argument : argument.substring(0, equals);
-            return new IllegalArgumentException("Unknown option: " + name);
         }
 
         private static String promptPassword(String user, Function<String, char[]> passwordPrompt) {

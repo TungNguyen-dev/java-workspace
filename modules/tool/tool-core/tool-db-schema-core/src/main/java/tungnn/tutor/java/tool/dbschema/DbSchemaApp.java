@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
 import tungnn.tutor.java.foundation.jdbc.JdbcException;
 import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
@@ -30,7 +31,7 @@ public final class DbSchemaApp {
             Function<String, char[]> passwordPrompt,
             PrintStream out,
             PrintStream err) {
-        if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+        if (ArgsUtils.isHelp(args)) {
             out.println(USAGE);
             return 0;
         }
