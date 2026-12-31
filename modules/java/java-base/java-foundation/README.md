@@ -11,7 +11,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| `jdbc` | `JdbcUtils` (see [jdbc](#jdbc)), `JdbcParameters`, `QueryOptions`, `RowMapper`, `ConnectionCallback`, `JdbcException`, `ConnectionConfig`, `ConnectionArgsUtils` (parses `--url`, `--user`, `--password`, `--schema` into a `ConnectionConfig`), `ConnectionUtils` (opens it, masking passwords in errors) |
+| `jdbc` | `JdbcUtils` (see [jdbc](#jdbc); nests `JdbcParameters` and `QueryOptions`), `ConnectionUtils` (opens a connection, masking passwords in errors; nests `ConnectionConfig` and `ConnectionArgsUtils`, which parses `--url`, `--user`, `--password`, `--schema`), `RowMapper`, `ConnectionCallback`, `JdbcException` |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
@@ -25,6 +25,10 @@ Each topic has one package directly under the root; there are no `utils` sub-pac
 `JdbcUtils` runs prepared statements and never closes a connection that the caller passes in.
 
 ```java
+import tungnn.tutor.java.foundation.jdbc.JdbcUtils;
+import tungnn.tutor.java.foundation.jdbc.JdbcUtils.JdbcParameters;
+import tungnn.tutor.java.foundation.jdbc.JdbcUtils.QueryOptions;
+
 JdbcUtils.inTransaction(dataSource, conn -> {
     List<Long> ids = JdbcUtils.insertReturningKeys(
             conn, "insert into person (name) values (?)", JdbcParameters.of("Ann"), rs -> rs.getLong(1), "id");

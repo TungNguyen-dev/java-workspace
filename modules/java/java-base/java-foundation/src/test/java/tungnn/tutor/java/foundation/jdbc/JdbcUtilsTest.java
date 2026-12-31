@@ -48,7 +48,7 @@ class JdbcUtilsTest {
         when(rs.next()).thenReturn(true, true, false);
         when(rs.getString("name")).thenReturn("a", "b");
 
-        var params = JdbcParameters.of(JdbcParameters.typed(JDBCType.VARCHAR, "x"), null);
+        var params = JdbcUtils.JdbcParameters.of(JdbcUtils.JdbcParameters.typed(JDBCType.VARCHAR, "x"), null);
         var names = JdbcUtils.query(conn, "select name from t", params, r -> r.getString("name"));
 
         assertThat(names).containsExactly("a", "b");
@@ -64,7 +64,7 @@ class JdbcUtilsTest {
 
     @Test
     void queryAppliesFetchSizeAndRoundedTimeout() throws SQLException {
-        var options = QueryOptions.DEFAULT.withFetchSize(50).withQueryTimeout(Duration.ofMillis(2001));
+        var options = JdbcUtils.QueryOptions.DEFAULT.withFetchSize(50).withQueryTimeout(Duration.ofMillis(2001));
 
         JdbcUtils.query(conn, "select 1", null, r -> r.getString(1), options);
 
@@ -104,7 +104,7 @@ class JdbcUtilsTest {
     void executeUpdateReturnsCount() throws SQLException {
         when(stmt.executeUpdate()).thenReturn(3);
 
-        assertThat(JdbcUtils.executeUpdate(conn, "update t set a = ?", JdbcParameters.of("v")))
+        assertThat(JdbcUtils.executeUpdate(conn, "update t set a = ?", JdbcUtils.JdbcParameters.of("v")))
                 .isEqualTo(3);
         verify(stmt).setObject(1, "v");
         verify(stmt).close();
@@ -152,7 +152,9 @@ class JdbcUtilsTest {
         when(stmt.executeBatch()).thenReturn(new int[] {1, 1});
 
         var result = JdbcUtils.executeBatch(
-                conn, "insert into t values (?)", List.of(JdbcParameters.of("a"), JdbcParameters.of("b")));
+                conn,
+                "insert into t values (?)",
+                List.of(JdbcUtils.JdbcParameters.of("a"), JdbcUtils.JdbcParameters.of("b")));
 
         assertThat(result).containsExactly(1, 1);
         verify(stmt).setObject(1, "a");
@@ -199,7 +201,7 @@ class JdbcUtilsTest {
         @Test
         void isLazyAndClosesItselfAfterTheLastRow() throws SQLException {
             when(rs.next()).thenReturn(true, false);
-            var options = QueryOptions.DEFAULT.withFetchSize(10);
+            var options = JdbcUtils.QueryOptions.DEFAULT.withFetchSize(10);
 
             var stream = JdbcUtils.stream(conn, "select 1", null, r -> "a", options);
 

@@ -101,3 +101,5 @@ Chạy lại jar `tool-db-schema-core`: không args thì exit 2; URL sai thì ex
 - Chưa kiểm tra trên PostgreSQL, MySQL, Oracle thật (fetch size, generated keys, `getObject(Class)`).
 
 > **Comment (2026-12-31, from Phase 2):** Lệch plan ở `inTransaction`: khi rollback lỗi thì không khôi phục auto-commit, vì theo JDBC đổi auto-commit giữa transaction sẽ commit phần dở dang. Lỗi rollback vẫn nằm trong suppressed của lỗi gốc, auto-commit để ở trạng thái tắt và caller nên bỏ connection đó. Biến thể `DataSource` vẫn đóng connection; pool có thể commit hoặc rollback khi đóng tuỳ cấu hình.
+
+> **Comment (2026-12-31, sau PR #56):** `ConnectionConfig`, `ConnectionArgsUtils`, `JdbcUrlUtils` được lồng vào `ConnectionUtils`; `JdbcParameters`, `QueryOptions` lồng vào `JdbcUtils`. Hành vi không đổi.

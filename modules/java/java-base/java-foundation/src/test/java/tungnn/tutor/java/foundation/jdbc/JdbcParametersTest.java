@@ -12,21 +12,21 @@ class JdbcParametersTest {
 
     @Test
     void ofKeepsOrderAndNulls() {
-        assertThat(JdbcParameters.of("a", null, 3).values()).containsExactly("a", null, 3);
-        assertThat(JdbcParameters.of((Object) null).values()).containsExactly((Object) null);
+        assertThat(JdbcUtils.JdbcParameters.of("a", null, 3).values()).containsExactly("a", null, 3);
+        assertThat(JdbcUtils.JdbcParameters.of((Object) null).values()).containsExactly((Object) null);
     }
 
     @Test
     void treatsNullAsEmpty() {
-        assertThat(new JdbcParameters(null).values()).isEmpty();
-        assertThat(JdbcParameters.of((Object[]) null).values()).isEmpty();
-        assertThat(JdbcParameters.none().values()).isEmpty();
+        assertThat(new JdbcUtils.JdbcParameters(null).values()).isEmpty();
+        assertThat(JdbcUtils.JdbcParameters.of((Object[]) null).values()).isEmpty();
+        assertThat(JdbcUtils.JdbcParameters.none().values()).isEmpty();
     }
 
     @Test
     void copiesTheInputIntoAnUnmodifiableList() {
         var source = new ArrayList<>(Arrays.<Object>asList("a", null));
-        var parameters = new JdbcParameters(source);
+        var parameters = new JdbcUtils.JdbcParameters(source);
         source.clear();
 
         assertThat(parameters.values()).containsExactly("a", null);
@@ -35,10 +35,10 @@ class JdbcParametersTest {
 
     @Test
     void typedRequiresATypeButNotAValue() {
-        var typed = JdbcParameters.typed(JDBCType.VARCHAR, null);
+        var typed = JdbcUtils.JdbcParameters.typed(JDBCType.VARCHAR, null);
 
         assertThat(typed.type()).isEqualTo(JDBCType.VARCHAR);
         assertThat(typed.value()).isNull();
-        assertThatThrownBy(() -> JdbcParameters.typed(null, "x")).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> JdbcUtils.JdbcParameters.typed(null, "x")).isInstanceOf(NullPointerException.class);
     }
 }
