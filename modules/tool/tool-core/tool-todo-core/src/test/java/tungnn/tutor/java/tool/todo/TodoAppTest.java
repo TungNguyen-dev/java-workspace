@@ -54,4 +54,10 @@ class TodoAppTest {
         assertThat(run("list", "--due-before", "tomorrow")).isEqualTo(2);
         assertThat(err.toString(StandardCharsets.UTF_8)).contains("Invalid date for --due-before", "Usage:");
     }
+
+    @Test
+    void shouldRejectAnOptionOfAnotherCommand() {
+        assertThat(run("done", "1", "--text", "x")).isEqualTo(2);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("Unknown option: --text", "Usage:");
+    }
 }

@@ -21,6 +21,10 @@
     <description>Reads personal finance data from several sources, normalizes it and writes it to a dedicated finance application</description>
     <dependencies>
         <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-jackson</artifactId>
         </dependency>
