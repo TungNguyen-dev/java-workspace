@@ -1,11 +1,12 @@
 # Plans
 
-> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: toàn workspace
 
 Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ thống hiện tại: nguồn đúng về hiện trạng là code và các doc trong [architecture/](../architecture/overview.md) và [subsystems/](../subsystems/dev-desk.md). Khi xong hoặc bị thay thế, đổi trạng thái ở header và ở bảng dưới.
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-30-jdbc-refactor.md](2026-12-30-jdbc-refactor.md) | Active | Refactor package `jdbc` của `java-foundation`; Phase 1 (tách connection) đã làm, chưa merge; Phase 2 (API `JdbcUtils`) và Phase 3 (sample) chưa làm |
 | [2026-12-30-db-connection-args.md](2026-12-30-db-connection-args.md) | Done | `DbSchemaApp`, `JasperReportApp`, `LiquibaseGenerateChangeLog` nhận kết nối qua args (`ConnectionUtils`); PR #54; chưa chạy Jasper/Liquibase với DB thật |
 | [2026-12-29-env-example-inventory.md](2026-12-29-env-example-inventory.md) | Done | `.env.example` chia hai phần: biến phải điền và biến tuỳ chọn do project đặt tên (dạng comment); PR #53; không làm script kiểm tra drift |
 | [2026-12-29-java-cron-optimize.md](2026-12-29-java-cron-optimize.md) | Done | `java-cron`: đặt tên lại, lõi generic theo `CronDialect`, method convenience, sửa lỗi, benchmark JMH (PR #47, #49, #50, #51, #52); còn mở: `convert` `QUARTZ` sang `CRON4J` mất dữ liệu, chưa đối chiếu với AWS thật |

@@ -7,18 +7,19 @@ import liquibase.command.core.helpers.DbUrlConnectionArgumentsCommandStep;
 import liquibase.database.Database;
 import liquibase.database.DatabaseFactory;
 import liquibase.database.jvm.JdbcConnection;
+import tungnn.tutor.java.foundation.jdbc.ConnectionArgsUtils;
+import tungnn.tutor.java.foundation.jdbc.ConnectionConfig;
 import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
-import tungnn.tutor.java.foundation.jdbc.ConnectionUtils.ConnectionConfig;
 
 public class LiquibaseGenerateChangeLog {
 
     private static final String OUTPUT_FILE = "storage/db/changelog/generated-changelog.xml";
-    private static final String USAGE = "Usage: " + ConnectionUtils.USAGE + " [--schema <name>]";
+    private static final String USAGE = "Usage: " + ConnectionArgsUtils.USAGE + " [--schema <name>]";
 
     public static void main(String[] args) {
         ConnectionConfig config;
         try {
-            config = ConnectionUtils.parse(args);
+            config = ConnectionArgsUtils.parse(args);
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.err.println(e.getMessage());
             System.err.println(USAGE);
