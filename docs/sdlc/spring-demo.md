@@ -4,7 +4,7 @@
 
 ## Phạm vi
 
-Mỗi submodule của `modules/spring/spring-core`, `modules/spring/spring-boot` và `modules/spring/spring-projects` là một ứng dụng Spring Boot chạy được, minh họa một Spring project (`spring-web`, `spring-data-jpa`, `spring-kafka`, `spring-security`, ...). Chúng dùng chung parent `modules/spring/spring-core/pom.xml` (Spring Boot 4.1.1), đứng riêng và không là phụ thuộc của module nào khác. Mục đích là học và làm mẫu, không phải sản phẩm.
+Mỗi submodule của `modules/spring/spring-core`, `modules/spring/spring-boot` và `modules/spring/spring-projects` là một ứng dụng Spring Boot chạy được, minh họa một Spring project (`spring-web`, `spring-data-jpa`, `spring-kafka`, `spring-security`, ...). Chúng dùng chung parent `modules/spring/spring-core/pom.xml` (Spring Boot 4.2.1), đứng riêng và không là phụ thuộc của module nào khác. Mục đích là học và làm mẫu, không phải sản phẩm.
 
 ## Các pha
 

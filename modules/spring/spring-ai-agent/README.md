@@ -2,7 +2,7 @@
 
 A multi-step agent demo for adopting a dog, built with [Spring AI Agent](https://github.com/spring-projects-experimental/spring-ai-agent) 0.8.1: a type-safe graph, tools, a guardrail written in Java, a pause that waits for the user's answer, and checkpoints on disk.
 
-**Experimental:** the library belongs to `org.springframework.experimental.ai` and its API may still change between releases. The module uses Spring Boot 4.2.0 and Spring AI 2.1.0, so it stands alone and does not inherit `modules/spring/spring-core/pom.xml`.
+**Experimental:** the library belongs to `org.springframework.experimental.ai` and its API may still change between releases. The module inherits `modules/spring/spring-core/pom.xml` (Spring Boot 4.2.1) and uses Spring AI 2.1.1.
 
 ## Graph
 

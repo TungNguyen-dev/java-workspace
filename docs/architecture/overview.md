@@ -51,7 +51,7 @@ modules/
 │   ├── spring-core/
 │   ├── spring-boot/
 │   ├── spring-projects/
-│   └── spring-ai-agent/  đứng riêng (Spring Boot 4.2)
+│   └── spring-ai-agent/  đứng riêng (Spring AI Agent, thử nghiệm)
 └── workspace-rules/    kiểm tra quy tắc phân lớp
 ```
 

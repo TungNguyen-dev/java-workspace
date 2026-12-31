@@ -33,11 +33,7 @@
     <properties>
         <hub.plugins.output.dir>${project.basedir}/../../dist/plugins</hub.plugins.output.dir>
         <pf4j.version>3.14.1</pf4j.version>
-        <spring-boot.version>4.2.0</spring-boot.version>
         <java.workspace.infra.version>1.0.0-SNAPSHOT</java.workspace.infra.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
-        <jackson.version>3.1.8</jackson.version>
-        <mcp-sdk.version>2.2.0</mcp-sdk.version>
     </properties>
     <dependencyManagement>
         <dependencies>

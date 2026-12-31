@@ -3,33 +3,21 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!-- Not spring-core: Spring AI Agent 0.8.1 needs Spring Boot 4.2, the other demos stay on 4.1. -->
     <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
-        <relativePath/>
+        <groupId>tungnn.tutor.java.spring</groupId>
+        <artifactId>spring-core</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath>../spring-core/pom.xml</relativePath>
     </parent>
 
-    <groupId>tungnn.tutor.java.spring</groupId>
     <artifactId>spring-ai-agent</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
 
     <name>spring-ai-agent</name>
     <description>Multi-step agent graph with Spring AI Agent: tools, guardrail, human in the loop, checkpoints</description>
 
     <properties>
-        <java.version>25</java.version>
-        <log4j2.version>2.26.1</log4j2.version>
-        <slf4j.version>2.0.18</slf4j.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <spring-ai-agent.version>0.8.1</spring-ai-agent.version>
-        <java-logging.version>1.0.0-SNAPSHOT</java-logging.version>
-        <java-testing.version>1.0.0-SNAPSHOT</java-testing.version>
-        <maven.compiler.release>${java.version}</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <fmt-maven-plugin.version>2.27.0.2</fmt-maven-plugin.version>
-        <open-java-format.version>21.1.2</open-java-format.version>
     </properties>
 
     <dependencyManagement>
@@ -45,26 +33,6 @@
     </dependencyManagement>
 
     <dependencies>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter</artifactId>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-logging</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-log4j2</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java</groupId>
-            <artifactId>java-logging</artifactId>
-            <version>${java-logging.version}</version>
-            <scope>runtime</scope>
-        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
@@ -94,11 +62,6 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <scope>test</scope>
         </dependency>
@@ -108,36 +71,10 @@
             <version>${spring-ai-agent.version}</version>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>tungnn.tutor.java</groupId>
-            <artifactId>java-testing</artifactId>
-            <version>${java-testing.version}</version>
-            <scope>test</scope>
-        </dependency>
     </dependencies>
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <configuration>
-                    <!-- Enable experimental support in Byte Buddy for newer JDKs (e.g., JDK 25) -->
-                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
-                </configuration>
-            </plugin>
-            <plugin>
-                <groupId>dev.openjavaformat</groupId>
-                <artifactId>fmt-maven-plugin</artifactId>
-                <version>${fmt-maven-plugin.version}</version>
-                <dependencies>
-                    <dependency>
-                        <groupId>dev.openjavaformat</groupId>
-                        <artifactId>open-java-format</artifactId>
-                        <version>${open-java-format.version}</version>
-                    </dependency>
-                </dependencies>
-            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
