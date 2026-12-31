@@ -30,10 +30,6 @@ public record LlmOptions(String provider, String model, String effort, String te
         return PROVIDER.equals(name) || MODEL.equals(name) || EFFORT.equals(name) || TEMPERATURE.equals(name);
     }
 
-    public static boolean isOption(String argument) {
-        return argument != null && argument.startsWith("--") && isField(argument.substring(2));
-    }
-
     public LlmOptions with(String field, String value) {
         return switch (field) {
             case PROVIDER -> new LlmOptions(value, model, effort, temperature);
@@ -42,10 +38,6 @@ public record LlmOptions(String provider, String model, String effort, String te
             case TEMPERATURE -> new LlmOptions(provider, model, effort, value);
             default -> throw new IllegalArgumentException("Unknown LLM field '" + field + "'");
         };
-    }
-
-    public LlmOptions withOption(String argument, String value) {
-        return with(argument.substring(2), value);
     }
 
     public LlmSettings settings() {

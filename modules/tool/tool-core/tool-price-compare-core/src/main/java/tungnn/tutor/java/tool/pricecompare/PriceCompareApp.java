@@ -8,11 +8,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolUtils;
 import tungnn.tutor.java.tool.crawler.service.DefaultWebCrawlService;
@@ -31,6 +32,11 @@ public final class PriceCompareApp {
     private static final String MODEL_ENV = "PRICE_COMPARE_LLM";
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-price-compare-core");
     private static final int DEFAULT_DRIVERS = 2;
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .value("input", "sources", "top", "out", "config", "drivers")
+            .value(LlmOptions.FIELDS)
+            .flag("headless")
+            .build();
 
     record Args(
             List<String> products,
@@ -56,40 +62,16 @@ public final class PriceCompareApp {
     }
 
     static Args parse(String[] args) {
-        var products = new ArrayList<String>();
-        Path input = null;
-        List<String> sources = List.of();
-        Integer top = null;
-        Path out = DEFAULT_OUT;
-        var llm = LlmOptions.NONE;
-        Path config = null;
-        var drivers = DEFAULT_DRIVERS;
-        var headless = false;
-        for (var i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--input" -> input = Path.of(value(args, ++i, "--input"));
-                case "--sources" ->
-                    sources = Arrays.stream(value(args, ++i, "--sources").split(","))
-                            .map(String::strip)
-                            .filter(s -> !s.isEmpty())
-                            .toList();
-                case "--top" -> top = Integer.parseInt(value(args, ++i, "--top"));
-                case "--out" -> out = Path.of(value(args, ++i, "--out"));
-                case "--provider", "--model", "--effort", "--temperature" -> {
-                    llm = llm.withOption(args[i], value(args, i + 1, args[i]));
-                    i++;
-                }
-                case "--config" -> config = Path.of(value(args, ++i, "--config"));
-                case "--drivers" -> drivers = Integer.parseInt(value(args, ++i, "--drivers"));
-                case "--headless" -> headless = true;
-                default -> {
-                    if (args[i].startsWith("--")) {
-                        throw new IllegalArgumentException("Unknown option: " + args[i]);
-                    }
-                    products.add(args[i]);
-                }
-            }
-        }
+        var parsed = ArgsUtils.parse(args, SPEC);
+        var products = new ArrayList<>(parsed.positionals());
+        var input = parsed.has("input") ? Path.of(parsed.value("input")) : null;
+        var sources = parsed.list("sources");
+        var top = parsed.has("top") ? Integer.valueOf(Integer.parseInt(parsed.value("top"))) : null;
+        var out = parsed.has("out") ? Path.of(parsed.value("out")) : DEFAULT_OUT;
+        var llm = LlmOptions.from(parsed);
+        var config = parsed.has("config") ? Path.of(parsed.value("config")) : null;
+        var drivers = parsed.has("drivers") ? Integer.parseInt(parsed.value("drivers")) : DEFAULT_DRIVERS;
+        var headless = parsed.flag("headless");
         if (input != null) {
             try {
                 Files.readAllLines(input).stream()
@@ -104,13 +86,6 @@ public final class PriceCompareApp {
             throw new IllegalArgumentException("At least one product name is required");
         }
         return new Args(List.copyOf(products), input, sources, top, out, llm, config, drivers, headless);
-    }
-
-    private static String value(String[] args, int index, String option) {
-        if (index >= args.length) {
-            throw new IllegalArgumentException(option + " needs a value");
-        }
-        return args[index];
     }
 
     private static void run(Args args) {
