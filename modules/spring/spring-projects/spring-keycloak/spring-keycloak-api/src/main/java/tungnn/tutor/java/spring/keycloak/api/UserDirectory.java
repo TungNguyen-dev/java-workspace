@@ -1,0 +1,13 @@
+package tungnn.tutor.java.spring.keycloak.api;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface UserDirectory {
+
+    List<UserSummary> list();
+
+    String create(NewUser user);
+
+    void assignRole(UUID userId, String role);
+}

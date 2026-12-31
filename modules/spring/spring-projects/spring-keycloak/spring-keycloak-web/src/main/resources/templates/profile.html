@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Profile</title>
+</head>
+<body>
+<nav th:replace="~{nav :: nav}"></nav>
+<h1>Profile</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<h2>ID token</h2>
+<p>Name: <span th:text="${fullName}"></span></p>
+<p>Email: <span th:text="${email}"></span></p>
+<div th:if="${apiUser}">
+    <h2>API /api/me</h2>
+    <p>Username: <span th:text="${apiUser.username}"></span></p>
+    <p>Roles: <span th:text="${#strings.listJoin(apiUser.roles, ', ')}"></span></p>
+</div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+server:
+  port: 8098
+spring:
+  application:
+    name: spring-keycloak-api
+  docker:
+    compose:
+      file: ../compose.yaml
+      lifecycle-management: start-only
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/demo}
+          audiences: demo-api
+      client:
+        registration:
+          keycloak-admin:
+            provider: keycloak
+            client-id: demo-admin
+            # DEMO ONLY: the default matches realm/demo-realm.json.
+            client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:demo-admin-secret}
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            # An explicit token endpoint, so the API starts without calling Keycloak.
+            token-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/demo}/protocol/openid-connect/token
+demo:
+  keycloak:
+    admin-uri: ${KEYCLOAK_ADMIN_URI:http://localhost:8180/admin/realms/demo}

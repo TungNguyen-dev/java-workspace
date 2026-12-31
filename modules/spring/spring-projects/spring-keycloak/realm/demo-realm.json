@@ -1,0 +1,130 @@
+{
+  "realm": "demo",
+  "enabled": true,
+  "displayName": "Demo (DEMO ONLY passwords and secrets)",
+  "accessTokenLifespan": 120,
+  "roles": {
+    "realm": [
+      {
+        "name": "user",
+        "description": "Reads notes"
+      },
+      {
+        "name": "admin",
+        "description": "Manages users"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "demo-api",
+      "enabled": true,
+      "bearerOnly": true
+    },
+    {
+      "clientId": "demo-web",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "demo-web-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8097/login/oauth2/code/keycloak"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8097/"
+      },
+      "protocolMappers": [
+        {
+          "name": "demo-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "demo-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "realm roles in ID token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "demo-admin",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "demo-admin-secret",
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "roles",
+        "kc-admin-api"
+      ],
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "alice@example.com",
+      "firstName": "Alice",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "bob@example.com",
+      "firstName": "Bob",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob-password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "user",
+        "admin"
+      ]
+    },
+    {
+      "username": "service-account-demo-admin",
+      "enabled": true,
+      "serviceAccountClientId": "demo-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
+    }
+  ]
+}

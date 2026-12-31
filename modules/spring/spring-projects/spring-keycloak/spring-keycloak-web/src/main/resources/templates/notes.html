@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Notes</title>
+</head>
+<body>
+<nav th:replace="~{nav :: nav}"></nav>
+<h1>Notes</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<ul>
+    <li th:each="note : ${notes}" th:text="${note.text}"></li>
+</ul>
+</body>
+</html>
