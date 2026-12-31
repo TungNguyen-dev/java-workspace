@@ -17,7 +17,7 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | tool | 7 | `tool-doc-trans-tcm-core`, `tool-price-compare-core` |
 | tool | 6 | Các module còn lại của `tool-core` |
 | tool | 5 | `tool-llm-core` |
-| spring | 5 | Các module demo trong `spring-core`, `spring-boot`, `spring-projects` |
+| spring | 5 | Các module demo trong `spring-core`, `spring-boot`, `spring-projects`; `spring-ai-agent` |
 | composite | 4 | `java-embedding` |
 | composite | 3 | `java-ai`, `java-obsidian`, `java-aws` |
 | component | 2 | Các module của `java-component` |
@@ -50,7 +50,8 @@ modules/
 ├── spring/             spring
 │   ├── spring-core/
 │   ├── spring-boot/
-│   └── spring-projects/
+│   ├── spring-projects/
+│   └── spring-ai-agent/  đứng riêng (Spring Boot 4.2)
 └── workspace-rules/    kiểm tra quy tắc phân lớp
 ```
 
