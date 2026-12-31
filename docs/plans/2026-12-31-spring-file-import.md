@@ -32,7 +32,7 @@ mvn -pl modules/spring/spring-projects/spring-file-import spring-boot:run
 
 ## Kết quả
 
-Đã làm đủ ba bước trên branch `feat/spring-file-import`.
+Đã làm đủ ba bước trên branch `feat/spring-file-import` (PR #71, chưa merge).
 
 Lệch so với brief:
 
