@@ -1,6 +1,6 @@
 # Plan: demo Spring Boot + Keycloak (`spring-keycloak`)
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects/spring-keycloak`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects/spring-keycloak`
 
 ## Context
 
