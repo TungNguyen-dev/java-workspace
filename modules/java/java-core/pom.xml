@@ -17,7 +17,6 @@
     <modules>
         <module>java-jls</module>
         <module>java-design-pattern</module>
-        <module>java-sample</module>
         <module>java-algorithm</module>
         <module>java-architecture</module>
     </modules>

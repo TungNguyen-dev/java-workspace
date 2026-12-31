@@ -1,4 +1,4 @@
-# java-sample
+# java-sample-foundation
 
 Basic language and JDK samples and experiments. Root package: `tungnn.tutor.java.core.sample`.
 
@@ -29,9 +29,9 @@ The JDBC samples run on an in-memory H2 database and create their own tables.
 From an IDE, run the `main` method. From the command line, after building:
 
 ```bash
-mvn -pl modules/java/java-core/java-sample -am install
-mvn -pl modules/java/java-core/java-sample dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
-cd modules/java/java-core/java-sample
+mvn -pl modules/java/java-sample/java-sample-foundation -am install
+mvn -pl modules/java/java-sample/java-sample-foundation dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd modules/java/java-sample/java-sample-foundation
 java -cp "target/classes:$(cat target/classpath.txt)" tungnn.tutor.java.core.sample.jdbc.StatementSample
 ```
 
