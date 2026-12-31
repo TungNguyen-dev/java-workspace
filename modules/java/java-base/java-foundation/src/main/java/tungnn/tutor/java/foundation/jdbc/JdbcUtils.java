@@ -197,6 +197,7 @@ public final class JdbcUtils {
         }
 
         Throwable primary = null;
+        boolean restore = true;
         try {
             var result = work.apply(conn);
             conn.commit();
@@ -204,22 +205,27 @@ public final class JdbcUtils {
         } catch (SQLException e) {
             var failure = failure(TRANSACTION_ERROR, null, e);
             primary = failure;
-            rollback(conn, failure);
+            restore = rollback(conn, failure);
             throw failure;
         } catch (Throwable e) {
             primary = e;
-            rollback(conn, e);
+            restore = rollback(conn, e);
             throw e;
         } finally {
-            restoreAutoCommit(conn, primary);
+            // Changing auto-commit would commit the work that could not be rolled back
+            if (restore) {
+                restoreAutoCommit(conn, primary);
+            }
         }
     }
 
-    private static void rollback(Connection conn, Throwable primary) {
+    private static boolean rollback(Connection conn, Throwable primary) {
         try {
             conn.rollback();
-        } catch (SQLException | RuntimeException e) {
+            return true;
+        } catch (Throwable e) {
             primary.addSuppressed(e);
+            return false;
         }
     }
 

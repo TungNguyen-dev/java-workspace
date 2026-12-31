@@ -361,10 +361,41 @@ class JdbcUtilsTest {
         }
 
         @Test
-        void suppressesRollbackAndRestoreFailures() throws SQLException {
+        void leavesAutoCommitOffWhenTheRollbackFails() throws SQLException {
             var rollback = new SQLException("rollback");
-            var restore = new SQLException("restore");
             doThrow(rollback).when(conn).rollback();
+            var primary = new IllegalStateException("work");
+
+            assertThat(catchThrowable(() -> JdbcUtils.inTransaction(conn, c -> {
+                        throw primary;
+                    })))
+                    .isSameAs(primary);
+            assertThat(primary.getSuppressed()).containsExactly(rollback);
+            verify(conn).setAutoCommit(false);
+            verify(conn, never()).setAutoCommit(true);
+        }
+
+        @Test
+        void closesTheDataSourceConnectionWhenTheRollbackFails() throws SQLException {
+            var dataSource = mock(DataSource.class);
+            when(dataSource.getConnection()).thenReturn(conn);
+            var error = new SQLException("work");
+            var rollback = new SQLException("rollback");
+            doThrow(rollback).when(conn).rollback();
+
+            var failure = catchThrowable(() -> JdbcUtils.inTransaction(dataSource, c -> {
+                throw error;
+            }));
+
+            assertThat(failure).isInstanceOf(JdbcException.class).hasCause(error);
+            assertThat(failure.getSuppressed()).containsExactly(rollback);
+            verify(conn, never()).setAutoCommit(true);
+            verify(conn).close();
+        }
+
+        @Test
+        void suppressesARestoreFailureAfterARollback() throws SQLException {
+            var restore = new SQLException("restore");
             doThrow(restore).when(conn).setAutoCommit(true);
             var primary = new IllegalStateException("work");
 
@@ -372,7 +403,7 @@ class JdbcUtilsTest {
                         throw primary;
                     })))
                     .isSameAs(primary);
-            assertThat(primary.getSuppressed()).containsExactly(rollback, restore);
+            assertThat(primary.getSuppressed()).containsExactly(restore);
         }
 
         @Test

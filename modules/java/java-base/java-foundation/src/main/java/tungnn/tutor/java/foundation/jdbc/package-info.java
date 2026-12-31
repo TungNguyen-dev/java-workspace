@@ -7,6 +7,8 @@
  * exhausted or fails, and must still be closed by the caller in case it is not fully consumed.
  *
  * <p>Transactions: {@code inTransaction} commits on success and rolls back on any failure. If auto-commit is already
- * off, the work joins the caller's transaction and nothing is committed or rolled back.
+ * off, the work joins the caller's transaction and nothing is committed or rolled back. If the rollback itself fails,
+ * auto-commit is left off, because turning it on would commit the open transaction, and the caller should discard the
+ * connection.
  */
 package tungnn.tutor.java.foundation.jdbc;

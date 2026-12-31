@@ -45,6 +45,7 @@ JdbcUtils.inTransaction(dataSource, conn -> {
 - Use `stream` in try-with-resources and consume it while the connection is open, inside the callback when there is one.
 - `JdbcParameters.typed(JDBCType.VARCHAR, null)` binds a value with an explicit SQL type.
 - `inTransaction` joins the caller's transaction when auto-commit is already off: it neither commits nor rolls back.
+- If the rollback fails, `inTransaction` leaves auto-commit off, because turning it on would commit the open transaction. Discard that connection. The `DataSource` variant still closes it, and a pool may commit or roll back on close depending on its settings.
 
 Driver notes:
 
