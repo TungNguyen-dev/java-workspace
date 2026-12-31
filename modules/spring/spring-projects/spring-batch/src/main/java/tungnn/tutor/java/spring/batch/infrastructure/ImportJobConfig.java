@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.batch;
+package tungnn.tutor.java.spring.batch.infrastructure;
 
 import java.util.Locale;
 import javax.sql.DataSource;
@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.transaction.PlatformTransactionManager;
+import tungnn.tutor.java.spring.batch.domain.Person;
 
 @Configuration
 public class ImportJobConfig {

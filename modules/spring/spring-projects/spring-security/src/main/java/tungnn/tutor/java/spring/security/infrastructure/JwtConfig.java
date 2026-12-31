@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.security;
+package tungnn.tutor.java.spring.security.infrastructure;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;

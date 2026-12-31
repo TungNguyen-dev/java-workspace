@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.integration;
+package tungnn.tutor.java.spring.integration.infrastructure;
 
 import java.io.File;
 import java.time.Duration;

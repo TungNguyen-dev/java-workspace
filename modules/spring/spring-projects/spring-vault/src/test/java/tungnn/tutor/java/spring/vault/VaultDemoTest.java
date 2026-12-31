@@ -10,6 +10,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.vault.VaultContainer;
+import tungnn.tutor.java.spring.vault.interfaces.SecretController;
 
 // names no real shell exports, since environment variables win over Vault by design
 @SpringBootTest(properties = "demo.secret-names=VAULT_DEMO_ONLY,VAULT_DEMO_ABSENT")

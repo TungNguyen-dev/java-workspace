@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.vault;
+package tungnn.tutor.java.spring.vault.infrastructure;
 
 import java.util.HashMap;
 import org.slf4j.Logger;
@@ -10,6 +10,7 @@ import org.springframework.core.env.StandardEnvironment;
 import org.springframework.stereotype.Component;
 import org.springframework.vault.core.VaultKeyValueOperationsSupport.KeyValueBackend;
 import org.springframework.vault.core.VaultTemplate;
+import tungnn.tutor.java.spring.vault.application.DemoProperties;
 
 @Component
 public class VaultSecretsLoader implements InitializingBean {
