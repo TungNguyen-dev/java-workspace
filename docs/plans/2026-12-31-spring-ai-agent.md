@@ -1,6 +1,6 @@
 # Plan: Demo spring-ai-agent
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-ai-agent`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-ai-agent`
 
 ## Context
 
