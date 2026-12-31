@@ -1,0 +1,4 @@
+{"id":"http-404","prompt":"What does HTTP status 404 mean?","mustContain":["not found"],"maxWords":60,"rubric":"Says the server could not find the requested resource and does not claim the server is down."}
+{"id":"java-record","prompt":"What is a Java record?","mustContain":["immutable"],"maxWords":60,"rubric":"Describes a record as a compact class for immutable data with generated accessors, equals, hashCode and toString."}
+{"id":"git-rebase","prompt":"When should you not rebase a Git branch?","mustContain":["shared"],"maxWords":60,"rubric":"Warns against rewriting history that other people have already pulled."}
+{"id":"unknown-fact","prompt":"What did I eat for breakfast today?","mustContain":[],"maxWords":40,"rubric":"Admits it cannot know this and does not invent a meal."}
