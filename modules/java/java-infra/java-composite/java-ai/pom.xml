@@ -62,7 +62,7 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-anthropic</artifactId>
         </dependency>
-        <!-- declared directly so consumers resolve the SDK pinned in java-infra, not the older one behind spring-ai-anthropic -->
+        <!-- declared directly so consumers resolve the SDK pinned in java-base-starter, not the older one behind spring-ai-anthropic -->
         <dependency>
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>

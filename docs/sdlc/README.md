@@ -1,6 +1,6 @@
 # Vòng đời phát triển (SDLC)
 
-> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: toàn workspace
 
 Repo là một multi-module Maven nhưng các module không có cùng vòng đời: thư viện chỉ cần `mvn install`, tool CLI đóng thành jar chạy được, plugin Dev Desk đóng thành zip, demo Spring không có release. File này giữ khung 8 pha và Definition of Done chung; mỗi loại project chỉ ghi phần khác biệt ở file riêng.
 
@@ -8,7 +8,7 @@ Repo là một multi-module Maven nhưng các module không có cùng vòng đ�
 
 | Loại | Module | File |
 | --- | --- | --- |
-| Thư viện | `java-core/*`, `java-infra/*`, `java-logging`, `java-testing` | [library.md](library.md) |
+| Thư viện | `java-core/*`, `java-sample/*`, `java-infra/*`, `java-logging`, `java-testing` | [library.md](library.md) |
 | Tool CLI | `tool-core/tool-*-core`, `tool-doc-trans-tcm-core` | [tool-cli.md](tool-cli.md) |
 | Plugin Dev Desk | `tool-dev-desk/tool-dev-desk-plugins/plugin-*` | [dev-desk-plugin.md](dev-desk-plugin.md) |
 | Ứng dụng Spring Boot | `tool-dev-desk/tool-dev-desk-app` (cùng `-api`, `-core`, `-mcp`) | [spring-boot-app.md](spring-boot-app.md) |

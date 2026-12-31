@@ -24,6 +24,7 @@
     <modules>
         <module>modules/java/java-base</module>
         <module>modules/java/java-core</module>
+        <module>modules/java/java-sample</module>
         <module>modules/java/java-infra</module>
         <module>modules/tool/tool-core</module>
         <module>modules/spring/spring-core</module>

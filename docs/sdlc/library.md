@@ -1,10 +1,10 @@
 # SDLC: Thư viện
 
-> Trạng thái: Active · Cập nhật: 2026-12-21 · Module: `modules/java/java-core`, `modules/java/java-base`, `modules/java/java-infra`
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/java/java-core`, `modules/java/java-sample`, `modules/java/java-base`, `modules/java/java-infra`
 
 ## Phạm vi
 
-Jar dùng làm phụ thuộc cho module khác, không tự chạy. Gồm mẫu ngôn ngữ và tiện ích (`java-core/*`, chỉ để demo), nền tảng dùng chung (`java-base/*`: `java-foundation`, `java-logging`, `java-testing`), và wrapper quanh thư viện hoặc dịch vụ bên thứ ba (`java-infra/java-component/*` bọc một thư viện, ví dụ `java-selenium`, `java-document`; `java-infra/java-composite/*` ghép nhiều component, ví dụ `java-ai`).
+Jar dùng làm phụ thuộc cho module khác, không tự chạy. Gồm mẫu ngôn ngữ và tiện ích (`java-core/*`, chỉ để demo), mẫu chạy được của thư viện (`java-sample/*`, chỉ để học, không module nào phụ thuộc), nền tảng dùng chung (`java-base/*`: `java-foundation`, `java-logging`, `java-testing`), và wrapper quanh thư viện hoặc dịch vụ bên thứ ba (`java-infra/java-component/*` bọc một thư viện, ví dụ `java-selenium`, `java-document`; `java-infra/java-composite/*` ghép nhiều component, ví dụ `java-ai`).
 
 ## Các pha
 
@@ -31,4 +31,4 @@ Phần chung: [README SDLC](README.md).
 ## Xem thêm
 
 - [../subsystems/java-ai.md](../subsystems/java-ai.md) và [../guides/add-llm-provider.md](../guides/add-llm-provider.md): ví dụ mở rộng một thư viện
-- [README java-infra](../../modules/java/java-infra/README.md), [README java-core](../../modules/java/java-core/README.md)
+- [README java-infra](../../modules/java/java-infra/README.md), [README java-core](../../modules/java/java-core/README.md), [README java-sample](../../modules/java/java-sample/README.md)

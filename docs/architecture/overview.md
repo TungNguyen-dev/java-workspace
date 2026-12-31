@@ -1,12 +1,12 @@
 # Kiến trúc tổng quan
 
-> Trạng thái: Active · Cập nhật: 2026-12-29 · Module: toàn workspace
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: toàn workspace
 
 Workspace là một multi-module Maven (`java-workspace`, JDK 25). Package root của code là `tungnn.tutor.java.*`. Sơ đồ dưới đây dựng từ các `<artifactId>` nội bộ trong `pom.xml` của từng module; khi thêm hoặc đổi phụ thuộc module, cập nhật sơ đồ này.
 
 ## Quy tắc phân lớp
 
-Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Nhóm ngay dưới: `app` → `tool` → `composite` → `component` (`tool` dùng được cả `composite` lẫn `component`), và `spring` → `composite`/`component` (`tool` và `spring` không dùng lẫn nhau). Nhóm `base` là nền, mọi nhóm đều được dùng; `java-core` (demo) thuộc nhóm `standalone`, không là phụ thuộc của module nào; `java-benchmark` thuộc nhóm `benchmark` ở bậc cao nhất, được dùng `tool`, `composite`, `component` để đo code của workspace (không dùng `app`, `spring`) và cũng không là phụ thuộc của ai; code và phụ thuộc scope `test` không bị kiểm tra.
+Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp lệ khi bậc của B thấp hơn bậc của A, và B cùng nhóm với A hoặc ở nhóm ngay dưới. Nhóm ngay dưới: `app` → `tool` → `composite` → `component` (`tool` dùng được cả `composite` lẫn `component`), và `spring` → `composite`/`component` (`tool` và `spring` không dùng lẫn nhau). Nhóm `base` là nền, mọi nhóm đều được dùng; `java-core` (demo) thuộc nhóm `standalone`, không là phụ thuộc của module nào; `java-benchmark` thuộc nhóm `benchmark` ở bậc cao nhất, được dùng `tool`, `composite`, `component` để đo code của workspace (không dùng `app`, `spring`) và cũng không là phụ thuộc của ai; `java-sample` (mẫu dùng thư viện) thuộc nhóm `sample` ở bậc 8, được dùng `composite`, `component`, `base` và cũng không là phụ thuộc của ai; code và phụ thuộc scope `test` không bị kiểm tra.
 
 | Nhóm | Bậc | Module |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ Mỗi module thuộc một nhóm và một bậc. Phụ thuộc `A --> B` hợp 
 | base | 1 | `java-foundation` |
 | base | 0 | `java-logging`, `java-testing` |
 | benchmark | 8 | `java-benchmark` |
+| sample | 8 | Các module của `java-sample` |
 | standalone | 0 | Các module của `java-core` |
 
 `java-base-starter` (pom cha của root, `java-logging`, `java-testing`) chỉ giữ cấu hình build, không phải phụ thuộc nên không có bậc.
@@ -34,8 +35,9 @@ Thư mục phản ánh lớp: `LayerRulesTest` kiểm tra mỗi module nằm đ�
 
 ```text
 modules/
-├── java/               base, component, composite, mẫu đứng riêng
-│   ├── java-core/      demo, sample, JLS (standalone)
+├── java/               base, component, composite, sample, mẫu đứng riêng
+│   ├── java-core/      demo, JLS (standalone)
+│   ├── java-sample/    mẫu dùng thư viện (sample)
 │   ├── java-base/      java-base-starter, java-logging, java-testing, java-foundation
 │   └── java-infra/
 │       ├── java-component/   wrapper một thư viện
@@ -52,7 +54,7 @@ modules/
 └── workspace-rules/    kiểm tra quy tắc phân lớp
 ```
 
-Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của nhóm `base` và không là phụ thuộc của module nào khác. `java-benchmark` (JMH) nằm ở `modules/benchmark`, ngoài cây `java/`, vì nó đo code của các lớp khác.
+Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của nhóm `base` và không là phụ thuộc của module nào khác. Mẫu của một thư viện nằm ở `java-sample`, mỗi thư viện một module: mẫu của `java-<tên>` ở `java-sample-<tên>` (quy ước ở [README java-sample](../../modules/java/java-sample/README.md)). `java-benchmark` (JMH) nằm ở `modules/benchmark`, ngoài cây `java/`, vì nó đo code của các lớp khác.
 
 `modules/workspace-rules` kiểm tra quy tắc này bằng `LayerRulesTest`, xem [README](../../modules/workspace-rules/README.md) và [ADR 0006](../decisions/0006-module-layers.md).
 
@@ -62,6 +64,7 @@ Các mẫu trong `java-core` đứng riêng: chỉ được dùng module của n
 | --- | --- |
 | `base` | `java-foundation`: tiện ích dùng chung, không phụ thuộc thư viện ngoài ở main scope. `java-logging`: backend Log4j2 dùng chung, [ADR 0003](../decisions/0003-logging-resource-only.md). `java-testing`: test dependencies và helper, [ADR 0005](../decisions/0005-shared-testing-module.md). |
 | `java-core` | Mẫu ngôn ngữ, JLS, design pattern, thuật toán: chỉ để học, không là phụ thuộc |
+| `java-sample` | Mẫu chạy được của thư viện trong workspace và SDK bên ngoài: chỉ để học, không là phụ thuộc |
 | `component`, `composite` | `java-component`: wrapper quanh một thư viện/dịch vụ bên thứ ba, chỉ dùng `base`. `java-composite`: ghép nhiều component (`java-ai`, `java-aws`, `java-obsidian`, `java-embedding`) |
 | `tool-core` | Logic của từng tool và các facade cho ứng dụng (`tool-llm-core`, `tool-document-converter-core`). Một số chạy được như jar (`-all` shaded jar) |
 | `tool-dev-desk` | Ứng dụng Spring Boot lưu trữ các core tool qua plugin |

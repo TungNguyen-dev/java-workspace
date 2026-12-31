@@ -19,6 +19,7 @@ class LayerRulesTest {
     // the groups a group may use besides base
     private static final Map<String, Set<String>> USABLE_GROUPS = Map.of(
             "benchmark", Set.of("tool", "composite", "component"),
+            "sample", Set.of("composite", "component"),
             "app", Set.of("app", "tool"),
             "tool", Set.of("tool", "composite", "component"),
             "spring", Set.of("spring", "composite", "component"),
@@ -30,6 +31,7 @@ class LayerRulesTest {
             "component", Path.of("modules", "java", "java-infra", "java-component"),
             "composite", Path.of("modules", "java", "java-infra", "java-composite"),
             "benchmark", Path.of("modules", "benchmark"),
+            "sample", Path.of("modules", "java", "java-sample"),
             "standalone", Path.of("modules", "java"),
             "tool", Path.of("modules", "tool"),
             "app", Path.of("modules", "tool"),
