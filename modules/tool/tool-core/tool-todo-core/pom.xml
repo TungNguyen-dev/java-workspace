@@ -19,6 +19,12 @@
 
     <name>tool-todo-core</name>
     <description>Manages todo tasks stored as Obsidian Tasks style checkboxes in markdown notes</description>
+    <dependencies>
+        <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+        </dependency>
+    </dependencies>
 
     <build>
         <plugins>

@@ -14,6 +14,8 @@ java -jar target/tool-finance-sync-core-*-all.jar sync --config storage/finance/
 java -jar target/tool-finance-sync-core-*-all.jar note [--config path] [--date yyyy-MM-dd]
 ```
 
+Each command accepts only its own options. An unknown command or option, a missing value or an invalid date prints the usage and exits with code 2; `sync` exits with code 1 when any item failed.
+
 After every non-dry `sync`, a Markdown note is written per booked day to `<storage>/out/daily/yyyy-MM-dd.md` (income, expense, net, transactions table, expense by category). `note` rebuilds a day's note from the write ledger; both are idempotent.
 
 | Variable | Default | Meaning |

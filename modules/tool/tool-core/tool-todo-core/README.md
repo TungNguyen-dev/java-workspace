@@ -13,12 +13,14 @@ The vault is read and written directly on the filesystem, so Obsidian does not h
 
 ```
 java -jar target/tool-todo-core-*-all.jar list   [--vault dir] [--status todo|done|all] [--due-before d] [--overdue] [--tag t] [--path p] [--text s]
-java -jar target/tool-todo-core-*-all.jar add    "<description>" [--note Inbox.md] [--heading h] [--due d] [--priority high] [--tag t]...
-java -jar target/tool-todo-core-*-all.jar done   <id>
-java -jar target/tool-todo-core-*-all.jar undone <id>
-java -jar target/tool-todo-core-*-all.jar edit   <id> [--text s] [--due d|none] [--priority p|none] [--add-tag t] [--remove-tag t]
-java -jar target/tool-todo-core-*-all.jar delete <id> [--with-children]
+java -jar target/tool-todo-core-*-all.jar add    "<description>" [--vault dir] [--note Inbox.md] [--heading h] [--due d] [--priority high] [--tag t]...
+java -jar target/tool-todo-core-*-all.jar done   <id> [--vault dir]
+java -jar target/tool-todo-core-*-all.jar undone <id> [--vault dir]
+java -jar target/tool-todo-core-*-all.jar edit   <id> [--vault dir] [--text s] [--due d|none] [--priority p|none] [--add-tag t] [--remove-tag t]
+java -jar target/tool-todo-core-*-all.jar delete <id> [--vault dir] [--with-children]
 ```
+
+Each command accepts only its own options; an unknown option, including one of another command, is a usage error (exit code 2). `--name=value` also works, and `--` ends the options, for a description that starts with `-`.
 
 Environment variables: `TODO_VAULT_DIR` (required unless `--vault` is given), `TODO_INBOX_NOTE` (default `Inbox.md`; may contain a date pattern such as `Daily/{yyyy-MM-dd}.md`, expanded with today's date, also for `--note`), `TODO_INBOX_HEADING`, `TODO_EXCLUDES` (comma separated vault-relative paths), `TODO_GLOBAL_FILTER` (e.g. `#task`: only lines containing it count as tasks).
 

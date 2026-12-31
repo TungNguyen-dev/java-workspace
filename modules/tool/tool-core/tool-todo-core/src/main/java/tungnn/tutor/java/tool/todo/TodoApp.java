@@ -3,11 +3,11 @@ package tungnn.tutor.java.tool.todo;
 import java.io.PrintStream;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
-import java.util.Set;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
+import tungnn.tutor.java.foundation.cli.ParsedArgs;
 import tungnn.tutor.java.tool.todo.config.TodoConfig;
 import tungnn.tutor.java.tool.todo.core.model.Priority;
 import tungnn.tutor.java.tool.todo.core.model.Task;
@@ -30,8 +30,27 @@ public final class TodoApp {
           delete <id> [--vault dir] [--with-children]\
         """;
 
-    private static final Set<String> COMMANDS = Set.of("list", "add", "done", "undone", "edit", "delete");
-    private static final Set<String> BOOLEAN_FLAGS = Set.of("overdue", "with-children");
+    private static final Map<String, ArgsSpec> COMMANDS = Map.of(
+            "list",
+            ArgsSpec.builder()
+                    .value("vault", "status", "due-before", "tag", "path", "text")
+                    .flag("overdue")
+                    .build(),
+            "add",
+            ArgsSpec.builder()
+                    .value("vault", "note", "heading", "due", "priority", "tag")
+                    .build(),
+            "done",
+            ArgsSpec.builder().value("vault").build(),
+            "undone",
+            ArgsSpec.builder().value("vault").build(),
+            "edit",
+            ArgsSpec.builder()
+                    .value("vault", "text", "due", "priority", "add-tag", "remove-tag")
+                    .build(),
+            "delete",
+            ArgsSpec.builder().value("vault").flag("with-children").build());
+    private static final ArgsSpec SPEC = ArgsSpec.ofCommands(COMMANDS);
 
     private TodoApp() {}
 
@@ -43,15 +62,15 @@ public final class TodoApp {
     }
 
     static int run(String[] args, Map<String, String> env, Clock clock, PrintStream out, PrintStream err) {
-        if (args.length == 0 || !COMMANDS.contains(args[0])) {
+        if (args.length == 0 || !COMMANDS.containsKey(args[0])) {
             err.println(USAGE);
             return 2;
         }
         try {
-            var parsed = Arguments.parse(args);
-            var config = TodoConfig.fromEnv(env, parsed.single("vault"));
+            var parsed = ArgsUtils.parse(args, SPEC);
+            var config = TodoConfig.fromEnv(env, parsed.value("vault"));
             var service = new TaskService(config, clock);
-            execute(args[0], parsed, service, LocalDate.now(clock), out);
+            execute(parsed, service, LocalDate.now(clock), out);
             return 0;
         } catch (StaleTaskException | IllegalStateException e) {
             err.println(e.getMessage());
@@ -63,51 +82,51 @@ public final class TodoApp {
         }
     }
 
-    private static void execute(String command, Arguments args, TaskService service, LocalDate today, PrintStream out) {
-        switch (command) {
+    private static void execute(ParsedArgs args, TaskService service, LocalDate today, PrintStream out) {
+        switch (args.command()) {
             case "list" -> {
                 var filter = new TaskFilter(
-                        args.single("status") == null
+                        args.value("status") == null
                                 ? TaskFilter.Scope.OPEN
-                                : TaskFilter.Scope.parse(args.single("status")),
-                        args.date("due-before"),
+                                : TaskFilter.Scope.parse(args.value("status")),
+                        date(args, "due-before"),
                         args.flag("overdue"),
-                        args.single("tag"),
-                        args.single("path"),
-                        args.single("text"));
+                        args.value("tag"),
+                        args.value("path"),
+                        args.value("text"));
                 service.list(filter).forEach(task -> out.println(format(task)));
             }
             case "add" -> {
                 var request = new NewTask(
                         String.join(" ", args.positionals()),
-                        args.single("note"),
-                        args.single("heading"),
-                        args.single("priority") == null ? Priority.NONE : Priority.parse(args.single("priority")),
-                        args.date("due"),
-                        args.all("tag"));
+                        args.value("note"),
+                        args.value("heading"),
+                        args.value("priority") == null ? Priority.NONE : Priority.parse(args.value("priority")),
+                        date(args, "due"),
+                        args.values("tag"));
                 out.println(service.add(request));
             }
-            case "done" -> out.println(service.complete(args.id()));
-            case "undone" -> out.println(service.reopen(args.id()));
+            case "done" -> out.println(service.complete(id(args)));
+            case "undone" -> out.println(service.reopen(id(args)));
             case "edit" -> {
-                var due = args.single("due");
-                var priority = args.single("priority");
+                var due = args.value("due");
+                var priority = args.value("priority");
                 var clearPriority = "none".equalsIgnoreCase(priority);
                 var patch = new TaskPatch(
-                        args.single("text"),
-                        due == null || "none".equalsIgnoreCase(due) ? null : args.date("due"),
+                        args.value("text"),
+                        due == null || "none".equalsIgnoreCase(due) ? null : date(args, "due"),
                         "none".equalsIgnoreCase(due),
                         priority == null ? null : clearPriority ? Priority.NONE : Priority.parse(priority),
-                        args.all("add-tag"),
-                        args.all("remove-tag"));
+                        args.values("add-tag"),
+                        args.values("remove-tag"));
                 if (patch.isEmpty()) {
                     throw new IllegalArgumentException("Nothing to edit: pass at least one option");
                 }
-                out.println(service.update(args.id(), patch));
+                out.println(service.update(id(args), patch));
             }
             case "delete" ->
-                out.println("Deleted " + service.delete(args.id(), args.flag("with-children")) + " line(s)");
-            default -> throw new IllegalArgumentException("Unknown command: " + command);
+                out.println("Deleted " + service.delete(id(args), args.flag("with-children")) + " line(s)");
+            default -> throw new IllegalArgumentException("Unknown command: " + args.command());
         }
     }
 
@@ -124,56 +143,19 @@ public final class TodoApp {
                 .stripTrailing();
     }
 
-    private record Arguments(Map<String, List<String>> options, List<String> positionals) {
-
-        static Arguments parse(String[] args) {
-            var options = new HashMap<String, List<String>>();
-            var positionals = new ArrayList<String>();
-            for (var i = 1; i < args.length; i++) {
-                if (!args[i].startsWith("--")) {
-                    positionals.add(args[i]);
-                    continue;
-                }
-                var name = args[i].substring(2);
-                if (BOOLEAN_FLAGS.contains(name)) {
-                    options.computeIfAbsent(name, k -> new ArrayList<>()).add("true");
-                } else if (i + 1 < args.length) {
-                    options.computeIfAbsent(name, k -> new ArrayList<>()).add(args[++i]);
-                } else {
-                    throw new IllegalArgumentException("Missing value for --" + name);
-                }
-            }
-            return new Arguments(options, positionals);
+    private static LocalDate date(ParsedArgs args, String name) {
+        var value = args.value(name);
+        try {
+            return value == null ? null : LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Invalid date for --" + name + ": " + value + " (use yyyy-MM-dd)", e);
         }
+    }
 
-        String single(String name) {
-            var values = options.get(name);
-            return values == null ? null : values.getLast();
+    private static TaskRef id(ParsedArgs args) {
+        if (args.positionals().size() != 1) {
+            throw new IllegalArgumentException("Expected exactly one task id");
         }
-
-        List<String> all(String name) {
-            return options.getOrDefault(name, List.of());
-        }
-
-        boolean flag(String name) {
-            return options.containsKey(name);
-        }
-
-        LocalDate date(String name) {
-            var value = single(name);
-            try {
-                return value == null ? null : LocalDate.parse(value);
-            } catch (java.time.format.DateTimeParseException e) {
-                throw new IllegalArgumentException(
-                        "Invalid date for --" + name + ": " + value + " (use yyyy-MM-dd)", e);
-            }
-        }
-
-        TaskRef id() {
-            if (positionals.size() != 1) {
-                throw new IllegalArgumentException("Expected exactly one task id");
-            }
-            return TaskRef.parse(positionals.getFirst());
-        }
+        return TaskRef.parse(args.positionals().getFirst());
     }
 }
