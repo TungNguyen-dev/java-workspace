@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.dataredis;
+package tungnn.tutor.java.spring.dataredis.domain;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.redis.core.RedisHash;

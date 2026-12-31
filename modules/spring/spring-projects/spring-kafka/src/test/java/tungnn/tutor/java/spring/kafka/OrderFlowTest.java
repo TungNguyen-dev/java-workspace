@@ -11,6 +11,9 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import tungnn.tutor.java.spring.kafka.domain.OrderEvent;
+import tungnn.tutor.java.spring.kafka.interfaces.OrderController;
+import tungnn.tutor.java.spring.kafka.interfaces.OrderListener;
 
 @SpringBootTest
 @Testcontainers

@@ -1,36 +1,36 @@
-package tungnn.tutor.java.spring.amqp;
+package tungnn.tutor.java.spring.amqp.interfaces;
 
 import java.util.List;
 import java.util.Map;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tungnn.tutor.java.spring.amqp.application.MessageService;
 
 @RestController
 public class MessageController {
 
-    private final RabbitTemplate rabbit;
+    private final MessageService messageService;
     private final Listeners listeners;
 
-    public MessageController(RabbitTemplate rabbit, Listeners listeners) {
-        this.rabbit = rabbit;
+    public MessageController(MessageService messageService, Listeners listeners) {
+        this.messageService = messageService;
         this.listeners = listeners;
     }
 
     @PostMapping("/tasks/{name}")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void sendTask(@PathVariable String name) {
-        rabbit.convertAndSend(RabbitConfig.TASK_EXCHANGE, "task", name);
+        messageService.sendTask(name);
     }
 
     @PostMapping("/events/{type}")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void sendEvent(@PathVariable String type) {
-        rabbit.convertAndSend(RabbitConfig.EVENT_EXCHANGE, "user." + type, type);
+        messageService.sendEvent(type);
     }
 
     @GetMapping("/messages")
