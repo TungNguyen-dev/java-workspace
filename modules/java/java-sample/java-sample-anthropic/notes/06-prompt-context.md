@@ -43,7 +43,7 @@ On `claude-opus-5-6`, a replayed thinking block is valid only if `system`, `tool
 
 The summary request replays the history unchanged and appends the instruction. Replace the history only when the summary finished with `end_turn`.
 
-## Structured outputs (`StructuredOutputSample`)
+## Structured outputs (`StructuredOutputSample`, `TypedStructuredOutputSample`)
 
 - `output_config.format` with a JSON schema constrains the answer text; `strict: true` on a tool constrains tool input. The Java SDK can also derive the schema from a class.
 - Parse only when `stop_reason` is `end_turn`:
@@ -56,6 +56,10 @@ The summary request replays the history unchanged and appends the instruction. R
 
 - The schema is not a validator of meaning: string lengths are not enforced, and a required value that the input lacks may be made up (allow `null`). Check in code.
 - Changing the format invalidates the prompt cache. It cannot be combined with citations.
+- Java, class based: `StructuredOutputConfig` takes both `effort` and `format(Class)`.
+- A Java enum becomes a schema `enum` of its constant names (`name()`), and the SDK adds `additionalProperties: false` and `required`.
+- `StructuredTextBlock.text()` parses lazily and throws `AnthropicInvalidDataException` on broken JSON or an unknown enum value.
+- When streaming, call `MessageAccumulator.message(Class)` only after `message_stop`.
 
 ## Citations (`CitationSample`)
 
