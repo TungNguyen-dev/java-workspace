@@ -4,15 +4,15 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
 import tungnn.tutor.java.ai.usage.UsageService;
 import tungnn.tutor.java.ai.usage.spi.UsageContext;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 
 public final class AiUsageApp {
 
@@ -23,7 +23,10 @@ public final class AiUsageApp {
         Credentials come from the environment, then from llm.properties in the working directory.\
         """;
 
-    private static final Set<String> OPTIONS = Set.of("provider", "days", "format");
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .value("provider", "days", "format")
+            .noPositionals()
+            .build();
 
     private AiUsageApp() {}
 
@@ -42,19 +45,19 @@ public final class AiUsageApp {
             UsageService service,
             PrintStream out,
             PrintStream err) {
-        if (args.length == 1 && (args[0].equals("--help") || args[0].equals("-h"))) {
+        if (ArgsUtils.isHelp(args)) {
             out.println(USAGE);
             out.println(AiUsageArgsUtils.configHint(service));
             return 0;
         }
         try {
-            var options = parse(args);
-            var format = options.getOrDefault("format", "table");
+            var options = ArgsUtils.parse(args, SPEC);
+            var format = options.value("format", "table");
             if (!format.equals("table") && !format.equals("csv")) {
                 throw new IllegalArgumentException("Unknown format '" + format + "'. Available: table, csv");
             }
-            var providers = AiUsageArgsUtils.providers(options.get("provider"), service);
-            var query = AiUsageArgsUtils.query(options.get("days"), clock);
+            var providers = AiUsageArgsUtils.providers(options.value("provider"), service);
+            var query = AiUsageArgsUtils.query(options.value("days"), clock);
             var context = new UsageContext(lookup, UsageContext.DEFAULT_TIMEOUT, clock);
             var report = service.fetch(query, context, providers);
             var rows = UsageRowUtils.toRows(report);
@@ -73,21 +76,6 @@ public final class AiUsageApp {
             err.println(USAGE);
             return 2;
         }
-    }
-
-    private static Map<String, String> parse(String[] args) {
-        var options = new HashMap<String, String>();
-        for (int i = 0; i < args.length; i += 2) {
-            var name = args[i].startsWith("--") ? args[i].substring(2) : "";
-            if (!OPTIONS.contains(name)) {
-                throw new IllegalArgumentException("Unknown argument: " + args[i]);
-            }
-            if (i + 1 >= args.length) {
-                throw new IllegalArgumentException("Missing value for " + args[i]);
-            }
-            options.put(name, args[i + 1]);
-        }
-        return options;
     }
 
     private static void printTable(List<Map<String, Object>> rows, PrintStream out) {
