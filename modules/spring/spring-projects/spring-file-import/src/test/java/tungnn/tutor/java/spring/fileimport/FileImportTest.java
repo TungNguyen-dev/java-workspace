@@ -33,6 +33,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import tungnn.tutor.java.spring.fileimport.domain.ImportJobRepository;
+import tungnn.tutor.java.spring.fileimport.domain.ImportRowErrorRepository;
+import tungnn.tutor.java.spring.fileimport.domain.ImportStatus;
+import tungnn.tutor.java.spring.fileimport.domain.ProductRepository;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
