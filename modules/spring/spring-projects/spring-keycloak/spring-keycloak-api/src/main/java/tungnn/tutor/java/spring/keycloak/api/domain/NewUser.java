@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.domain;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

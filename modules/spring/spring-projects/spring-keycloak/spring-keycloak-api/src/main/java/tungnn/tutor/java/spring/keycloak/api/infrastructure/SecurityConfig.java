@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.infrastructure;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

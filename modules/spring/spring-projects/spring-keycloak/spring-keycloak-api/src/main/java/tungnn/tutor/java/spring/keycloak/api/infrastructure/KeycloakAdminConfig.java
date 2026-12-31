@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.infrastructure;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
 import org.springframework.web.client.RestClient;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserDirectory;
 
 @Configuration
 public class KeycloakAdminConfig {

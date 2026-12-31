@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.interfaces;
 
 import java.util.List;
 import org.springframework.security.core.Authentication;

@@ -21,6 +21,8 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tungnn.tutor.java.spring.keycloak.web.application.ApiException;
+import tungnn.tutor.java.spring.keycloak.web.application.DemoApi;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -34,7 +36,7 @@ class WebPagesTest {
     ClientRegistrationRepository registrations;
 
     @MockitoBean
-    ApiClient api;
+    DemoApi api;
 
     @Test
     void homeIsPublicAndOtherPagesRequireLogin() {
@@ -52,7 +54,7 @@ class WebPagesTest {
     @Test
     void escapesDataFromTheApi() {
         when(api.users())
-                .thenReturn(List.of(new ApiClient.UserSummary(
+                .thenReturn(List.of(new DemoApi.UserSummary(
                         UUID.randomUUID().toString(), "eve", "eve@example.com", "<script>", "Demo", true)));
 
         assertThat(mvc.get().uri("/admin/users").with(login("admin")))

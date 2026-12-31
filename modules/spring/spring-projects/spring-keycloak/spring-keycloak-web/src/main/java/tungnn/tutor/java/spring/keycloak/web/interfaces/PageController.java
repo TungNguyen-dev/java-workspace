@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.interfaces;
 
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -6,13 +6,15 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import tungnn.tutor.java.spring.keycloak.web.application.ApiException;
+import tungnn.tutor.java.spring.keycloak.web.application.DemoApi;
 
 @Controller
 public class PageController {
 
-    private final ApiClient api;
+    private final DemoApi api;
 
-    public PageController(ApiClient api) {
+    public PageController(DemoApi api) {
         this.api = api;
     }
 

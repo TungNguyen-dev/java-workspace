@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
+import tungnn.tutor.java.spring.keycloak.web.application.ApiException;
+import tungnn.tutor.java.spring.keycloak.web.application.DemoApi;
 
 class ApiClientTest {
 
@@ -50,7 +52,7 @@ class ApiClientTest {
                             {"status":409,"detail":"A user with that username or email already exists"}\
                             """));
 
-        assertThatThrownBy(() -> api.createUser(new ApiClient.NewUser("carol", "c@example.com", "C", "D", "secret123")))
+        assertThatThrownBy(() -> api.createUser(new DemoApi.NewUser("carol", "c@example.com", "C", "D", "secret123")))
                 .isInstanceOf(ApiException.class)
                 .hasMessage("A user with that username or email already exists");
     }

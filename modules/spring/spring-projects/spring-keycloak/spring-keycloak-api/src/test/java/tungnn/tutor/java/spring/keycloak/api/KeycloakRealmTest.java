@@ -26,6 +26,10 @@ import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.MountableFile;
+import tungnn.tutor.java.spring.keycloak.api.domain.NewUser;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserDirectory;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserSummary;
+import tungnn.tutor.java.spring.keycloak.api.infrastructure.KeycloakRealmRoleConverter;
 
 @SpringBootTest
 @Testcontainers(disabledWithoutDocker = true)

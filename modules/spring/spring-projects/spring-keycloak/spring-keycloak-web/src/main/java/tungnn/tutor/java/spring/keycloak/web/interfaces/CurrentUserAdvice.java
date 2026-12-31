@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.interfaces;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

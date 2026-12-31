@@ -20,6 +20,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.client.HttpClientErrorException;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserDirectory;
+import tungnn.tutor.java.spring.keycloak.api.infrastructure.KeycloakRealmRoleConverter;
 
 @SpringBootTest
 @AutoConfigureMockMvc

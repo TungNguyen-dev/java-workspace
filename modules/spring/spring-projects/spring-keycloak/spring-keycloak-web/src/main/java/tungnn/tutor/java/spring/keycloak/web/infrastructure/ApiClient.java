@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.infrastructure;
 
 import java.util.List;
 import java.util.Map;
@@ -11,23 +11,10 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import tungnn.tutor.java.spring.keycloak.web.application.ApiException;
+import tungnn.tutor.java.spring.keycloak.web.application.DemoApi;
 
-public class ApiClient {
-
-    public record CurrentUser(String username, List<String> roles) {}
-
-    public record Note(long id, String text) {}
-
-    public record UserSummary(
-            String id, String username, String email, String firstName, String lastName, boolean enabled) {}
-
-    public record NewUser(String username, String email, String firstName, String lastName, String password) {
-
-        @Override
-        public String toString() {
-            return "NewUser[username=" + username + "]";
-        }
-    }
+public class ApiClient implements DemoApi {
 
     private final RestClient client;
 
@@ -35,15 +22,18 @@ public class ApiClient {
         this.client = client;
     }
 
+    @Override
     public CurrentUser me() {
         return call(() -> client.get().uri("/api/me").retrieve().body(CurrentUser.class));
     }
 
+    @Override
     public List<Note> notes() {
         return call(
                 () -> client.get().uri("/api/notes").retrieve().body(new ParameterizedTypeReference<List<Note>>() {}));
     }
 
+    @Override
     public List<UserSummary> users() {
         return call(() -> client.get()
                 .uri("/api/admin/users")
@@ -51,6 +41,7 @@ public class ApiClient {
                 .body(new ParameterizedTypeReference<List<UserSummary>>() {}));
     }
 
+    @Override
     public void createUser(NewUser user) {
         call(() -> client.post()
                 .uri("/api/admin/users")
@@ -60,6 +51,7 @@ public class ApiClient {
                 .toBodilessEntity());
     }
 
+    @Override
     public void assignRole(UUID userId, String role) {
         call(() -> client.post()
                 .uri("/api/admin/users/{id}/roles", userId)
