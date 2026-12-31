@@ -21,6 +21,10 @@
     <description>Workflow that converts, OCR-cleans, translates and refines Traditional Chinese Medicine textbooks</description>
     <dependencies>
         <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
             <artifactId>tool-doc-trans-core</artifactId>
             <version>${project.version}</version>
