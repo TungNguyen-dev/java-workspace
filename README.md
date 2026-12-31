@@ -23,7 +23,7 @@ mvn clean install -DskipTests
 | `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades, database schema metadata, video subtitles | [README](modules/tool/tool-core/README.md) |
 | `modules/spring/spring-core` | Shared Spring Boot parent pom and Spring Framework demos (web, webflux, websocket, aop, validation, scheduling, cache, http client) | [README](modules/spring/spring-core/README.md) |
 | `modules/spring/spring-boot` | Spring Boot demos (minimal app, actuator) | [README](modules/spring/spring-boot/README.md) |
-| `modules/spring/spring-projects` | Demos of Spring projects (data, security, batch, integration, Kafka, AMQP, Vault) | [README](modules/spring/spring-projects/README.md) |
+| `modules/spring/spring-projects` | Demos of Spring projects (data, security, batch, integration, Kafka, AMQP, Vault, file import) | [README](modules/spring/spring-projects/README.md) |
 | `modules/tool/tool-dev-desk` | Web UI that generates forms for tool plugins, plus plugins and pipelines | [README](modules/tool/tool-dev-desk/README.md) |
 | `modules/benchmark/java-benchmark` | JMH benchmarks of workspace code | [README](modules/benchmark/java-benchmark/README.md) |
 | `modules/workspace-rules` | Tests that enforce the module layering rules | [README](modules/workspace-rules/README.md) |

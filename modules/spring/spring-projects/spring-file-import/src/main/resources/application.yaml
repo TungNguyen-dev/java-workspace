@@ -1,0 +1,30 @@
+server:
+  port: 8096
+  tomcat:
+    # Lets Tomcat drain a rejected upload so the client receives the 413 instead of a connection reset
+    max-swallow-size: 20MB
+spring:
+  application:
+    name: spring-file-import
+  datasource:
+    url: jdbc:sqlite:${FILE_IMPORT_DB:target/spring-file-import.db}?foreign_keys=on&journal_mode=WAL&busy_timeout=5000
+    hikari:
+      # SQLite allows a single writer
+      maximum-pool-size: 1
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 100
+        order_inserts: true
+        order_updates: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+file-import:
+  max-rows: 10000
