@@ -16,7 +16,7 @@ Cần một demo Keycloak chạy được: đăng nhập web bằng OIDC, REST A
 
 ## Các bước
 
-1. Phase 1: toàn bộ module, test, tài liệu (một PR, branch `feat/spring-keycloak`).
+1. Phase 1: toàn bộ module, test, tài liệu (một PR, branch `feat/spring-keycloak`, PR #72).
 
 > **Comment (2026-12-31, from Phase 1):** Keycloak 26.8 đòi client scope `kc-admin-api` cho mọi client gọi Admin API, thiếu thì trả 401. Realm gán scope này cho `demo-admin`.
 
