@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.datajpa;
+package tungnn.tutor.java.spring.datajpa.domain;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

@@ -11,6 +11,10 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tungnn.tutor.java.spring.datajpa.application.LibraryService;
+import tungnn.tutor.java.spring.datajpa.domain.AuthorRepository;
+import tungnn.tutor.java.spring.datajpa.domain.BookRepository;
+import tungnn.tutor.java.spring.datajpa.domain.BookView;
 
 @SpringBootTest
 @Testcontainers

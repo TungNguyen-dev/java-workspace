@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.datajpa;
+package tungnn.tutor.java.spring.datajpa.domain;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
