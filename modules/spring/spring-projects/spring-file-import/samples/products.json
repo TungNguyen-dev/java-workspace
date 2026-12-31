@@ -1,0 +1,5 @@
+[
+  {"sku": "TEA-001", "name": "Green tea", "price": 4.75, "quantity": 100},
+  {"sku": "TEA-003", "name": "Jasmine tea", "price": 5.20, "quantity": 60},
+  {"sku": "TRAY-001", "name": "Bamboo tray", "price": 18.00, "quantity": 8}
+]

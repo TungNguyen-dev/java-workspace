@@ -6,6 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-31-spring-file-import.md](2026-12-31-spring-file-import.md) | Active | Demo `spring-file-import`: upload và import CSV, XLSX, JSON vào SQLite; chờ merge PR |
 | [2026-12-31-cli-args-utils.md](2026-12-31-cli-args-utils.md) | Done | Utils parse argument/option dùng chung (`foundation.cli`) và chuyển các app sang dùng; PR #58, #61, #62, #63, #65; chưa chạy các app end-to-end |
 | [2026-12-31-java-sample-ccdv-f.md](2026-12-31-java-sample-ccdv-f.md) | Done | Module `modules/java/java-sample` và sample ôn thi CCDV-F; PR #59, #60, #64, #66, #67, #68; chưa chạy với API thật, đề thi chưa đối chiếu bản chính thức |
 | [2026-12-30-jdbc-refactor.md](2026-12-30-jdbc-refactor.md) | Done | Refactor package `jdbc` của `java-foundation`; Phase 1 (PR #55), Phase 2 và 3 (PR #56), chưa merge; chưa kiểm tra trên PostgreSQL, MySQL, Oracle thật |

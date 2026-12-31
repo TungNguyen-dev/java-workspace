@@ -1,6 +1,6 @@
 # spring-projects
 
-Demos of Spring projects beyond the framework: data, security, batch, integration and messaging.
+Demos of Spring projects beyond the framework: data, security, batch, integration, messaging and file import.
 
 | Module | Demo | Port | Infrastructure |
 | --- | --- | --- | --- |
@@ -12,6 +12,7 @@ Demos of Spring projects beyond the framework: data, security, batch, integratio
 | [spring-kafka](spring-kafka/README.md) | `KafkaTemplate`, `@KafkaListener`, retry topics and a dead letter topic. | 8087 | Kafka (port 9092) |
 | [spring-amqp](spring-amqp/README.md) | RabbitMQ direct and topic exchanges with a dead letter queue. | 8088 | RabbitMQ (console on 15672, demo/demo) |
 | [spring-vault](spring-vault/README.md) | `VaultTemplate`, a KV v2 secret loaded into the `Environment`, reads and writes. | 8095 | Vault (dev mode, port 8200) |
+| [spring-file-import](spring-file-import/README.md) | Upload and import of CSV, XLSX and JSON files with per-row errors, a web page and a REST API, on SQLite. | 8096 |  |
 
 ## Run
 
@@ -24,7 +25,7 @@ mvn -pl modules/spring/spring-projects/spring-data-jpa spring-boot:run
 
 ## Test
 
-Tests that need infrastructure use Testcontainers, so Docker must be running.
+Tests that need infrastructure use Testcontainers, so Docker must be running for the group. `spring-file-import` uses SQLite and needs none.
 
 ```bash
 mvn install -DskipTests

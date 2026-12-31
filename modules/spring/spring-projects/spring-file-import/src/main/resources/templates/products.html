@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <title>Products</title>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; }
+        table { border-collapse: collapse; margin-top: 1rem; }
+        th, td { border: 1px solid #ccc; padding: 0.3rem 0.8rem; text-align: left; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body>
+<nav><a th:href="@{/}">Upload</a> | <a th:href="@{/imports}">Imports</a> | <a th:href="@{/products}">Products</a></nav>
+<h1>Products</h1>
+<table>
+    <tr><th>SKU</th><th>Name</th><th>Price</th><th>Quantity</th><th>Updated</th></tr>
+    <tr th:each="product : ${page.content}">
+        <td th:text="${product.sku}"></td>
+        <td th:text="${product.name}"></td>
+        <td th:text="${product.price}"></td>
+        <td th:text="${product.quantity}"></td>
+        <td th:text="${product.updatedAt}"></td>
+    </tr>
+</table>
+<p th:if="${page.totalPages > 1}">
+    <a th:if="${page.hasPrevious()}" th:href="@{/products(page=${page.number - 1})}">Previous</a>
+    <span th:text="|Page ${page.number + 1} of ${page.totalPages}|"></span>
+    <a th:if="${page.hasNext()}" th:href="@{/products(page=${page.number + 1})}">Next</a>
+</p>
+</body>
+</html>

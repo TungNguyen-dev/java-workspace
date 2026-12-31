@@ -25,5 +25,6 @@
         <module>spring-kafka</module>
         <module>spring-amqp</module>
         <module>spring-vault</module>
+        <module>spring-file-import</module>
     </modules>
 </project>
