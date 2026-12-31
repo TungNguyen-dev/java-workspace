@@ -1,6 +1,6 @@
 # Plan: Refactor package `jdbc` của `java-foundation`
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/java/java-base/java-foundation`, `modules/tool/tool-core/tool-db-schema-core`, `modules/java/java-infra/java-component/java-jasper`, `modules/java/java-infra/java-component/java-liquibase`, `modules/java/java-core/java-sample`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/java/java-base/java-foundation`, `modules/tool/tool-core/tool-db-schema-core`, `modules/java/java-infra/java-component/java-jasper`, `modules/java/java-infra/java-component/java-liquibase`, `modules/java/java-core/java-sample`
 
 ## Context
 
@@ -94,4 +94,10 @@ Chạy lại jar `tool-db-schema-core`: không args thì exit 2; URL sai thì ex
 
 ## Kết quả
 
-Điền khi xong.
+- Phase 1: PR #55 (tách connection).
+- Phase 2 và 3: PR #56, stacked trên PR #55. Cả hai chưa merge khi ghi kết quả này.
+- Ngoài danh sách test trong plan, thêm `QueryOptionsTest`. Trong `StatementSample`, phần minh hoạ gồm `openResultSet()` và `executeQuery(conn, sql)` (private).
+- Verification: `mvn -B -ntp verify` pass khi loại `RedisCacheTest`, chạy riêng `RedisCacheTest` cũng pass; các test Docker không chạy được ở Phase 1 nay đã pass. Các live IT bị skip, `PostgresMetadataExtractStrategyLiveIT` chưa chạy. `StatementSample` chạy đúng; jar `tool-db-schema-core` trả exit 2 khi không có args, exit 1 khi URL sai và không in password.
+- Chưa kiểm tra trên PostgreSQL, MySQL, Oracle thật (fetch size, generated keys, `getObject(Class)`).
+
+> **Comment (2026-12-31, from Phase 2):** Lệch plan ở `inTransaction`: khi rollback lỗi thì không khôi phục auto-commit, vì theo JDBC đổi auto-commit giữa transaction sẽ commit phần dở dang. Lỗi rollback vẫn nằm trong suppressed của lỗi gốc, auto-commit để ở trạng thái tắt và caller nên bỏ connection đó. Biến thể `DataSource` vẫn đóng connection; pool có thể commit hoặc rollback khi đóng tuỳ cấu hình.

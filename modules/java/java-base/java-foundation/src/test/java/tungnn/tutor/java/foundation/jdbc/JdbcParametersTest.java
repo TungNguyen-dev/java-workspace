@@ -3,6 +3,7 @@ package tungnn.tutor.java.foundation.jdbc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.sql.JDBCType;
 import java.util.ArrayList;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
@@ -10,30 +11,34 @@ import org.junit.jupiter.api.Test;
 class JdbcParametersTest {
 
     @Test
-    void ofNumbersPositionsFromOneAndKeepsNulls() {
-        var parameters = JdbcParameters.of("a", null, 3);
-
-        assertThat(parameters.parameters())
-                .extracting(JdbcParameters.Parameter::pos, JdbcParameters.Parameter::value)
-                .containsExactly(
-                        org.assertj.core.api.Assertions.tuple(1, "a"),
-                        org.assertj.core.api.Assertions.tuple(2, null),
-                        org.assertj.core.api.Assertions.tuple(3, 3));
+    void ofKeepsOrderAndNulls() {
+        assertThat(JdbcParameters.of("a", null, 3).values()).containsExactly("a", null, 3);
+        assertThat(JdbcParameters.of((Object) null).values()).containsExactly((Object) null);
     }
 
     @Test
-    void copiesInputAndTreatsNullAsEmpty() {
-        var source = new ArrayList<>(Arrays.asList(new JdbcParameters.Parameter(1, null, null)));
+    void treatsNullAsEmpty() {
+        assertThat(new JdbcParameters(null).values()).isEmpty();
+        assertThat(JdbcParameters.of((Object[]) null).values()).isEmpty();
+        assertThat(JdbcParameters.none().values()).isEmpty();
+    }
+
+    @Test
+    void copiesTheInputIntoAnUnmodifiableList() {
+        var source = new ArrayList<>(Arrays.<Object>asList("a", null));
         var parameters = new JdbcParameters(source);
         source.clear();
 
-        assertThat(parameters.parameters()).hasSize(1);
-        assertThat(new JdbcParameters(null).parameters()).isEmpty();
+        assertThat(parameters.values()).containsExactly("a", null);
+        assertThatThrownBy(() -> parameters.values().add("b")).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    void rejectsNonPositivePosition() {
-        assertThatThrownBy(() -> new JdbcParameters.Parameter(0, null, "x"))
-                .isInstanceOf(IllegalArgumentException.class);
+    void typedRequiresATypeButNotAValue() {
+        var typed = JdbcParameters.typed(JDBCType.VARCHAR, null);
+
+        assertThat(typed.type()).isEqualTo(JDBCType.VARCHAR);
+        assertThat(typed.value()).isNull();
+        assertThatThrownBy(() -> JdbcParameters.typed(null, "x")).isInstanceOf(NullPointerException.class);
     }
 }

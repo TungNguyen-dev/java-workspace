@@ -18,11 +18,11 @@ Each sample is a `<Topic>Sample` class with a `main` method and needs no externa
 | `net` | `UdpServerSample`, `UdpClientSample` | UDP echo on port `9876` |
 | `memory` | `SharedMemorySample` | POSIX shared memory through the FFM API (macOS and Linux) |
 | `jdbc` | `ConnectionSample` | `DriverManager` and `DataSource` |
-| `jdbc` | `StatementSample` | `Statement`, `PreparedStatement`, `CallableStatement`, insert/update/delete |
+| `jdbc` | `StatementSample` | `Statement`, `PreparedStatement`, `CallableStatement`, open `ResultSet` with `closeOnCompletion`, insert/update/delete |
 | `jdbc` | `BatchSample` | Batch insert and rollback |
 | `jdbc` | `TransactionSample` | Commit, savepoint and rollback |
 
-The JDBC samples run on an in-memory H2 database and create their own tables. `jdbc.MetadataExtractorDemo` is the exception: it reads an existing database configured by `DB_URL`, `DB_USER` and `DB_PASS`.
+The JDBC samples run on an in-memory H2 database and create their own tables.
 
 ## Running
 
