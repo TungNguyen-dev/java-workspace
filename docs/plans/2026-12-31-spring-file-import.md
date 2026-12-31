@@ -1,6 +1,6 @@
 # Plan: demo Spring Boot upload và import file (`spring-file-import`)
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects/spring-file-import`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects/spring-file-import`
 
 ## Context
 
