@@ -1,6 +1,6 @@
 # spring-core
 
-Spring Framework demos plus the shared parent `pom.xml` (Spring Boot 4.1.1) that every `spring-*` group inherits.
+Spring Framework demos plus the shared parent `pom.xml` (Spring Boot 4.2.1) that every `spring-*` module inherits.
 
 | Module | Demo | Port | Infrastructure |
 | --- | --- | --- | --- |

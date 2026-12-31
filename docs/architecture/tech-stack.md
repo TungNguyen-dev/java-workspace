@@ -1,18 +1,19 @@
 # Tech stack
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `pom.xml`, `modules/java/java-base/java-base-starter/pom.xml`, `modules/java/java-infra/pom.xml`
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `pom.xml`, `modules/java/java-base/java-base-starter/pom.xml`, `modules/spring/spring-core/pom.xml`
 
 Phiên bản trong bảng lấy từ các `pom.xml` (cột Ghi chú nêu file) tại thời điểm cập nhật. `pom.xml` là nguồn đúng; khi nâng phiên bản, sửa bảng này.
 
 | Thành phần | Phiên bản | Ghi chú |
 | --- | --- | --- |
 | JDK | 25 | `java.version` ở `java-base-starter` |
-| Spring Boot | 4.2.0 (`modules/spring/spring-core`: 4.1.1) | `spring-boot.version` ở `modules/tool/tool-dev-desk/pom.xml`; `modules/spring/spring-core/pom.xml` vẫn ở 4.1.1 |
-| Spring AI | 2.1.0 | `modules/java/java-infra/pom.xml` và `modules/tool/tool-dev-desk/pom.xml` |
+| Spring Boot | 4.2.1 | `spring-boot.version` ở `java-base-starter`; parent của `modules/spring/spring-core/pom.xml` |
+| Spring AI | 2.1.1 | `spring-ai.version` ở `java-base-starter` và `modules/spring/spring-ai-agent/pom.xml` |
+| MCP SDK | 2.2.1 | `mcp-sdk.version` ở `java-base-starter` |
 | anthropic-java | 3.27.0 | `anthropic-java.version` ở `java-base-starter` |
-| Jackson | 3.1.8 | `modules/java/java-infra/pom.xml` và `modules/tool/tool-dev-desk/pom.xml`; package `tools.jackson.*` |
+| Jackson | 3.1.9 (Jackson 2: 2.21.9) | `jackson.version`, `jackson2.version` ở `java-base-starter`, bằng bản Spring Boot quản lý; package `tools.jackson.*` |
 | pf4j | 3.14.1 | Nạp plugin Dev Desk; `pf4j.version` ở `modules/tool/tool-dev-desk/pom.xml` |
-| SLF4J / Log4j2 | 2.0.18 / 2.26.1 | Backend ở root pom, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
+| SLF4J / Log4j2 | 2.0.20 / 2.26.1 | Backend ở root pom, xem [ADR 0003](../decisions/0003-logging-resource-only.md) |
 | JUnit Jupiter | 6.1.3 | Test |
 | Mockito / AssertJ | 5.11.0 / 3.27.6 | Test |
 | fmt-maven-plugin | 2.27.0.2 | Định dạng với `open-java-format` 21.1.2 |
