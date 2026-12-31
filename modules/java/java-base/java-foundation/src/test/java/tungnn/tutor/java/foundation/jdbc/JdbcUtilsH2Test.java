@@ -40,9 +40,13 @@ class JdbcUtilsH2Test {
 
     @Test
     void returnsIdentityKeys() {
-        var first = JdbcUtils.insertReturningKeys(conn, INSERT, JdbcParameters.of("a"), rs -> rs.getLong(1), "id");
+        var first = JdbcUtils.insertReturningKeys(
+                conn, INSERT, JdbcUtils.JdbcParameters.of("a"), rs -> rs.getLong(1), "id");
         var second = JdbcUtils.insertReturningKeys(
-                conn, INSERT, JdbcParameters.of(JdbcParameters.typed(JDBCType.VARCHAR, null)), rs -> rs.getLong(1));
+                conn,
+                INSERT,
+                JdbcUtils.JdbcParameters.of(JdbcUtils.JdbcParameters.typed(JDBCType.VARCHAR, null)),
+                rs -> rs.getLong(1));
 
         assertThat(first).containsExactly(1L);
         assertThat(second).containsExactly(2L);
@@ -50,12 +54,16 @@ class JdbcUtilsH2Test {
 
     @Test
     void queriesValuesAndRows() {
-        JdbcUtils.executeBatch(conn, INSERT, List.of(JdbcParameters.of("a"), JdbcParameters.of("b")));
+        JdbcUtils.executeBatch(
+                conn, INSERT, List.of(JdbcUtils.JdbcParameters.of("a"), JdbcUtils.JdbcParameters.of("b")));
 
-        assertThat(JdbcUtils.queryValue(conn, COUNT, JdbcParameters.none(), Long.class))
+        assertThat(JdbcUtils.queryValue(conn, COUNT, JdbcUtils.JdbcParameters.none(), Long.class))
                 .contains(2L);
         assertThat(JdbcUtils.queryOne(
-                        conn, "select name from person where name = ?", JdbcParameters.of("z"), rs -> rs.getString(1)))
+                        conn,
+                        "select name from person where name = ?",
+                        JdbcUtils.JdbcParameters.of("z"),
+                        rs -> rs.getString(1)))
                 .isEmpty();
         assertThatThrownBy(() -> JdbcUtils.queryOne(conn, "select name from person", null, rs -> rs.getString(1)))
                 .hasMessageStartingWith("Expected at most one row");
@@ -64,7 +72,7 @@ class JdbcUtilsH2Test {
     @Test
     void rollsBackAFailedTransaction() throws SQLException {
         assertThatThrownBy(() -> JdbcUtils.inTransaction(conn, c -> {
-                    JdbcUtils.executeUpdate(c, INSERT, JdbcParameters.of("a"));
+                    JdbcUtils.executeUpdate(c, INSERT, JdbcUtils.JdbcParameters.of("a"));
                     throw new IllegalStateException("boom");
                 }))
                 .hasMessage("boom");
@@ -79,7 +87,7 @@ class JdbcUtilsH2Test {
                 conn,
                 INSERT,
                 IntStream.range(0, 1000)
-                        .mapToObj(i -> JdbcParameters.of("p" + i))
+                        .mapToObj(i -> JdbcUtils.JdbcParameters.of("p" + i))
                         .toList());
 
         try (var names = JdbcUtils.stream(
@@ -87,7 +95,7 @@ class JdbcUtilsH2Test {
                 "select name from person order by id",
                 null,
                 rs -> rs.getString(1),
-                QueryOptions.DEFAULT.withFetchSize(50))) {
+                JdbcUtils.QueryOptions.DEFAULT.withFetchSize(50))) {
             assertThat(names.toList()).hasSize(1000).startsWith("p0").endsWith("p999");
         }
         assertThat(conn.isClosed()).isFalse();
@@ -97,7 +105,8 @@ class JdbcUtilsH2Test {
     void dataSourceVariantsCommitAndRead() {
         var keys = JdbcUtils.inTransaction(
                 dataSource,
-                c -> JdbcUtils.insertReturningKeys(c, INSERT, JdbcParameters.of("a"), rs -> rs.getLong(1), "id"));
+                c -> JdbcUtils.insertReturningKeys(
+                        c, INSERT, JdbcUtils.JdbcParameters.of("a"), rs -> rs.getLong(1), "id"));
 
         assertThat(keys).containsExactly(1L);
         assertThat(JdbcUtils.<Optional<Long>>withConnection(

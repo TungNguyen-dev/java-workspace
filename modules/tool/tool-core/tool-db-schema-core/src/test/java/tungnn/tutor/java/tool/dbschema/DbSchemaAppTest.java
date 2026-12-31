@@ -9,14 +9,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.foundation.jdbc.ConnectionConfig;
+import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
 import tungnn.tutor.java.foundation.jdbc.JdbcException;
 
 class DbSchemaAppTest {
 
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
-    private final List<ConnectionConfig> opened = new ArrayList<>();
+    private final List<ConnectionUtils.ConnectionConfig> opened = new ArrayList<>();
     private final List<String> prompts = new ArrayList<>();
 
     private final Function<String, char[]> prompt = text -> {
@@ -48,7 +48,7 @@ class DbSchemaAppTest {
         var code = run(prompt, "--url", "jdbc:x", "--user", "u", "--password", "secret", "--schema", "s");
 
         assertThat(code).isEqualTo(1);
-        assertThat(opened).containsExactly(new ConnectionConfig("jdbc:x", "u", "secret", "s"));
+        assertThat(opened).containsExactly(new ConnectionUtils.ConnectionConfig("jdbc:x", "u", "secret", "s"));
         assertThat(prompts).isEmpty();
         assertThat(err.toString()).contains("connection refused").doesNotContain("Usage:");
         assertThat(out.toString() + err).doesNotContain("secret");
@@ -58,7 +58,7 @@ class DbSchemaAppTest {
     void promptsOnceForAMissingPassword() {
         assertThat(run(prompt, "--url", "jdbc:x", "--user", "u")).isEqualTo(1);
         assertThat(prompts).hasSize(1);
-        assertThat(opened).containsExactly(new ConnectionConfig("jdbc:x", "u", "typed-secret", null));
+        assertThat(opened).containsExactly(new ConnectionUtils.ConnectionConfig("jdbc:x", "u", "typed-secret", null));
         assertThat(out.toString() + err).doesNotContain("typed-secret");
     }
 
@@ -82,7 +82,7 @@ class DbSchemaAppTest {
     }
 
     private int run(Function<String, char[]> passwordPrompt, String... args) {
-        Function<ConnectionConfig, Connection> opener = config -> {
+        Function<ConnectionUtils.ConnectionConfig, Connection> opener = config -> {
             opened.add(config);
             throw new JdbcException("connection refused", null);
         };

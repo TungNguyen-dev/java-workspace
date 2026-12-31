@@ -8,18 +8,16 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import net.sf.jasperreports.engine.*;
-import tungnn.tutor.java.foundation.jdbc.ConnectionArgsUtils;
-import tungnn.tutor.java.foundation.jdbc.ConnectionConfig;
 import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
 
 public class JasperReportApp {
 
     private static final ClassLoader CLASS_LOADER = JasperReportApp.class.getClassLoader();
 
-    private static final String USAGE = "Usage: " + ConnectionArgsUtils.USAGE;
+    private static final String USAGE = "Usage: " + ConnectionUtils.ConnectionArgsUtils.USAGE;
 
     public static void main(String[] args) throws SQLException, JRException {
-        ConnectionConfig config;
+        ConnectionUtils.ConnectionConfig config;
         try {
             config = parseArguments(args);
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -35,12 +33,12 @@ public class JasperReportApp {
         }
     }
 
-    private static ConnectionConfig parseArguments(String[] args) {
+    private static ConnectionUtils.ConnectionConfig parseArguments(String[] args) {
         // The report query names its schema, so another one cannot be honoured
         if (Arrays.asList(args).contains("--schema")) {
             throw new IllegalArgumentException("--schema is not supported: the report always reads HR.EMPLOYEES");
         }
-        return ConnectionArgsUtils.parse(args);
+        return ConnectionUtils.ConnectionArgsUtils.parse(args);
     }
 
     private static void exportReport(Connection conn) throws JRException {

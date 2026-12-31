@@ -6,20 +6,19 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import tungnn.tutor.java.foundation.jdbc.ConnectionArgsUtils;
-import tungnn.tutor.java.foundation.jdbc.ConnectionConfig;
 import tungnn.tutor.java.foundation.jdbc.ConnectionUtils;
 import tungnn.tutor.java.foundation.jdbc.JdbcException;
 import tungnn.tutor.java.tool.dbschema.model.DatabaseSchema;
 
 public final class DbSchemaApp {
 
-    private static final String USAGE = "Usage: " + ConnectionArgsUtils.USAGE + " [--schema <name>]";
+    private static final String USAGE = "Usage: " + ConnectionUtils.ConnectionArgsUtils.USAGE + " [--schema <name>]";
 
     private DbSchemaApp() {}
 
     public static void main(String[] args) {
-        var code = run(args, ConnectionUtils::open, ConnectionArgsUtils::readPassword, System.out, System.err);
+        var code = run(
+                args, ConnectionUtils::open, ConnectionUtils.ConnectionArgsUtils::readPassword, System.out, System.err);
         if (code != 0) {
             System.exit(code);
         }
@@ -27,7 +26,7 @@ public final class DbSchemaApp {
 
     static int run(
             String[] args,
-            Function<ConnectionConfig, Connection> opener,
+            Function<ConnectionUtils.ConnectionConfig, Connection> opener,
             Function<String, char[]> passwordPrompt,
             PrintStream out,
             PrintStream err) {
@@ -36,9 +35,9 @@ public final class DbSchemaApp {
             return 0;
         }
 
-        ConnectionConfig config;
+        ConnectionUtils.ConnectionConfig config;
         try {
-            config = ConnectionArgsUtils.parse(args, passwordPrompt);
+            config = ConnectionUtils.ConnectionArgsUtils.parse(args, passwordPrompt);
         } catch (IllegalArgumentException | IllegalStateException e) {
             err.println(e.getMessage());
             err.println(USAGE);

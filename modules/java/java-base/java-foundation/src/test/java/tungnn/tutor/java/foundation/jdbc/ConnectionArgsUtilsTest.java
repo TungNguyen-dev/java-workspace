@@ -17,7 +17,7 @@ class ConnectionArgsUtilsTest {
     void parsesEveryOptionWithoutPrompting() {
         var config = parse("--url", "jdbc:x", "--user", "u", "--password", "p", "--schema", "s");
 
-        assertThat(config).isEqualTo(new ConnectionConfig("jdbc:x", "u", "p", "s"));
+        assertThat(config).isEqualTo(new ConnectionUtils.ConnectionConfig("jdbc:x", "u", "p", "s"));
     }
 
     @Test
@@ -64,10 +64,11 @@ class ConnectionArgsUtilsTest {
         var typed = "secret".toCharArray();
         var prompts = new ArrayList<String>();
 
-        var config = ConnectionArgsUtils.parse(new String[] {"--url", "jdbc:x", "--user", "u"}, prompt -> {
-            prompts.add(prompt);
-            return typed;
-        });
+        var config =
+                ConnectionUtils.ConnectionArgsUtils.parse(new String[] {"--url", "jdbc:x", "--user", "u"}, prompt -> {
+                    prompts.add(prompt);
+                    return typed;
+                });
 
         assertThat(config.password()).isEqualTo("secret");
         assertThat(prompts).containsExactly("Password for u: ");
@@ -76,13 +77,13 @@ class ConnectionArgsUtilsTest {
 
     @Test
     void failsWhenThePromptReturnsNothing() {
-        assertThatThrownBy(() ->
-                        ConnectionArgsUtils.parse(new String[] {"--url", "jdbc:x", "--user", "u"}, prompt -> null))
+        assertThatThrownBy(() -> ConnectionUtils.ConnectionArgsUtils.parse(
+                        new String[] {"--url", "jdbc:x", "--user", "u"}, prompt -> null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("--password");
     }
 
-    private static ConnectionConfig parse(String... args) {
-        return ConnectionArgsUtils.parse(args, NO_PROMPT);
+    private static ConnectionUtils.ConnectionConfig parse(String... args) {
+        return ConnectionUtils.ConnectionArgsUtils.parse(args, NO_PROMPT);
     }
 }

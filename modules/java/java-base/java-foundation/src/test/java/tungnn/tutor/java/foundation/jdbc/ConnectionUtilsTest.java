@@ -9,7 +9,8 @@ class ConnectionUtilsTest {
 
     @Test
     void failureDoesNotRevealThePassword() {
-        var config = new ConnectionConfig("jdbc:nosuch://u:secret@h/db?password=secret", "u", "secret", null);
+        var config = new ConnectionUtils.ConnectionConfig(
+                "jdbc:nosuch://u:secret@h/db?password=secret", "u", "secret", null);
 
         var failure = catchThrowableOfType(JdbcException.class, () -> ConnectionUtils.open(config));
 
