@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.multithread;
+package tungnn.tutor.java.foundation.concurrency;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

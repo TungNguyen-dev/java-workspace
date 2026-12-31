@@ -1,4 +1,4 @@
-package tungnn.tutor.java.foundation.multithread;
+package tungnn.tutor.java.foundation.concurrency;
 
 import java.time.Duration;
 import java.util.Objects;

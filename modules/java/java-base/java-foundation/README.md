@@ -13,7 +13,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
 | `jdbc` | `JdbcUtils` (see [jdbc](#jdbc); nests `JdbcParameters` and `QueryOptions`), `ConnectionUtils` (opens a connection, masking passwords in errors; nests `ConnectionConfig` and `ConnectionArgsUtils`, which parses `--url`, `--user`, `--password`, `--schema` with `cli` and never echoes a value given without an option), `RowMapper`, `ConnectionCallback`, `JdbcException` |
-| `multithread` | `ThreadUtils`, `ConcurrentUtils` |
+| `concurrency` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
 
