@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.interfaces;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import tungnn.tutor.java.spring.keycloak.api.application.UserAdminService;
+import tungnn.tutor.java.spring.keycloak.api.domain.NewUser;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserSummary;
 
 @RestController
 @RequestMapping("/api/admin/users")
@@ -26,9 +29,9 @@ public class AdminUserController {
 
     public record RoleAssignment(@NotBlank String role) {}
 
-    private final UserDirectory users;
+    private final UserAdminService users;
 
-    public AdminUserController(UserDirectory users) {
+    public AdminUserController(UserAdminService users) {
         this.users = users;
     }
 

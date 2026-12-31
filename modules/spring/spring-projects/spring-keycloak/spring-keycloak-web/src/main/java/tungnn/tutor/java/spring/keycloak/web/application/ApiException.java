@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.application;
 
 public class ApiException extends RuntimeException {
 

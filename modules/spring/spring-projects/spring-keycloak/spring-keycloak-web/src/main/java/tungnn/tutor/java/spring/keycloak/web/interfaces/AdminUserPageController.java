@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.interfaces;
 
 import java.util.List;
 import java.util.UUID;
@@ -10,13 +10,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import tungnn.tutor.java.spring.keycloak.web.application.ApiException;
+import tungnn.tutor.java.spring.keycloak.web.application.DemoApi;
 
 @Controller
 public class AdminUserPageController {
 
-    private final ApiClient api;
+    private final DemoApi api;
 
-    public AdminUserPageController(ApiClient api) {
+    public AdminUserPageController(DemoApi api) {
         this.api = api;
     }
 
@@ -33,7 +35,7 @@ public class AdminUserPageController {
     }
 
     @PostMapping("/admin/users")
-    public String create(@ModelAttribute ApiClient.NewUser user, RedirectAttributes redirect) {
+    public String create(@ModelAttribute DemoApi.NewUser user, RedirectAttributes redirect) {
         try {
             api.createUser(user);
             redirect.addFlashAttribute("message", "Created " + user.username());

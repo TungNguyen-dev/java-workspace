@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.web;
+package tungnn.tutor.java.spring.keycloak.web.infrastructure;
 
 import java.util.Collection;
 import java.util.HashSet;

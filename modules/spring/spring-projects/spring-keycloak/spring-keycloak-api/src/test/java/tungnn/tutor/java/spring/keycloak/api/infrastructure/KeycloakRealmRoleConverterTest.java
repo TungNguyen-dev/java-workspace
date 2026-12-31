@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

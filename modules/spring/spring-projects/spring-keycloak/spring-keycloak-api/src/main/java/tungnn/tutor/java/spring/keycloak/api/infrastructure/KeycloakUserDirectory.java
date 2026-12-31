@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.infrastructure;
 
 import java.net.URI;
 import java.util.List;
@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import tungnn.tutor.java.spring.keycloak.api.domain.NewUser;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserDirectory;
+import tungnn.tutor.java.spring.keycloak.api.domain.UserSummary;
 
 public class KeycloakUserDirectory implements UserDirectory {
 

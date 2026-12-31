@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.keycloak.api;
+package tungnn.tutor.java.spring.keycloak.api.interfaces;
 
 import java.util.stream.Collectors;
 import org.apache.commons.logging.Log;
