@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Users</title>
+</head>
+<body>
+<nav th:replace="~{nav :: nav}"></nav>
+<h1>Users</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<table>
+    <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Name</th>
+        <th>Assign role</th>
+    </tr>
+    <tr th:each="user : ${users}">
+        <td th:text="${user.username}"></td>
+        <td th:text="${user.email}"></td>
+        <td th:text="${user.firstName + ' ' + user.lastName}"></td>
+        <td>
+            <form th:action="@{/admin/users/{id}/roles(id=${user.id})}" method="post">
+                <select name="role">
+                    <option value="user">user</option>
+                    <option value="admin">admin</option>
+                </select>
+                <button type="submit">Assign</button>
+            </form>
+        </td>
+    </tr>
+</table>
+<h2>New user</h2>
+<form th:action="@{/admin/users}" method="post">
+    <p><label>Username <input name="username" required></label></p>
+    <p><label>Email <input name="email" type="email" required></label></p>
+    <p><label>First name <input name="firstName" required></label></p>
+    <p><label>Last name <input name="lastName" required></label></p>
+    <p><label>Password <input name="password" type="password" required minlength="8"></label></p>
+    <button type="submit">Create</button>
+</form>
+</body>
+</html>

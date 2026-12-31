@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Keycloak demo</title>
+</head>
+<body>
+<nav th:replace="~{nav :: nav}"></nav>
+<h1>Keycloak demo</h1>
+<p th:if="${message}" th:text="${message}"></p>
+<p role="alert" th:if="${error}" th:text="${error}"></p>
+<p th:if="${username}">Signed in as <span th:text="${username}"></span>.</p>
+<p th:unless="${username}"><a th:href="@{/oauth2/authorization/keycloak}">Sign in with Keycloak</a></p>
+</body>
+</html>

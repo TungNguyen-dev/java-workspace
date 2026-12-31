@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="nav">
+    <a th:href="@{/}">Home</a>
+    <a th:href="@{/profile}">Profile</a>
+    <a th:href="@{/notes}">Notes</a>
+    <a th:if="${admin}" th:href="@{/admin/users}">Users</a>
+    <form th:if="${username}" th:action="@{/logout}" method="post" style="display: inline">
+        <button type="submit">Sign out</button>
+    </form>
+</nav>
+</body>
+</html>

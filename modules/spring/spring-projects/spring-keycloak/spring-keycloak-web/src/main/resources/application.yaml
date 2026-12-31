@@ -1,0 +1,26 @@
+server:
+  port: 8097
+spring:
+  application:
+    name: spring-keycloak-web
+  docker:
+    compose:
+      file: ../compose.yaml
+      lifecycle-management: start-only
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: demo-web
+            # DEMO ONLY: the default matches realm/demo-realm.json.
+            client-secret: ${KEYCLOAK_WEB_CLIENT_SECRET:demo-web-secret}
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # Discovery runs at startup, so Keycloak must be up first.
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/demo}
+            user-name-attribute: preferred_username
+demo:
+  api:
+    url: ${DEMO_API_URL:http://localhost:8098}

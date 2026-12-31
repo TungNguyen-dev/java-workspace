@@ -20,6 +20,7 @@
         <module>spring-data-jpa</module>
         <module>spring-data-redis</module>
         <module>spring-security</module>
+        <module>spring-keycloak</module>
         <module>spring-batch</module>
         <module>spring-integration</module>
         <module>spring-kafka</module>
