@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "orders-sample": {
+      "type": "stdio",
+      "command": "java",
+      "args": [
+        "-cp",
+        "${MCP_SAMPLE_CLASSPATH}",
+        "tungnn.tutor.java.sample.anthropic.mcp.McpStdioServerSample"
+      ]
+    }
+  }
+}
