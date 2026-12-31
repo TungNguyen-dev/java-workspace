@@ -21,8 +21,16 @@ Each sample is a `<Topic>Sample` class with a `main` method and needs no externa
 | `jdbc` | `StatementSample` | `Statement`, `PreparedStatement`, `CallableStatement`, open `ResultSet` with `closeOnCompletion`, insert/update/delete |
 | `jdbc` | `BatchSample` | Batch insert and rollback |
 | `jdbc` | `TransactionSample` | Commit, savepoint and rollback |
+| `foundation` | `ChunkUtilsSample` | `ChunkUtils`: chunks of lists and maps, lazy chunks of an infinite stream |
+| `foundation` | `CollectionUtilsSample` | `CollectionUtils`: grouping, partitioning, set operations |
+| `foundation` | `StringUtilsSample` | `StringUtils`: blank handling, truncation, diacritics, case conversion |
+| `foundation` | `JdbcUtilsSample` | `JdbcUtils` on H2: `inTransaction`, generated keys, streaming a query |
+| `foundation` | `FileUtilsSample` | `FileUtils` on a temporary directory: write, copy, find, delete |
+| `foundation` | `HttpUtilsSample` | `HttpUtils` against a local `HttpServer` |
+| `foundation` | `CodecSample` | `EncodingUtils` and `HashUtils`: Base64, hex, URL encoding, SHA-256, HMAC |
+| `foundation` | `DateTimeUtilsSample` | `DateTimeUtils`: strict parsing, date ranges, time zones |
 
-The JDBC samples run on an in-memory H2 database and create their own tables.
+The JDBC samples, including `JdbcUtilsSample`, run on an in-memory H2 database and create their own tables. The `foundation` package shows the utilities of [`java-foundation`](../../java-base/java-foundation/README.md).
 
 ## Running
 
