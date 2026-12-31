@@ -9,6 +9,9 @@ import java.util.Set;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.advisor.cache.CacheMode;
 import tungnn.tutor.java.ai.config.LlmOptions;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
+import tungnn.tutor.java.foundation.cli.ParsedArgs;
 import tungnn.tutor.java.tool.doctrans.core.LanguageCode;
 import tungnn.tutor.java.tool.doctrans.tcm.core.ChatSpecUtils;
 import tungnn.tutor.java.tool.doctrans.tcm.core.StepId;
@@ -34,6 +37,17 @@ public class TcmDocTransApp {
                     + " [--<correct-text|translate|refine-translation|format-formulas>-<provider|model|effort|temperature>"
                     + " v]... [--skill name | --claude-session] (both need the claude-cli provider for translate, e.g."
                     + " --provider claude-cli --model claude-opus-5.6 --effort high --skill dich-sach-dong-y)";
+
+    private static final List<String> VALUE_OPTIONS =
+            List.of("lang", "out", "steps", "glossary", "glossary-dir", "cache", "skill");
+    private static final List<String> FLAGS = List.of("no-refine", "claude-session");
+
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .positionalsFirst()
+            .value(VALUE_OPTIONS)
+            .flag(FLAGS.toArray(String[]::new))
+            .dynamicValues(name -> LlmOptions.isField(llmOption(name).field()))
+            .build();
 
     static void main(String[] args) throws IOException {
         Args parsed;
@@ -87,45 +101,25 @@ public class TcmDocTransApp {
     }
 
     static Args parse(String[] args, UnaryOperator<String> env) {
-        var sources = Arrays.stream(args)
-                .takeWhile(arg -> !arg.startsWith("-"))
-                .map(Path::of)
-                .toList();
+        var parsed = ArgsUtils.parse(args, SPEC);
+        var sources = parsed.positionals().stream().map(Path::of).toList();
         if (sources.isEmpty()) {
             throw new IllegalArgumentException("Missing input file");
         }
         var source = sources.getFirst();
-        var lang = LanguageCode.VI;
-        var out = source.toAbsolutePath().getParent();
-        Set<StepId> steps = StepId.all();
-        var refine = true;
-        GlossarySource glossary = null;
-        Path glossaryDir = null;
-        var llm = StepLlmOptions.NONE;
-        String skill = null;
-        var claudeSession = false;
-        var cache = CacheMode.ON;
-        for (int i = sources.size(); i < args.length; i++) {
-            if (args[i].startsWith("--cache=")) {
-                cache = CacheMode.parse(args[i].substring("--cache=".length()));
-                continue;
-            }
-            switch (args[i]) {
-                case "--lang" -> lang = parseLanguage(value(args, ++i, "--lang"));
-                case "--out" -> out = Path.of(value(args, ++i, "--out"));
-                case "--steps" -> steps = StepId.parse(value(args, ++i, "--steps"));
-                case "--no-refine" -> refine = false;
-                case "--glossary" -> glossary = new FileGlossarySource(Path.of(value(args, ++i, "--glossary")));
-                case "--glossary-dir" -> glossaryDir = Path.of(value(args, ++i, "--glossary-dir"));
-                case "--cache" -> cache = CacheMode.parse(value(args, ++i, "--cache"));
-                case "--skill" -> skill = value(args, ++i, "--skill");
-                case "--claude-session" -> claudeSession = true;
-                default -> {
-                    llm = addLlm(llm, args[i], i + 1 < args.length ? args[i + 1] : null);
-                    i++;
-                }
-            }
-        }
+        var lang = parsed.has("lang") ? parseLanguage(parsed.value("lang")) : LanguageCode.VI;
+        var out = parsed.has("out")
+                ? Path.of(parsed.value("out"))
+                : source.toAbsolutePath().getParent();
+        Set<StepId> steps = parsed.has("steps") ? StepId.parse(parsed.value("steps")) : StepId.all();
+        var refine = !parsed.flag("no-refine");
+        GlossarySource glossary =
+                parsed.has("glossary") ? new FileGlossarySource(Path.of(parsed.value("glossary"))) : null;
+        var glossaryDir = parsed.has("glossary-dir") ? Path.of(parsed.value("glossary-dir")) : null;
+        var llm = llmOptions(parsed);
+        var skill = parsed.value("skill");
+        var claudeSession = parsed.flag("claude-session");
+        var cache = parsed.has("cache") ? CacheMode.parse(parsed.value("cache")) : CacheMode.ON;
         if (!refine) {
             steps.remove(StepId.REBUILD_STRUCTURE);
             steps.remove(StepId.REFINE_TRANSLATION);
@@ -142,32 +136,23 @@ public class TcmDocTransApp {
         return new Args(sources, request, llm, skill, claudeSession);
     }
 
-    private static StepLlmOptions addLlm(StepLlmOptions llm, String option, String value) {
-        if (!option.startsWith("--")) {
-            throw new IllegalArgumentException("Unknown option: " + option);
+    private static StepLlmOptions llmOptions(ParsedArgs parsed) {
+        var llm = StepLlmOptions.NONE;
+        for (var option : parsed.options()) {
+            if (VALUE_OPTIONS.contains(option.name()) || FLAGS.contains(option.name())) {
+                continue;
+            }
+            var name = llmOption(option.name());
+            llm = llm.with(name.key(), name.field(), option.value().strip());
         }
-        var name = option.substring(2);
-        var key = ChatSpecUtils.DEFAULT_KEY;
-        var field = name;
-        var dash = name.lastIndexOf('-');
-        if (dash > 0) {
-            key = name.substring(0, dash);
-            field = name.substring(dash + 1);
-        }
-        if (!LlmOptions.isField(field)) {
-            throw new IllegalArgumentException("Unknown option: " + option);
-        }
-        if (value == null) {
-            throw new IllegalArgumentException("Option " + option + " needs a value");
-        }
-        return llm.with(key, field, value.strip());
+        return llm;
     }
 
-    private static String value(String[] args, int index, String option) {
-        if (index >= args.length) {
-            throw new IllegalArgumentException("Option " + option + " needs a value");
-        }
-        return args[index];
+    private static LlmOption llmOption(String name) {
+        var dash = name.lastIndexOf('-');
+        return dash > 0
+                ? new LlmOption(name.substring(0, dash), name.substring(dash + 1))
+                : new LlmOption(ChatSpecUtils.DEFAULT_KEY, name);
     }
 
     private static LanguageCode parseLanguage(String code) {
@@ -178,6 +163,8 @@ public class TcmDocTransApp {
                     "Unsupported language '" + code + "'. Valid codes: " + Arrays.toString(LanguageCode.values()));
         }
     }
+
+    private record LlmOption(String key, String field) {}
 
     record Args(
             List<Path> sources,

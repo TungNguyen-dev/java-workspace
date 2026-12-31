@@ -69,7 +69,7 @@ class TcmDocTransAppTest {
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--steps", "dich"}))
                 .hasMessageContaining("Unknown step");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--out"}))
-                .hasMessageContaining("needs a value");
+                .hasMessageContaining("Missing value for --out");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--lang", "xx"}))
                 .hasMessageContaining("Unsupported language");
         assertThatThrownBy(() ->
@@ -106,7 +106,7 @@ class TcmDocTransAppTest {
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--foo-provider", "deepseek"}))
                 .hasMessageContaining("Unknown step");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--translate-model"}))
-                .hasMessageContaining("needs a value");
+                .hasMessageContaining("Missing value for --translate-model");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--export-docx-provider", "deepseek"}))
                 .hasMessageContaining("does not use an LLM");
         assertThatThrownBy(() -> TcmDocTransApp.parse(new String[] {"book.md", "--llm", "translate=deepseek"}))

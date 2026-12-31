@@ -2,13 +2,14 @@ package tungnn.tutor.java.tool.subtitle;
 
 import java.io.PrintStream;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
+import tungnn.tutor.java.foundation.cli.ParsedArgs;
 import tungnn.tutor.java.tool.llm.LlmChoice;
 import tungnn.tutor.java.tool.subtitle.config.SubtitleConfig;
 import tungnn.tutor.java.tool.subtitle.core.SubtitleException;
@@ -27,8 +28,13 @@ public final class SubtitleApp {
                [--translate [--to code] [--provider p] [--llm-model m] [--effort e] [--temperature t]]\
         """;
 
-    private static final Set<String> LLM_OPTIONS = Set.of("--provider", "--llm-model", "--effort", "--temperature");
-    private static final Set<String> VALUE_OPTIONS = Set.of("--lang", "--out", "--model", "--to");
+    private static final String LLM_MODEL_OPTION = "llm-model";
+
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .value("lang", "out", "model", "to", "provider", LLM_MODEL_OPTION, "effort", "temperature")
+            .flag("no-mux", "translate")
+            .requires("translate", "to", "provider", LLM_MODEL_OPTION, "effort", "temperature")
+            .build();
 
     private SubtitleApp() {}
 
@@ -52,12 +58,12 @@ public final class SubtitleApp {
             PrintStream err) {
         try {
             var arguments = Arguments.parse(args);
-            var config = SubtitleConfig.fromEnv(env, arguments.options().get("--model"));
-            var outputDir = arguments.options().get("--out");
+            var config = SubtitleConfig.fromEnv(env, arguments.options().value("model"));
+            var outputDir = arguments.options().value("out");
             var request = new SubtitleRequest(
                     Path.of(arguments.video()),
                     outputDir == null ? null : Path.of(outputDir),
-                    new TranscribeOptions(arguments.options().get("--lang")),
+                    new TranscribeOptions(arguments.options().value("lang")),
                     arguments.mux(),
                     arguments.translateTo());
             // built before transcribing, so that a missing LLM setting fails at once
@@ -100,51 +106,23 @@ public final class SubtitleApp {
         return LlmChoice.of(settings);
     }
 
-    private record Arguments(
-            String video, Map<String, String> options, boolean mux, String translateTo, LlmOptions llm) {
+    private record Arguments(String video, ParsedArgs options, boolean mux, String translateTo, LlmOptions llm) {
 
         static Arguments parse(String[] args) {
-            String video = null;
-            var options = new HashMap<String, String>();
-            var mux = true;
-            var translate = false;
-            var llm = LlmOptions.NONE;
-            for (var i = 0; i < args.length; i++) {
-                var argument = args[i];
-                if (argument.equals("--no-mux")) {
-                    mux = false;
-                } else if (argument.equals("--translate")) {
-                    translate = true;
-                } else if (LLM_OPTIONS.contains(argument)) {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing value for " + argument);
-                    }
-                    var field = argument.equals("--llm-model") ? LlmOptions.MODEL : argument.substring(2);
-                    llm = llm.with(field, args[++i]);
-                } else if (VALUE_OPTIONS.contains(argument)) {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing value for " + argument);
-                    }
-                    options.put(argument, args[++i]);
-                } else if (argument.startsWith("--")) {
-                    throw new IllegalArgumentException("Unknown option: " + argument);
-                } else if (video == null) {
-                    video = argument;
-                } else {
-                    throw new IllegalArgumentException("Expected exactly one video");
-                }
-            }
-            if (video == null) {
+            var parsed = ArgsUtils.parse(args, SPEC);
+            var positionals = parsed.positionals();
+            if (positionals.isEmpty()) {
                 throw new IllegalArgumentException("Missing video file");
             }
-            var target = options.get("--to");
-            if (!translate && (target != null || !llm.equals(LlmOptions.NONE))) {
-                throw new IllegalArgumentException("Translation options need --translate");
+            if (positionals.size() > 1) {
+                throw new IllegalArgumentException("Expected exactly one video");
             }
-            if (translate && target == null) {
+            var target = parsed.value("to");
+            if (parsed.flag("translate") && target == null) {
                 target = SubtitleRequest.DEFAULT_TRANSLATE_TO;
             }
-            return new Arguments(video, options, mux, target, llm);
+            var llm = LlmOptions.from(parsed, field -> field.equals(LlmOptions.MODEL) ? LLM_MODEL_OPTION : field);
+            return new Arguments(positionals.getFirst(), parsed, !parsed.flag("no-mux"), target, llm);
         }
     }
 }
