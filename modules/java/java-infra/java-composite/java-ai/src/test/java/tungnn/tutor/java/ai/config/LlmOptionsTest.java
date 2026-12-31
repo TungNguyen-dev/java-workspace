@@ -13,16 +13,16 @@ import tungnn.tutor.java.foundation.cli.ArgsUtils;
 class LlmOptionsTest {
 
     @Test
-    void shouldRecognizeTheLlmFlags() {
-        assertThat(LlmOptions.isOption("--provider")).isTrue();
-        assertThat(LlmOptions.isOption("--temperature")).isTrue();
-        assertThat(LlmOptions.isOption("--skill")).isFalse();
-        assertThat(LlmOptions.isOption(null)).isFalse();
+    void shouldRecognizeTheLlmFields() {
+        assertThat(LlmOptions.isField("provider")).isTrue();
+        assertThat(LlmOptions.isField("temperature")).isTrue();
+        assertThat(LlmOptions.isField("skill")).isFalse();
+        assertThat(LlmOptions.isField(null)).isFalse();
     }
 
     @Test
     void shouldSetOneFieldAtATime() {
-        var options = LlmOptions.NONE.withOption("--provider", "deepseek").with("model", "deepseek-v4-flash");
+        var options = LlmOptions.NONE.with("provider", "deepseek").with("model", "deepseek-v4-flash");
 
         assertThat(options).isEqualTo(new LlmOptions("deepseek", "deepseek-v4-flash", null, null));
         assertThatThrownBy(() -> options.with("skill", "x")).isInstanceOf(IllegalArgumentException.class);

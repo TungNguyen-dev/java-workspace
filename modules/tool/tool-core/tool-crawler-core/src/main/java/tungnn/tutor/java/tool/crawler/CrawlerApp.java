@@ -11,6 +11,8 @@ import java.util.stream.Stream;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
 import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 import tungnn.tutor.java.selenium.pool.GenericWebDriverPool;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolConfig;
 import tungnn.tutor.java.selenium.pool.WebDriverPoolUtils;
@@ -33,6 +35,11 @@ public class CrawlerApp {
     private static final Path DEFAULT_OUT = Path.of("storage", "tool-crawler-core");
     private static final int DEFAULT_DRIVERS = 2;
     private static final String DEFAULT_TEMPLATE = "Technical/Web Clip";
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .value("course", "spec", "out", "drivers", "folder", "template")
+            .value(LlmOptions.FIELDS)
+            .flag("vault")
+            .build();
 
     record Args(
             List<String> urls,
@@ -145,56 +152,26 @@ public class CrawlerApp {
     }
 
     static Args parse(String[] args) {
-        var urls = new ArrayList<String>();
-        var courses = new ArrayList<Path>();
-        var specs = new ArrayList<Path>();
-        var out = DEFAULT_OUT;
-        var drivers = DEFAULT_DRIVERS;
-        var vault = false;
-        var folder = "";
-        var template = DEFAULT_TEMPLATE;
-        var llm = LlmOptions.NONE;
-        for (int i = 0; i < args.length; i++) {
-            switch (args[i]) {
-                case "--course" -> courses.add(Path.of(value(args, ++i, "--course")));
-                case "--spec" -> specs.add(Path.of(value(args, ++i, "--spec")));
-                case "--out" -> out = Path.of(value(args, ++i, "--out"));
-                case "--drivers" -> drivers = parseDrivers(value(args, ++i, "--drivers"));
-                case "--vault" -> vault = true;
-                case "--folder" -> folder = value(args, ++i, "--folder");
-                case "--template" -> template = value(args, ++i, "--template");
-                case "--provider", "--model", "--effort", "--temperature" -> {
-                    llm = llm.withOption(args[i], value(args, i + 1, args[i]));
-                    i++;
-                }
-                default -> {
-                    if (args[i].startsWith("--")) {
-                        throw new IllegalArgumentException("Unknown option: " + args[i]);
-                    }
-                    urls.add(args[i]);
-                }
-            }
-        }
+        var parsed = ArgsUtils.parse(args, SPEC);
+        var urls = parsed.positionals();
+        var courses = parsed.values("course").stream().map(Path::of).toList();
+        var specs = parsed.values("spec").stream().map(Path::of).toList();
+        var out = parsed.has("out") ? Path.of(parsed.value("out")) : DEFAULT_OUT;
+        var drivers = parsed.has("drivers") ? parseDrivers(parsed.value("drivers")) : DEFAULT_DRIVERS;
+        var llm = LlmOptions.from(parsed).settings();
         if (urls.isEmpty() && courses.isEmpty() && specs.isEmpty()) {
             throw new IllegalArgumentException("Missing url, --course or --spec");
         }
         return new Args(
-                List.copyOf(urls),
-                List.copyOf(courses),
-                List.copyOf(specs),
+                urls,
+                courses,
+                specs,
                 out,
                 drivers,
-                vault,
-                folder,
-                template,
-                llm.settings());
-    }
-
-    private static String value(String[] args, int index, String option) {
-        if (index >= args.length) {
-            throw new IllegalArgumentException("Missing value for " + option);
-        }
-        return args[index];
+                parsed.flag("vault"),
+                parsed.value("folder", ""),
+                parsed.value("template", DEFAULT_TEMPLATE),
+                llm);
     }
 
     private static int parseDrivers(String text) {

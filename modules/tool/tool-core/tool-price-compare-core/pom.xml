@@ -22,6 +22,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+        </dependency>
+        <dependency>
             <groupId>tungnn.tutor.java.tool</groupId>
             <artifactId>tool-crawler-core</artifactId>
             <version>${project.version}</version>
