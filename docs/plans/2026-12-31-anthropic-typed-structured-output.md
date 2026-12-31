@@ -49,4 +49,9 @@ Chưa kiểm tra: API thật có chấp nhận key `$schema` trong schema SDK si
 
 ## Kết quả
 
-Điền khi xong.
+Phase 1 đã xong, nằm ở PR #82, **chưa merge** nên plan vẫn `Active`.
+
+- Thêm `TypedStructuredOutputSample`, `TypedStructuredOutputSampleTest` (5 test), 5 fixture và cập nhật `notes/02`, `notes/06`. Không sửa `StructuredOutputSample`, `StreamingSample` và test của chúng.
+- `mvn fmt:format` rồi `mvn -pl modules/java/java-sample/java-sample-anthropic -am test`: 61 test, 0 failure, 0 error, 0 skipped.
+- Khác plan: ngoài `summary`, `category` hoặc `urgency` bị thiếu (`null`) cũng trả về `INVALID`, để `OK` không bao giờ kèm `Ticket` thiếu trường.
+- Chưa kiểm tra: chưa chạy `main` với API thật, nên chưa biết API có chấp nhận schema SDK sinh ra (kể cả key `$schema`) hay không.

@@ -6,7 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
-| [2026-12-31-anthropic-typed-structured-output.md](2026-12-31-anthropic-typed-structured-output.md) | Active | Sample structured output theo class (`StructuredMessage<T>`), cả streaming, trong `java-sample-anthropic` |
+| [2026-12-31-anthropic-typed-structured-output.md](2026-12-31-anthropic-typed-structured-output.md) | Active | Sample structured output theo class (`StructuredMessage<T>`), cả streaming, trong `java-sample-anthropic`; PR #82 chưa merge; chưa chạy với API thật |
 | [2026-12-31-spring-ai-agent.md](2026-12-31-spring-ai-agent.md) | Done | Demo `spring-ai-agent` (Spring AI Agent 0.8.1, thử nghiệm): graph nhận nuôi chó, checkpoint file; đã merge ở PR #78; chưa chạy với Ollama thật |
 | [2026-12-31-spring-ddd-layers.md](2026-12-31-spring-ddd-layers.md) | Done | Chia các demo `spring-projects` thành 4 lớp DDD; đã merge ở PR #74 đến #77 và #79 |
 | [2026-12-31-spring-file-import.md](2026-12-31-spring-file-import.md) | Done | Demo `spring-file-import`: upload và import CSV, XLSX, JSON vào SQLite; đã merge ở PR #71 |
