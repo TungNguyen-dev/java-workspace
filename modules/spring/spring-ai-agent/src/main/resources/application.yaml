@@ -1,0 +1,20 @@
+server:
+  port: 8099
+spring:
+  application:
+    name: spring-ai-agent
+  mvc:
+    problemdetails:
+      enabled: true
+  ai:
+    # the default of 10 attempts with exponential backoff leaves a request hanging for minutes when Ollama is down
+    retry:
+      max-attempts: 2
+    ollama:
+      base-url: ${OLLAMA_NATIVE_BASE_URL:http://localhost:11434}
+      chat:
+        model: ${OLLAMA_CHAT_MODEL:qwen3:4b}
+        temperature: 0.2
+agent:
+  checkpoint-dir: ./target/checkpoints
+  max-match-attempts: 3

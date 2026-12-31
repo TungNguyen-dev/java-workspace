@@ -6,6 +6,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
+| [2026-12-31-spring-ai-agent.md](2026-12-31-spring-ai-agent.md) | Active | Demo `spring-ai-agent` (Spring AI Agent 0.8.1, thử nghiệm): graph nhận nuôi chó, checkpoint file; chưa chạy với Ollama thật |
 | [2026-12-31-spring-ddd-layers.md](2026-12-31-spring-ddd-layers.md) | Active | Chia các demo `spring-projects` thành 4 lớp DDD; Phase 1 (nền và `spring-data-jpa`) đang chờ merge, Phase 2 chưa làm |
 | [2026-12-31-spring-file-import.md](2026-12-31-spring-file-import.md) | Done | Demo `spring-file-import`: upload và import CSV, XLSX, JSON vào SQLite; đã merge ở PR #71 |
 | [2026-12-31-spring-keycloak.md](2026-12-31-spring-keycloak.md) | Done | Demo Keycloak hai app (`spring-keycloak-web`, `spring-keycloak-api`), đã merge ở PR #72; chưa thử bằng trình duyệt thật |

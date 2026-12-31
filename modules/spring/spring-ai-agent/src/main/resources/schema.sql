@@ -1,0 +1,16 @@
+CREATE TABLE dog (
+    id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    breed VARCHAR(80) NOT NULL,
+    age INT NOT NULL,
+    shelter VARCHAR(80) NOT NULL,
+    description VARCHAR(500) NOT NULL
+);
+
+CREATE TABLE pickup (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    dog_id INT NOT NULL UNIQUE REFERENCES dog (id),
+    pickup_date DATE NOT NULL,
+    adopter_name VARCHAR(100) NOT NULL,
+    run_id VARCHAR(36) NOT NULL
+);
