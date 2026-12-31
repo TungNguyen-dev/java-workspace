@@ -15,6 +15,8 @@ Demos of Spring projects beyond the framework: data, security, batch, integratio
 | [spring-vault](spring-vault/README.md) | `VaultTemplate`, a KV v2 secret loaded into the `Environment`, reads and writes. | 8095 | Vault (dev mode, port 8200) |
 | [spring-file-import](spring-file-import/README.md) | Upload and import of CSV, XLSX and JSON files with per-row errors, a web page and a REST API, on SQLite. | 8096 |  |
 
+Each demo is split into `interfaces`, `application`, `domain` and `infrastructure` packages, checked by its `LayerDependencyTest`; the rules are in [docs/sdlc/spring-demo.md](../../../docs/sdlc/spring-demo.md#tầng-ddd).
+
 ## Run
 
 Run from the repository root:

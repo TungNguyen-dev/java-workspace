@@ -16,6 +16,10 @@
     <name>spring-projects</name>
     <description>Spring project demos</description>
 
+    <properties>
+        <archunit.version>1.5.1</archunit.version>
+    </properties>
+
     <modules>
         <module>spring-data-jpa</module>
         <module>spring-data-redis</module>
@@ -28,4 +32,13 @@
         <module>spring-vault</module>
         <module>spring-file-import</module>
     </modules>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

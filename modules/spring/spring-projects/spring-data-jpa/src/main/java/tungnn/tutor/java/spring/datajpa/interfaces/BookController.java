@@ -1,4 +1,4 @@
-package tungnn.tutor.java.spring.datajpa;
+package tungnn.tutor.java.spring.datajpa.interfaces;
 
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tungnn.tutor.java.spring.datajpa.application.LibraryService;
+import tungnn.tutor.java.spring.datajpa.domain.BookView;
 
 @RestController
 @RequestMapping("/api/books")
@@ -19,18 +21,16 @@ public class BookController {
 
     public record PublishRequest(String author, List<String> titles, int year) {}
 
-    private final BookRepository books;
     private final LibraryService library;
 
-    public BookController(BookRepository books, LibraryService library) {
-        this.books = books;
+    public BookController(LibraryService library) {
         this.library = library;
     }
 
     @GetMapping
     public PagedModel<BookView> list(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
-        return new PagedModel<>(books.findViews(PageRequest.of(page, size, Sort.by("title"))));
+        return new PagedModel<>(library.books(PageRequest.of(page, size, Sort.by("title"))));
     }
 
     @PostMapping

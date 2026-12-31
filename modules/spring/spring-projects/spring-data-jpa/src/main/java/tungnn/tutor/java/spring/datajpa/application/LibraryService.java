@@ -1,8 +1,15 @@
-package tungnn.tutor.java.spring.datajpa;
+package tungnn.tutor.java.spring.datajpa.application;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tungnn.tutor.java.spring.datajpa.domain.Author;
+import tungnn.tutor.java.spring.datajpa.domain.AuthorRepository;
+import tungnn.tutor.java.spring.datajpa.domain.Book;
+import tungnn.tutor.java.spring.datajpa.domain.BookRepository;
+import tungnn.tutor.java.spring.datajpa.domain.BookView;
 
 @Service
 public class LibraryService {
@@ -13,6 +20,10 @@ public class LibraryService {
     public LibraryService(AuthorRepository authors, BookRepository books) {
         this.authors = authors;
         this.books = books;
+    }
+
+    public Page<BookView> books(Pageable pageable) {
+        return books.findViews(pageable);
     }
 
     @Transactional

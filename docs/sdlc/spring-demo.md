@@ -1,6 +1,6 @@
 # SDLC: Demo Spring
 
-> Trạng thái: Active · Cập nhật: 2026-12-16 · Module: `modules/spring/spring-core`, `modules/spring/spring-boot`, `modules/spring/spring-projects`
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-core`, `modules/spring/spring-boot`, `modules/spring/spring-projects`
 
 ## Phạm vi
 
@@ -21,10 +21,30 @@ Phần chung: [README SDLC](README.md). Loại này không có release và khôn
 | Vận hành/bảo trì | Nâng Spring Boot ở một chỗ: parent `modules/spring/spring-core/pom.xml`, rồi chạy lại `verify` cho cả nhóm. Demo hỏng sau khi nâng thì sửa hoặc gỡ, không để hỏng |
 | Ngừng dùng | Gỡ `<module>` khỏi pom của nhóm và dòng khỏi bảng ở README spring |
 
+## Tầng DDD
+
+Áp dụng cho mọi demo trong `modules/spring/spring-projects`; `spring-core` và `spring-boot` không áp dụng. Chia 4 lớp tham khảo Domain-driven design, không hexagonal. Module mẫu là [spring-data-jpa](../../modules/spring/spring-projects/spring-data-jpa).
+
+| Package | Nội dung |
+| --- | --- |
+| `<root>.interfaces` | Controller, listener, `@ControllerAdvice` |
+| `<root>.application` | Service, port gọi ra ngoài, `@ConfigurationProperties` mà service đọc |
+| `<root>.domain` | Entity (được giữ annotation JPA, Validation, `@RedisHash`, Jackson), interface repository, enum, record nghiệp vụ, converter mà entity dùng |
+| `<root>.infrastructure` | `@Configuration`, parser, client HTTP/Keycloak, implementation của port |
+
+- Package phẳng, không có package con. Chỉ tạo lớp nào có class. `*Application` ở lại package gốc, ngoài nó package gốc không còn class nào khác. Mỗi package mới có `package-info.java` mô tả một câu.
+- Phụ thuộc: `interfaces` → `application`, `domain`; `application` → `domain`; `infrastructure` → `application`, `domain`. Không lớp nào phụ thuộc `interfaces` hoặc `infrastructure`.
+- `domain` không dùng `org.springframework.web`, `org.springframework.http`, `org.springframework.boot` hay `jakarta.servlet`.
+- `interfaces` không dùng trực tiếp repository, `EntityManager`, `*Template`, `JobOperator`, `JwtEncoder`; đi qua service.
+- Tách lớp là refactor thuần: giữ nguyên tên class, endpoint, cổng, file yaml (trừ FQCN), template và JSON. FQCN nằm trong chuỗi (JPQL constructor expression, yaml) phải sửa theo.
+- Mỗi module có `LayerDependencyTest` (ArchUnit, khai báo ở `spring-projects/pom.xml`) trong package test gốc. Chép từ module mẫu rồi đổi package, `ROOT` và class `*Application`.
+- Unit test đặt cùng package với class được test; test `@SpringBootTest` ở package gốc.
+
 ## Definition of Done riêng
 
 - [ ] Có dòng trong bảng ở [README spring-core](../../modules/spring/spring-core/README.md), [spring-boot](../../modules/spring/spring-boot/README.md), [spring-projects](../../modules/spring/spring-projects/README.md) (demo, cổng, hạ tầng) và README riêng của module.
 - [ ] Cổng không trùng demo khác.
+- [ ] Demo trong `spring-projects` theo [Tầng DDD](#tầng-ddd) và `LayerDependencyTest` pass.
 - [ ] Chạy được bằng `spring-boot:run`; hạ tầng cần thiết ghi rõ, kể cả profile (như profile `redis` của `spring-cache`).
 - [ ] Test pass với Docker chạy; không phụ thuộc key hay dịch vụ ngoài thật.
 - [ ] `mvn -f modules/spring/spring-core/pom.xml verify` (tương tự `spring-boot`, `spring-projects`) pass cho cả nhóm.
