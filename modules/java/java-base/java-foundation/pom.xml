@@ -13,4 +13,12 @@
 
     <artifactId>java-foundation</artifactId>
     <description>General purpose Java utility library (no third-party dependencies in main scope)</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

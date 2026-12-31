@@ -11,7 +11,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException`, `ConnectionConfig`, `ConnectionArgsUtils` (parses `--url`, `--user`, `--password`, `--schema` into a `ConnectionConfig`), `ConnectionUtils` (opens it, masking passwords in errors) |
+| `jdbc` | `JdbcUtils` (see [jdbc](#jdbc)), `JdbcParameters`, `QueryOptions`, `RowMapper`, `ConnectionCallback`, `JdbcException`, `ConnectionConfig`, `ConnectionArgsUtils` (parses `--url`, `--user`, `--password`, `--schema` into a `ConnectionConfig`), `ConnectionUtils` (opens it, masking passwords in errors) |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |
@@ -19,6 +19,39 @@ General purpose Java utility library without third-party dependencies in main sc
 Each topic has one package directly under the root; there are no `utils` sub-packages. Static helper classes must end in `Utils`.
 
 `ResourceUtils` takes a path relative to the `resources` root, such as `prompts/a.md`. `find...` methods return an `Optional`; `get...` methods throw `IllegalArgumentException` when the resource is missing.
+
+## jdbc
+
+`JdbcUtils` runs prepared statements and never closes a connection that the caller passes in.
+
+```java
+JdbcUtils.inTransaction(dataSource, conn -> {
+    List<Long> ids = JdbcUtils.insertReturningKeys(
+            conn, "insert into person (name) values (?)", JdbcParameters.of("Ann"), rs -> rs.getLong(1), "id");
+    Optional<Long> count = JdbcUtils.queryValue(conn, "select count(*) from person", JdbcParameters.none(), Long.class);
+    try (Stream<String> names = JdbcUtils.stream(
+            conn,
+            "select name from person",
+            JdbcParameters.none(),
+            rs -> rs.getString(1),
+            QueryOptions.DEFAULT.withFetchSize(100).withQueryTimeout(Duration.ofSeconds(30)))) {
+        names.forEach(System.out::println);
+    }
+    return ids;
+});
+```
+
+- `queryOne` and `queryValue` return an empty `Optional` for no row or a null value, and fail when there is more than one row.
+- Use `stream` in try-with-resources and consume it while the connection is open, inside the callback when there is one.
+- `JdbcParameters.typed(JDBCType.VARCHAR, null)` binds a value with an explicit SQL type.
+- `inTransaction` joins the caller's transaction when auto-commit is already off: it neither commits nor rolls back.
+
+Driver notes:
+
+- PostgreSQL: the fetch size only takes effect when auto-commit is off, for example inside `inTransaction`. Pass `keyColumns` to `insertReturningKeys`, otherwise every column is returned.
+- MySQL: the fetch size only takes effect with `useCursorFetch=true` in the URL.
+- Oracle: `insertReturningKeys` needs `keyColumns`, otherwise the key is the `ROWID`.
+- `queryValue` relies on `ResultSet.getObject(int, Class)`, whose conversions differ between drivers. For example, `count(*)` is `BIGINT` on PostgreSQL, MySQL and H2 but `NUMBER` on Oracle. Use `queryOne` with `rs.getLong(1)` when a conversion is not supported.
 
 Demo programs live in `java-sample` (`java-core`), not here.
 

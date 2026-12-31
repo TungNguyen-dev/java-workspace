@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-30 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
+> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. `.env.example` (root) liệt kê biến phải điền khi dùng tính năng tương ứng (dạng `NAME=`) và biến tuỳ chọn do project đặt tên (dạng comment `#NAME=default`). Bảng mô tả giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -41,7 +41,6 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-component/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-composite/java-aws/README.md) |
 | `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |
-| `DB_URL`, `DB_USER`, `DB_PASS` | `java-sample` | `jdbc.MetadataExtractorDemo` | [README java-sample](../../modules/java/java-core/java-sample/README.md) |
 
 ## Thứ tự tra giá trị của `java-ai`
 

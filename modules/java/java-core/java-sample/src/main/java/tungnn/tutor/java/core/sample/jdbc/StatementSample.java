@@ -24,6 +24,8 @@ public class StatementSample {
         preparedStatement();
         System.out.println("--- CallableStatement ---");
         callableStatement();
+        System.out.println("--- Open ResultSet ---");
+        openResultSet();
 
         System.out.println("--- DML ---");
         Map<String, Object> params = Map.of(
@@ -100,6 +102,34 @@ public class StatementSample {
 
         } catch (SQLException e) {
             throw new RuntimeException("Error executing CallableStatement", e);
+        }
+    }
+
+    public static void openResultSet() {
+        try (Connection conn = dataSource.getConnection()) {
+            Statement statement;
+            try (ResultSet rs = executeQuery(conn, "SELECT * FROM hr.departments")) {
+                statement = rs.getStatement();
+                while (rs.next()) {
+                    System.out.println(rs.getString("department_name"));
+                }
+            }
+            System.out.println("Statement closed with its ResultSet: " + statement.isClosed());
+
+        } catch (SQLException e) {
+            throw new RuntimeException("Error reading an open ResultSet", e);
+        }
+    }
+
+    private static ResultSet executeQuery(Connection conn, String sql) throws SQLException {
+        Statement stmt = conn.createStatement();
+        try {
+            // The caller owns the ResultSet; closeOnCompletion releases the statement when it is closed
+            stmt.closeOnCompletion();
+            return stmt.executeQuery(sql);
+        } catch (SQLException e) {
+            stmt.close();
+            throw e;
         }
     }
 

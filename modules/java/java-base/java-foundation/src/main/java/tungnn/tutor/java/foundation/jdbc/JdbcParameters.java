@@ -1,33 +1,35 @@
 package tungnn.tutor.java.foundation.jdbc;
 
-import java.sql.JDBCType;
+import java.sql.SQLType;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
-public record JdbcParameters(List<Parameter> parameters) {
+public record JdbcParameters(List<Object> values) {
 
     public JdbcParameters {
         // List.copyOf would reject null elements, and null values are legitimate parameters
-        parameters = (parameters == null) ? List.of() : Collections.unmodifiableList(new ArrayList<>(parameters));
+        values = (values == null) ? List.of() : Collections.unmodifiableList(new ArrayList<>(values));
     }
 
     public static JdbcParameters of(Object... values) {
-        var result = new ArrayList<Parameter>();
-        if (values != null) {
-            for (int i = 0; i < values.length; i++) {
-                result.add(new Parameter(i + 1, null, values[i]));
-            }
-        }
-        return new JdbcParameters(result);
+        return new JdbcParameters(values == null ? null : Arrays.asList(values));
     }
 
-    public record Parameter(int pos, JDBCType type, Object value) {
+    public static JdbcParameters none() {
+        return new JdbcParameters(null);
+    }
 
-        public Parameter {
-            if (pos <= 0) {
-                throw new IllegalArgumentException("pos must be greater than 0: " + pos);
-            }
+    public static Typed typed(SQLType type, Object value) {
+        return new Typed(type, value);
+    }
+
+    public record Typed(SQLType type, Object value) {
+
+        public Typed {
+            Objects.requireNonNull(type, "type must not be null");
         }
     }
 }
