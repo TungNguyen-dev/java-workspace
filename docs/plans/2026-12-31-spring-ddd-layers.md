@@ -1,6 +1,6 @@
 # Plan: tách các demo `spring-projects` thành 4 lớp DDD
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects`
+> Trạng thái: Done · Cập nhật: 2026-12-31 · Module: `modules/spring/spring-projects`
 
 ## Context
 
@@ -53,4 +53,7 @@ mvn -B -ntp verify                      # toàn repo, sau khi gộp đủ các b
 
 ## Kết quả
 
-Phase 1 đã code, chờ merge. Phase 2 chưa thực hiện.
+- Phase 1 đã merge ở PR #74, ArchUnit 1.5.1 đọc được class Java 25.
+- Phase 2 đã merge ở PR #75 (file-import), #76 (batch, integration, security, vault), #77 (amqp, kafka, data-redis) và #79 (keycloak).
+- Ngoài các ngoại lệ đã nêu, `ImportService` vẫn ném `ResponseStatusException` từ lớp `application` để giữ nguyên hành vi.
+- Chưa chạy tay các demo sau refactor, trừ `spring-file-import` (upload CSV).
