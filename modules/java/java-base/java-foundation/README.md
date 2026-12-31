@@ -11,7 +11,7 @@ General purpose Java utility library without third-party dependencies in main sc
 | `time` | `DateTimeUtils` |
 | `codec`, `security` | `EncodingUtils` (Base64, hex, URL), `HashUtils`, `RandomUtils` |
 | `io` | `FileUtils`, `FileNameUtils`, `ZipUtils`, `DirectoryTreeUtils`, `ResourceUtils`, `IoStreamUtils` |
-| `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException`, `ConnectionUtils` (parses `--url`, `--user`, `--password`, `--schema` into a `ConnectionConfig` and opens it) |
+| `jdbc` | `JdbcUtils`, `JdbcParameters`, `RowMapper`, `JdbcException`, `ConnectionConfig`, `ConnectionArgsUtils` (parses `--url`, `--user`, `--password`, `--schema` into a `ConnectionConfig`), `ConnectionUtils` (opens it, masking passwords in errors) |
 | `multithread` | `ThreadUtils`, `ConcurrentUtils` |
 | `net` | `HttpUtils`, `SocketUtils` |
 | `reflection` | `ReflectionUtils`, `BeanPropertyParserUtils`, `ReflectionScope`, `BeanPropertyScope` |

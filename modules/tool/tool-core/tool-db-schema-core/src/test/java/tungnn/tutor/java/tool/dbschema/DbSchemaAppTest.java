@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
-import tungnn.tutor.java.foundation.jdbc.ConnectionUtils.ConnectionConfig;
+import tungnn.tutor.java.foundation.jdbc.ConnectionConfig;
 import tungnn.tutor.java.foundation.jdbc.JdbcException;
 
 class DbSchemaAppTest {

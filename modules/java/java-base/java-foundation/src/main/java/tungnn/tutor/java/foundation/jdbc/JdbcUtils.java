@@ -1,7 +1,6 @@
 package tungnn.tutor.java.foundation.jdbc;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,15 +14,6 @@ public final class JdbcUtils {
     private static final int MAX_SQL_IN_MESSAGE = 200;
 
     private JdbcUtils() {}
-
-    public static Connection getConnection(String url, String username, String password) {
-        Objects.requireNonNull(url, "url must not be null");
-        try {
-            return DriverManager.getConnection(url, username, password);
-        } catch (SQLException e) {
-            throw new JdbcException("Database connection error: " + e.getMessage(), e);
-        }
-    }
 
     public static ResultSet executeQuery(Connection conn, String sql) {
         Objects.requireNonNull(conn, "conn must not be null");
