@@ -7,7 +7,7 @@ Plan ghi lại ý định trước khi làm. Plan không phải mô tả hệ th
 | Plan | Trạng thái | Ghi chú |
 | --- | --- | --- |
 | [2026-12-31-cli-args-utils.md](2026-12-31-cli-args-utils.md) | Active | Utils parse argument/option dùng chung (`foundation.cli`); Phase 1 (package và `ConnectionArgsUtils`) làm trước, Phase 2 đến 5 chuyển các app |
-| [2026-12-31-java-sample-ccdv-f.md](2026-12-31-java-sample-ccdv-f.md) | Active | Module `modules/java/java-sample` và sample ôn thi CCDV-F; Phase 1 (dựng module) đã làm, Phase 2-6 chưa; đề thi chưa đối chiếu bản chính thức |
+| [2026-12-31-java-sample-ccdv-f.md](2026-12-31-java-sample-ccdv-f.md) | Active | Module `modules/java/java-sample` và sample ôn thi CCDV-F; Phase 1 (dựng module) ở PR #59, chưa merge, Phase 2-6 chưa; đề thi chưa đối chiếu bản chính thức |
 | [2026-12-30-jdbc-refactor.md](2026-12-30-jdbc-refactor.md) | Done | Refactor package `jdbc` của `java-foundation`; Phase 1 (PR #55), Phase 2 và 3 (PR #56), chưa merge; chưa kiểm tra trên PostgreSQL, MySQL, Oracle thật |
 | [2026-12-30-db-connection-args.md](2026-12-30-db-connection-args.md) | Done | `DbSchemaApp`, `JasperReportApp`, `LiquibaseGenerateChangeLog` nhận kết nối qua args (`ConnectionUtils`); PR #54; chưa chạy Jasper/Liquibase với DB thật |
 | [2026-12-29-env-example-inventory.md](2026-12-29-env-example-inventory.md) | Done | `.env.example` chia hai phần: biến phải điền và biến tuỳ chọn do project đặt tên (dạng comment); PR #53; không làm script kiểm tra drift |

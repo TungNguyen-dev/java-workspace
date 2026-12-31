@@ -85,4 +85,4 @@ Mỗi Phase: `mvn fmt:format`, rồi `env -u ANTHROPIC_API_KEY mvn -pl <module>,
 
 ## Kết quả
 
-Phase 1 (branch `refactor/java-sample-module`): đã dựng `java-sample`, nhóm layer `sample` và dời version SDK; `verify` pass, `com.anthropic` vẫn 3.27.0, `StatementSample` chạy được. Chưa sửa dòng nhắc `java-sample (java-core)` trong `modules/java/java-base/java-foundation/README.md` (branch `feat/cli-args-utils` đang sửa file đó). Phase 2-6 chưa thực hiện.
+Phase 1 (PR #59, chưa merge): đã dựng `java-sample`, nhóm layer `sample` và dời version SDK; `verify` pass, `com.anthropic` vẫn 3.27.0, `StatementSample` chạy được. Chưa sửa dòng nhắc `java-sample (java-core)` trong `modules/java/java-base/java-foundation/README.md` (branch `feat/cli-args-utils` đang sửa file đó). Phase 2-6 chưa thực hiện.
