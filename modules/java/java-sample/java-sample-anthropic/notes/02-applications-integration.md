@@ -17,6 +17,7 @@ Weight 20% according to third-party sites, not checked against the official guid
 
 - Server-sent events: `message_start`, then per block `content_block_start`, `content_block_delta`, `content_block_stop`, then `message_delta` (stop reason, final output tokens) and `message_stop`.
 - `MessageAccumulator` rebuilds the final `Message` from the events.
+- `stop_reason` arrives in `message_delta`; `accumulator.message()` and `message(Class)` work only after `message_stop`.
 - Stream long inputs or outputs: large `max_tokens` without streaming risks HTTP timeouts.
 - An error can arrive after HTTP 200 as an `error` event (`SseException`). The SDK does not retry it.
 
