@@ -25,6 +25,10 @@
             <groupId>tungnn.tutor.java.infra</groupId>
             <artifactId>java-ai</artifactId>
         </dependency>
+        <dependency>
+            <groupId>tungnn.tutor.java</groupId>
+            <artifactId>java-foundation</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

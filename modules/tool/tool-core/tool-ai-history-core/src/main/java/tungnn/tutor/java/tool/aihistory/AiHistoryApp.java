@@ -5,10 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -17,8 +14,11 @@ import java.util.regex.Pattern;
 import tungnn.tutor.java.ai.chat.LlmClientChat;
 import tungnn.tutor.java.ai.chat.TextChat;
 import tungnn.tutor.java.ai.client.LlmClientUtils;
+import tungnn.tutor.java.ai.config.LlmOptions;
 import tungnn.tutor.java.ai.config.LlmSettings;
 import tungnn.tutor.java.ai.config.source.LlmEnvConfig;
+import tungnn.tutor.java.foundation.cli.ArgsSpec;
+import tungnn.tutor.java.foundation.cli.ArgsUtils;
 import tungnn.tutor.java.tool.aihistory.config.AiHistoryConfig;
 import tungnn.tutor.java.tool.aihistory.core.aggregate.TimeWindow;
 import tungnn.tutor.java.tool.aihistory.core.model.ToolKind;
@@ -37,20 +37,11 @@ public final class AiHistoryApp {
           [--provider p --model m [--effort e] [--temperature t]] [--format markdown|json]\
         """;
 
-    private static final Set<String> OPTIONS = Set.of(
-            "date",
-            "since",
-            "until",
-            "tool",
-            "project",
-            "gap",
-            "max-prompts",
-            "exclude-cwd",
-            "provider",
-            "model",
-            "effort",
-            "temperature",
-            "format");
+    private static final ArgsSpec SPEC = ArgsSpec.builder()
+            .value("date", "since", "until", "tool", "project", "gap", "max-prompts", "exclude-cwd", "format")
+            .value(LlmOptions.FIELDS)
+            .noPositionals()
+            .build();
     private static final Pattern DURATION = Pattern.compile("(\\d{1,5})([mh]?)");
 
     private AiHistoryApp() {}
@@ -76,23 +67,19 @@ public final class AiHistoryApp {
             PrintStream err,
             Function<LlmSettings, TextChat> chats) {
         try {
-            var options = parse(args);
+            var options = ArgsUtils.parse(args, SPEC);
             var query = new AiHistoryService.Query(
-                    TimeWindow.of(single(options, "date"), single(options, "since"), single(options, "until"), clock),
-                    tools(single(options, "tool")),
-                    single(options, "project"),
-                    duration(single(options, "gap")),
-                    positive(single(options, "max-prompts")));
-            var format = single(options, "format") == null ? "markdown" : single(options, "format");
+                    TimeWindow.of(options.value("date"), options.value("since"), options.value("until"), clock),
+                    tools(options.value("tool")),
+                    options.value("project"),
+                    duration(options.value("gap")),
+                    positive(options.value("max-prompts")));
+            var format = options.value("format", "markdown");
             if (!format.equals("markdown") && !format.equals("json")) {
                 throw new IllegalArgumentException("Unknown format: " + format);
             }
-            var spec = LlmSettings.of(
-                    single(options, "provider"),
-                    single(options, "model"),
-                    single(options, "effort"),
-                    single(options, "temperature"));
-            var config = AiHistoryConfig.fromEnv(env, options.getOrDefault("exclude-cwd", List.of()));
+            var spec = LlmOptions.from(options).settings();
+            var config = AiHistoryConfig.fromEnv(env, options.values("exclude-cwd"));
 
             Consumer<String> warnings = message -> err.println("[WARN] " + message);
             var blocks = new AiHistoryService(config, warnings).scan(query);
@@ -123,26 +110,6 @@ public final class AiHistoryApp {
             throw new IllegalStateException(
                     "Cannot create the LLM client for " + spec.model().key() + ": " + e.getMessage(), e);
         }
-    }
-
-    private static Map<String, List<String>> parse(String[] args) {
-        var options = new HashMap<String, List<String>>();
-        for (int i = 0; i < args.length; i += 2) {
-            var name = args[i].startsWith("--") ? args[i].substring(2) : "";
-            if (!OPTIONS.contains(name)) {
-                throw new IllegalArgumentException("Unknown argument: " + args[i]);
-            }
-            if (i + 1 >= args.length) {
-                throw new IllegalArgumentException("Missing value for " + args[i]);
-            }
-            options.computeIfAbsent(name, key -> new ArrayList<>()).add(args[i + 1]);
-        }
-        return options;
-    }
-
-    private static String single(Map<String, List<String>> options, String name) {
-        var values = options.get(name);
-        return values == null ? null : values.getLast();
     }
 
     private static Set<ToolKind> tools(String name) {

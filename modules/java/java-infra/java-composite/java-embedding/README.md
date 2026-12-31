@@ -37,6 +37,8 @@ search "how are documents translated" --top-k 5
 ask "how are documents translated" --provider ollama --model qwen3-4b
 ```
 
+`search` takes `--top-k`; `ask` also takes `--provider`, `--model`, `--effort` and `--temperature`; `ingest` takes no option. An unknown option is an error (exit 2). Put `--` before a query that starts with `-`.
+
 ## Tests
 
 `mvn -pl modules/java/java-infra/java-composite/java-embedding test` runs offline with a fake embedding model and `SimpleVectorStore`.
