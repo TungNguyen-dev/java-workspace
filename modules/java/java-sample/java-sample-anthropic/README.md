@@ -4,7 +4,7 @@ Claude API samples on the official SDK `com.anthropic:anthropic-java`, written t
 
 ## Running
 
-> **Running a `main` method calls the real Claude API and costs money.** The batch sample submits several requests and can wait up to an hour; higher effort levels use more output tokens.
+> **Running a `main` method calls the real Claude API and costs money, except `ApiKeySample` and `McpStdioServerSample`, which stay offline.** The batch sample submits several requests and can wait up to an hour; higher effort levels use more output tokens.
 
 Set `ANTHROPIC_API_KEY`, and `ANTHROPIC_BASE_URL` only to reach another endpoint. From an IDE, run the `main` method. From the command line:
 
@@ -40,4 +40,4 @@ mvn -pl modules/java/java-sample/java-sample-anthropic -am test
 | Security and Safety | 8% | [07-security-safety](notes/07-security-safety.md) |
 | Tools and MCPs | 10% | [08-tools-mcp](notes/08-tools-mcp.md) |
 
-Domains 2 and 5 are written; the other notes are outlines for samples still to come.
+All eight domains have notes; domain 3 (Claude Code) has example files instead of Java samples.
