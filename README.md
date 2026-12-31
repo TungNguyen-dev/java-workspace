@@ -17,7 +17,7 @@ mvn clean install -DskipTests
 | Module | Content | README |
 | --- | --- | --- |
 | `modules/java/java-core` | Plain Java demos and samples: JLS, design patterns, algorithms, architecture | [README](modules/java/java-core/README.md) |
-| `modules/java/java-sample` | Runnable samples, one module per library: language and JDK basics | [README](modules/java/java-sample/README.md) |
+| `modules/java/java-sample` | Runnable samples, one module per library: language and JDK basics, the Claude API | [README](modules/java/java-sample/README.md) |
 | `modules/java/java-base` | Foundation: `java-base-starter`, `java-logging`, `java-testing`, `java-foundation` (utilities) | [README](modules/java/java-base/README.md) |
 | `modules/java/java-infra` | Wrappers over third-party libraries and services: `java-component` (one library each) and `java-composite` (combinations, e.g. AI, AWS, embedding) | [README](modules/java/java-infra/README.md) |
 | `modules/tool/tool-core` | Core libraries and workflows of the tools: citation check, crawler, translation, TCM textbook translation, finance, todo, AI usage, LLM and document conversion facades, database schema metadata, video subtitles | [README](modules/tool/tool-core/README.md) |

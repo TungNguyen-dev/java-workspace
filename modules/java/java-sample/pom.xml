@@ -15,6 +15,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>java-sample-anthropic</module>
         <module>java-sample-foundation</module>
     </modules>
 </project>

@@ -4,13 +4,12 @@ Runnable samples of the workspace libraries and of external SDKs. Nothing here i
 
 | Module | Content | Root package |
 | --- | --- | --- |
+| [`java-sample-anthropic`](java-sample-anthropic/README.md) | Claude API samples and CCDV-F study notes, on the official SDK `com.anthropic:anthropic-java` (not `java-ai` or `java-claude`) | `tungnn.tutor.java.sample.anthropic` |
 | [`java-sample-foundation`](java-sample-foundation/README.md) | Basic language and JDK samples, using `java-foundation` | `tungnn.tutor.java.core.sample` |
 
 ## Convention
 
 One sample module per library: the samples of `java-<name>` live in `java-sample-<name>`.
-
-`java-sample-anthropic` comes in a follow-up. It uses the official SDK `com.anthropic:anthropic-java` directly, not `java-ai` or `java-claude`.
 
 ## Layer
 
