@@ -1,6 +1,6 @@
 # java-ai: từ cấu hình tới lời gọi LLM
 
-> Trạng thái: Active · Cập nhật: 2026-12-25 · Module: `modules/java/java-infra/java-composite/java-ai`
+> Trạng thái: Active · Cập nhật: 2027-01-02 · Module: `modules/java/java-infra/java-composite/java-ai`
 
 `java-ai` là lớp duy nhất mà hầu hết tool dùng để gọi LLM. Bảng package nằm ở [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md); tài liệu này mô tả luồng giữa chúng.
 
@@ -22,7 +22,7 @@ flowchart LR
 1. **Chọn provider.** `LlmProvider.from(name)` chấp nhận tên linh hoạt (hoa/thường, `-` hoặc `_`, vài alias như `HF`, `GEMINI`). `LlmEnvConfig.defaultProvider(key)` chọn provider mặc định, xem [../guides/configuration.md](../guides/configuration.md).
 2. **Dựng thuộc tính.** `LlmClientProperties` là record bất biến: provider, `baseUrl`, `apiKey`, `model`, `temperature`, `maxTokens`, `timeout` (mặc định 120 giây), `maxRetries`, `extra`. Constructor áp default của provider và ném `IllegalArgumentException` kèm tên biến cần đặt khi thiếu key, model hoặc base URL bắt buộc. `toString()` che API key.
 3. **Dựng model.** `ChatModelUtils.create(properties)` chọn `ChatModelFactory` bằng một `switch` đầy đủ trên `LlmProvider`. Mọi endpoint tương thích OpenAI dùng chung `OpenAiCompatibleChatModelFactory`. Lý do không dùng auto-config: [ADR 0001](../decisions/0001-no-spring-ai-auto-configuration.md).
-4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `prompt(system, user[, options])` (điểm dựng request duy nhất), `chat`, `chatResponse`, `entity` (kết quả có kiểu) và `stream`, mỗi hàm có overload nhận `ChatOptions.Builder` cho từng lần gọi. `withAdvisors(...)` trả một client mới dùng chung `ChatModel` kèm advisor bổ sung: đây là cách duy nhất để gắn tính năng advanced, các method core không đổi. `LlmClientUtils.of` gắn sẵn `LlmTimingAdvisor` để log thời gian ở mức debug cho mọi request, kể cả `SessionChat` và `RagAssistant`.
+4. **Bọc client.** `SpringAiLlmClient` giữ `ChatModel` và một `ChatClient`, cung cấp `prompt(system, user[, options])` (điểm dựng request duy nhất), `chat`, `chatResponse`, `entity` (kết quả có kiểu) và `stream`, mỗi hàm có overload nhận `ChatOptions.Builder` cho từng lần gọi. `withAdvisors(...)` trả một client mới dùng chung `ChatModel` kèm advisor bổ sung: đây là cách duy nhất để gắn tính năng advanced, các method core không đổi. `SpringAiLlmClient` bọc `ChatModel` bằng `LlmCallLoggingChatModel` (package `log`) để log mọi lời gọi, xem [Log lời gọi](#log-lời-gọi). `LlmTimingAdvisor` không được gắn sẵn.
 5. **Bọc chat.** `LlmClientChat` cài `TextChat` (chuỗi vào/ra) và có `withAdvisors(...)`. Usage không đi qua method core mà do `ChatUsageAdvisor` báo cho `ChatUsageListener` (observer).
 
 ## Lớp chat
@@ -38,6 +38,14 @@ flowchart LR
 | `LlmChatUtils` | Helper dựng chat từ `LlmSettings` và môi trường; đọc biến `CLAUDE_CLI_CONCURRENCY` |
 
 Token cache đã nằm sẵn trong prompt tokens mà Spring AI báo cho mọi provider, nên không cộng thêm lần nữa (commit `449dd6c` sửa lỗi đếm trùng).
+
+## Log lời gọi
+
+Mỗi lời gọi ghi một bản ghi `INFO` vào logger `LlmCallLogUtils.LOGGER_NAME`; nội dung bản ghi và cách cấu hình ở [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#llm-call-log).
+
+- Log là decorator của `ChatModel`, không phải advisor: đây là ngoại lệ của quy tắc ở [Điểm mở rộng](#điểm-mở-rộng). Nằm dưới mọi advisor nên prompt được ghi là prompt thật gửi đi, mỗi vòng tool là một bản ghi, cache hit không bị ghi, và `ChatModelFailure` còn nguyên để lấy phần usage đã tốn.
+- Skill không phải `ChatModel` nên `LlmSkillUtils` tự ghi bản ghi `skill`.
+- Lỗi khi dựng hay ghi bản ghi chỉ log cảnh báo, không làm hỏng lời gọi.
 
 ## Cache câu trả lời
 
@@ -80,4 +88,4 @@ Hai đường riêng cho Claude:
 ## Điểm mở rộng
 
 - Thêm provider: [../guides/add-llm-provider.md](../guides/add-llm-provider.md).
-- Thêm lớp bọc chat mới: cài `TextChat` và đặt trong `chat`. Tính năng chạy quanh lời gọi (cache, usage, log) viết thành `CallAdvisor`/`StreamAdvisor` trong `advisor`, gắn bằng `withAdvisors`.
+- Thêm lớp bọc chat mới: cài `TextChat` và đặt trong `chat`. Tính năng chạy quanh lời gọi (cache, usage) viết thành `CallAdvisor`/`StreamAdvisor` trong `advisor`, gắn bằng `withAdvisors`. Riêng log lời gọi là decorator `ChatModel`, xem [Log lời gọi](#log-lời-gọi).

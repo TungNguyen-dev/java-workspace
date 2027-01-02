@@ -1,6 +1,6 @@
 # java-ai
 
-LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`; `skill` uses only `config`, `provider` and `java-claude`.
+LLM chat clients built on Spring AI 2.1 (Spring Boot 4.2 / Spring Framework 7.1), without auto-configuration. Root package: `tungnn.tutor.java.ai`. Dependencies run one way: `chat` → `client` → `model.factory` → `model` → `config` → `provider` (`config.source` depends on nothing else in the module); `advisor.*` plugs into `client` through `LlmClient.withAdvisors`; `client` and `skill` use `log`, which depends on `advisor.usage`, `model`, `provider` and `java-claude`; apart from `log`, `skill` uses only `config`, `provider` and `java-claude`.
 
 Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../docs/subsystems/java-ai.md). Adding a provider: [docs/guides/add-llm-provider.md](../../../../../docs/guides/add-llm-provider.md).
 
@@ -11,10 +11,11 @@ Design and internals (Vietnamese): [docs/subsystems/java-ai.md](../../../../../d
 | `config.source` | `LlmEnvConfig`, `VaultSecretSource`: values read from the environment, Vault and `llm.properties` |
 | `chat` | `TextChat`, `ConfiguredChat`, `LlmClientChat` |
 | `advisor` | Spring AI advisors that add features around a call without touching the core: `LlmTimingAdvisor`, `AdvisorOrder` |
+| `log` | `LlmCallLogUtils`, `LlmCallLoggingChatModel`: one record per LLM call, see [LLM call log](#llm-call-log) |
 | `advisor.usage` | `ChatUsageAdvisor`, `ChatUsageListener`, `ChatUsage`, `ChatReply`, `ChatUsageUtils` |
 | `usage` | Usage, balance and cost read from the provider side, see [Provider usage](#provider-usage) |
 | `chat.session` | `SessionChat`, `SessionUtils`: multi-turn chat on Spring AI Session Memory |
-| `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, timing advisor), `LlmClientUtils` |
+| `client` | `LlmClient`, `SpringAiLlmClient` (per-call `ChatOptions`, call log), `LlmClientUtils` |
 | `model` | `ClaudeCliChatModel` (Claude Code CLI as a chat model), `ClaudeCliSessionChatModel` (multi-turn CLI session with per-turn cost, built with `create(settings, env)`), `ChatModelFailure`, `TextChatModel` |
 | `model.factory` | One `ChatModel` factory per provider (Anthropic, DeepSeek, Google GenAI, Mistral, Ollama, ...) and `ChatModelUtils` |
 | `skill` | Runs a Claude Code skill (provider `claude-cli`) with the skill name as input: `LlmSkillUtils`, `LlmSkillClient`, `LlmSkillRequest`, `LlmSkillResult`, `LlmSkillFailure` |
@@ -56,6 +57,17 @@ The secret is read once per `lookup()` call with a 3 second timeout. A failed re
 `ChatReply` also carries `finishReason` (`truncated()` / `filtered()`) and `reasoning` (the model's thinking text) when the provider reports them.
 
 Since Spring AI 2.1 the Anthropic provider authenticates with `Authorization: Bearer` instead of `X-Api-Key`, so a proxy set through `ANTHROPIC_BASE_URL` must accept Bearer tokens. Cached tokens are already included in the prompt tokens Spring AI reports, for every provider.
+
+## LLM call log
+
+Every call made through `LlmClient` and every skill run is logged as one `INFO` record of the logger `tungnn.tutor.java.ai.llm.calls` (`LlmCallLogUtils.LOGGER_NAME`). Where it is written and how to turn it off: [java-logging](../../../java-base/java-logging/README.md#configuration).
+
+A record starts with the metadata (status `OK`, `FAILED` or `CANCELLED`; kind `chat`, `stream` or `skill`; provider, model, options, tool names, message counts, elapsed time, tokens, cost, finish reason, error). The content comes last and is kept verbatim: the system prompt, the messages, the reasoning and the reply, with tool calls and their results. A skill record holds the skill name, model, effort, working directory, cost, tokens and permission denials, then the system prompt, the prompt and the answer.
+
+- The records contain whole prompts and documents. API keys and HTTP headers are not logged; media is reduced to its type.
+- Each tool round is its own record. With `claude-cli`, the cost, cache-read and thinking figures of the last round are the totals of the whole loop.
+- An answer served by `ChatCacheAdvisor` makes no call and is not logged.
+- `LlmClientUtils.of` wraps the `ChatModel`, so `chatModel()` returns the wrapper, not the instance that was passed in. A `TextChatModel` is not wrapped.
 
 ## Skills
 
