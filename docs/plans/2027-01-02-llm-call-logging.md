@@ -1,6 +1,6 @@
 # Plan: Log đầy đủ mỗi lần call LLM trong java-ai
 
-> Trạng thái: Active · Cập nhật: 2027-01-02 · Module: `modules/java/java-infra/java-composite/java-ai`, `modules/java/java-base/java-logging`, `modules/java/java-base/java-testing`
+> Trạng thái: Done · Cập nhật: 2027-01-02 · Module: `modules/java/java-infra/java-composite/java-ai`, `modules/java/java-base/java-logging`, `modules/java/java-base/java-testing`
 
 ## Context
 
@@ -98,10 +98,12 @@ Hai phase chạy song song, mỗi phase một PR vào `master`, không sửa chu
 
 ## Kết quả
 
-Phase 1 xong code, test và docs (PR #84), chờ merge. Lệch plan:
+Đã merge Phase 2 (PR #83, `6942fec4`) và Phase 1 (PR #84, `53663f71`). Lệch plan:
 
 - `formatChat` là package-private (nhận record `ChatCall`); `formatSkill` nhận `ClaudeCliSkillRequest` và `ClaudeCliResult`.
 - Số `#N` được cấp lúc ghi bản ghi, nên theo thứ tự hoàn thành.
 - Với `claude-cli`, cost, cacheRead và thinking của vòng tool cuối là tổng cả vòng lặp.
 
-Chưa kiểm tra bằng lệnh gọi provider thật.
+Đã kiểm tra đầu-cuối (2027-01-02) bằng một call `claude-cli` thật từ jar đóng gói của `tool-doc-trans-tcm-core`: bản ghi ra cả console và `llm-calls.log`.
+
+Chưa kiểm tra: provider khác ngoài `claude-cli`, stream và skill với call thật, Dev Desk, chuyển ngày thật trong process chạy lâu.
