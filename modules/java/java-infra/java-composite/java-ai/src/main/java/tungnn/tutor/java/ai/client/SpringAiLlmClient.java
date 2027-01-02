@@ -6,6 +6,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.api.Advisor;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.ChatOptions;
+import tungnn.tutor.java.ai.log.LlmCallLogUtils;
 import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.foundation.string.StringUtils;
 
@@ -15,7 +16,11 @@ public final class SpringAiLlmClient implements LlmClient {
     private final ChatClient chatClient;
 
     public SpringAiLlmClient(ChatModel chatModel, LlmProvider provider) {
-        this(chatModel, provider, ChatClient.builder(requireNonNull(chatModel)).build());
+        this(provider, LlmCallLogUtils.wrap(requireNonNull(chatModel), provider));
+    }
+
+    private SpringAiLlmClient(LlmProvider provider, ChatModel chatModel) {
+        this(chatModel, provider, ChatClient.builder(chatModel).build());
     }
 
     private SpringAiLlmClient(ChatModel chatModel, LlmProvider provider, ChatClient chatClient) {

@@ -1,8 +1,10 @@
 package tungnn.tutor.java.ai.skill;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.function.UnaryOperator;
 import tungnn.tutor.java.ai.config.LlmSettings;
+import tungnn.tutor.java.ai.log.LlmCallLogUtils;
 import tungnn.tutor.java.ai.provider.LlmProvider;
 import tungnn.tutor.java.claude.cli.ClaudeCliFailure;
 import tungnn.tutor.java.claude.cli.ClaudeCliOptions;
@@ -52,11 +54,29 @@ public final class LlmSkillUtils {
     private static LlmSkillResult run(LlmSkillRequest request, ClaudeCliOptions options) {
         var cliRequest =
                 ClaudeCliSkillRequest.of(request.skill(), request.prompt(), request.systemPrompt(), request.workDir());
+        var start = System.nanoTime();
+        ClaudeCliResult result;
         try {
-            return resultOf(ClaudeCliSkill.run(cliRequest, options));
+            result = ClaudeCliSkill.run(cliRequest, options);
         } catch (ClaudeCliFailure e) {
+            log(cliRequest, options, e.partialResult(), start, e);
             throw new LlmSkillFailure(e.getMessage(), resultOf(e.partialResult()), e);
+        } catch (RuntimeException | Error e) {
+            log(cliRequest, options, null, start, e);
+            throw e;
         }
+        log(cliRequest, options, result, start, null);
+        return resultOf(result);
+    }
+
+    private static void log(
+            ClaudeCliSkillRequest request,
+            ClaudeCliOptions options,
+            ClaudeCliResult result,
+            long start,
+            Throwable error) {
+        LlmCallLogUtils.logSkill(
+                request, options.model(), options.effort(), result, Duration.ofNanos(System.nanoTime() - start), error);
     }
 
     private static LlmSkillResult resultOf(ClaudeCliResult cli) {
