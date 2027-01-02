@@ -22,3 +22,5 @@ Events of logger `tungnn.tutor.java.ai.llm.calls` go to the console and to `llm-
 The content includes full prompts and replies, and therefore any document sent to the model. Treat the console output and the files as sensitive.
 
 The file rolls over to `llm-calls-<yyyy-MM-dd>-<i>.log.gz` when the day changes (on the first event of the new day) or when it reaches 50 MB. At each rollover only the 30 newest archives are kept. This is a count of files, not of days.
+
+Processes that share one log directory write the same file and can lose or mix entries at rollover, so give each its own `LOG_LLM_DIR`.
