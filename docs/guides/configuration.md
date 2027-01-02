@@ -1,6 +1,6 @@
 # Cấu hình và biến môi trường
 
-> Trạng thái: Active · Cập nhật: 2026-12-31 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`, `java-sample-anthropic`
+> Trạng thái: Active · Cập nhật: 2027-01-02 · Module: `java-ai`, `tool-dev-desk-app`, `tool-core/*`, `java-infra/*`, `java-sample-anthropic`
 
 Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào sở hữu, và code resolve giá trị ở đâu. `.env.example` (root) liệt kê biến phải điền khi dùng tính năng tương ứng (dạng `NAME=`) và biến tuỳ chọn do project đặt tên (dạng comment `#NAME=default`). Bảng mô tả giá trị mặc định nằm ở README của module sở hữu, không chép lại ở đây.
 
@@ -38,7 +38,7 @@ Tài liệu này chỉ là bản đồ: biến thuộc prefix nào, module nào 
 | `TODO_*` | `tool-todo-core` | `TodoConfig` (`*_ENV`) | [README tool-todo-core](../../modules/tool/tool-core/tool-todo-core/README.md#run) |
 | `AI_HISTORY_*` | `tool-ai-history-core` | `AiHistoryConfig` | [README tool-ai-history-core](../../modules/tool/tool-core/tool-ai-history-core/README.md#sources) |
 | `CROSSREF_MAILTO` | `tool-citation-check-core` | `JdkHttpFetcher` (`MAILTO_ENV`) | [README tool-citation-check-core](../../modules/tool/tool-core/tool-citation-check-core/README.md#configuration) |
-| `LOG4J_DEBUG`, `LOG4J_CONFIGURATION_FILE` | `java-logging` | Log4j2 | [README java-logging](../../modules/java/java-base/java-logging/README.md#configuration) |
+| `LOG4J_DEBUG`, `LOG4J_CONFIGURATION_FILE`, `LOG_LLM_DIR`, `LOG_LLM_LEVEL` | `java-logging` | Log4j2, `log4j2.xml` | [README java-logging](../../modules/java/java-base/java-logging/README.md#configuration) |
 | `TESSDATA_PATH` | `java-ocr` | Tesseract | [README java-ocr](../../modules/java/java-infra/java-component/java-ocr/README.md) |
 | `AWS_*` | `java-aws`, `java-ai` (Bedrock) | AWS SDK, `LlmProvider.BEDROCK_CONVERSE` (`AWS_REGION`) | [README java-aws](../../modules/java/java-infra/java-composite/java-aws/README.md) |
 | `VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE` | `java-ai` | `VaultSecretSource`, gọi từ `LlmEnvConfig.lookup()` | [README java-ai](../../modules/java/java-infra/java-composite/java-ai/README.md#configuration) |

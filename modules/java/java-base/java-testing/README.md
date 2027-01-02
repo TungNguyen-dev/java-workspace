@@ -3,7 +3,7 @@
 Shared testing module for every workspace project. It bundles:
 
 - **Test dependencies**: JUnit Jupiter, AssertJ, Mockito (`mockito-core`, `mockito-junit-jupiter`), Testcontainers (`testcontainers`, `testcontainers-junit-jupiter`).
-- **Test configuration** (resources): `junit-platform.properties` (default test timeout of 2 minutes) and `log4j2-test.xml` (compact console output, root level `WARN`, `tungnn.tutor.java` at `INFO` or `-Dlog.level` / `LOG_LEVEL`).
+- **Test configuration** (resources): `junit-platform.properties` (default test timeout of 2 minutes) and `log4j2-test.xml` (compact console output, root level `WARN`, `tungnn.tutor.java` at `INFO` or `-Dlog.level` / `LOG_LEVEL`, LLM call logger `tungnn.tutor.java.ai.llm.calls` at `WARN` or `-Dlog.llm.level`, no log file).
 - **Helpers** (`tungnn.tutor.java.testing`): `StubServer` (local HTTP stub that records requests) and `FixtureUtils` (reads `/fixtures/<name>` from the classpath).
 
 ## Usage

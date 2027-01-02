@@ -7,6 +7,9 @@
         <Property name="APP_NAME">%equals{[${sys:APPLICATION_NAME:-}] }{[] }{}</Property>
         <Property name="APP_GROUP">%equals{[${sys:APPLICATION_GROUP:-}] }{[] }{}</Property>
         <Property name="CONSOLE_PATTERN">%style{%d{${LOG_DATEFORMAT}}}{bright_black} %highlight{${LOG_LEVEL_FORMAT}}{FATAL=red, ERROR=red, WARN=yellow, INFO=green, DEBUG=green, TRACE=green} %style{%pid}{magenta} %style{--- ${APP_NAME}${APP_GROUP}[%15.15t] ${sys:LOG_CORRELATION_PATTERN:-}}{bright_black}%style{%-40.40c{1.}}{cyan} %style{:}{bright_black} %m%n%xEx</Property>
+        <Property name="FILE_PATTERN">%d{${LOG_DATEFORMAT}} ${LOG_LEVEL_FORMAT} %pid --- ${APP_NAME}${APP_GROUP}[%15.15t] ${sys:LOG_CORRELATION_PATTERN:-}%-40.40c{1.} : %m%n%xEx</Property>
+        <Property name="LLM_LOG_DIR">${sys:log.llm.dir:-${env:LOG_LLM_DIR:-logs}}</Property>
+        <Property name="LLM_LOG_LEVEL">${sys:log.llm.level:-${env:LOG_LLM_LEVEL:-INFO}}</Property>
     </Properties>
 
     <Appenders>
@@ -23,10 +26,30 @@
                 </DefaultArbiter>
             </Select>
         </Console>
+
+        <RollingFile name="LlmCallFile" fileName="${LLM_LOG_DIR}/llm-calls.log"
+                     filePattern="${LLM_LOG_DIR}/llm-calls-%d{yyyy-MM-dd}-%i.log.gz" createOnDemand="true">
+            <PatternLayout pattern="${FILE_PATTERN}" charset="UTF-8"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+                <SizeBasedTriggeringPolicy size="50 MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="30">
+                <!-- max only caps the %i files of one day; this caps the archives across days -->
+                <Delete basePath="${LLM_LOG_DIR}" maxDepth="1">
+                    <IfFileName glob="llm-calls-*.log.gz">
+                        <IfAccumulatedFileCount exceeds="30"/>
+                    </IfFileName>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
     </Appenders>
 
     <Loggers>
         <Logger name="tungnn.tutor.java" level="${sys:log.level:-${env:LOG_LEVEL:-INFO}}"/>
+        <Logger name="tungnn.tutor.java.ai.llm.calls" level="${LLM_LOG_LEVEL}" additivity="true">
+            <AppenderRef ref="LlmCallFile"/>
+        </Logger>
 
         <Logger name="software.amazon.awssdk" level="INFO"/>
         <Logger name="org.apache.pdfbox" level="WARN"/>

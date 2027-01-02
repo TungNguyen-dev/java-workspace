@@ -97,6 +97,7 @@ application-local.properties
 # 5. LOGS & GENERAL RUNTIME DATA
 # ==============================================================================
 *.log
+llm-calls*.log.gz
 logs/
 tmp/
 *.tmp
