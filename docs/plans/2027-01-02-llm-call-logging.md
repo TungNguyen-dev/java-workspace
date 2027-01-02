@@ -98,7 +98,7 @@ Hai phase chạy song song, mỗi phase một PR vào `master`, không sửa chu
 
 ## Kết quả
 
-Phase 1 xong code, test và docs, chờ merge. Lệch plan:
+Phase 1 xong code, test và docs (PR #84), chờ merge. Lệch plan:
 
 - `formatChat` là package-private (nhận record `ChatCall`); `formatSkill` nhận `ClaudeCliSkillRequest` và `ClaudeCliResult`.
 - Số `#N` được cấp lúc ghi bản ghi, nên theo thứ tự hoàn thành.
